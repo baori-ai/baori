@@ -12,7 +12,7 @@ const KINDS: Readonly<Record<string, string>> = {
   waitFor: 'Waits',
   notify: 'Tells',
   agent: 'Small agent',
-  parallel: 'At the same time',
+  parallel: 'Both at once',
   sequence: 'In order',
   each: 'For each',
   memory: 'Remembers',
@@ -61,7 +61,7 @@ export const gateQuestion = (step: Step): string => {
 /** Where a gate hands the ticket when it stops, in words, when the plan names it. */
 export const gateElse = (step: Step): string | undefined => {
   const to = (fieldOf(step, 'otherwise') as { readonly to?: string } | undefined)?.to
-  return to === undefined ? undefined : `else to ${to.replace(/-/g, ' ')}`
+  return to === undefined ? undefined : `No: to ${to.replace(/-/g, ' ')}`
 }
 
 /** A sub-agent's own name from its plan, or the step's title when it has none. */

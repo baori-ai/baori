@@ -4,6 +4,8 @@ import { after, before, test } from 'node:test'
 import type { Browser, Page } from 'playwright'
 
 import { journeyGraph } from '../src/diagram/journey/journey-graph.js'
+import { rowsLayout } from '../src/diagram/journey/rows.js'
+import { planParts } from '../src/state/parts/plan-parts.js'
 import { planGraph } from '../src/diagram/plan-picture.js'
 import { buildStory } from '../src/state/story/story.js'
 import { PACES } from '../src/state/story/timing.js'
@@ -35,7 +37,7 @@ after(async () => {
 })
 
 const story = buildStory(plan, refundEvents(), { pace: PACES.normal, reduced: true })
-const graph = journeyGraph(planGraph(plan, new Set(['fraud'])))
+const graph = rowsLayout(journeyGraph(planGraph(plan, new Set(['fraud']))), planParts(plan))
 const finishedRow = { ...heldRow, id: 'run_done', state: 'completed', pendingApprovals: 0 }
 const TYPE = 2
 const LOOKUPS = 4

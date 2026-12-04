@@ -69,3 +69,45 @@ export const ruleChips = (step: Step): readonly RuleChip[] => [
   ...guardedChip(step),
   ...marks(step),
 ]
+
+const SHORT_UNITS: Readonly<Record<string, readonly [string, string]>> = {
+  s: ['sec', 'sec'],
+  m: ['min', 'min'],
+  h: ['hour', 'hours'],
+  d: ['day', 'days'],
+  w: ['week', 'weeks'],
+}
+
+/** A plan's span in the stage's short words: 10m is 10 min, 2d is 2 days; one it cannot read stays as written. */
+export const shortSpan = (span: string): string => {
+  const found = /^(\d+)([smhdw])$/.exec(span)
+  const unit = SHORT_UNITS[found?.[2] ?? '']
+  if (found === null || unit === undefined) return span
+  const count = Number(found[1])
+  return `${String(count)} ${count === 1 ? unit[0] : unit[1]}`
+}
+
+const shortWait = (step: Step & StepFields): readonly RuleChip[] => {
+  const span = step.kind === 'wait' ? step.for : step.within
+  if (step.kind === 'wait' && step.until !== undefined)
+    return [{ icon: 'clock', word: `until ${step.until}` }]
+  if (span === undefined || !['wait', 'waitFor', 'approval'].includes(step.kind)) return []
+  return [{ icon: step.kind === 'approval' ? 'user-check' : 'clock', word: shortSpan(span) }]
+}
+
+const shortGuarded = (step: Step & StepFields): readonly RuleChip[] =>
+  guardedChip(step).length > 0 ? [{ icon: 'lock', word: 'guarded' }] : []
+
+const shortMarks = (step: Step): readonly RuleChip[] => [
+  ...(step.optional === true ? [{ icon: 'skip' as const, word: 'optional' }] : []),
+  ...(step.orUse === undefined ? [] : [{ icon: 'backup' as const, word: 'backup' }]),
+  ...(step.untrusted === true ? [{ icon: 'alert' as const, word: 'untrusted' }] : []),
+]
+
+/** The rules under a step on the stage, each an icon and one or two words: 10 min, 2 days, 2 tries, guarded. */
+export const ruleWords = (step: Step): readonly RuleChip[] => [
+  ...shortWait(step),
+  ...tries(step),
+  ...shortGuarded(step),
+  ...shortMarks(step),
+]

@@ -3,6 +3,7 @@ import { after, before, test } from 'node:test'
 
 import type { Browser, Page } from 'playwright'
 
+import { planParts } from '../src/state/parts/plan-parts.js'
 import { decisionAt } from '../src/state/story/player/segments.js'
 import { buildStory } from '../src/state/story/story.js'
 import { PACES, totalOf } from '../src/state/story/timing.js'
@@ -218,6 +219,42 @@ void test('AC-15: in a field or with a modifier held the player keys do nothing'
     await settled(page)
     assert.equal(await captionOf(page), TITLE)
     assert.equal(await page.locator('[data-presenting]').count(), 0)
+  } finally {
+    await done()
+  }
+})
+
+const STEPS = planParts(plan).reduce((sum, part) => sum + part.steps.length, 0)
+
+void test('AC-53: the right rail reads Step N of M · Part, names its bar, and announces each step once', async () => {
+  const { page, done } = await openReplay()
+  try {
+    await scrubTo(page, CLASSIFY)
+    const rail = page.getByRole('complementary', { name: 'This step' })
+    const heading = `Step 3 of ${String(STEPS)} · Understand`
+    assert.equal(await rail.locator('[aria-live="polite"]').textContent(), heading)
+    const bar = rail.getByRole('progressbar', { name: `Step 3 of ${String(STEPS)}`, exact: true })
+    assert.equal(await bar.getAttribute('aria-valuenow'), '3')
+    assert.ok((await rail.getByRole('listitem').count()) >= 2)
+    await rail.locator('[aria-live="polite"]').evaluate((live) => {
+      const seen = { count: 0 }
+      new MutationObserver(() => {
+        seen.count += 1
+      }).observe(live, { childList: true, characterData: true, subtree: true })
+      ;(window as unknown as { seen: typeof seen }).seen = seen
+    })
+    await page.clock.runFor(300)
+    await settled(page)
+    const said = (): Promise<number> =>
+      page.evaluate(() => (window as unknown as { seen: { count: number } }).seen.count)
+    assert.equal(await said(), 0)
+    const slider = page.getByRole('slider', { name: 'Story position' })
+    await slider.focus()
+    await page.keyboard.press('ArrowRight')
+    await captionIs(page, captions[CLASSIFY + 1] ?? '')
+    assert.match((await slider.getAttribute('aria-valuetext')) ?? '', /^Understand · beat/)
+    assert.equal(await said(), 1)
+    assert.match((await rail.locator('[aria-live="polite"]').textContent()) ?? '', /^Step 4 of/)
   } finally {
     await done()
   }

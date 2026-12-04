@@ -51,12 +51,6 @@
   margin: var(--space-3) 0 0;
 }
 
-.frame-baori {
-  font-family: var(--font-display);
-  font-weight: var(--weight-display-bold);
-  margin: var(--space-4) 0 0;
-}
-
 .frame-button {
   background: var(--color-accent);
   border-radius: var(--radius-full);

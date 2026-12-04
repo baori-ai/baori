@@ -45,7 +45,7 @@ void test('AC-4: every other kind has its plain word, and an unknown kind keeps 
     waitFor: 'Waits',
     notify: 'Tells',
     agent: 'Small agent',
-    parallel: 'At the same time',
+    parallel: 'Both at once',
   }
   for (const [kind, word] of Object.entries(words)) assert.equal(plainKind(step({ kind })), word)
   assert.equal(plainKind(step({ kind: 'teleport' })), UNKNOWN_KIND)
@@ -92,7 +92,7 @@ void test('AC-4: each status has its plain word, the next step says Next, and id
 void test('a gate says what it checks without unless, and where it would hand the ticket', () => {
   const gate = stepNamed('unlessFraudOk')
   assert.equal(gateQuestion(gate), 'it looks clean')
-  assert.equal(gateElse(gate), 'else to fraud team')
+  assert.equal(gateElse(gate), 'No: to fraud team')
   assert.equal(gateQuestion(step({ kind: 'gate' })), 'A step')
   assert.equal(gateQuestion({ id: 'bare', kind: 'gate' } as unknown as Step), 'bare')
   assert.equal(gateElse(step({ kind: 'gate' })), undefined)

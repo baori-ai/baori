@@ -1,6 +1,7 @@
 import type { RunState } from '../../state/run-state.js'
 import { ENTRY, OUTPUT, type GraphNode, type PlanGraph } from '../plan-graph.js'
 import { nodeOfPath } from '../stage/frame.js'
+import type { RowBand } from './rows.js'
 
 export interface Spot {
   readonly kind: string
@@ -26,10 +27,19 @@ const SUB_AGENT = new Set(['dive', 'inner', 'surface'])
 const isTop = ({ path, kind }: GraphNode): boolean =>
   !path.includes('.') && kind !== 'tool' && kind !== 'channel'
 
+/** Two places on different rows differ in their middles by more than this; on one row they share it. */
+const SAME_ROW = 1
+
+const middleY = ({ y, height }: GraphNode): number => y + height / 2
+
+/** Reading order: by row, then left to right, so a drawing in rows reads as the plan does. */
+const reading = (one: GraphNode, other: GraphNode): number =>
+  Math.abs(middleY(one) - middleY(other)) > SAME_ROW
+    ? middleY(one) - middleY(other)
+    : one.x - other.x
+
 const tops = (graph: PlanGraph): readonly GraphNode[] =>
-  graph.nodes
-    .filter((node) => isTop(node) && node.id !== ENTRY && node.id !== OUTPUT)
-    .sort((one, other) => one.x - other.x)
+  graph.nodes.filter((node) => isTop(node) && node.id !== ENTRY && node.id !== OUTPUT).sort(reading)
 
 const within = (graph: PlanGraph, path: string): readonly GraphNode[] =>
   graph.nodes.filter((node) => node.path === path || node.path.startsWith(`${path}.`))
@@ -81,6 +91,10 @@ export interface Journey {
   readonly next?: string | undefined
   /** How the story ends at its finish: the well filled, or stopped empty. */
   readonly ending?: 'filled' | 'stopped' | undefined
+  /** Each numbered step's number by path, from the plan's parts. */
+  readonly numbers?: ReadonlyMap<string, number> | undefined
+  /** The rows the story is drawn in, one per part, each with its name. */
+  readonly rows?: readonly RowBand[] | undefined
 }
 
 /** A node's place in the spotlight: in it, around it (a frame holding it), or dimmed. */

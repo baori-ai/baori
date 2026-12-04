@@ -5,6 +5,8 @@ import type { Locator, Page } from 'playwright'
 import type { Plan } from '@baori/contract'
 
 import { agentPaths, journeyGraph } from '../src/diagram/journey/journey-graph.js'
+import { rowsLayout } from '../src/diagram/journey/rows.js'
+import { planParts } from '../src/state/parts/plan-parts.js'
 import { planGraph } from '../src/diagram/plan-picture.js'
 import { fittedFrame } from '../src/diagram/stage/frame.js'
 import { pickRun } from './page-support.js'
@@ -109,7 +111,10 @@ export const cameraOf = async (page: Page): Promise<Seen> => {
 
 /** The camera on the fitted whole drawing of a story, with no story HUD over it. */
 export const assertWide = async (page: Page, plan: Plan): Promise<void> => {
-  const drawing = journeyGraph(planGraph(plan, new Set(agentPaths(plan.steps))))
+  const drawing = rowsLayout(
+    journeyGraph(planGraph(plan, new Set(agentPaths(plan.steps)))),
+    planParts(plan),
+  )
   const { room, frame } = await cameraOf(page)
   const { x, y, scale } = fittedFrame(drawing, room)
   assert.deepEqual(

@@ -25,7 +25,7 @@ export const JourneyGate = ({ step, status }: JourneyGateProps): ReactElement =>
       <span className="sr-only">{titleOf(step)}</span>
       <span className="journey-kind">Check</span>
       <span className="journey-question">{gateQuestion(step)}</span>
-      <JourneyChip status={status} word={status === 'done' ? 'Passed' : undefined} />
+      <JourneyChip status={status} word={status === 'done' ? 'yes' : undefined} />
       {otherwise === undefined ? null : <span className="journey-else">{otherwise}</span>}
     </>
   )

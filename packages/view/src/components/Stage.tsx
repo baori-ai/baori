@@ -2,11 +2,13 @@ import { useMemo, useRef, type ReactElement, type ReactNode, type RefObject } fr
 
 import type { Sentences } from '../diagram/explain.js'
 import { journeyGraph } from '../diagram/journey/journey-graph.js'
-import { spotOf, type Journey, type Spot } from '../diagram/journey/spot.js'
+import { isRows, rowsLayout } from '../diagram/journey/rows.js'
+import { spotOf, type Journey, type Spot, type Spotlit } from '../diagram/journey/spot.js'
 import type { PlanGraph } from '../diagram/plan-graph.js'
 import { stagedGraph } from '../diagram/stage/stubs.js'
 import { useCamera, type Camera } from '../hooks/use-camera.js'
 import type { Reel } from '../hooks/use-story.js'
+import type { Part } from '../state/parts/plan-parts.js'
 import type { RunState } from '../state/run-state.js'
 import { activePath } from '../state/selectors.js'
 import { CameraView } from './diagram/CameraView.js'
@@ -24,6 +26,8 @@ export interface StageProps {
   readonly spot?: Spot | undefined
   readonly next?: string | undefined
   readonly reel?: Reel | undefined
+  /** The plan's parts, so the story draws one row per part and numbers its steps. */
+  readonly parts?: readonly Part[] | undefined
   readonly onOpen: (path: string) => void
   readonly onExpand: (path: string) => void
 }
@@ -46,13 +50,30 @@ const endingOf = ({ spot, reel }: StageProps): Journey['ending'] => {
   return reel.completed ? 'filled' : 'stopped'
 }
 
-const drawnGraph = (graph: PlanGraph, story: boolean, open: boolean): PlanGraph => {
-  if (story) return journeyGraph(graph)
+const NO_PARTS: readonly Part[] = []
+
+const drawnGraph = (
+  graph: PlanGraph,
+  story: readonly Part[] | undefined,
+  open: boolean,
+): PlanGraph => {
+  if (story !== undefined) return rowsLayout(journeyGraph(graph), story)
   return open ? stagedGraph(graph) : graph
 }
 
 const classOf = (flags: Readonly<Record<string, boolean>>): string =>
   ['stage', ...Object.entries(flags).flatMap(([name, on]) => (on ? [name] : []))].join(' ')
+
+const numbersOf = (parts: readonly Part[]): ReadonlyMap<string, number> =>
+  new Map(parts.flatMap((part) => part.steps.map(({ path, number }) => [path, number] as const)))
+
+const journeyOf = (props: StageProps, spotlit: Spotlit, graph: PlanGraph): Journey => ({
+  spotlit,
+  next: props.next,
+  ending: endingOf(props),
+  numbers: numbersOf(props.parts ?? NO_PARTS),
+  rows: isRows(graph) ? graph.rows : undefined,
+})
 
 interface Picture {
   readonly graph: PlanGraph
@@ -64,7 +85,8 @@ const usePicture = (props: StageProps, stage: RefObject<HTMLElement | null>): Pi
   const { run, panel, spot } = props
   const open = panel !== undefined
   const story = spot !== undefined
-  const graph = useMemo(() => drawnGraph(props.graph, story, open), [props.graph, story, open])
+  const parts = story ? (props.parts ?? NO_PARTS) : undefined
+  const graph = useMemo(() => drawnGraph(props.graph, parts, open), [props.graph, parts, open])
   const spotlit = spot === undefined ? undefined : spotOf(graph, spot, run)
   const across = acrossOf(spot)
   const camera = useCamera(stage, graph, {
@@ -76,14 +98,14 @@ const usePicture = (props: StageProps, stage: RefObject<HTMLElement | null>): Pi
   return {
     graph,
     camera,
-    journey:
-      spotlit === undefined ? undefined : { spotlit, next: props.next, ending: endingOf(props) },
+    journey: spotlit === undefined ? undefined : journeyOf(props, spotlit, graph),
   }
 }
 
 const stageClass = ({ journey, camera }: Picture): string =>
   classOf({
     'is-journey': journey !== undefined,
+    'is-whole': journey !== undefined && journey.spotlit.rect === undefined,
     'is-dragging': camera.dragging,
     'has-off-stage': camera.offStage,
   })

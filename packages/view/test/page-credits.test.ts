@@ -5,7 +5,6 @@ import { after, before, test } from 'node:test'
 
 import type { Browser, Page } from 'playwright'
 
-import { designedIn } from '../src/state/story/frame/frame-captions.js'
 import { buildStory } from '../src/state/story/story.js'
 import { PACES, totalOf } from '../src/state/story/timing.js'
 import { packageRoot, requireFreshBundle } from './bundle-support.js'
@@ -57,17 +56,17 @@ const toCredits = async (page: Page): Promise<void> => {
   await page.locator('[data-card="credits"]').waitFor()
 }
 
-void test('AC-31: AC-35: the refund credits name the team, the owner and what was designed in, the poured dot gone', async () => {
+void test('AC-31: AC-35: AC-70: the closing card says only Built by the support team with Watch again, the poured dot gone', async () => {
   const { page, done } = await openReplay()
   try {
     await toCredits(page)
     const card = page.locator('[data-card="credits"]')
-    assert.equal(await card.locator('[data-frame="eyebrow"]').textContent(), 'Built by')
-    assert.equal(await card.locator('h2').textContent(), 'The support team')
-    assert.equal(await card.locator('[data-frame="owned"]').textContent(), 'Sara · owner')
-    assert.deepEqual(await card.locator('li').allTextContents(), designedIn(plan))
-    assert.equal(await card.locator('[data-frame="baori"]').textContent(), 'Built with Baori')
+    assert.equal(await card.getByRole('heading').textContent(), 'Built by the support team')
+    assert.equal(await card.getByRole('heading').count(), 1)
+    assert.doesNotMatch((await card.textContent()) ?? '', /Built with Baori|Sara|Designed in/)
+    assert.equal(await card.getByRole('listitem').count(), 0)
     assert.equal(await card.getByRole('button', { name: 'Watch again' }).count(), 1)
+    assert.equal(await card.getByRole('button').count(), 1)
     await assertWide(page, plan)
     await page.clock.runFor(100)
     const dots = await dotsOf(page)

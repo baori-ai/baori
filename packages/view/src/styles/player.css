@@ -215,3 +215,56 @@
 :root[data-motion='reduced'] .app.is-presenting .player {
   transition: none;
 }
+
+.step-rail {
+  background: var(--color-surface-raised);
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-raised);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  inline-size: 14rem;
+  inset-block-end: var(--space-4);
+  inset-inline-end: var(--space-4);
+  padding: var(--space-3);
+  pointer-events: none;
+  position: absolute;
+}
+
+.step-rail-heading {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  margin: 0;
+}
+
+.step-rail-bar {
+  background: var(--color-line);
+  border-radius: var(--radius-full);
+  height: 6px;
+  overflow: hidden;
+}
+
+.step-rail-fill {
+  background: var(--color-accent);
+  display: block;
+  height: 100%;
+  transform-origin: left;
+}
+
+.step-rail-icon {
+  color: var(--color-accent);
+  height: 24px;
+  width: 24px;
+}
+
+.step-rail-facts {
+  color: var(--color-muted);
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-sm);
+  gap: var(--space-1);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
