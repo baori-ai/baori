@@ -41,6 +41,7 @@
   "baori": {
     "driver": "slack",
     "kind": "connector",
+    "test_key_help": "Use a free workspace or developer sandbox. On the Slack apps page click Create New App, pick the workspace, open OAuth and Permissions, add only the Bot Token Scopes you need, click Install to Workspace, then copy the token under OAuth Tokens, which starts with xoxb.",
     "description": "openapi.json",
     "fake": "fake.js",
     "webhook": {

@@ -41,6 +41,7 @@
   "baori": {
     "driver": "notion",
     "kind": "connector",
+    "test_key_help": "Use a test workspace. Open the Notion developer portal, create an internal connection, and copy its token. Then give it access to one test page, either on the connection's Content access tab or with Add connections on the page.",
     "description": "openapi.json",
     "fake": "fake.js",
     "suite": 3,

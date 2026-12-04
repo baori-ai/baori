@@ -33,6 +33,7 @@
   "baori": {
     "driver": "anthropic",
     "kind": "model",
+    "test_key_help": "In the Claude Console open the API keys page and click Create key. Name it, choose a test workspace as its scope, set a short expiry, and copy the key, which is shown once. Keep the workspace spend limit low.",
     "key": "key",
     "env": "ANTHROPIC_API_KEY",
     "version": "2023-06-01",

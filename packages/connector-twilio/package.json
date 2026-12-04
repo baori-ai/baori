@@ -42,6 +42,7 @@
   "baori": {
     "driver": "twilio",
     "kind": "connector",
+    "test_key_help": "Use a free Twilio trial account. In the Console open Admin, Account management, API keys and tokens, and create an API key. Copy its SID and secret. Test credentials from the same page do not send real messages.",
     "description": "openapi.json",
     "fake": "fake.js",
     "webhook": {

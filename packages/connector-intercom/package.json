@@ -42,6 +42,7 @@
   "baori": {
     "driver": "intercom",
     "kind": "connector",
+    "test_key_help": "Sign up for a free Intercom development workspace. Then open the Developer Hub, click New App under Your apps, pick that workspace, create the app, and copy the Access Token from its Authentication page. Development workspaces cannot send email.",
     "env": [
       "INTERCOM_ACCESS_TOKEN",
       "INTERCOM_CLIENT_SECRET"

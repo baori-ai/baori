@@ -42,6 +42,7 @@
     "driver": "email",
     "transport": "mail",
     "kind": "connector",
+    "test_key_help": "Use a throwaway mailbox, not your real one. With Gmail, turn on 2-Step Verification, then create an app password in your Google Account. Other providers have a similar app password page. Use the provider's IMAP and SMTP host names.",
     "description": "openapi.json",
     "fake": "fake.js",
     "suite": 3,

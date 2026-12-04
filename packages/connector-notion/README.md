@@ -15,7 +15,7 @@ The Notion connector for Baori. It feeds a knowledge set from the pages of one N
 | `notion/read-blocks`    | read        | Reads the blocks of one page, its text.             |
 | `notion/search-pages`   | read, query | Finds the shared pages whose title matches.         |
 
-`query-database` is a `POST`, as Notion's database query is, marked `query: true` because it only queries. `search-pages` is Notion's search, which matches page titles only, so a set asked at the source (`search = 'source'`) finds a page by its title. The guard calls these tools live only as the set's source; an agent grant does not reach them live.
+`query-database` is a `POST`, as Notion's database query is, marked `query: true` because it only queries. `search-pages` is Notion's search, which matches page titles only, so a set asked at the source (`search = 'source'`) finds a page by its title. `notion/query-database`, `notion/read-blocks` and `notion/search-pages` are source-only tools: they feed a knowledge set, and the guard calls them live only for that set's sync and search. An agent step granted one is not live-callable: `baori doctor` shows it as not live-callable, and a live run refuses the step before any key is read (`TestAgentGrantOfASourceOnlyToolIsNotLiveCallable` in `runtime/internal/connector/live_test.go`).
 
 ## How a sync reads Notion
 

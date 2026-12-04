@@ -42,6 +42,7 @@
   "baori": {
     "driver": "whatsapp",
     "kind": "connector",
+    "test_key_help": "In the Meta App Dashboard create an app with the WhatsApp product, then open WhatsApp, API Setup. Use the free test phone number and generate a temporary access token there.",
     "description": "openapi.json",
     "fake": "fake.js",
     "webhook": {

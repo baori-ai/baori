@@ -42,6 +42,7 @@
   "baori": {
     "driver": "linear",
     "kind": "connector",
+    "test_key_help": "Use a separate test workspace in Linear. Open Settings, then Account, then Security and access, create a personal API key there, and copy it.",
     "env": [
       "LINEAR_API_KEY",
       "LINEAR_WEBHOOK_SECRET"

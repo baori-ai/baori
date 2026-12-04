@@ -23,7 +23,7 @@ The guard hosts the sign-in and the Picker. After the sign-in, its page offers "
 | `google-drive/create-file` | write | Creates one text file in a folder, for a knowledge set's document home. |
 | `google-drive/update-file` | write | Replaces one file's text and answers its new version. |
 
-The guard calls the three read tools live only as the set's source; an agent grant does not reach them live. The two write tools are the document home of a knowledge set, below.
+`google-drive/list-files`, `google-drive/download-file` and `google-drive/export-file` are source-only tools: they feed a knowledge set, and the guard calls them live only for that set's sync and, for list-files, its document home. An agent step granted one is not live-callable: `baori doctor` shows it as not live-callable, and a live run refuses the step before any key is read (`TestAgentGrantOfASourceOnlyToolIsNotLiveCallable` in `runtime/internal/connector/live_test.go`). The two write tools are the document home of a knowledge set, below.
 
 ## Document home
 

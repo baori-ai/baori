@@ -41,6 +41,7 @@
   "baori": {
     "driver": "mailchimp",
     "kind": "connector",
+    "test_key_help": "Use a free Mailchimp account with a test audience. Click your profile icon, then Profile, then the Extras menu, then API keys. Click Create A Key, name it, click Generate Key, and copy it. You need Manager or Admin rights.",
     "description": "openapi.json",
     "fake": "fake.js",
     "suite": 3,
