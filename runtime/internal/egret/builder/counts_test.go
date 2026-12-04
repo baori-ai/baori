@@ -51,6 +51,10 @@ func TestBuilderCounts(t *testing.T) {
 		}
 		integersOnly(t, counts)
 	})
+}
+
+// TestBuilderRefusedHostsAreRead reads each host the egress proxy refused from its log lines.
+func TestBuilderRefusedHostsAreRead(t *testing.T) {
 	refused := `{"event":"builder-host-refused","host":"example.com:443"}` + "\n" +
 		`{"event":"builder-host-refused","host":"github.com:443"}` + "\n"
 	if got := egressproxy.RefusedHosts([]byte(refused)); len(got) != 2 || got[1] != "github.com:443" {
