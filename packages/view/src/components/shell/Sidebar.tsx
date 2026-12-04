@@ -1,13 +1,16 @@
 import type { ReactElement } from 'react'
 
+import type { Controls } from '@baori/contract'
+
 import type { LookModel } from '../../hooks/shell/use-look.js'
 import { THEME_CHOICES } from '../../state/look/look.js'
-import { PAGES, type PageId } from '../../state/shell/pages.js'
+import { GROUPS, pagesIn, type PageId } from '../../state/shell/pages.js'
 import { runtimeLine } from '../../state/shell/workspace-words.js'
 import type { ViewState } from '../../state/view-state.js'
-import { Icon } from '../player/Icon.js'
 import { Choice } from './Choice.js'
+import { GuardState } from './GuardState.js'
 import { Lockup } from './Lockup.js'
+import { NavGroup } from './NavGroup.js'
 import { WorkspaceCard } from './WorkspaceCard.js'
 import { THEME_WORDS } from './theme-words.js'
 
@@ -15,30 +18,27 @@ export interface SidebarProps {
   readonly page: PageId
   readonly state: Pick<ViewState, 'mode' | 'models'>
   readonly look: LookModel
+  /** The one shared controls read, for the guard state in the footer. */
+  readonly controls?: Controls | undefined
+  /** The open counts beside page names, as the Needs you badge. */
+  readonly counts?: Readonly<Partial<Record<PageId, number>>> | undefined
 }
 
-/** The console's sidebar: the lockup, where it runs, each page as a link with an icon, the theme and the runtime. */
-export const Sidebar = ({ page, state, look }: SidebarProps): ReactElement => (
+/**
+ * The console's sidebar: the lockup, where it runs, each page as a link with an icon in its group, then the guard
+ * state, the theme and the runtime.
+ */
+export const Sidebar = ({ page, state, look, controls, counts }: SidebarProps): ReactElement => (
   <aside className="console-side" aria-label="Console" data-sidebar="yes">
     <Lockup />
     <WorkspaceCard state={state} />
     <nav className="console-nav" aria-label="Pages">
-      <ul>
-        {PAGES.map((each) => (
-          <li key={each.id}>
-            <a
-              href={each.hash}
-              aria-current={each.id === page ? 'page' : undefined}
-              data-destination={each.id}
-            >
-              <Icon name={each.icon} className="nav-icon" />
-              {each.title}
-            </a>
-          </li>
-        ))}
-      </ul>
+      {GROUPS.filter((group) => pagesIn(group).length > 0).map((group) => (
+        <NavGroup key={group} pages={pagesIn(group)} page={page} counts={counts} />
+      ))}
     </nav>
     <div className="console-foot">
+      <GuardState read={controls} />
       <span className="seg-label" id="sidebar-theme">
         Theme
       </span>

@@ -7,6 +7,8 @@ import { createControlsApi, guardControls, NOT_CONTROLS } from '../src/data/cont
 import { GuardRefusal } from '../src/data/api.js'
 import {
   asksConfirm,
+  cardRows,
+  guardStateWords,
   bannerOf,
   cleanReason,
   moveName,
@@ -125,4 +127,29 @@ void test('AC-38: the guard controls of the page read through the page fetch', a
   )
   const read = await guardControls().read()
   assert.equal(read.state.action, 'none')
+})
+
+void test('AC-3 FR-2: the guard state words for each control, and unknown when the read failed', () => {
+  assert.deepEqual(guardStateWords(read({ action: 'none', revision: 0 })), {
+    words: 'All agents running',
+    icon: 'play',
+    action: 'none',
+  })
+  assert.equal(guardStateWords(read({ action: 'pause', revision: 1 })).words, 'Paused')
+  assert.equal(guardStateWords(read({ action: 'stop', revision: 1 })).words, 'Stopped')
+  assert.equal(
+    guardStateWords(read({ action: 'emergencyStop', revision: 1 })).words,
+    'Emergency stop',
+  )
+  assert.deepEqual(guardStateWords(undefined), { words: UNKNOWN, icon: 'alert', action: 'unknown' })
+})
+
+void test('AC-29 FR-7: a control card shows the B7 cells for new runs, running work and parked runs', () => {
+  assert.deepEqual(cardRows('stop'), [
+    { name: 'New runs', cell: 'Refused' },
+    { name: 'Running work', cell: 'Stops at the next checkpoint' },
+    { name: 'Parked runs', cell: 'Cancelled, with a reason' },
+  ])
+  assert.equal(cardRows('pause').length, 3)
+  assert.deepEqual(cardRows('none'), [])
 })

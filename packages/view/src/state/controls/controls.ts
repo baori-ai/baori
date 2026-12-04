@@ -74,3 +74,41 @@ export const bannerOf = (read: Controls | undefined): Banner => {
 /** Release opens once Emergency stop is undone and runs are still held. */
 export const offersRelease = (read: Controls | undefined): boolean =>
   read !== undefined && read.state.action !== 'emergencyStop' && (read.heldRuns?.length ?? 0) > 0
+
+/** The guard state in the sidebar's plain words, with the icon it stands beside. */
+export interface GuardState {
+  readonly words: string
+  readonly icon: 'play' | 'pause' | 'square' | 'octagon' | 'alert'
+  readonly action: Control | 'unknown'
+}
+
+const STATE_WORDS: Readonly<Record<Control, Omit<GuardState, 'action'>>> = {
+  none: { words: 'All agents running', icon: 'play' },
+  pause: { words: 'Paused', icon: 'pause' },
+  stop: { words: 'Stopped', icon: 'square' },
+  emergencyStop: { words: 'Emergency stop', icon: 'octagon' },
+}
+
+/** The sidebar's guard state, from the one shared controls read; an unknown read says it is not known. */
+export const guardStateWords = (read: Controls | undefined): GuardState =>
+  read === undefined
+    ? { words: UNKNOWN, icon: 'alert', action: 'unknown' }
+    : { ...STATE_WORDS[read.state.action], action: read.state.action }
+
+/** One cell of a control card: what the control does to one kind of work. */
+export interface CardRow {
+  readonly name: string
+  readonly cell: string
+}
+
+/** The three B7 cells a control card shows: new runs, running work and parked runs, in the table's own words. */
+export const cardRows = (
+  action: Control,
+  table: ControlTable = controlTable,
+): readonly CardRow[] => {
+  const row = table.rows.find((found) => found.action === action)
+  if (row === undefined) return []
+  return table.columns
+    .slice(0, 3)
+    .map((column) => ({ name: column.name, cell: row.cells[column.id] }))
+}

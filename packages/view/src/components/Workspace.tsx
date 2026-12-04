@@ -2,7 +2,8 @@ import type { Dispatch, ReactElement, ReactNode } from 'react'
 
 import { realClock } from '../data/clock.js'
 import { nextPath } from '../diagram/journey/next-step.js'
-import { controlsApi, type AppModel } from '../hooks/use-app.js'
+import type { ControlsModel } from '../hooks/controls/use-controls.js'
+import type { AppModel } from '../hooks/use-app.js'
 import { canPlay, isEmptyState, type ViewAction } from '../state/reduce-view.js'
 import { EmptyState } from './EmptyState.js'
 import { DraftContext } from '../hooks/draft/use-draft.js'
@@ -19,6 +20,7 @@ import { StoryReceipt } from './story/StoryReceipt.js'
 
 export interface WorkspaceProps {
   readonly model: AppModel
+  readonly controls: ControlsModel
 }
 
 const opener =
@@ -94,7 +96,7 @@ const stageOf = (model: AppModel): ReactNode => {
   )
 }
 
-export const Workspace = ({ model }: WorkspaceProps): ReactElement => {
+export const Workspace = ({ model, controls }: WorkspaceProps): ReactElement => {
   const { state, dispatch, plan, play, caption } = model
   const empty = isEmptyState(state)
   return (
@@ -115,7 +117,7 @@ export const Workspace = ({ model }: WorkspaceProps): ReactElement => {
         {model.presenter.on ? <h1 className="sr-only">{plan?.title ?? 'Baori'}</h1> : null}
         {empty ? <EmptyState onPlay={play} /> : null}
         <Notices state={state} />
-        {state.replay || state.mode === 'story' ? null : <Controls api={controlsApi} />}
+        {state.replay || state.mode === 'story' ? null : <Controls model={controls} />}
         {stageOf(model)}
         <p className="caption" aria-live="polite" data-caption="yes">
           {caption}

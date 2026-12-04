@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 
 import { realClock } from '../data/clock.js'
+import type { ControlsModel } from '../hooks/controls/use-controls.js'
 import { api, type AppModel } from '../hooks/use-app.js'
 import { KeyForm } from './key/KeyForm.js'
 import { RailExtra } from './rail/RailExtra.js'
@@ -13,10 +14,12 @@ export interface AppProps {
   readonly model: AppModel
   /** The view shown alone (the framed pane and the story file), where the rail names Baori. */
   readonly named?: boolean | undefined
+  /** The page's one controls model, shared with the console sidebar. */
+  readonly controls: ControlsModel
 }
 
 /** The Living view: the rail, the stage and the side panel, on the model the page holds. */
-export const App = ({ model, named = false }: AppProps): ReactElement => {
+export const App = ({ model, named = false, controls }: AppProps): ReactElement => {
   const { state, dispatch, actions, plan, rows, presenter } = model
   const search = useRunSearch(api)
   return (
@@ -42,7 +45,7 @@ export const App = ({ model, named = false }: AppProps): ReactElement => {
         extra={<RailExtra />}
         named={named}
       />
-      <Workspace model={model} />
+      <Workspace model={model} controls={controls} />
       {state.panel === undefined ? null : (
         <SidePanel
           state={state}

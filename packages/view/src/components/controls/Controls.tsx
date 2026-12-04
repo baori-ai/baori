@@ -1,19 +1,18 @@
 import { useState, type ReactElement } from 'react'
 
-import type { ControlsApi } from '../../data/controls-api.js'
-import { useControls } from '../../hooks/controls/use-controls.js'
+import type { ControlsModel } from '../../hooks/controls/use-controls.js'
 import { bannerOf } from '../../state/controls/controls.js'
 import { Notice } from '../Notice.js'
 import { ControlButtons, type Buttons } from './ControlButtons.js'
 import { ControlPrompts } from './ControlPrompts.js'
 
 export interface ControlsProps {
-  readonly api: ControlsApi
+  /** The one shared controls model of the page, so the sidebar and this banner read the same answer. */
+  readonly model: ControlsModel
 }
 
 /** The control banner in the notices strip, the moves allowed now, their confirmation and the release screen. */
-export const Controls = ({ api }: ControlsProps): ReactElement => {
-  const model = useControls(api)
+export const Controls = ({ model }: ControlsProps): ReactElement => {
   const [buttons] = useState<Buttons>(() => new Map())
   const banner = bannerOf(model.read)
   return (

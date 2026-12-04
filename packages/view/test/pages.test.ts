@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { controlTable, type Controls } from '@baori/contract'
+
 import { Sidebar } from '../src/components/shell/Sidebar.js'
 import { choiceAfter } from '../src/components/shell/choice-keys.js'
 import {
   documentTitle,
   FIRST_PAGE,
+  GROUPS,
+  pagesIn,
   pageNamed,
   pageOf,
   PAGES,
@@ -90,4 +94,51 @@ void test('AC-24 FR-18: arrow keys move the choice round the group, Home and End
   assert.equal(choiceAfter('End', 0, 3), 2)
   assert.equal(choiceAfter('Tab', 0, 3), undefined)
   assert.equal(choiceAfter(' ', 0, 3), undefined)
+})
+
+const readOf = (action: Controls['state']['action']): Controls => ({
+  state: { action, revision: 1 },
+  table: controlTable,
+})
+
+void test('AC-1 FR-1: pages sit in the mock groups, in order, and every page names its group', () => {
+  assert.deepEqual(GROUPS, ['work', 'rules', 'system'])
+  assert.deepEqual(
+    GROUPS.flatMap((group) => pagesIn(group).map((page) => page.id)),
+    PAGES.map((page) => page.id),
+  )
+})
+
+void test('AC-3 FR-2: the footer names the guard state from the shared read and links to Controls', () => {
+  const words = [
+    [readOf('none'), 'All agents running'],
+    [readOf('pause'), 'Paused'],
+    [readOf('stop'), 'Stopped'],
+    [readOf('emergencyStop'), 'Emergency stop'],
+    [undefined, 'The control state is unknown'],
+  ] as const
+  for (const [controls, said] of words) {
+    const markup = render(Sidebar, {
+      page: 'living-view',
+      state: { mode: 'fakes' },
+      look,
+      controls,
+    })
+    assert.match(
+      markup,
+      /<a class="guard-state" href="#controls" data-guard-state="[a-zA-Z]+"><svg/,
+    )
+    assert.ok(markup.includes(`<span>${said}`), said)
+  }
+})
+
+void test('AC-4: a count names the link with its waiting number and shows a badge hidden from readers', () => {
+  const markup = render(Sidebar, {
+    page: 'living-view',
+    state: { mode: 'fakes' },
+    look,
+    counts: { settings: 2 },
+  })
+  assert.match(markup, /aria-label="Settings, 2 waiting"/)
+  assert.match(markup, /<span class="nav-badge" aria-hidden="true" data-badge="2">2<\/span>/)
 })
