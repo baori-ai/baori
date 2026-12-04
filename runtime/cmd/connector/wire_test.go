@@ -22,8 +22,8 @@ import (
 
 type wireClock struct{}
 
-func (wireClock) Now() time.Time                             { return time.Unix(1000, 0) }
-func (wireClock) Sleep(context.Context, time.Duration) error { return nil }
+func (wireClock) Now() time.Time                                   { return time.Unix(1000, 0) }
+func (wireClock) Sleep(ctx context.Context, _ time.Duration) error { return ctx.Err() }
 
 func envFrom(values map[string]string) func(string) string {
 	return func(key string) string { return values[key] }
@@ -69,7 +69,7 @@ func TestWireBuildsEveryPart(t *testing.T) {
 	})
 	var log bytes.Buffer
 	var bound net.Listener
-	w := wiring{clock: wireClock{}, log: &log, listen: func(addr string) (net.Listener, error) {
+	w := wiring{ctx: t.Context(), clock: wireClock{}, log: &log, listen: func(addr string) (net.Listener, error) {
 		listener, err := listenTCP(addr)
 		bound = listener
 		return listener, err
@@ -97,7 +97,7 @@ func wireRefusals(t *testing.T, server *httptest.Server, values map[string]strin
 	if !strings.Contains(log.String(), "audit at=5 action=start code=applied") {
 		t.Fatalf("the audit line was not written: %s", log.String())
 	}
-	w := wiring{clock: wireClock{}, log: &log, listen: listenTCP}
+	w := wiring{ctx: t.Context(), clock: wireClock{}, log: &log, listen: listenTCP}
 	for key, bad := range map[string]string{
 		"BAORI_EGRET_DOCUMENT_KEY": "%%%", "BAORI_EGRET_ROOT_KEY": "%%%", "BAORI_IMAGE_KEY": "not pem",
 	} {
@@ -106,7 +106,7 @@ func wireRefusals(t *testing.T, server *httptest.Server, values map[string]strin
 			t.Fatalf("a bad %s was wired", key)
 		}
 	}
-	refuse := wiring{clock: wireClock{}, log: &log, listen: func(string) (net.Listener, error) {
+	refuse := wiring{ctx: t.Context(), clock: wireClock{}, log: &log, listen: func(string) (net.Listener, error) {
 		return nil, errors.New("busy")
 	}}
 	if _, err := refuse.wire(egret.Settings{Env: envFrom(values), Store: &egret.MemoryStore{}}); err == nil {

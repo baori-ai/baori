@@ -54,7 +54,7 @@ func TestChainStaysOnOnceAPolicyWasHeld(t *testing.T) {
 func TestDesiredStateLetThroughBeforeThePolicyIsTriedAgain(t *testing.T) {
 	one, two := newSigningKey(t), newSigningKey(t)
 	c := wireChain(t, signed(t, policyWith(1, "", one, two), one))
-	parts, err := (wiring{clock: chainClock{}}).chainOf(envFrom(c.env), c.dir)
+	parts, err := (wiring{ctx: t.Context(), clock: chainClock{}}).chainOf(envFrom(c.env), c.dir)
 	if err != nil {
 		t.Fatalf("opening the chain parts: %v", err)
 	}
