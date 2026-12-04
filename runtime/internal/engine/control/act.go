@@ -49,12 +49,12 @@ type Moved struct {
 }
 
 // Checkpoint stops or holds a running run at its checkpoint, between steps, and tells whether it is held. A stopped
-// run's record carries the reason.
+// or held run's record carries the reason.
 func (a Acting) Checkpoint(run Run, verdict seams.Verdict) bool {
 	record, now := run.Record(), a.Now()
 	run.Applied(Event(verdict, now))
 	if verdict.Outcome == seams.OutcomeHold {
-		record.HeldFrom, record.HeldAt = store.RunRunning, now
+		record.HeldFrom, record.HeldAt, record.Reason = store.RunRunning, now, Reason(verdict)
 		return true
 	}
 	record.Reason = Reason(verdict)
@@ -74,7 +74,7 @@ func (a Acting) Move(run Run, verdict seams.Verdict) Moved {
 		err = Close(a.Store, record.ID)
 	case StepHold:
 		run.Applied(Event(verdict, now))
-		record.HeldFrom, record.HeldAt = record.Status, now
+		record.HeldFrom, record.HeldAt, record.Reason = record.Status, now, Reason(verdict)
 		run.SetStatus(store.RunHeld)
 	case StepRelease, StepStart:
 		var thawed Thawed
@@ -82,7 +82,7 @@ func (a Acting) Move(run Run, verdict seams.Verdict) Moved {
 		run.Thawed(thawed)
 		a.Arm(slog.String("runId", record.ID), Wakes(*record, thawed)...)
 		back := Back(record.HeldFrom)
-		record.HeldFrom, record.HeldAt = "", time.Time{}
+		record.HeldFrom, record.HeldAt, record.Reason = "", time.Time{}, ""
 		run.SetStatus(back)
 	}
 	return Moved{RunID: record.ID, Step: step, Status: record.Status, Answered: Answered(run.Saved()), Err: err}

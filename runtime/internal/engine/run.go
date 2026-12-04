@@ -30,6 +30,13 @@ const (
 	codeStore   = "store_failed"
 	codeStopped = "guard_stopped"
 	codeOutput  = "output_invalid"
+	// codeToolFailed is a step that failed with no failure handling left, a gate that could not be read or a write the
+	// guard refused, so every failed run carries a code a person can search by.
+	codeToolFailed = "tool_failed"
+	// codeBudget is a run stopped by its budget or its agent's month budget.
+	codeBudget = "budget_reached"
+	// codeOutputFailed is a worker that answered, but not with the agent's output.
+	codeOutputFailed = "output_failed"
 )
 
 type flowKind int
@@ -130,7 +137,7 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 	r.stretch = r.e.options.Clock.Now()
 	top := frame{scope: r.newScope(r.run.Input, r.top.UntrustedInput(r.run.Input)), parent: r.run.RootSpan}
 	if sentence := r.monthRefused(); sentence != "" {
-		r.finish(ctx, top.scope, flow{kind: flowFail, message: sentence})
+		r.finish(ctx, top.scope, flow{kind: flowFail, code: codeBudget, message: sentence})
 		return
 	}
 	r.finish(ctx, top.scope, r.runSteps(ctx, top, r.top.Steps))
@@ -165,7 +172,7 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 			return outcome
 		}
 		if sentence := r.budgetStopped(); sentence != "" {
-			return flow{kind: flowFail, message: sentence}
+			return flow{kind: flowFail, code: codeBudget, message: sentence}
 		}
 	}
 	return flow{}
@@ -173,6 +180,11 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 
 func (r *runner) finish(ctx context.Context, sc *scope.Scope, final flow) {
 	r.closeStretch()
+	if r.e.shutDown(ctx) {
+		r.e.options.Logger.Info("the guard stopped, so the run stays running and resumes at the next start",
+			slog.String("runId", r.run.ID))
+		return
+	}
 	if final.kind == flowPause {
 		if r.parked {
 			r.run.Reason, r.run.ParkedAt = store.ReasonBudget, r.e.options.Clock.Now()
@@ -185,17 +197,28 @@ func (r *runner) finish(ctx context.Context, sc *scope.Scope, final flow) {
 	if final.kind == flowNext {
 		result, final = r.topOutput(ctx, sc)
 	}
-	if err := ctx.Err(); err != nil && final.kind == flowFail && final.code == "" {
-		final.code = codeStopped
-	}
-	if err := r.failed(); err != nil {
-		final = flow{kind: flowFail, code: codeStore, message: err.Error()}
-	}
+	final = r.codedEnding(ctx, final)
 	if final.code != "" {
 		r.endWithError(final)
 		return
 	}
 	r.endWithOutcome(final, result)
+}
+
+// codedEnding gives the run's ending its code: a run cut off on its own, not by a stop of the engine, ends
+// guard_stopped, a run whose step its budget refused ends budget_reached, and a store that could not be written ends
+// store_failed whatever the run got to.
+func (r *runner) codedEnding(ctx context.Context, final flow) flow {
+	general := final.kind == flowFail && (final.code == "" || final.code == codeToolFailed)
+	if err := ctx.Err(); err != nil && general {
+		final.code = codeStopped
+	} else if general && r.budgetStopped() != "" {
+		final.code = codeBudget
+	}
+	if err := r.failed(); err != nil {
+		final = flow{kind: flowFail, code: codeStore, message: err.Error()}
+	}
+	return final
 }
 
 func (r *runner) topOutput(ctx context.Context, sc *scope.Scope) (any, flow) {

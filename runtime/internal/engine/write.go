@@ -67,26 +67,27 @@ func (r *runner) operationFor(path string) string {
 	return "op_" + r.e.options.IDs.Hex(stepplan.IDSize)
 }
 
-// sentBefore finds the operation of a write inside a loop that an earlier run of its item sent and got no answer for,
-// read before this attempt records itself over it.
+// sentBefore finds the operation of this write that an earlier drive of the run sent and got no answer for, read
+// before this attempt records itself over it. Inside a loop it is the item's own action id. Elsewhere it is the one
+// unresolved operation at the write's path, whose id the write takes over, so a run resumed after a crash sends again
+// only under that same id, inside the provider's retention, or parks for a person: never under a new id (P3-05).
 func (w *writer) sentBefore() *store.Operation {
-	if !loop.Inside(w.a.path) {
-		return nil
-	}
 	found, err := w.r.e.options.Store.Unresolved(w.r.run.ID)
 	if err != nil {
 		return nil
 	}
+	inside := loop.Inside(w.a.path)
 	for _, op := range found {
-		if op.ID == w.operation {
+		if op.ID == w.operation || (!inside && op.Path == w.a.path) {
+			w.operation = op.ID
 			return &op
 		}
 	}
 	return nil
 }
 
-// again carries a write inside a loop whose item runs again after a crash: a settled operation gives its kept answer
-// and sends nothing, and one sent with no answer goes through the unknown-write rules, a same-id retry or a person.
+// again carries a write that runs again after a crash: inside a loop a settled operation gives its kept answer and
+// sends nothing, and one sent with no answer goes through the unknown-write rules, a same-id retry or a person.
 func (w *writer) again(ctx context.Context, attempt int) (store.StepResult, bool) {
 	if w.kept != nil {
 		var output any
@@ -208,7 +209,7 @@ func (w *writer) record(attempt int) string {
 	options := w.r.e.options
 	err = options.Store.CreateOperation(store.Operation{
 		ID: w.operation, RunID: w.r.run.ID, Path: w.a.path, Attempt: attempt, Tool: w.a.step.Tool,
-		Digest: w.digest, Status: store.OpPending, Key: key, Created: options.Clock.Now(),
+		Digest: w.digest, Status: w.recordedAs(), Key: key, Created: options.Clock.Now(),
 	})
 	var settled *store.SettledOperation
 	if errors.As(err, &settled) && loop.Inside(w.a.path) {
@@ -229,6 +230,15 @@ func (w *writer) record(attempt int) string {
 		return sentence
 	}
 	return ""
+}
+
+// recordedAs is the status an attempt records its operation with. One that may already have reached the provider stays
+// unknown until it is sent again, so a crash before that send never leaves it pending, as if it had never left.
+func (w *writer) recordedAs() string {
+	if w.unknown || w.prior != nil {
+		return store.OpUnknown
+	}
+	return store.OpPending
 }
 
 func (w *writer) uniqueKey() (key []string, sentence string, err error) {

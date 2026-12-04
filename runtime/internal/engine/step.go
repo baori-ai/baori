@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"time"
@@ -200,7 +201,7 @@ func (r *runner) settle(ctx context.Context, a at, res store.StepResult) flow {
 	case events.StatusStopped:
 		return flow{kind: flowStop, stoppedBy: stopper(a, res), message: res.Error, cutOff: res.CutOff}
 	case store.StepRefused:
-		return flow{kind: flowFail, refused: true, message: res.Error}
+		return flow{kind: flowFail, code: codeToolFailed, refused: true, message: res.Error}
 	default:
 		return markCutOff(r.afterFailure(ctx, a, res), res)
 	}
@@ -231,7 +232,7 @@ func (r *runner) afterFailure(ctx context.Context, a at, res store.StepResult) f
 	if s.Otherwise != nil {
 		return r.stopFailed(a, res)
 	}
-	return flow{kind: flowFail, code: slowtool.RunCode(res), message: res.Error}
+	return flow{kind: flowFail, code: cmp.Or(slowtool.RunCode(res), codeToolFailed), message: res.Error}
 }
 
 // gateFailure ends the run when a gate could not be evaluated, wherever it sits (D-01M6JTY1Y34QJX3YMGMC2P7176). That is
@@ -241,7 +242,7 @@ func gateFailure(res store.StepResult) flow {
 	if res.Unreachable {
 		return flow{kind: flowFail, code: codeWorker, message: res.Error, gateUnread: true}
 	}
-	return flow{kind: flowFail, message: res.Error, gateUnread: true}
+	return flow{kind: flowFail, code: codeToolFailed, message: res.Error, gateUnread: true}
 }
 
 func (r *runner) runFallback(ctx context.Context, a at, res store.StepResult) flow {

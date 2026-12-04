@@ -93,8 +93,8 @@ func TestARequiredChildsFailureCancelsItsSiblingAndFailsTheGroup(t *testing.T) {
 		if got := len(b.stub.CallsTo(workertest.EndpointExecute, "after")); got != 0 {
 			t.Errorf("the step after the group ran %d times", got)
 		}
-		if got := lastEvent(t, found).Outcome; got != events.OutcomeFailed {
-			t.Errorf("run outcome: got %s, want failed", got)
+		if got := lastEvent(t, found); got.Type != events.TypeRunError || got.Code != toolFailed {
+			t.Errorf("run ending: got %s %s, want RUN_ERROR tool_failed", got.Type, got.Code)
 		}
 		b.expectValidStream(runID)
 	})
@@ -155,8 +155,8 @@ func TestASubAgentThatFailsFailsTheRun(t *testing.T) {
 		if len(finished) != 1 || finished[0].Value["outcome"] != events.OutcomeFailed {
 			t.Errorf("got %+v, want agent.finished with a failed outcome", finished)
 		}
-		if got := lastEvent(t, found).Outcome; got != events.OutcomeFailed {
-			t.Errorf("run outcome: got %s, want failed", got)
+		if got := lastEvent(t, found); got.Type != events.TypeRunError || got.Code != toolFailed {
+			t.Errorf("run ending: got %s %s, want RUN_ERROR tool_failed", got.Type, got.Code)
 		}
 	})
 }

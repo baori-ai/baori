@@ -118,7 +118,7 @@ func TestAMalformedConditionAnswerFailsAGateAndReadsNeitherFalseNorTrue(t *testi
 				expect(t, "gate.stopped events", len(named(found, events.NameGateStopped)), 0)
 				expect(t, "the step after the gate", len(b.stub.CallsTo(workertest.EndpointExecute, "second")), 0)
 				expect(t, "run status", b.status(runID), store.RunFailed)
-				expect(t, "outcome", lastEvent(t, found).Outcome, events.OutcomeFailed)
+				expect(t, "run error code", lastEvent(t, found).Code, toolFailed)
 				b.expectValidStream(runID)
 			})
 		}

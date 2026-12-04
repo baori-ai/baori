@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
@@ -106,7 +107,8 @@ func TestAWaitTheGuardCannotReadFailsTheStep(t *testing.T) {
 	}
 }
 
-func TestAWaitEndsWhenTheGuardStops(t *testing.T) {
+// @obligation AC-1103
+func TestAC1103AWaitCutOffByACleanStopStaysRunningAndResumesAsTheSameRun(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		t := b.t
 		e := b.newEngine(engine.ModeLive)
@@ -114,13 +116,29 @@ func TestAWaitEndsWhenTheGuardStops(t *testing.T) {
 		if err != nil {
 			t.Fatalf("start: %v", err)
 		}
+		synctest.Wait()
 		e.Close()
-		found := b.events(runID)
-		if got := lastEvent(t, found); got.Type != events.TypeRunError || got.Code != "guard_stopped" {
-			t.Errorf("got %+v, want RUN_ERROR guard_stopped", got)
+		expectLeftRunning(b, runID)
+		again := b.newEngine(engine.ModeLive)
+		defer again.Close()
+		if err := again.ResumeLapsed(); err != nil {
+			t.Fatal(err)
 		}
+		again.Wait()
+		expect(t, "status after the next start", b.status(runID), store.RunCompleted)
+		expect(t, "run.started", len(typed(b.events(runID), events.TypeRunStarted)), 1)
+		expect(t, "run.error", len(typed(b.events(runID), events.TypeRunError)), 0)
 		b.expectValidStream(runID)
 	})
+}
+
+// expectLeftRunning holds that a clean stop left the run running, with no run.finished or run.error written.
+func expectLeftRunning(b *bench, runID string) {
+	b.t.Helper()
+	expect(b.t, "status after the stop", b.status(runID), store.RunRunning)
+	found := b.events(runID)
+	expect(b.t, "run.finished", len(typed(found, events.TypeRunFinished)), 0)
+	expect(b.t, "run.error", len(typed(found, events.TypeRunError)), 0)
 }
 
 // @obligation AC-12

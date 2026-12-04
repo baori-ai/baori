@@ -120,3 +120,19 @@ func checkLink(t *testing.T, links *mailconfirm.Links, body string, expires time
 		t.Fatalf("the link is %+v (%v)", link, err)
 	}
 }
+
+// @obligation AC-1201
+func TestAC1201TheLinkCarriesTheRevisionOfTheValuesTheEmailShowed(t *testing.T) {
+	s := &sender{}
+	m, links := mailer(t, s, 0)
+	mail := approvalMail(time.Time{})
+	mail.Approval.Revision = 3
+	if err := m.Send(context.Background(), mail); err != nil {
+		t.Fatal(err)
+	}
+	_, token, _ := strings.Cut(s.sent[0].body, "/approve/")
+	token, _, _ = strings.Cut(token, "\n")
+	if link, err := links.Open(token); err != nil || link.Revision != 3 {
+		t.Fatalf("the link is %+v (%v), want revision 3", link, err)
+	}
+}

@@ -2,9 +2,14 @@ package engine_test
 
 import (
 	"context"
+	"log/slog"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
@@ -185,4 +190,116 @@ func TestAWriteThatOutlivesItsTimeoutIsUnknown(t *testing.T) {
 		expect(t, "time taken", time.Since(begin), 5*time.Second)
 		expect(t, "status", b.status(runID), store.RunParked)
 	})
+}
+
+// recordingOps is the store with every status an operation is recorded with, so a test sees whether a sent operation
+// was ever put back to pending.
+type recordingOps struct {
+	store.Store
+	mu       sync.Mutex
+	recorded []store.Operation
+}
+
+func (r *recordingOps) CreateOperation(op store.Operation) error {
+	r.mu.Lock()
+	r.recorded = append(r.recorded, op)
+	r.mu.Unlock()
+	return r.Store.CreateOperation(op)
+}
+
+// crashAfterSent starts the refund plan on the bench engine, whose first send never answers, as a guard process that
+// dies right after write.sent, then starts the guard again on the same store and resumes the run there.
+func crashAfterSent(b *bench, step string, before func()) (string, *recordingOps) {
+	t := b.t
+	t.Helper()
+	var sends atomic.Int32
+	executeScript(b, "1042", func(ctx context.Context, _ wire.ExecuteRequest) (wire.ExecuteResponse, error) {
+		if sends.Add(1) == 1 {
+			<-ctx.Done()
+			return wire.ExecuteResponse{}, wire.ErrNoAnswer
+		}
+		return wire.ExecuteResponse{Output: map[string]any{"ok": true}}, nil
+	})
+	runID := b.start(planOf(t, step, afterStep), nil)
+	synctest.Wait()
+	expect(t, "write.sent before the crash", len(named(b.events(runID), events.NameWriteSent)), 1)
+	before()
+	recording := &recordingOps{Store: b.store}
+	again := engine.New(engine.Options{
+		Store: recording, Worker: b.stub, Hub: b.hub, IDs: b.ids, Logger: slog.New(slog.DiscardHandler),
+	})
+	if err := again.ResumeLapsed(); err != nil {
+		t.Fatal(err)
+	}
+	again.Wait()
+	again.Close()
+	b.engine.Close()
+	return runID, recording
+}
+
+// expectOneOperation holds that every send of the refund carried one operation id and that no record of it after the
+// first send put it back to pending.
+func expectOneOperation(b *bench, recording *recordingOps) string {
+	t := b.t
+	t.Helper()
+	calls := b.stub.CallsTo(workertest.EndpointExecute, refundPath)
+	for _, call := range calls {
+		if call.OperationID != calls[0].OperationID {
+			t.Fatalf("got sends %+v, want every send under one operation id", calls)
+		}
+	}
+	for _, op := range recording.recorded {
+		if op.ID != calls[0].OperationID || op.Status == store.OpPending {
+			t.Errorf("the resumed run recorded %+v, want the sent operation kept unknown", op)
+		}
+	}
+	return calls[0].OperationID
+}
+
+// @obligation AC-1102
+func TestAC1102AResumedRunRetriesAWriteSentBeforeTheCrashUnderTheSameOperationID(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		b.stub.On("after", outputs(map[string]any{"ok": true}))
+		runID, recording := crashAfterSent(b, idempotent, func() {})
+		expect(b.t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 2)
+		id := expectOneOperation(b, recording)
+		expect(b.t, "fallback sends", len(b.stub.CallsTo(workertest.EndpointExecute, manualPath)), 0)
+		expect(b.t, "status", b.status(runID), store.RunCompleted)
+		for _, sent := range named(b.events(runID), events.NameWriteSent) {
+			expect(b.t, "write.sent operation", sent.Value["operationId"], any(id))
+		}
+		reconciled := named(b.events(runID), events.NameWriteReconciled)
+		if len(reconciled) != 1 || reconciled[0].Value["resolvedBy"] != "retry" {
+			b.t.Errorf("got %+v, want one write.reconciled by a same-id retry", reconciled)
+		}
+	})
+}
+
+// @obligation AC-1102
+func TestAC1102AResumedRunParksAWriteSentBeforeTheCrashThatCannotBeRetriedSafely(t *testing.T) {
+	cases := []struct {
+		name   string
+		step   string
+		before func()
+	}{
+		{"no idempotency declared", refundNoIdempotency, func() {}},
+		{"idempotency without retention", refundNoRetention, func() {}},
+		{"past its retention", `{"id":"refund","kind":"tool","tool":"issue-refund","access":"write",` +
+			`"idempotency":{"supported":true,"retention":"1m"}}`, func() { <-time.After(2 * time.Minute) }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			inBubble(t, func(b *bench) {
+				runID, recording := crashAfterSent(b, tc.step, tc.before)
+				expect(b.t, "sends", len(b.stub.CallsTo(workertest.EndpointExecute, refundPath)), 1)
+				id := expectOneOperation(b, recording)
+				expect(b.t, "status", b.status(runID), store.RunParked)
+				unresolved, err := b.store.Unresolved(runID)
+				if err != nil || len(unresolved) != 1 || unresolved[0].ID != id || unresolved[0].Status != store.OpUnknown {
+					b.t.Errorf("got %+v, %v, want the one sent operation unknown", unresolved, err)
+				}
+				expect(b.t, "calls after the write", len(b.stub.CallsTo(workertest.EndpointExecute, "after")), 0)
+			})
+		})
+	}
 }

@@ -160,8 +160,8 @@ func TestAnAIOutputThatBreaksItsSchemaFailsTheStep(t *testing.T) {
 		if got := b.stepResult(runID, "two").Status; got != events.StatusFailed {
 			t.Errorf("got %s, want failed", got)
 		}
-		if got := lastEvent(t, b.events(runID)).Outcome; got != events.OutcomeFailed {
-			t.Errorf("got %s, want a failed outcome", got)
+		if got := lastEvent(t, b.events(runID)); got.Type != events.TypeRunError || got.Code != toolFailed {
+			t.Errorf("got %s %s, want RUN_ERROR tool_failed", got.Type, got.Code)
 		}
 	})
 }

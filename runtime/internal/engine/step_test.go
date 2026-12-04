@@ -4,8 +4,10 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -103,7 +105,8 @@ func TestAStepCanStartAWhileAfterThePreviousOne(t *testing.T) {
 	})
 }
 
-func TestTheGuardStoppingEndsAnAfterWaitAndARetryWait(t *testing.T) {
+// @obligation AC-1103
+func TestAC1103ACleanStopInAnAfterWaitOrARetryWaitLeavesTheRunToResume(t *testing.T) {
 	cases := []struct {
 		name string
 		step string
@@ -119,8 +122,19 @@ func TestTheGuardStoppingEndsAnAfterWaitAndARetryWait(t *testing.T) {
 					Execute: alwaysFailsWith(&wire.CallError{Message: busyMessage, Retryable: true}),
 				})
 				runID := b.start(planOf(b.t, tc.step), nil)
+				synctest.Wait()
 				b.engine.Close()
-				expect(b.t, "last event", lastEvent(b.t, b.events(runID)).Code, "guard_stopped")
+				expectLeftRunning(b, runID)
+				b.stub.On(tc.path, workertest.Script{})
+				again := b.newEngine(engine.ModeFakes)
+				defer again.Close()
+				if err := again.ResumeLapsed(); err != nil {
+					b.t.Fatal(err)
+				}
+				again.Wait()
+				expect(b.t, "status after the next start", b.status(runID), store.RunCompleted)
+				expect(b.t, "run.started", len(typed(b.events(runID), events.TypeRunStarted)), 1)
+				b.expectValidStream(runID)
 			})
 		})
 	}

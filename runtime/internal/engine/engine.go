@@ -118,6 +118,10 @@ type Engine struct {
 	started time.Time
 	// others drives the runs another part of the guard owns, such as knowledge syncs; nil hands none off.
 	others atomic.Pointer[Others]
+	// stopping is set once Close began: a run cut off by it writes nothing more and resumes at the next start.
+	stopping atomic.Bool
+	// resumedAt is when the expiry sweep last looked for running runs whose lease lapsed, in Unix nanoseconds.
+	resumedAt atomic.Int64
 }
 
 // Others drives a run found running that another part of the guard owns, such as a knowledge sync's, and says whether
@@ -153,11 +157,12 @@ func New(options Options) *Engine {
 		kinds: withHandOver(kindTable()), control: control.New(options.Controls),
 	}
 	e.started = e.options.Clock.Now()
+	e.resumedAt.Store(e.started.UnixNano())
 	e.spawn = func(work func(context.Context)) {
 		e.owner.Go(func() { work(ctx) })
 	}
 	e.runs = runlock.New(e.owner.Go).Within(ctx).Leased(options.Leases)
-	e.options.Store = e.runs.Guard(e.options.Store)
+	e.options.Store = stopGuarded{Store: e.runs.Guard(e.options.Store), stopping: &e.stopping}
 	return e
 }
 
@@ -175,13 +180,74 @@ func withDefaults(filled Options) Options {
 // Wait blocks until no run is being driven: each one has finished or is paused in the store.
 func (e *Engine) Wait() { e.owner.Wait() }
 
-// Close cancels every run being driven and waits for them to stop.
+// Close stops driving every run and waits for the drives to end. A run cut off by it is left running, as its record
+// stood, with its lease freed, so the next start resumes it as the same run (P3-06).
 func (e *Engine) Close() {
+	e.stopping.Store(true)
 	e.cancel()
 	e.owner.Wait()
 	if e.options.Channels != nil {
 		e.options.Channels.Close()
 	}
+}
+
+// shutDown tells whether a drive ended because the engine itself is stopping, rather than for the run's own reason.
+func (e *Engine) shutDown(ctx context.Context) bool {
+	return e.stopping.Load() && ctx.Err() != nil
+}
+
+// stopGuarded refuses every step, status and event write, every new operation and every operation settling, once the
+// engine is stopping, so a clean stop leaves each run as a crash at that moment would: running, to be resumed from its
+// record. An operation stays sent while its step result is refused, so the restart reconciles it and never sends the
+// write again under a new id (INV-5).
+type stopGuarded struct {
+	store.Store
+	stopping *atomic.Bool
+}
+
+// errStopping marks a write refused because the engine is stopping.
+var errStopping = errors.New("the guard is stopping, so the run is left to resume at the next start")
+
+func (g stopGuarded) refused() error {
+	if g.stopping.Load() {
+		return errStopping
+	}
+	return nil
+}
+
+func (g stopGuarded) SaveStep(runID, path string, res store.StepResult) error {
+	if err := g.refused(); err != nil {
+		return err
+	}
+	return g.Store.SaveStep(runID, path, res)
+}
+
+func (g stopGuarded) UpdateRun(run store.Run) error {
+	if err := g.refused(); err != nil {
+		return err
+	}
+	return g.Store.UpdateRun(run)
+}
+
+func (g stopGuarded) AppendEvent(runID string, e store.Event) (int, error) {
+	if err := g.refused(); err != nil {
+		return 0, err
+	}
+	return g.Store.AppendEvent(runID, e)
+}
+
+func (g stopGuarded) UpdateOperation(id string, outcome store.Outcome) error {
+	if err := g.refused(); err != nil {
+		return err
+	}
+	return g.Store.UpdateOperation(id, outcome)
+}
+
+func (g stopGuarded) CreateOperation(op store.Operation) error {
+	if err := g.refused(); err != nil {
+		return err
+	}
+	return g.Store.CreateOperation(op)
 }
 
 // Workers lists every worker with its live runs. Running, waiting and parked runs all hold their worker.
@@ -285,6 +351,9 @@ func (e *Engine) resume(runID string) {
 		}
 		e.drive(ctx, runID)
 		e.callers.Drop(runID)
+		if e.stopping.Load() {
+			return
+		}
 		e.failedLater(runID, "a held ticket answer could not be given to its run", e.answering().Redeliver(runID))
 	})
 }
@@ -293,8 +362,11 @@ func (e *Engine) resume(runID string) {
 // mark as failureOf: the mark only ranks endings inside a group, so a run's own cancel stays a failed run.
 func failureFlow(err error) flow {
 	failed := flow{kind: flowFail, message: err.Error(), cutOff: errors.Is(err, context.Canceled)}
-	if errors.Is(err, wire.ErrUnreachable) {
+	switch {
+	case errors.Is(err, wire.ErrUnreachable):
 		failed.code = codeWorker
+	case !failed.cutOff:
+		failed.code = codeOutputFailed
 	}
 	return failed
 }

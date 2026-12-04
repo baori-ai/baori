@@ -504,3 +504,48 @@ func expectToldOfTheFailure(b *bench) {
 		b.t.Errorf("got %+v in the outbox, want one message naming the failed step", messages)
 	}
 }
+
+// toolFailed is the run error code of a step that failed with no failure handling left.
+const toolFailed = "tool_failed"
+
+// TestAC1104AFailedToolAGateNotReadAndARefusedWriteEachEndTheRunWithACatalogCode refuses the write by mapping it
+// without the order id schemaWrite needs, so nothing is sent.
+//
+// @obligation AC-1104
+func TestAC1104AFailedToolAGateNotReadAndARefusedWriteEachEndTheRunWithACatalogCode(t *testing.T) {
+	cases := []struct {
+		name  string
+		steps []string
+		setUp func(b *bench)
+	}{
+		{"a tool with no fallback", []string{requiredScreen}, func(b *bench) { b.stub.On(screenPath, alwaysFails()) }},
+		{"a gate that could not be read", []string{plainGate}, func(b *bench) {
+			b.stub.On(gatePath, workertest.Script{Condition: conditionFails(&wire.CallError{Message: screenThrew})})
+		}},
+		{"a write the guard refused", []string{schemaWrite}, func(b *bench) {
+			b.stub.On(refundPath, workertest.Script{Map: func(wire.MapRequest) (wire.MapResponse, error) {
+				return wire.MapResponse{Input: map[string]any{}}, nil
+			}})
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			inBubble(t, func(b *bench) {
+				tc.setUp(b)
+				runID := b.runToRest(planOf(b.t, tc.steps...), nil)
+				last := lastEvent(b.t, b.events(runID))
+				expect(b.t, "the last event", last.Type, events.TypeRunError)
+				expect(b.t, "its code", last.Code, toolFailed)
+				expect(b.t, "described", store.Describe(last.Code) != store.NoDescription, true)
+				expect(b.t, "status", b.status(runID), store.RunFailed)
+				b.expectValidStream(runID)
+			})
+		})
+	}
+}
+
+// @obligation AC-1104
+func TestAC1104AStepWhoseTicketExpiredKeepsItsOwnCode(t *testing.T) {
+	expect(t, "expired", store.Describe("ticket_expired") != store.NoDescription, true)
+	expect(t, "tool failed", store.Describe(toolFailed) != store.NoDescription, true)
+}

@@ -44,8 +44,8 @@ func holdEndings(b *bench) heldEndings {
 func expectTheRealEnding(b *bench, runID string) {
 	b.t.Helper()
 	last := lastEvent(b.t, b.events(runID))
-	expect(b.t, "the last event", last.Type, events.TypeRunFinished)
-	expect(b.t, "outcome", last.Outcome, events.OutcomeFailed)
+	expect(b.t, "the last event", last.Type, events.TypeRunError)
+	expect(b.t, "run error code", last.Code, toolFailed)
 	expect(b.t, "run status", b.status(runID), store.RunFailed)
 	if got := b.stepResult(runID, "g").Error; !strings.Contains(got, realCause) {
 		b.t.Errorf("the group says %q, want %q", got, realCause)
