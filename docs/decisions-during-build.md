@@ -3751,3 +3751,19 @@ The step that cancels the run on a failure needs `GH_TOKEN` and `actions: write`
 - **Cost:** Neutral.
 - **Security:** The listing job stays free of any token.
 - **Usability:** Neutral.
+
+## 2026-12-05: a test makes what it needs, since a shard runs only its own files (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner turned on Auto-fix for pull request 102, which covers fixing its CI.
+
+The first sharded CI run failed AC-803 in tooling shard 4: the plugin build copies `packages/baori/examples`, which only `npm pack` makes, through `ship-examples.mjs` at prepack. In one run of every file another test had packed first; in a shard of its own nothing had.
+
+- **Issue:** a tooling test relied on another test file running before it.
+- **Chosen:** `test/plugin-build/harness.ts` makes the shipped examples with the same `shipExamples` when the folder is missing, before it builds the plugin.
+- **Supersedes or amends:** Supersedes nothing.
+- **Edits to earlier suites (logged under NFR-8).** `test/plugin-build/harness.ts`, which `plugin-build-mcp.test.ts` uses, gains the step. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** A shard is a fair test of each file alone.
+- **Cost:** Neutral.
+- **Security:** Neutral.
+- **Usability:** Neutral.
