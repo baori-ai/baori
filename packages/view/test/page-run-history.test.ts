@@ -202,7 +202,7 @@ void test('AC-19 AC-22: More runs keeps the filters and the rows while it loads,
       .getByRole('button', { name: /^Failed \d+$/ })
       .click()
     const rows = page.locator('[data-page="runs"] [data-run^="run_bad_"]')
-    await rows.nth(99).waitFor()
+    await page.locator('[data-page="runs"] [data-run="run_bad_099"]').waitFor()
     assert.equal(await rows.count(), 100)
     let release: () => void = () => undefined
     const held = new Promise<void>((resolve) => {
@@ -221,7 +221,7 @@ void test('AC-19 AC-22: More runs keeps the filters and the rows while it loads,
     assert.equal(await rows.count(), 100)
     await page.unroute(NEXT_PAGE)
     await refused.getByRole('button', { name: 'Try again' }).click()
-    await rows.nth(149).waitFor()
+    await page.locator('[data-page="runs"] [data-run="run_bad_149"]').waitFor()
     assert.equal(await rows.count(), 150)
     assert.match(page.url(), /status=failed/u)
     assert.equal(asked.at(-1)?.get('cursor'), 'c1')

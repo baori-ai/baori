@@ -35,6 +35,7 @@ const KNOWN_READS = new Set([
   '/api/learning/learned',
   '/api/brain/board',
   '/api/controls',
+  '/api/step-tests',
 ])
 
 const sourcePage = async (plan: Plan = refundPlan(), colorScheme: 'light' | 'dark' = 'light') => {
