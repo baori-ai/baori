@@ -11,7 +11,7 @@ import { builtShop, doctorOf, planted, type BuiltShop } from './connectors/zende
 import { baseWithheld, proven } from './sign-in/proofs.js'
 
 /** The commit this change started from, which the earlier suites are compared with. */
-const base = 'dadd4a0d9de38ceb58a597ce2f3afe6d925899c2'
+const base = '3e43ba532749eafbe14dfc2d6f8d09c92184c565'
 const sinceBase = { skip: baseWithheld(base) }
 const packages = ['google-workspace', 'github', 'email', 'postgres']
 const read = (path: string): string => readFileSync(join(repo, path), 'utf8')

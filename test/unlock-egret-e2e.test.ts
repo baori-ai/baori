@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url'
 
 import { dsseBundleOf, signEnvelopeWith } from '@baori/contract/signing'
 
+import { ciIsSet } from '../packages/baori/src/cli/policy/send-ci.js'
 import {
   freePort,
   listening,
@@ -60,14 +61,15 @@ const started: {
   servers: [],
 }
 
-/** Runs the built CLI in the project, with its own config folder and no CI setting, without blocking the relay. */
+/** Runs the built CLI in the project, with its own config folder and none of the variables that mark a CI run, without blocking the relay. */
 async function baori(...args: string[]): Promise<{ status: number | null; out: string }> {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     XDG_CONFIG_HOME: join(rig.dir, 'config'),
     NODE_OPTIONS: '',
   }
-  delete env.CI
+  for (const name of Object.keys(env))
+    if (ciIsSet({ [name]: env[name] })) Reflect.deleteProperty(env, name)
   const child = spawn('node', [cli, ...args], { cwd: rig.project.root, env, timeout: 120_000 })
   const out: string[] = []
   child.stdout.on('data', (chunk: Buffer) => out.push(chunk.toString('utf8')))

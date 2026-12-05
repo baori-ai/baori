@@ -57,7 +57,7 @@ void test("AC-19: this.connection('shop') passes, and any import or re-export of
   assert.match(failed[0]?.message ?? '', /imports \.\.\/\.\.\/fakes\/shop\.js from app\/fakes\//)
 })
 
-const BASE = '255d8446a9724c4aaaf652d57f7f9fe3cb308ffa'
+const BASE = '1f4e6913572e327aa04c35b4870941e17e74a348'
 const lines = (text: string): string[] => text.split('\n').filter((line) => line !== '')
 const git = (...args: string[]): string[] =>
   lines(execFileSync('git', args, { cwd: root, encoding: 'utf8' })).filter((file) =>

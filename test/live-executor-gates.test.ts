@@ -14,8 +14,8 @@ const rules = '.paqad/scripts/rules/baori'
 const git = (...args: string[]): string =>
   spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 26 }).stdout.trim()
 
-const START = '01d6d84da81828963a3c4cc8286bcbc90d6db478'
-const END = '2666d30fab5a7c99fd8da3c2db4cd4453bbf6c1c'
+const START = 'e6f780427dea8ca8fdb7dd9b32e7454bda4140a4'
+const END = '98ce4a97038466e6609128856b7350f3d7ebba05'
 
 const changed = (): string[] =>
   git('diff', '--name-only', '--diff-filter=d', START, END, '--', '.', ':!.paqad')

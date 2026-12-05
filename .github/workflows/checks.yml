@@ -136,6 +136,13 @@ jobs:
         run: npm run build
       - name: Install the pinned Paqad, whose rule scripts the tooling tests run
         run: npm install -g --ignore-scripts --no-audit --no-fund "paqad-ai@$(node -p "require('./plugins/baori/paqad-pin.json').version")"
+      - name: Install golangci-lint, which the guard acceptance tests run
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.15.0
+          install-only: true
+      - name: Run the tracked git hooks, as npm install's prepare script sets up
+        run: git config core.hooksPath .githooks
       - name: The root tooling suites
         timeout-minutes: 40
         run: node scripts/checks.mjs --only tooling --all

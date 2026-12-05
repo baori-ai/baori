@@ -3671,3 +3671,19 @@ Main and this change fixed four of the same problems in different ways. Each now
 - **Cost:** Neutral.
 - **Security:** Neutral.
 - **Usability:** Neutral.
+
+## 2026-12-05: the tooling and Go suites run in a fresh CI clone (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner turned on Auto-fix for pull request 102, which covers fixing its CI.
+
+The tooling suite's first CI runs (at f87fb188 and a5a48922) failed 26 tests that pass on a laptop. A laptop clone still holds the commits from before the 3 December history rewrite and a local `main`; a CI checkout has neither. The Go suite failed one test on timing.
+
+- **Issue:** tests read commits from before the rewrite, a local `main`, `golangci-lint`, the tracked hooks and macOS `stat`, and assume `CI` is the only CI marker and that npm exits 0 on SIGINT.
+- **Chosen:** each pinned commit points at its rewritten twin, the one with the same subject and author date. A test that finds where the branch left main tries `origin/main` before `main`. The tooling job installs `golangci-lint` and sets `core.hooksPath`, as `npm install` does. A test reads a file's size with `statSync`, clears every variable `ciIsSet` reads before it runs `baori policy:send`, and accepts the SIGINT that npm's shell re-raises on Linux, where npm ends by that signal even when its script exits 0. The wired set-up test waits for the waiting line before it pastes the key, since a key pasted first is held before the wait starts and the wait then ends without its line.
+- **Supersedes or amends:** Supersedes nothing.
+- **Edits to earlier suites (logged under NFR-8).** `connection-rules.test.ts`, `connector-batch-acceptance.test.ts`, `hardening-sweep-2-delivery.test.ts`, `l7-branch-acceptance.test.ts`, `live-executor-gates.test.ts`, `mcp-tool-standard-doc.test.ts`, `memory-knowledge-gates-acceptance.test.ts`, `restructure-acceptance.test.ts` and `runtime-five-features-delivery.test.ts` name the rewritten commits. `l7-branch-acceptance.test.ts`, `launch-trackers-acceptance.test.ts`, `output-delivery-go-acceptance.test.ts` and `phase-i-integration-checks.test.ts` take the merge base with `origin/main` first. `create-from-example-e2e.test.ts`, `unlock-egret-e2e.test.ts` and `cli-dev-acceptance.test.ts` run on Linux, and `setup_wired_test.go` waits for its log line. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** The tooling suite reads the same history in CI as on a laptop.
+- **Cost:** One more install step in the tooling job.
+- **Security:** Neutral.
+- **Usability:** Neutral.

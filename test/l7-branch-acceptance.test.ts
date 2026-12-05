@@ -27,7 +27,7 @@ const git = (...args: string[]): { readonly ok: boolean; readonly out: string } 
   return { ok: done.status === 0, out: done.stdout.trim() }
 }
 
-const BEFORE = '214289cf6cc3b370184e9e81a7ad22a5a0143ef0'
+const BEFORE = 'b8d619b28f3f3decb34d3c2c0f733185e1cccc5c'
 const CHANGE = '01M7JBAX5RWZFGGSB40TD4Q4SG'
 const LATER = [
   '01M7MPMBCM2785WXAR4ZGSHGY9',
@@ -169,7 +169,8 @@ void test('AC-50: the L7 row of the launch scope says thirty, as many as the con
 
 const rules = '.paqad/scripts/rules/baori'
 const base = (): string => {
-  const found = git('merge-base', 'main', 'HEAD')
+  const remote = git('merge-base', 'origin/main', 'HEAD')
+  const found = remote.ok ? remote : git('merge-base', 'main', 'HEAD')
   return found.ok && found.out !== '' ? found.out : BEFORE
 }
 
