@@ -3687,3 +3687,19 @@ The tooling suite's first CI runs (at f87fb188 and a5a48922) failed 26 tests tha
 - **Cost:** One more install step in the tooling job.
 - **Security:** Neutral.
 - **Usability:** Neutral.
+
+## 2026-12-05: a laptop runs the tooling and Go race suites one after another with the other timed suites (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner asked for the full checks to be kept running until they pass.
+
+Three local runs of the full checks each failed one different timing test in the heavy stage: AC-9's scan in under 1.5 seconds took 1.65, a temp folder was removed under the root build test, and acme-shop took 71 seconds to go from create to a playing run against a limit of 60. Each passes alone. The tooling suite and the Go race suite ran beside the framework suite, and the race detector fills every core.
+
+- **Issue:** the local heavy stage starves its own timed tests.
+- **Chosen:** `tooling` and `go-race` join the `dev-server` serial key in `scripts/checks/stages.mjs`, so on a laptop they run one after another with the framework, view and Docker proof suites. CI runs each in a job of its own, so CI is unchanged.
+- **Supersedes or amends:** Amends "One definition of the checks": the heavy stage on a laptop is now serial except for the listing check.
+- **Edits to earlier suites (logged under NFR-8).** `checks-runner.test.ts` gains one assertion that the timed suites and the Go race suite share the serial key. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** A local red in the heavy stage is a real red.
+- **Cost:** The heavy stage takes longer on a laptop.
+- **Security:** Neutral.
+- **Usability:** The pre-push hook and Paqad's checks stage give the same answer twice in a row.

@@ -65,6 +65,13 @@ void test('AC-25: each check is in one stage only, in the order static, fast, he
     docker.length >= 2 && docker.every((check) => check.serial === 'dev-server'),
     'the Docker proofs share host ports, so a laptop runs them one after another',
   )
+  const heavy = STAGES.find((stage) => stage.name === 'heavy')?.checks ?? []
+  const timed = ['tooling', 'framework', 'view', 'go-race']
+  assert.deepEqual(
+    heavy.filter((check) => timed.includes(check.name)).map((check) => check.serial),
+    timed.map(() => 'dev-server'),
+    'the timed suites and the Go race suite that fills the CPU run one after another on a laptop',
+  )
   const statics = STAGES[0]?.checks ?? []
   const build = statics.findIndex((check) => check.name === 'build')
   const lint = statics.findIndex((check) => check.name === 'lint')
