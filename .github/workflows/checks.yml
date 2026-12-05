@@ -304,9 +304,6 @@ jobs:
     needs: [scope, fast]
     if: needs.scope.outputs.listing == 'true'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: write
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -322,11 +319,6 @@ jobs:
         run: npm run build
       - name: Rerun the conformance suite on every listed package, outside ones sandboxed
         run: node scripts/checks.mjs --only listing --all
-      - name: Stop the rest of this run, which a failed check has already made red
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
 
   dockerproofs:
     needs: [scope, fast]

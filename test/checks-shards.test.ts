@@ -67,12 +67,16 @@ void test('each sharded runner takes its slice from BAORI_SHARD and runs everyth
 })
 
 void test('a heavy job that fails cancels the rest of the run, and a failed shard cancels its siblings', () => {
+  assert.equal(
+    ciJob('listing').permissions,
+    undefined,
+    'the listing job holds no token, so it cancels nothing',
+  )
   for (const name of [
     'tooling',
     'framework',
     'view',
     'go-race',
-    'listing',
     'dockerproofs',
     'builder-sandbox',
   ]) {

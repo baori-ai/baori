@@ -3735,3 +3735,19 @@ The jobs of the run at f03ace9c took: tooling 41 minutes (about 28 once AC-20 st
 - **Cost:** Each shard repeats its job's setup (checkout, install, build), so the total runner minutes grow while the time to a result falls.
 - **Security:** The artifacts hold coverage counts only and are kept one day. The heavy jobs hold `actions: write` only to cancel their own run; a pull request from a fork gets a read-only token, its cancel fails quietly and the run is red all the same.
 - **Usability:** A pull request learns its result in about the time of its slowest shard.
+
+## 2026-12-05: the listing job holds no token, so it does not cancel the run (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner turned on Auto-fix for pull request 102, which covers fixing its CI.
+
+The step that cancels the run on a failure needs `GH_TOKEN` and `actions: write`. AC-63 holds that no step of the listing job is given an environment, so no smoke test key or token can reach the packages it reruns.
+
+- **Issue:** the cancel step broke AC-63 in the listing job.
+- **Chosen:** the listing job keeps no token and no cancel step; it takes under a minute, and a failure there still turns `gate` red. Every other heavy job keeps the cancel step.
+- **Supersedes or amends:** Amends "a CI job over eight minutes runs in parallel shards" for the listing job only.
+- **Edits to earlier suites (logged under NFR-8).** `hardening-sweep-2-gates.test.ts` reads the timed files run alone from the shard's slice in `scripts/test-tooling.mjs`; `checks-shards.test.ts` proves the listing job holds no permissions. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** Neutral.
+- **Cost:** Neutral.
+- **Security:** The listing job stays free of any token.
+- **Usability:** Neutral.
