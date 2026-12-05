@@ -4,16 +4,16 @@ import { test } from 'node:test'
 
 import { signEnvelopeWith, verifyEnvelope } from '@baori/contract/signing'
 
-import { laptopAt, projectIn, releaseType, tempFolder } from './signer-support.js'
+import { laptopAt, projectIn, releaseType, tempFolder } from './signer-support.ts'
 
-import type * as Signer from '../src/index.js'
+import type * as Signer from '../src/index.ts'
 
 type SignerModule = typeof Signer
 
 // The CLI imports the signer by its package; a stub egret-cli imports it as a second, separate importer. A query
 // string gives the second import its own module instance, as a second package would have.
-const egretCli = '../src/index.js?egret-cli'
-const viaCli = (): Promise<SignerModule> => import('../src/index.js')
+const egretCli = '../src/index.ts?egret-cli'
+const viaCli = (): Promise<SignerModule> => import('../src/index.ts')
 const viaEgretCli = (): Promise<SignerModule> => import(egretCli)
 
 // @obligation UE-09

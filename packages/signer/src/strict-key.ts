@@ -8,12 +8,12 @@ import { join } from 'node:path'
 
 import { readTrustPolicy } from '@baori/contract'
 
-import { releaseInputBroken, releaseNoTrustPolicy, signerHelperReply } from './errors.js'
-import type { ProjectRef } from './types.js'
-import { resolveHelper } from './helper-path.js'
-import { runHelper } from './helper-run.js'
-import type { Laptop } from './places.js'
-import { replyOf, type PresenceKey } from './presence.js'
+import { releaseInputBroken, releaseNoTrustPolicy, signerHelperReply } from './errors.ts'
+import type { ProjectRef } from './types.ts'
+import { resolveHelper } from './helper-path.ts'
+import { runHelper } from './helper-run.ts'
+import type { Laptop } from './places.ts'
+import { replyOf, type PresenceKey } from './presence.ts'
 
 /** The person's local signed trust policy: the exact payload bytes. */
 const policyPath = '.baori/trust/trust-policy.json'

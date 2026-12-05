@@ -5,8 +5,8 @@ import { test } from 'node:test'
 
 import { checkOf, type ListedTool, type Recorded } from '@baori/contract/mcp-standard'
 
-import { conformanceProblems, RULES, type Snapshot } from '../src/index.js'
-import { hintsOf } from '../src/tools/define.js'
+import { conformanceProblems, RULES, type Snapshot } from '../src/index.ts'
+import { hintsOf } from '../src/tools/define.ts'
 
 const repo = join(import.meta.dirname, '../../..')
 const doc = readFileSync(join(repo, 'docs/design/mcp-tool-standard.md'), 'utf8')

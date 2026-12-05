@@ -7,10 +7,10 @@
 import type { Shape } from '@baori/contract/mcp-standard'
 import type { SessionFacts } from 'baori/api'
 
-import { fixProposal, statusOf, triesOf } from '../fix-it.js'
-import { releaseProposal, rollbackProposal } from '../handover.js'
-import { runLogOf } from '../run-log.js'
-import { cursorField, defineTool, done, type Args, type Tool, type ToolDeps } from './define.js'
+import { fixProposal, statusOf, triesOf } from '../fix-it.ts'
+import { releaseProposal, rollbackProposal } from '../handover.ts'
+import { runLogOf } from '../run-log.ts'
+import { cursorField, defineTool, done, type Args, type Tool, type ToolDeps } from './define.ts'
 
 const environmentField: Shape = {
   type: 'string',

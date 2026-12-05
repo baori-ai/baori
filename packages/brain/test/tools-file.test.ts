@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { brainTools, type BrainTool } from '../src/index.js'
+import { brainTools, type BrainTool } from '../src/index.ts'
 
 const file = join(import.meta.dirname, '../baori-tools.json')
 const withoutConnection = (tool: BrainTool): object =>

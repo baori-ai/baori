@@ -26,6 +26,7 @@ let scratch = ''
 
 before(async () => {
   writeFileSync(secret, 'kept')
+  rmSync(linked, { recursive: true, force: true })
   mkdirSync(linked, { recursive: true })
   symlinkSync(secret, linkInProject)
   worker = await startShop()

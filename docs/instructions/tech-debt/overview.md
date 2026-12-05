@@ -1,4 +1,6 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M9306014K2MBVJNRFG5SC4SK](TD-01M9306014K2MBVJNRFG5SC4SK.md) (debt, low): The approval-load p95 proof can exceed 50 ms on a GitHub-hosted runner with no code change
+- [TD-01M92QWHAQ5J1FYMTE1KHQWF0W](TD-01M92QWHAQ5J1FYMTE1KHQWF0W.md) (debt, medium): The framework CI job runs 15 minutes, unsharded, since its coverage floor cannot be merged from lcov shards
 - [TD-01M90E7EV5KGEG5XYGTQYHDEXN](TD-01M90E7EV5KGEG5XYGTQYHDEXN.md) (gap, low): The dev banner's example answer can name an approver the gate refuses
 - [TD-01M902CRCXS6EZ6F58R7Y24ZEN](TD-01M902CRCXS6EZ6F58R7Y24ZEN.md) (gap, low): A trust policy that allows a GitHub ref ending in * cannot release keylessly
 - [TD-01M902CQEQ1CFKNRN97XJ0TVA2](TD-01M902CQEQ1CFKNRN97XJ0TVA2.md) (gap, medium): A write that finished right before its step was saved can be repeated after a crash
@@ -10,7 +12,6 @@
 - [TD-01M902CGKFCJ0XMA6NC1S6YDK0](TD-01M902CGKFCJ0XMA6NC1S6YDK0.md) (gap, low): Codex and Gemini have no scrub hook, so a real case stays refused there
 - [TD-01M902CFJF0X9E1HSN5N244ZFG](TD-01M902CFJF0X9E1HSN5N244ZFG.md) (gap, low): Mollie signed next-generation webhooks (X-Mollie-Signature) are not checked
 - [TD-01M902CEFP7EYPKBZF3PRA2FQE](TD-01M902CEFP7EYPKBZF3PRA2FQE.md) (gap, medium): The worker does not reconcile a call whose answer was lost: a rerun may call the connector twice
-- [TD-01M8XZ01TXYGHKHQ04ZW59DYAS](TD-01M8XZ01TXYGHKHQ04ZW59DYAS.md) (debt, medium): Connector Docker proofs are killed under the full gate on 16 GB
 - [TD-01M8REH1EYMWT96X8MCR7S3CG4](TD-01M8REH1EYMWT96X8MCR7S3CG4.md) (debt, low): The bundled Paqad installs its optional engines on demand from version ranges, not exact versions
 - [TD-01M8M1X5ZA5GCV9B4FB7N3348Y](TD-01M8M1X5ZA5GCV9B4FB7N3348Y.md) (bug, medium): The compose proof of calls between agents hangs on main: the caller key is read as not P-256
 - [TD-01M8KYYKNMRAZQBC5J16597C2X](TD-01M8KYYKNMRAZQBC5J16597C2X.md) (bug, low): run.parked is emitted before the parked status is saved, so an immediate parked listing can miss the run
@@ -143,13 +144,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 140 open, 158 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 141 open, 159 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
 | medium   | 19   |
-| low      | 121  |
+| low      | 122  |
 
 ## Re-rated as features
 

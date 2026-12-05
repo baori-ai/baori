@@ -1,4 +1,4 @@
-import type { Connection, Driver, Sink } from './types.js'
+import type { Connection, Driver, Sink } from './types.ts'
 
 /** Where the built-in SSE stream of a run is read. */
 export interface SseOptions {

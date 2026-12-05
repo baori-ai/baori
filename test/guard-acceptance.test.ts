@@ -6,12 +6,17 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { provenBy } from './guard-acceptance-proofs.js'
-import { floorOf, profilePath } from './go-proofs/coverage.js'
+import { checkNamed } from './ci/checks.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const runtime = join(root, 'runtime')
 const modulePrefix = 'github.com/baori-ai/baori/runtime/'
 const maxOutput = 256 * 1024 * 1024
+
+/** The root manifest, read for its scripts. */
+interface Manifest {
+  scripts: Record<string, string>
+}
 
 interface Run {
   failed: boolean
@@ -33,15 +38,6 @@ const packages = [...new Set(allProving.map(packageOf))].map((path) => `./${path
 const pattern = `^(${[...new Set(allProving.map(testOf))].join('|')})$`
 
 const provingRun = run('go', ['test', '-race', '-count=1', '-json', '-run', pattern, ...packages])
-const profile = profilePath()
-const coverageRun = run('go', [
-  'test',
-  '-race',
-  '-covermode=atomic',
-  `-coverprofile=${profile}`,
-  './...',
-])
-const lintRun = run('golangci-lint', ['run', './...'])
 
 interface GoEvent {
   Action?: string
@@ -173,14 +169,19 @@ void test('AC-19: guard serve lists plans, refuses outside events from elsewhere
   await assertProven('AC-19')
 })
 
-void test('AC-20: lint reports zero issues and every package but main is at 95% coverage or more', async () => {
-  const lint = await lintRun
-  assert.equal(lint.failed, false, `golangci-lint failed:\n${lint.stdout}${lint.stderr}`)
-  assert.match(lint.stdout, /0 issues/)
-  const suite = await coverageRun
-  assert.equal(suite.failed, false, `go test failed:\n${suite.stdout}${suite.stderr}`)
-  const { status, out } = floorOf(profile)
-  assert.equal(status, 0, out)
+void test('AC-20: lint reports zero issues and every package but main is at 95% coverage or more', () => {
+  const scripts = (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as Manifest).scripts
+  assert.equal(checkNamed('lint-go').run, 'npm run lint:go')
+  assert.equal(scripts['lint:go'], 'cd runtime && golangci-lint run ./...')
+  assert.equal(checkNamed('go-race').run, 'npm run test:go')
+  assert.match(
+    scripts['test:go'] ?? '',
+    /go test -race -covermode=atomic -coverprofile=coverage\.out \.\/\.\.\./u,
+  )
+  assert.match(
+    scripts['test:go'] ?? '',
+    /node scripts\/go-coverage-floor\.mjs runtime\/coverage\.out runtime$/u,
+  )
 })
 
 void test('AC-21: a client starts a run, follows it through the approval and sees completed or a decline', async () => {

@@ -6,9 +6,9 @@ import { after, test } from 'node:test'
 
 import type * as realApi from 'baori/api'
 
-import { TOOL_RENAMES } from '../src/index.js'
-import { callTool, type ToolDeps } from '../src/tools.js'
-import { canary, project, toolDeps, removeProjects } from './tools/tool-support.js'
+import { TOOL_RENAMES } from '../src/index.ts'
+import { callTool, type ToolDeps } from '../src/tools.ts'
+import { canary, project, toolDeps, removeProjects } from './tools/tool-support.ts'
 
 const repo = join(import.meta.dirname, '../../..')
 const src = join(import.meta.dirname, '../src')
@@ -166,7 +166,7 @@ void test('a tool that throws answers internal_error and never repeats a foreign
 // @obligation AC-602
 void test('AC-602: fix_propose takes no price or context inputs and its next_step names try_cost_estimate', async () => {
   const deps = toolDeps(root, { seams: { ...toolDeps(root).seams, fetch: counted(1) } })
-  const listed = (await import('../src/tools.js')).tools.find((one) => one.name === 'fix_propose')
+  const listed = (await import('../src/tools.ts')).tools.find((one) => one.name === 'fix_propose')
   assert.deepEqual(listed?.inputSchema.properties, {})
   const priced = await callTool(deps, 'fix_propose', { price_input: 3, context_chars: 10 })
   assert.equal(priced.structuredContent.code, 'input_invalid')

@@ -3,7 +3,7 @@ import { mkdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import type { ProjectRef } from '../src/types.js'
+import type { ProjectRef } from '../src/types.ts'
 import {
   helperVariable,
   installedHelperPath,
@@ -13,7 +13,7 @@ import {
   signerForScope,
   testKeySigner,
   type Laptop,
-} from '../src/index.js'
+} from '../src/index.ts'
 import {
   fakeHelper,
   fakeKey,
@@ -25,7 +25,7 @@ import {
   releasePae,
   tempFolder,
   type FakeKey,
-} from './signer-support.js'
+} from './signer-support.ts'
 
 interface Bench {
   readonly base: string

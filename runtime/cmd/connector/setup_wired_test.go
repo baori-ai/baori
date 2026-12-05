@@ -68,8 +68,9 @@ func wireSetup(t *testing.T, extra map[string]string) (*setupWiring, error) {
 		}
 		values[name] = value
 	}
+	log := &lockedLog{w: &notedBuffer{wrote: make(chan struct{}, 1)}}
 	s := &setupWiring{
-		dir: filepath.Dir(values["BAORI_CONNECTOR_STATE"]), log: &lockedLog{w: &bytes.Buffer{}}, egret: server,
+		dir: filepath.Dir(values["BAORI_CONNECTOR_STATE"]), log: log, egret: server,
 		code: registry.Issue(stagingEnv, now),
 	}
 	var bound []string
@@ -91,6 +92,43 @@ func wireSetup(t *testing.T, extra map[string]string) (*setupWiring, error) {
 		s.health, s.public = bound[0], bound[1]
 	}
 	return s, err
+}
+
+// notedBuffer is the wired connector's log, which signals each write so a test can wait for a line without polling.
+type notedBuffer struct {
+	bytes.Buffer
+	wrote chan struct{}
+}
+
+func (b *notedBuffer) Write(p []byte) (int, error) {
+	n, err := b.Buffer.Write(p)
+	select {
+	case b.wrote <- struct{}{}:
+	default:
+	}
+	return n, err
+}
+
+// logged is what the wired connector has logged so far.
+func (s *setupWiring) logged() string {
+	s.log.mu.Lock()
+	defer s.log.mu.Unlock()
+	return s.log.w.(*notedBuffer).String()
+}
+
+// waitLogged waits until the connector has logged line, so a key pasted after it finds the wait already started: a
+// key pasted first is held before the wait begins, and the wait then ends at once without its line.
+func (s *setupWiring) waitLogged(t *testing.T, line string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	for !strings.Contains(s.logged(), line) {
+		select {
+		case <-s.log.w.(*notedBuffer).wrote:
+		case <-ctx.Done():
+			t.Fatalf("the connector never logged %q: %s", line, s.logged())
+		}
+	}
 }
 
 // page asks one address of the wired connector for the set-up page.
@@ -133,6 +171,8 @@ func TestAC10TheWiredSetUpPageTakesTheKeyAndTheConnectorEnrolsWithIt(t *testing.
 		held, _ := s.parts.ProofKey(t.Context())
 		key <- held
 	}()
+	waiting := "waiting for the enrolment key on " + setup.Path + " at this server's public address"
+	s.waitLogged(t, waiting)
 	if status, _ := s.page(t, http.MethodPost, s.public, url.Values{"key": {setupKey}}.Encode()); status != http.StatusOK {
 		t.Fatalf("the pasted key was not taken: %d", status)
 	}
@@ -164,10 +204,7 @@ func TestAC10TheWiredSetUpPageTakesTheKeyAndTheConnectorEnrolsWithIt(t *testing.
 	if _, body := s.page(t, http.MethodGet, s.public, ""); !strings.Contains(body, setup.CodeClosed) {
 		t.Fatalf("the page did not close after enrolment")
 	}
-	s.log.mu.Lock()
-	logged := s.log.w.(*bytes.Buffer).String()
-	s.log.mu.Unlock()
-	waiting := "waiting for the enrolment key on " + setup.Path + " at this server's public address"
+	logged := s.logged()
 	if !strings.Contains(logged, waiting) || strings.Contains(logged, setupKey[:16]) ||
 		strings.Contains(logged, setupDigest()[:16]) {
 		t.Fatalf("the waiting line did not name the address, or the log holds the key")

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
+import { runsBeforePushAndInCi } from './ci/checks.js'
 import { GO_PROOF_LIMIT_MS } from './go-proofs/runner.js'
 
 // The Go tests under -race with cgo, before a push and in CI, and the 5-minute budget (RL-f26f).
@@ -55,8 +56,7 @@ void test('AC-7: test:go runs every runtime package under -race with cgo, before
     scripts['test:go'] ?? '',
     /^cd runtime && node \.\.\/scripts\/go-test-budget\.mjs go test -race .* \.\/\.\.\. /u,
   )
-  assert.match(read('lefthook.yml'), /^pre-push:[\s\S]*- name: go-race\n\s+run: npm run test:go$/mu)
-  assert.match(read('.github/workflows/go-race.yml'), /run: npm run test:go$/mu)
+  assert.equal(runsBeforePushAndInCi('npm run test:go').name, 'go-race')
   assert.match(read('scripts/go-test-budget.mjs'), /BAORI_GO_TEST_BUDGET_SECONDS \?\? 300\)/u)
 })
 

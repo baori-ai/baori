@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
+import { checkNamed, ciJob, ciJobsRunning } from './ci/checks.js'
 import { repo } from './cli-harness.js'
 import { goProof, optInProof } from './go-proofs/runner.js'
 
@@ -146,7 +147,15 @@ void test('AC-53: with no database address the real-Postgres proofs report skipp
 })
 
 void test('AC-53: the store-postgres CI job runs the statements proofs against its server', () => {
-  const job = readFileSync(join(repo, '.github/workflows/store-postgres.yml'), 'utf8')
-  assert.match(job, /BAORI_STORE_POSTGRES_URL: postgres:\/\//u)
-  assert.match(job, /run: go test -race -count=1 -v \.\/internal\/connector\/statements\/\.\.\./u)
+  const job = ciJob('go-race')
+  assert.equal(job.services?.postgres?.image, 'pgvector/pgvector:pg17')
+  assert.match(job.env?.BAORI_STORE_POSTGRES_URL ?? '', /^postgres:\/\/[^@]+@127\.0\.0\.1:5432\//u)
+  assert.deepEqual(ciJobsRunning('go-race'), ['go-race'])
+  assert.equal(checkNamed('go-race').run, 'npm run test:go')
+  const scripts = (
+    JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>
+    }
+  ).scripts
+  assert.match(scripts['test:go'] ?? '', /^cd runtime && .*go test -race .*\.\/\.\.\. /u)
 })

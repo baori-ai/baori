@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { cliEntry, createBaori, type Io, type Main } from '../src/index.js'
+import { cliEntry, createBaori, type Io, type Main } from '../src/index.ts'
 
 const io: Io = { cwd: '/tmp', out: () => undefined, err: () => undefined }
 

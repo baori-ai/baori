@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -15,7 +15,11 @@ const rowIds = (text: string): string[] =>
 // A tracker update may change a row's status, but it never drops a row.
 // @obligation AC-108
 void test('AC-108: the build never overwrote docs/progress.md or docs/decisions-during-build.md', () => {
-  const base = git('merge-base', 'HEAD', 'main').trim()
+  const base = ['origin/main', 'main']
+    .map((ref) => spawnSync('git', ['merge-base', 'HEAD', ref], { cwd: repo, encoding: 'utf8' }))
+    .find((ran) => ran.status === 0)
+    ?.stdout.trim()
+  assert.ok(base !== undefined && base !== '', 'HEAD has no merge base with origin/main or main')
   const decisions = 'docs/decisions-during-build.md'
   assert.ok(existsSync(join(repo, decisions)), decisions)
   const counted = git('diff', '--numstat', base, '--', decisions).trim()

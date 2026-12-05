@@ -19,8 +19,8 @@ import { goProof } from './go-proofs/runner.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const rules = '.paqad/scripts/rules/baori'
-const BEFORE = '2386c176e21737e34663bb44f4aa0e92cb71eaf9'
-const END = '40d313c085374140f495ec57506510b734d693a9'
+const BEFORE = '1741acfcfa26c5d27435d71eaceee3091fa831d9'
+const END = 'e0ab1115aa26ee47bfd238bd69960e6ff302e090'
 
 const git = (...args: string[]): { readonly ok: boolean; readonly out: string } => {
   const done = spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 26 })

@@ -7,6 +7,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -139,8 +140,8 @@ void test('the packed package ships the five examples and nothing else', () => {
   )
   for (const file of files)
     assert.doesNotMatch(readFileSync(join(unpacked, file), 'utf8'), liveKey, file)
-  const size = execFileSync('stat', ['-f', '%z', baoriTarball], { encoding: 'utf8' })
-  assert.ok(Number(size) < packLimitBytes, `the pack is ${size.trim()} bytes`)
+  const { size } = statSync(baoriTarball)
+  assert.ok(size < packLimitBytes, `the pack is ${String(size)} bytes`)
 })
 
 /** The environment of a person with no key: nothing of Baori's or any model's. */

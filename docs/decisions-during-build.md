@@ -2905,6 +2905,11 @@ The builder's choices:
 - **The tooling drift is fixed in this change (D-01M8XDASCX0EFGY87RK8CVPQDR).** Main's start-from-green gate was red, so 17 drifted root tooling tests are repaired here. Two sub-rulings: the `paqad-chain` release job's exact grants (`contents: write` and `pull-requests: write`) are allowed and any other job or grant is refused; the guard table is checked in one direction, so every table entry's Go test carries its tag and tags from later changes are not required in the table.
 - **The changed-file tests are bounded to their own change's range.** The tests that list changed files end at their own branch's merge commit, not at the moving `HEAD` or the working tree.
 
+## 2026-12-04: One definition of the checks, main's workspace reds and the Paqad chain listing (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+- **Edits to earlier suites (logged under NFR-8).** Seven CI workflows are folded into `.github/workflows/checks.yml`, run through `scripts/checks.mjs`, so the suites that read the old workflow files now read the checks job or the stage that holds the same guarantee. Titles are kept except where the fact changed: `test/listing-workflow.test.ts` AC-10 and AC-63 and `test/month-spend-acceptance.test.ts` AC-65 name the checks workflow's jobs, and `test/workspace-tests-workflow.test.ts` says the rest part runs in the fast stage before framework and view. `test/connector-batch-go-acceptance.test.ts` AC-53 reads the go-race job's Postgres service in place of `store-postgres.yml`, title kept. Also edited, titles kept: `test/checks-coverage.test.ts`, `test/dockerproofs-build-order.test.ts`, `test/dockerproofs-watch.test.ts`, `test/egret-chain-checks.test.ts`, `test/go-test-budget.test.ts`, `test/l7-branch-acceptance.test.ts`, `test/loose-ends-branch-acceptance.test.ts`, `test/model-mistral-smoke.test.ts`, `test/phase-i-deploy-pin-wiring.test.ts`, `test/pre-push-hook.test.ts`, `test/tooling.test.ts`, `test/workflow-guard.test.ts`, `packages/baori/test/worker-boundary-links.test.ts` `packages/baori/test/worker-snapshot.test.ts` (the snapshot now leaves out `storage/`, AC-28) and `test/unlock-egret-e2e.test.ts` (the built CLI may take 120 s, not 45 s, since the fast stage runs suites side by side).
+- **The tooling suite now runs in CI, so its old reds are fixed here.** It ran only in Paqad's local checks before, and `main` held 27 failures nobody saw. The stand-in Paqad package gains the `dist/cli/index.js` and `dist/plugin/manifest-build.js` its tests read (they were never committed, since `dist/` is ignored; `.gitignore` now keeps this one), `test/plugin-build.test.ts` reads the shipped pin instead of naming 1.135.0 (title renamed to "the shipped pin is a released version with its npm integrity and a sha256 fingerprint"), and `runtime/internal/egret/builder/counts_test.go` waits for its first build before the test ends, so the temp folder is not removed under it. `packages/baori/test/worker-boundary-links.test.ts` clears a planted link a stopped run left behind before it plants its own, title kept.
+
 ## 2026-12-04: A-03 a retried create skips files that already match (change 01M8ZXX2HN9Y017R16WYKCZJ11)
 
 Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
@@ -3650,3 +3655,179 @@ Status: accepted. Signed by the High Table chief; the owner delegated every ruli
 Earlier commits of this change wrote these notes onto the edit lines of two older entries. That changed text above the log's end, which the log forbids, so the older lines are back to their words and the notes stand here.
 
 - **Edits to earlier suites.** `workspace-tests-workflow.test.ts` renames its AC-61 Node title to Node 26, and `l7-branch-acceptance.test.ts` lists the old title as replaced and renames its own AC-52 title to name Node 26 for the workspace suites. `checks-coverage.test.ts` reads the proofs command on its own line of the step's script, which now also logs the memory, title kept. `fake-agreement.test.ts` names each run and its steps when the guard never holds the run, titles kept. `door_events_test.go` and `door_events_leak_test.go` read the skipped-event log line with the declared type or `not subscribed` and no id, every title kept.
+
+## 2026-12-05: merging main into the one-definition-of-checks change (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner delegated every ruling of this redesign build and asked for main to be merged into pull request 102 before it is committed.
+
+Main and this change fixed four of the same problems in different ways. Each now has one fix.
+
+- **Issue:** two fixes each for the connector test memory, the presence helper that is not a program, the proxy CA of the Docker proof images and the coverage floors that Node 25 misread.
+- **Chosen:** the connector tests keep main's fix (7ed6d630) and drop this change's blocking clocks, since main's guard test rejects a wiring with no context and its clock test expects a sleep to return while the context lives. The presence helper keeps this change's check, made when the helper path is resolved, and drops main's second copy in `helper-run.ts`. The Docker proofs take main's `--ca-file` first and this change's `BAORI_DOCKER_EXTRA_CA` second (`proofCa` in `scripts/dockerproofs/images.mjs`). The workspace suites stay on Node 25 in `checks.yml`: main moved them to Node 26 because `tsx` made Node 25 count import lines as unrun, and this change runs them on Node's own TypeScript support, which reads them at 100% on Node 25. The CI Docker proofs keep this change's rounds at two packages a time, since the memory cause is fixed, and add main's swap as a safety net. The view job also runs main's Firefox step-up cases.
+- **Supersedes or amends:** amends "the workspace suites run on Node 26 in CI" (they stay on Node 25, as above) and "the CI Docker proofs run one package at a time" (two a time, in rounds).
+- **Edits to earlier suites (logged under NFR-8).** `workspace-tests-workflow.test.ts` reads the Go cache and the guard build from the framework and view jobs of `checks.yml`; `docker-extra-ca.test.ts` reads `proofCa` and gains one test; `aws-sandbox-tooling-fixes.test.ts` AC-802 calls `proofCa` in place of `caArgs`, which is no longer exported; `packages/stream-client` leaves `src/types.ts` out of its coverage, as main's AC-805 reads. `scripts/contract-pack/tarball.mjs` leaves out a generator's `<file>.<pid>.next`, which main's whole writes put beside the output, since a parallel pack listed one and failed reading it once renamed; `generators-write-whole.test.ts` gains one test. `build-order.test.ts` reads the three Docker proof facts from the dockerproofs job of `checks.yml`, and its "one package at a time with two hours" title becomes "each round on a runner of its own, two packages at a time"; `dockerproofs-build-order.test.ts` AC-15 reads Firefox in the view install; `packages/view/test/e4-stepup-prompt.test.ts` AC-1504 reads the view job of `checks.yml`; `docker-pass-decisions.test.ts` AC-2001 takes any later dated entry after its own, not only 2026-12-04 ones. The tech-debt overview counts follow the closed TD. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** One fix for each problem.
+- **Cost:** Neutral.
+- **Security:** Neutral.
+- **Usability:** Neutral.
+
+## 2026-12-05: the tooling and Go suites run in a fresh CI clone (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner turned on Auto-fix for pull request 102, which covers fixing its CI.
+
+The tooling suite's first CI runs (at f87fb188 and a5a48922) failed 26 tests that pass on a laptop. A laptop clone still holds the commits from before the 3 December history rewrite and a local `main`; a CI checkout has neither. The Go suite failed one test on timing.
+
+- **Issue:** tests read commits from before the rewrite, a local `main`, `golangci-lint`, the tracked hooks and macOS `stat`, and assume `CI` is the only CI marker and that npm exits 0 on SIGINT.
+- **Chosen:** each pinned commit points at its rewritten twin, the one with the same subject and author date. A test that finds where the branch left main tries `origin/main` before `main`. The tooling job installs `golangci-lint` and sets `core.hooksPath`, as `npm install` does. A test reads a file's size with `statSync`, clears every variable `ciIsSet` reads before it runs `baori policy:send`, and accepts the SIGINT that npm's shell re-raises on Linux, where npm ends by that signal even when its script exits 0. The wired set-up test waits for the waiting line before it pastes the key, since a key pasted first is held before the wait starts and the wait then ends without its line.
+- **Supersedes or amends:** Supersedes nothing.
+- **Edits to earlier suites (logged under NFR-8).** `connection-rules.test.ts`, `connector-batch-acceptance.test.ts`, `hardening-sweep-2-delivery.test.ts`, `l7-branch-acceptance.test.ts`, `live-executor-gates.test.ts`, `mcp-tool-standard-doc.test.ts`, `memory-knowledge-gates-acceptance.test.ts`, `restructure-acceptance.test.ts` and `runtime-five-features-delivery.test.ts` name the rewritten commits. `l7-branch-acceptance.test.ts`, `launch-trackers-acceptance.test.ts`, `output-delivery-go-acceptance.test.ts` and `phase-i-integration-checks.test.ts` take the merge base with `origin/main` first. `create-from-example-e2e.test.ts`, `unlock-egret-e2e.test.ts` and `cli-dev-acceptance.test.ts` run on Linux, and `setup_wired_test.go` waits for its log line. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** The tooling suite reads the same history in CI as on a laptop.
+- **Cost:** One more install step in the tooling job.
+- **Security:** Neutral.
+- **Usability:** Neutral.
+
+## 2026-12-05: a laptop runs the tooling and Go race suites one after another with the other timed suites (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner asked for the full checks to be kept running until they pass.
+
+Three local runs of the full checks each failed one different timing test in the heavy stage: AC-9's scan in under 1.5 seconds took 1.65, a temp folder was removed under the root build test, and acme-shop took 71 seconds to go from create to a playing run against a limit of 60. Each passes alone. The tooling suite and the Go race suite ran beside the framework suite, and the race detector fills every core.
+
+- **Issue:** the local heavy stage starves its own timed tests.
+- **Chosen:** `tooling` and `go-race` join the `dev-server` serial key in `scripts/checks/stages.mjs`, so on a laptop they run one after another with the framework, view and Docker proof suites. CI runs each in a job of its own, so CI is unchanged.
+- **Supersedes or amends:** Amends "One definition of the checks": the heavy stage on a laptop is now serial except for the listing check.
+- **Edits to earlier suites (logged under NFR-8).** `checks-runner.test.ts` gains one assertion that the timed suites and the Go race suite share the serial key. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** A local red in the heavy stage is a real red.
+- **Cost:** The heavy stage takes longer on a laptop.
+- **Security:** Neutral.
+- **Usability:** The pre-push hook and Paqad's checks stage give the same answer twice in a row.
+
+## 2026-12-05: the guard's lint and coverage acceptance reads the gates that enforce them (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner turned on Auto-fix for pull request 102, which covers fixing its CI.
+
+Once the tooling job installed `golangci-lint`, AC-20 of `guard-acceptance.test.ts` ran the whole Go lint and a race coverage run of every runtime package inside the tooling suite, hit its 600-second limit, and pushed the job past its 40-minute step. The same lint is the `lint-go` check of the static stage and the same coverage run with its 95% floor is `npm run test:go`, the go-race check.
+
+- **Issue:** the tooling job ran the Go lint and the Go race coverage a second time.
+- **Chosen:** AC-20 proves that `lint-go` runs `golangci-lint run ./...` and that `go-race` runs the race coverage of `./...` and then `go-coverage-floor.mjs`, which the staged checks run before every push and in CI.
+- **Supersedes or amends:** Supersedes nothing.
+- **Edits to earlier suites (logged under NFR-8).** `guard-acceptance.test.ts` AC-20 reads the staged checks and the root scripts. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** The Go lint and coverage are judged in one place each.
+- **Cost:** About ten minutes less in the tooling job.
+- **Security:** Neutral.
+- **Usability:** Neutral.
+
+## 2026-12-05: a CI job over eight minutes runs in parallel shards (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner ruled that CI must be fast as well as fail fast: any job that takes over eight minutes is split so its parts run side by side, and once anything fails, nothing else keeps running, since the run is already red.
+
+The jobs of the run at f03ace9c took: tooling 41 minutes (about 28 once AC-20 stopped running the Go gates again), dockerproofs rest 17, framework 15, go-race 11, dockerproofs connector 7, view 7, static 4, fast 3, and the rest under 3.
+
+- **Issue:** four jobs take over eight minutes.
+- **Chosen:** one variable, `BAORI_SHARD=i/n`, which the CI matrix sets on the step and `scripts/checks/shard.mjs` reads, picks slice `i` of `n`, dealt round robin over a sorted list so each slice gets a share of the heavy items. Unset, every runner runs everything, so a laptop and the pre-push hook run each check whole as before. tooling runs in four shards by test file, the timed files still alone inside theirs. go-race runs in two shards by Go package; the coverage floor is judged per package, so each shard judges the packages it ran. The rest round of the Docker proofs runs in two shards by package, and the connector round stays alone. framework stays one job for now: Node's `--test-shard` splits its tests cleanly, but its 95% coverage floor is judged over the whole suite and lcov from shards cannot be merged faithfully, since Node numbers each branch by its place among the ranges V8 reported for the file and that place moves between shards (three shards merged read 85.13% of branches where the whole run reads 95.51%). TD-01M92QWHAQ5J1FYMTE1KHQWF0W holds the fix to consider. Every matrix sets `fail-fast: true`, so a failed shard cancels its siblings, and every heavy job ends with a step that runs only on its failure and cancels the whole run with `gh run cancel`, for which those jobs hold `actions: write`; `gate` is then cancelled, which keeps the required check red.
+- **Supersedes or amends:** Amends "One definition of the checks": a heavy CI job may run as a matrix of shards of one check. Amends the earlier `fail-fast: false` of the Docker proof rounds.
+- **Edits to earlier suites (logged under NFR-8).** `dockerproofs-build-order.test.ts` AC-15 reads the rounds and shards of the include matrix through `matrixValues`, which `test/ci/checks.ts` gains with the `permissions` field of a job, and reads `fail-fast: true`. `checks-shards.test.ts` is new. Every title kept.
+- **Scalability:** A job that grows past eight minutes gets more shards by editing its matrix.
+- **Maintenance:** One variable and one slicing rule for every runner.
+- **Cost:** Each shard repeats its job's setup (checkout, install, build), so the total runner minutes grow while the time to a result falls.
+- **Security:** The artifacts hold coverage counts only and are kept one day. The heavy jobs hold `actions: write` only to cancel their own run; a pull request from a fork gets a read-only token, its cancel fails quietly and the run is red all the same.
+- **Usability:** A pull request learns its result in about the time of its slowest shard.
+
+## 2026-12-05: the listing job holds no token, so it does not cancel the run (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner turned on Auto-fix for pull request 102, which covers fixing its CI.
+
+The step that cancels the run on a failure needs `GH_TOKEN` and `actions: write`. AC-63 holds that no step of the listing job is given an environment, so no smoke test key or token can reach the packages it reruns.
+
+- **Issue:** the cancel step broke AC-63 in the listing job.
+- **Chosen:** the listing job keeps no token and no cancel step; it takes under a minute, and a failure there still turns `gate` red. Every other heavy job keeps the cancel step.
+- **Supersedes or amends:** Amends "a CI job over eight minutes runs in parallel shards" for the listing job only.
+- **Edits to earlier suites (logged under NFR-8).** `hardening-sweep-2-gates.test.ts` reads the timed files run alone from the shard's slice in `scripts/test-tooling.mjs`; `checks-shards.test.ts` proves the listing job holds no permissions. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** Neutral.
+- **Cost:** Neutral.
+- **Security:** The listing job stays free of any token.
+- **Usability:** Neutral.
+
+## 2026-12-05: a test makes what it needs, since a shard runs only its own files (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner turned on Auto-fix for pull request 102, which covers fixing its CI.
+
+The first sharded CI run failed AC-803 in tooling shard 4: the plugin build copies `packages/baori/examples`, which only `npm pack` makes, through `ship-examples.mjs` at prepack. In one run of every file another test had packed first; in a shard of its own nothing had.
+
+- **Issue:** a tooling test relied on another test file running before it.
+- **Chosen:** `test/plugin-build/harness.ts` makes the shipped examples with the same `shipExamples` when the folder is missing, before it builds the plugin.
+- **Supersedes or amends:** Supersedes nothing.
+- **Edits to earlier suites (logged under NFR-8).** `test/plugin-build/harness.ts`, which `plugin-build-mcp.test.ts` uses, gains the step. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** A shard is a fair test of each file alone.
+- **Cost:** Neutral.
+- **Security:** Neutral.
+- **Usability:** Neutral.
+
+## 2026-12-05: the living view test's clean-up stops a dev group that is still there (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner turned on Auto-fix for pull request 102, which covers fixing its CI.
+
+In tooling shard 3 every test of `living-view-acceptance.test.ts` passed and its `after` hook failed with `kill ESRCH`: the stop test had ended the dev group, whose process had not yet reported its exit, so the hook signalled a group that was gone. The same error showed in the tooling run at a5a48922.
+
+- **Issue:** the clean-up failed the file when the group it stops had already stopped.
+- **Chosen:** the hook treats `ESRCH`, a group that is gone, as stopped, and still fails on any other error.
+- **Supersedes or amends:** Supersedes nothing.
+- **Edits to earlier suites (logged under NFR-8).** `living-view-acceptance.test.ts` gains `stopGroup` in its `after` hook. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** Neutral.
+- **Cost:** Neutral.
+- **Security:** Neutral.
+- **Usability:** Neutral.
+
+## 2026-12-05: AC-47 allows the living view clean-up line that the ESRCH fix replaced (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner turned on Auto-fix for pull request 102, which covers fixing its CI.
+
+AC-47 of `memory-knowledge-gates-acceptance.test.ts` holds `living-view-acceptance.test.ts` to main but for the lines it lists as replaced on purpose. The fix that lets the clean-up pass when the dev group has stopped replaced the line that signalled the group, so AC-47 failed.
+
+- **Issue:** the clean-up fix changed a line AC-47 guards.
+- **Chosen:** AC-47 lists the replaced line beside the two hardening sweep 2 replaced; once this change is on main the line is no longer different from main.
+- **Supersedes or amends:** Supersedes nothing.
+- **Edits to earlier suites (logged under NFR-8).** `memory-knowledge-gates-acceptance.test.ts` lists one more replaced line. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** Neutral.
+- **Cost:** Neutral.
+- **Security:** Neutral.
+- **Usability:** Neutral.
+
+## 2026-12-05: the worker rig builds its project when no approvers are compiled (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner turned on Auto-fix for pull request 102, which covers fixing its CI.
+
+In tooling shard 1 every test of `worker-e2e.test.ts` failed: the guard answered 403 to Sara's approval. The rig compiles the agent's plan but the guard reads `.baori/approvers.json` from the project, which `baori build` writes and git ignores. In one run of every file another test had built acme-shop first; in a shard of its own nothing had, and on a laptop the file was left from earlier runs.
+
+- **Issue:** the worker rig relied on another test having built the project.
+- **Chosen:** `startRig` in `test/worker-harness.ts` runs `baori build` in the project when it has no compiled approvers, as a developer does before `baori dev`.
+- **Supersedes or amends:** Supersedes nothing.
+- **Edits to earlier suites (logged under NFR-8).** `test/worker-harness.ts`, which `worker-e2e.test.ts` and the other worker suites use, gains the step. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** A shard is a fair test of each file alone.
+- **Cost:** One build the first time a fresh checkout starts a rig.
+- **Security:** Neutral.
+- **Usability:** Neutral.
+
+## 2026-12-05: the tooling runner keeps the shard to itself (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner turned on Auto-fix for pull request 102, which covers fixing its CI.
+
+Running the four tooling shards in a fresh clone failed four tests of `go-test-budget.test.ts` in shard 2: the runner handed `BAORI_SHARD` on to the tests, so the Go wrapper they start with a stand-in `go` asked the real `go list` for its slice.
+
+- **Issue:** a test saw the shard meant for the runner.
+- **Chosen:** `scripts/test-tooling.mjs` picks its files with `BAORI_SHARD` and starts the tests without it, so each test runs as in a whole run.
+- **Supersedes or amends:** Supersedes nothing.
+- **Edits to earlier suites (logged under NFR-8).** `checks-shards.test.ts` gains one test. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** Neutral.
+- **Cost:** Neutral.
+- **Security:** Neutral.
+- **Usability:** Neutral.

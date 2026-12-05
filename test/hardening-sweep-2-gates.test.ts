@@ -115,5 +115,8 @@ void test('the tooling tests run the load-timed files alone, after every other f
     'test/rules-runner.test.ts',
   ])
   for (const file of files) assert.ok(existsSync(join(root, file)), file)
-  assert.match(script, /'--test-concurrency=1', \.\.\.ALONE/)
+  assert.match(
+    script,
+    /run\(\s*\['--test-concurrency=1'\],\s*files\.filter\(\(file\) => ALONE\.includes\(file\)\),?\s*\)/u,
+  )
 })

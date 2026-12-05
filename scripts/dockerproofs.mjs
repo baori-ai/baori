@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-import { caArgs, imageBuild } from './dockerproofs/images.mjs'
+import { proofRun } from './dockerproofs-rounds.mjs'
+import { imageBuild, proofCa } from './dockerproofs/images.mjs'
 
 // Runs every Go test tagged dockerproofs with the containers it needs: builds the runtime image (also the Lambda
 // image), the server builder image and the connector image the builder's egress proxy runs from, brings up Postgres with pgvector, the Data API in front of it, the floci AWS emulator, the image registry
@@ -14,10 +15,13 @@ import { caArgs, imageBuild } from './dockerproofs/images.mjs'
 // their own compose projects, from the images built here. The release compose proof drives the real baori CLI
 // (policy:send) against the compose connector, so the CLI is built before the services come up. At most four test
 // packages run at once beside the containers, since more starve them on a 16 GB machine; BAORI_DOCKERPROOFS_PACKAGES
-// sets another number. BAORI_DOCKERPROOFS_RUN (a go test -run pattern) and BAORI_DOCKERPROOFS_PATH (a package path
+// sets another number; the connector package runs alone after them (dockerproofs-rounds.mjs). BAORI_DOCKERPROOFS_TIMEOUT
+// sets go test's -timeout (45m by default), so a hung proof prints its stacks before a CI job limit kills the run.
+// BAORI_DOCKERPROOFS_RUN (a go test -run pattern) and BAORI_DOCKERPROOFS_PATH (a package path
 // under runtime, ./... by default) run one proof alone, verbose, with the same containers and settings. Behind a
-// TLS-inspecting proxy, --ca-file <proxy-ca.pem> hands that CA to the build stages that reach the network, through the
-// extra-ca build context of each Dockerfile; it is never part of an image.
+// TLS-inspecting proxy, --ca-file <proxy-ca.pem> (or BAORI_DOCKER_EXTRA_CA, which the checks runner passes) hands that
+// CA to the build stages that reach the network, through the extra-ca build context of each Dockerfile; it is never
+// part of an image.
 
 const root = join(import.meta.dirname, '..')
 const PROJECT = 'baori-dockerproofs'
@@ -32,11 +36,8 @@ const JOBS = `-p=${process.env.BAORI_DOCKERPROOFS_PACKAGES || '4'}`
 const FILES = ['docker/compose.yaml', 'docker/compose.aws.yaml', 'docker/compose.streams.yaml']
 const AWS_SERVICES = ['aws-emulator', 'aws-router']
 const SERVICES = ['postgres', 'local-data-api', ...AWS_SERVICES, 'image-registry', 'soketi']
-const RUN = process.env.BAORI_DOCKERPROOFS_RUN
-const ONLY = RUN ? ['-v', '-run', RUN] : []
-const PACKAGES = process.env.BAORI_DOCKERPROOFS_PATH || './...'
-const GO = ['test', '-race', '-tags', 'dockerproofs', '-count=1', JOBS, '-timeout', '45m', './...']
-
+const LIMIT = process.env.BAORI_DOCKERPROOFS_TIMEOUT || '45m'
+const GO = ['test', '-race', '-tags', 'dockerproofs', '-count=1', JOBS, '-timeout', LIMIT, './...']
 const PROOF_ENV = {
   BAORI_TEST_RUNTIME_IMAGE: IMAGE,
   BAORI_TEST_LAMBDA_IMAGE: IMAGE,
@@ -137,20 +138,21 @@ const waitFor = async (name, url) => {
 }
 
 const proofs = async () => {
-  const ca = caArgs(process.argv)
+  const ca = proofCa(process.argv)
   for (const [file, tag] of [['docker/runtime/Dockerfile', IMAGE], ...BUILDER_IMAGES])
     if (run('docker', imageBuild(file, tag, ca)) !== 0)
       throw new Error(`building the ${tag} image failed`)
   if (run('npm', ['run', 'build']) !== 0)
-    throw new Error('building the packages (npm run build) failed')
+    throw new Error('building the contract and the baori CLI failed')
   compose('down', '-v', '--remove-orphans')
   if (compose('up', '-d', '--wait', ...SERVICES) !== 0)
     throw new Error(`the services ${SERVICES.join(', ')} did not come up healthy`)
   for (const [name, url] of READY) await waitFor(name, url)
-  return goTest([...GO.slice(0, -1), ...ONLY, PACKAGES], {
+  const options = {
     cwd: join(root, 'runtime'),
     env: { ...process.env, ...PROOF_ENV, CGO_ENABLED: '1' },
-  })
+  }
+  return proofRun({ goTest, flags: GO.slice(0, -1), jobs: JOBS, options })
 }
 
 const main = async () => {

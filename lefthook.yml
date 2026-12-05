@@ -28,19 +28,5 @@ pre-push:
       files: git ls-files
       use_stdin: true
       run: if command -v paqad-ai >/dev/null 2>&1; then paqad-ai git-workflow check-push || exit 1; fi
-    - name: rules
-      files: git ls-files
-      run: npm run rules
-    - name: go-race
-      run: npm run test:go
-    - name: listing-check
-      run: npm run listing:check
-    - name: knip
-      run: npm run knip
-    - name: duplicates
-      run: npm run duplicates
-    - name: private-key-scan
-      run: node scripts/deploy-pin.mjs scan
-    - name: golangci-lint-new-code
-      root: runtime/
-      run: golangci-lint run --new-from-rev=main ./...
+    - name: checks
+      run: node scripts/checks.mjs

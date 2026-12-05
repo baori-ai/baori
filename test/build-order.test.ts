@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { ciJob, ciText, jobRuns, RUN_CHECKS } from './ci/checks.js'
+
 const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (path: string): string => readFileSync(join(root, path), 'utf8')
 
@@ -59,34 +61,36 @@ void test('the Docker proofs build the packages with the root build, so @baori/c
   assert.doesNotMatch(script, /'build', '(-w|--workspace)'/u)
 })
 
-void test('the CI Docker proofs run one package at a time with two hours to finish, since four at once beside the containers ran the runner out of memory', () => {
-  const job = read('.github/workflows/dockerproofs.yml')
-  assert.match(job, /BAORI_DOCKERPROOFS_PACKAGES: '1'\n\s+run: \|\n/u)
-  assert.match(job, /timeout-minutes: 120\n/u)
+void test('the CI Docker proofs run each round on a runner of its own, two packages at a time, with go test timing out before the step', () => {
+  const job = ciJob('dockerproofs')
+  const step = job.steps.find((each) => each.run?.startsWith(RUN_CHECKS) === true)
+  assert.ok(step?.env !== undefined, 'the dockerproofs job does not run the checks')
+  assert.equal(step.env.BAORI_DOCKERPROOFS_PACKAGES, '2')
+  assert.equal(step.env.BAORI_DOCKERPROOFS_TIMEOUT, '40m')
+  assert.ok((step['timeout-minutes'] ?? Infinity) < (job['timeout-minutes'] ?? 0))
 })
 
 void test('the CI Docker proofs add swap before they build the images and log the memory, its biggest processes and each container while they run', () => {
-  const job = read('.github/workflows/dockerproofs.yml')
-  const swap = job.indexOf('sudo swapon /mnt/proofs.swap')
-  const proofs = job.indexOf('npm run test:dockerproofs')
+  const runs = jobRuns(ciJob('dockerproofs'))
+  const swap = runs.findIndex((run) => run.includes('sudo swapon /mnt/proofs.swap'))
+  const proofs = runs.findIndex((run) => run.startsWith(`${RUN_CHECKS} --only dockerproofs-`))
   assert.ok(swap !== -1 && swap < proofs, 'no swap is added before the proofs')
-  assert.match(job, /\(while sleep 30; do free -m [^\n]*\) &\n\s+npm run test:dockerproofs\n/u)
-  assert.match(
-    job,
-    /while sleep 30; do free -m [^\n]*ps -eo rss,comm --sort=-rss[^\n]*docker stats --no-stream/u,
-  )
-  assert.match(
-    job,
-    /- name: The memory left after the proofs\n\s+if: always\(\)\n\s+run: free -m\n/u,
+  const watch = read('scripts/dockerproofs-watch.mjs')
+  assert.match(watch, /run\('free', \['-m'\]\)/u)
+  assert.match(watch, /run\('ps', \['-eo', 'rss=,comm=', '--sort=-rss'\]\)/u)
+  assert.match(watch, /run\('docker', \['stats', '--no-stream'/u)
+  assert.ok(
+    runs.some((run) => run.includes('free -m')),
+    'nothing logs the memory left after the proofs',
   )
 })
 
 void test('the CI Docker proofs install cosign 3, since the signing proof passes it flags cosign 2 does not know', () => {
-  const job = read('.github/workflows/dockerproofs.yml')
-  assert.match(
-    job,
-    /uses: sigstore\/cosign-installer@v4\.\d+\.\d+\n\s+with:\n\s+cosign-release: 'v3\.\d+\.\d+'\n/u,
+  assert.match(ciText(), /uses: sigstore\/cosign-installer@[0-9a-f]{40} # v4\.\d+\.\d+\n/u)
+  const step = ciJob('dockerproofs').steps.find(
+    (each) => each.uses?.startsWith('sigstore/cosign-installer@') === true,
   )
+  assert.match(String(step?.with?.['cosign-release']), /^v3\.\d+\.\d+$/u)
   assert.match(read('runtime/cmd/guard/image_registry_sign_test.go'), /--use-signing-config=false/u)
 })
 

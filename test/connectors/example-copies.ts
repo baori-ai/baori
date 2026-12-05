@@ -21,11 +21,15 @@ function storageOf(from: string): string {
 /** What a build or a run wrote in a project, never copied: the built files and the store folder. */
 const written = /^(?:\.baori|storage|node_modules)(?:\/|$)/u
 
-/** Every copy this test process made and has not yet removed. */
+/**
+ * Every copy this test process made and has not yet removed. A removal retries, since a dev server's child may still
+ * be writing into its copy while the process exits.
+ */
 const made = new Set<string>()
 
 const removeAll = (): void => {
-  for (const root of made) rmSync(root, { recursive: true, force: true })
+  for (const root of made)
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
   made.clear()
 }
 
@@ -60,7 +64,7 @@ export function exampleCopy(project: string, prefix: string): ExampleCopy {
   return {
     root,
     drop: () => {
-      rmSync(root, { recursive: true, force: true })
+      rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
       made.delete(root)
     },
   }

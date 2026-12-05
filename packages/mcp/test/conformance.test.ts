@@ -5,9 +5,9 @@ import { after, before, test } from 'node:test'
 
 import type { ListedTool } from '@baori/contract/mcp-standard'
 
-import { conformanceProblems, RULES, type Problem, type Snapshot } from '../src/index.js'
-import { project, toolDeps, removeProjects } from './tools/tool-support.js'
-import { recordSnapshot } from './conformance/record.js'
+import { conformanceProblems, RULES, type Problem, type Snapshot } from '../src/index.ts'
+import { project, toolDeps, removeProjects } from './tools/tool-support.ts'
+import { recordSnapshot } from './conformance/record.ts'
 
 const repo = join(import.meta.dirname, '../../..')
 let root = ''

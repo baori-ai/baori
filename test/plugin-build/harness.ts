@@ -123,8 +123,17 @@ function askServer(
   })
 }
 
+/** The examples npm pack puts in packages/baori at prepack, which the plugin copies; made here when no pack ran yet. */
+async function shippedExamples(): Promise<void> {
+  if (existsSync(join(repo, 'packages/baori/examples'))) return
+  const ship = '../../packages/baori/scripts/ship-examples.mjs'
+  const { shipExamples } = (await import(ship)) as { shipExamples: () => void }
+  shipExamples()
+}
+
 /** Builds the plugin from the real packages and proves its copy of the MCP server starts and answers. */
 export async function proveMcpStarts(scratch: string): Promise<void> {
+  await shippedExamples()
   const tarball = packStandIn(scratch)
   const outDir = mkdtempSync(join(scratch, 'out-'))
   await build.buildPlugin({

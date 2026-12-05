@@ -1,6 +1,6 @@
-import { Ordered } from './ordered.js'
-import { finalTypes } from './types.js'
-import type { Connection, Driver, Sink, StreamEvent, Timers } from './types.js'
+import { Ordered } from './ordered.ts'
+import { finalTypes } from './types.ts'
+import type { Connection, Driver, Sink, StreamEvent, Timers } from './types.ts'
 
 /** What a client follows a run with. */
 export interface ClientOptions {
