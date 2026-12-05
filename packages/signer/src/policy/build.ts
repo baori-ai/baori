@@ -4,13 +4,13 @@ import { randomBytes as systemRandomBytes } from 'node:crypto'
 import { checkTrustPolicy, type TrustPolicy } from '@baori/contract'
 import { digestOf } from '@baori/contract/signing'
 
-import { environmentInputsOf } from './from-file.js'
-import { keysOf } from './keys.js'
-import { peopleDocumentsOf } from './people.js'
-import { mismatch, utc } from './text.js'
-import type { BuiltPeopleDocument, BuiltPolicy, PolicyInput, RandomBytes } from './types.js'
+import { environmentInputsOf } from './from-file.ts'
+import { keysOf } from './keys.ts'
+import { peopleDocumentsOf } from './people.ts'
+import { mismatch, utc } from './text.ts'
+import type { BuiltPeopleDocument, BuiltPolicy, PolicyInput, RandomBytes } from './types.ts'
 
-export { newPersonId } from './person.js'
+export { newPersonId } from './person.ts'
 export type {
   BuiltPeopleDocument,
   BuiltPolicy,
@@ -19,7 +19,7 @@ export type {
   PolicyCall,
   PolicyInput,
   PolicyLimits,
-} from './types.js'
+} from './types.ts'
 
 type Digest = TrustPolicy['previous'] & string
 

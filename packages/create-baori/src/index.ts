@@ -1,6 +1,6 @@
-import type { Io, Main } from './types.js'
+import type { Io, Main } from './types.ts'
 
-export type { Io, Main } from './types.js'
+export type { Io, Main } from './types.ts'
 
 const command = 'create'
 

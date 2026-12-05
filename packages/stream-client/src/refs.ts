@@ -1,4 +1,4 @@
-import type { Reference } from './types.js'
+import type { Reference } from './types.ts'
 
 /** Fetches an address of the runtime, with whatever credentials the caller's runtime needs. */
 export type Fetcher = (href: string) => Promise<Response>

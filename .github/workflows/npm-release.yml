@@ -28,6 +28,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
       - name: Install with no install scripts
         run: npm ci --ignore-scripts
       - name: Build the contract, the framework and the view

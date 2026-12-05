@@ -3,8 +3,13 @@
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "dist",
-    "isolatedDeclarations": true
+    "isolatedDeclarations": true,
+    "rewriteRelativeImportExtensions": true
   },
   "include": ["src"],
-  "references": [{ "path": "../contract" }]
+  "references": [
+    {
+      "path": "../contract"
+    }
+  ]
 }

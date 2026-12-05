@@ -6,6 +6,8 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { areasOf, runsBeforePushAndInCi } from './ci/checks.js'
+
 const root = fileURLToPath(new URL('..', import.meta.url))
 const check = join(root, 'scripts/check-pre-push-hook.mjs')
 const lefthook = join(root, 'node_modules/.bin/lefthook')
@@ -156,7 +158,6 @@ void test('TD-01M6REMJCSJQWJV707ENGW9J4Z: npm install points git at the tracked 
 })
 
 void test('the pre-push hook checks the listing, so a package edited after it was listed is caught before CI', () => {
-  const config = readFileSync(join(root, 'lefthook.yml'), 'utf8')
-  const prePush = config.slice(config.indexOf('pre-push:'))
-  assert.match(prePush, /- name: listing-check\n\s+run: npm run listing:check\n/)
+  assert.equal(runsBeforePushAndInCi('npm run listing:check').area, 'listing')
+  assert.ok(areasOf(['packages/connector-github/src/index.ts']).has('listing'))
 })

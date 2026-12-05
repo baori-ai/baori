@@ -23,9 +23,9 @@ import {
   verifyEnvelope,
 } from '@baori/contract/signing'
 
-import type { ProjectRef } from '../src/types.js'
-import { testKeyId, testKeySigner, thisLaptop, type Laptop } from '../src/index.js'
-import { laptopAt, projectIn, refusedWith, releaseType, tempFolder } from './signer-support.js'
+import type { ProjectRef } from '../src/types.ts'
+import { testKeyId, testKeySigner, thisLaptop, type Laptop } from '../src/index.ts'
+import { laptopAt, projectIn, refusedWith, releaseType, tempFolder } from './signer-support.ts'
 
 const keyFolderOf = (home: string, id: string): string => join(home, '.config', 'baori', 'keys', id)
 

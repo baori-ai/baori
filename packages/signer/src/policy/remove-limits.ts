@@ -1,7 +1,7 @@
 /** The ready-made "remove plan limits" change (FR-17): the next trust policy, the same but without limits. */
 import type { TrustPolicy } from '@baori/contract'
 
-import { nextPolicy } from './key-change.js'
+import { nextPolicy } from './key-change.ts'
 
 /** What the change needs besides the current policy. */
 export interface RemoveLimitsOptions {

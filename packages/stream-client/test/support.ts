@@ -1,4 +1,4 @@
-import type { SocketLike, StreamEvent, Timers } from '../src/types.js'
+import type { SocketLike, StreamEvent, Timers } from '../src/types.ts'
 
 interface Due {
   at: number

@@ -15,6 +15,8 @@ import { basename, dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { ciJob, ciJobsRunning, runsBeforePushAndInCi } from './ci/checks.js'
+
 const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (file: string): string => readFileSync(join(root, file), 'utf8')
 const manifest = (file: string): { scripts?: Record<string, string>; workspaces?: string[] } =>
@@ -25,7 +27,7 @@ const git = (...args: string[]): { readonly ok: boolean; readonly out: string } 
   return { ok: done.status === 0, out: done.stdout.trim() }
 }
 
-const BEFORE = '214289cf6cc3b370184e9e81a7ad22a5a0143ef0'
+const BEFORE = 'b8d619b28f3f3decb34d3c2c0f733185e1cccc5c'
 const CHANGE = '01M7JBAX5RWZFGGSB40TD4Q4SG'
 const LATER = [
   '01M7MPMBCM2785WXAR4ZGSHGY9',
@@ -44,6 +46,7 @@ const LATER = [
   '01M8AC6S95V3XSHQQ23NN0TSVE',
   '01M8EPHYRGWTM4AB73PHQZGW50',
   '01M8PZ3BGC43F2XEMK2R9G2X7E',
+  '01M8YS2CEJR2GXFT0XSVYNNZ5Q',
   '01M8ZXX2HN9Y017R16WYKCZJ11',
   '01M90W6FB0F2S8TTV2XRP3YW5H',
 ]
@@ -146,18 +149,24 @@ const titlesNow = (file: string): string[] => {
     .flatMap((name) => titlesOf(read(`${folder}/${name}`)))
 }
 
-/** The Node a workflow sets up: 26 for the workspace suites, whose coverage floors Node 25 misreads, else 25. */
-const nodeOf = (name: string): RegExp =>
-  name === 'workspace-tests.yml' ? /node-version: 26\n/ : /node-version: 25\n/
+/** Asserts the command is a check run before each push and by its own job of checks.yml, which sets up Node 25. */
+const runsInItsJobOnNode25 = (command: string, job: string): void => {
+  assert.deepEqual(ciJobsRunning(runsBeforePushAndInCi(command).name), [job])
+  const node = ciJob(job).steps.find(
+    (step) => step.uses?.startsWith('actions/setup-node@') === true,
+  )
+  assert.equal(node?.with?.['node-version'], 25, job)
+}
 
-void test('AC-52: CI runs on Node 25 and the workspace suites on Node 26, Go under -race at the 95% floor, and every workspace suite holds 95% coverage', () => {
-  const names = readdirSync(join(root, '.github/workflows'))
-  const flows = names.map((name) => read(`.github/workflows/${name}`))
-  const pinned = names.filter((_, at) => flows[at]?.includes('actions/setup-node') === true)
+void test('AC-52: CI runs on Node 25, Go under -race at the 95% floor, and every workspace suite holds 95% coverage', () => {
+  const flows = readdirSync(join(root, '.github/workflows')).map((name) =>
+    read(`.github/workflows/${name}`),
+  )
+  const pinned = flows.filter((flow) => flow.includes('actions/setup-node'))
   assert.ok(pinned.length >= 2, 'no workflow sets up Node')
-  for (const name of pinned) assert.match(read(`.github/workflows/${name}`), nodeOf(name), name)
-  assert.ok(flows.some((flow) => /setup-node[\s\S]*run: npm run test:go\n/.test(flow)))
-  assert.ok(flows.some((flow) => /setup-node[\s\S]*run: npm run listing:check\n/.test(flow)))
+  for (const flow of pinned) assert.match(flow, /node-version: 25\n/)
+  runsInItsJobOnNode25('npm run test:go', 'go-race')
+  runsInItsJobOnNode25('npm run listing:check', 'listing')
   const goTest = manifest('package.json').scripts?.['test:go'] ?? ''
   assert.match(goTest, /go test -race .*\.\/\.\.\. && .*go-coverage-floor\.mjs/)
   assert.match(read('scripts/go-coverage-floor.mjs'), /^const GO_COVERAGE_FLOOR = 95$/m)
@@ -221,7 +230,8 @@ void test('AC-50: the L7 row of the launch scope says thirty, as many as the con
 
 const rules = '.paqad/scripts/rules/baori'
 const base = (): string => {
-  const found = git('merge-base', 'main', 'HEAD')
+  const remote = git('merge-base', 'origin/main', 'HEAD')
+  const found = remote.ok ? remote : git('merge-base', 'main', 'HEAD')
   return found.ok && found.out !== '' ? found.out : BEFORE
 }
 

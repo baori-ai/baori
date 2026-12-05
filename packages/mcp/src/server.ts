@@ -9,11 +9,11 @@ import type { Readable } from 'node:stream'
 
 import * as api from 'baori/api'
 
-import { answerLine, errorCodes, errorFrame, LineSplitter } from './jsonrpc.js'
-import { methodsOf } from './methods.js'
-import type { ToolDeps } from './tools.js'
+import { answerLine, errorCodes, errorFrame, LineSplitter } from './jsonrpc.ts'
+import { methodsOf } from './methods.ts'
+import type { ToolDeps } from './tools.ts'
 
-export { methodsOf } from './methods.js'
+export { methodsOf } from './methods.ts'
 
 /** What the server reads, writes and runs with. */
 export interface ServeOptions {

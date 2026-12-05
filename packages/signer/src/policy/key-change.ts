@@ -2,7 +2,7 @@
 import { checkTrustPolicy, type TrustPolicy } from '@baori/contract'
 import { digestOf } from '@baori/contract/signing'
 
-import { mismatch, utc } from './text.js'
+import { mismatch, utc } from './text.ts'
 
 /** One key of a trust policy. */
 type PolicyKey = TrustPolicy['keys'][number]

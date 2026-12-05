@@ -125,11 +125,22 @@ func (p *proof) buildImages() error {
 		return nil
 	}
 	for name, image := range images() {
-		if err := p.run("docker", "build", "-q", "-f", image[1], "-t", p.lookup(name), "."); err != nil {
+		args := append([]string{"build", "-q"}, extraCAFlags()...)
+		if err := p.run("docker", append(args, "-f", image[1], "-t", p.lookup(name), ".")...); err != nil {
 			return fmt.Errorf("building %s: %w", image[0], err)
 		}
 	}
 	return nil
+}
+
+// extraCAFlags hands a TLS-inspecting proxy's CA to the image builds when BAORI_DOCKER_EXTRA_CA names its PEM file,
+// the same flags scripts/docker-extra-ca.mjs gives; unset, there are none.
+func extraCAFlags() []string {
+	file := os.Getenv("BAORI_DOCKER_EXTRA_CA")
+	if file == "" {
+		return nil
+	}
+	return []string{"--build-context", "extra-ca=" + filepath.Dir(file), "--build-arg", "EXTRA_CA_FILE=" + filepath.Base(file)}
 }
 
 // withPolicy writes the first trust policy where the connector's install reads it, as the install command does.

@@ -33,6 +33,7 @@ function layout(): { project: string; snapshot: string } {
   put(join(project, '.env'), 'SECRET=1')
   put(join(project, '.baori/tools.json'), '{"tools":{}}')
   put(join(project, '.baori/plans/a.json'), '{}')
+  put(join(project, 'storage/baori.db'), 'store')
   put(join(project, 'node_modules/near/package.json'))
   put(join(project, 'node_modules/@scope/inner/package.json'))
   put(join(outer, 'repo/node_modules/near/package.json'), 'far')
@@ -43,6 +44,7 @@ function layout(): { project: string; snapshot: string } {
   return { project, snapshot: snapshotProject(project, join(outer, 'snapshot')) }
 }
 
+// @obligation AC-28
 void test('AC-18, AC-20: the snapshot keeps the code the worker started with after the project changes', () => {
   const { project, snapshot } = layout()
   put(join(project, 'app/tools/Find.ts'), 'new')
@@ -51,6 +53,7 @@ void test('AC-18, AC-20: the snapshot keeps the code the worker started with aft
   assert.ok(existsSync(join(snapshot, 'package.json')))
   assert.ok(!existsSync(join(snapshot, '.env')))
   assert.ok(!existsSync(join(snapshot, '.baori/plans')))
+  assert.ok(!existsSync(join(snapshot, 'storage')), 'the embedded store is data, not code')
 })
 
 void test('the committed answers stay the project own, so a recording made later is read', () => {

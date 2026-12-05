@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { StreamClient } from '../src/client.js'
-import { referenceOf, resolve } from '../src/refs.js'
-import { sseDriver, sseIdleLimitMs } from '../src/sse.js'
-import type { StreamEvent } from '../src/types.js'
-import { FakeTimers, seqs, settle } from './support.js'
+import { StreamClient } from '../src/client.ts'
+import { referenceOf, resolve } from '../src/refs.ts'
+import { sseDriver, sseIdleLimitMs } from '../src/sse.ts'
+import type { StreamEvent } from '../src/types.ts'
+import { FakeTimers, seqs, settle } from './support.ts'
 
 function frames(...events: string[]): Response {
   const body = new ReadableStream<Uint8Array>({

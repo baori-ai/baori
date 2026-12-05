@@ -6,7 +6,7 @@ import process from 'node:process'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { proofRun } from './dockerproofs-rounds.mjs'
-import { caArgs, imageBuild } from './dockerproofs/images.mjs'
+import { imageBuild, proofCa } from './dockerproofs/images.mjs'
 
 // Runs every Go test tagged dockerproofs with the containers it needs: builds the runtime image (also the Lambda
 // image), the server builder image and the connector image the builder's egress proxy runs from, brings up Postgres with pgvector, the Data API in front of it, the floci AWS emulator, the image registry
@@ -19,8 +19,9 @@ import { caArgs, imageBuild } from './dockerproofs/images.mjs'
 // sets go test's -timeout (45m by default), so a hung proof prints its stacks before a CI job limit kills the run.
 // BAORI_DOCKERPROOFS_RUN (a go test -run pattern) and BAORI_DOCKERPROOFS_PATH (a package path
 // under runtime, ./... by default) run one proof alone, verbose, with the same containers and settings. Behind a
-// TLS-inspecting proxy, --ca-file <proxy-ca.pem> hands that CA to the build stages that reach the network, through the
-// extra-ca build context of each Dockerfile; it is never part of an image.
+// TLS-inspecting proxy, --ca-file <proxy-ca.pem> (or BAORI_DOCKER_EXTRA_CA, which the checks runner passes) hands that
+// CA to the build stages that reach the network, through the extra-ca build context of each Dockerfile; it is never
+// part of an image.
 
 const root = join(import.meta.dirname, '..')
 const PROJECT = 'baori-dockerproofs'
@@ -137,12 +138,12 @@ const waitFor = async (name, url) => {
 }
 
 const proofs = async () => {
-  const ca = caArgs(process.argv)
+  const ca = proofCa(process.argv)
   for (const [file, tag] of [['docker/runtime/Dockerfile', IMAGE], ...BUILDER_IMAGES])
     if (run('docker', imageBuild(file, tag, ca)) !== 0)
       throw new Error(`building the ${tag} image failed`)
   if (run('npm', ['run', 'build']) !== 0)
-    throw new Error('building the packages (npm run build) failed')
+    throw new Error('building the contract and the baori CLI failed')
   compose('down', '-v', '--remove-orphans')
   if (compose('up', '-d', '--wait', ...SERVICES) !== 0)
     throw new Error(`the services ${SERVICES.join(', ')} did not come up healthy`)

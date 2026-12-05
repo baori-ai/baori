@@ -4,12 +4,12 @@
  * ships can stand in for the helper.
  */
 import { constants } from 'node:fs'
-import { access, realpath, stat } from 'node:fs/promises'
+import { access, open, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, win32 } from 'node:path'
 
-import { signerHelperMissing } from './errors.js'
-import type { ProjectRef } from './types.js'
-import { insideProject, type Laptop } from './places.js'
+import { signerHelperMissing } from './errors.ts'
+import type { ProjectRef } from './types.ts'
+import { insideProject, type Laptop } from './places.ts'
 
 /** The variable that names the presence helper; only an absolute path outside the project counts. */
 export const helperVariable = 'BAORI_PRESENCE_HELPER'
@@ -38,11 +38,39 @@ const namedPath = (laptop: Laptop, installed: string | undefined): string | unde
   return isAbsolute(named) ? named : undefined
 }
 
+/**
+ * The first bytes of a program: a script's #!, an ELF or Mach-O binary, or a Windows PE. Linux runs any other
+ * executable file through /bin/sh, so a file that starts with none of them is refused before it is started.
+ */
+const programStarts: readonly (readonly number[])[] = [
+  [0x23, 0x21],
+  [0x7f, 0x45, 0x4c, 0x46],
+  [0xfe, 0xed, 0xfa, 0xce],
+  [0xfe, 0xed, 0xfa, 0xcf],
+  [0xce, 0xfa, 0xed, 0xfe],
+  [0xcf, 0xfa, 0xed, 0xfe],
+  [0xca, 0xfe, 0xba, 0xbe],
+  [0x4d, 0x5a],
+]
+
+async function startsAsProgram(path: string): Promise<boolean> {
+  const file = await open(path, 'r')
+  try {
+    const head = Buffer.alloc(4)
+    const { bytesRead } = await file.read(head, 0, 4, 0)
+    return programStarts.some(
+      (start) => bytesRead >= start.length && start.every((byte, at) => head[at] === byte),
+    )
+  } finally {
+    await file.close()
+  }
+}
+
 async function runnable(path: string, laptop: Laptop): Promise<boolean> {
   try {
     if (!(await stat(path)).isFile()) return false
     if (laptop.platform !== 'win32') await access(path, constants.X_OK)
-    return true
+    return await startsAsProgram(path)
   } catch {
     return false
   }
@@ -50,7 +78,7 @@ async function runnable(path: string, laptop: Laptop): Promise<boolean> {
 
 /**
  * The real path of the presence helper to run, or signer-helper-missing: no helper there, a relative
- * BAORI_PRESENCE_HELPER, a helper inside the project folder, or a file that is not an executable. installed stands in
+ * BAORI_PRESENCE_HELPER, a helper inside the project folder, or a file that is not an executable program. installed stands in
  * for the fixed location in tests; it defaults to installedHelperPath.
  */
 export async function resolveHelper(

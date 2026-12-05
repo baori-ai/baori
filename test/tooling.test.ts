@@ -9,6 +9,7 @@ import { ESLint } from 'eslint'
 import { getFileInfo } from 'prettier'
 import { parse as parseYaml } from 'yaml'
 
+import { RUN_CHECKS, runsBeforePushAndInCi } from './ci/checks.js'
 import { workspaces } from './tooling/workspaces.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -122,10 +123,8 @@ void test('AC-5: pre-commit checks only staged files, commit-msg stays paqad, pr
   assert.doesNotMatch(hooks, /\{all_files\}/)
   const prePush = /^pre-push:\n((?:[ \t].*\n?)*)/m.exec(hooks)?.[1] ?? ''
   const runs = prePush.split('\n').filter((line) => /^\s+run:/.test(line))
-  assert.ok(
-    runs.some((run) => run.includes('npm run rules')),
-    'a pre-push job runs npm run rules',
-  )
+  assert.ok(runs.map((run) => run.trim()).includes(`run: ${RUN_CHECKS}`))
+  assert.equal(runsBeforePushAndInCi('npm run rules').area, 'all')
   assert.ok(
     runs.some((run) => run.includes('paqad-ai git-workflow check-push')),
     'a pre-push job runs paqad-ai git-workflow check-push',

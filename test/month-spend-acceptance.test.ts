@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { ciJob, ciJobsRunning } from './ci/checks.js'
 import { goProof } from './go-proofs/runner.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -17,9 +18,11 @@ void test(
   ),
 )
 
-void test('AC-65: the Postgres store job runs the same 200-way race', () => {
-  const job = readFileSync(join(root, '.github/workflows/store-postgres.yml'), 'utf8')
-  assert.match(job, /BAORI_STORE_POSTGRES_URL/)
+void test('AC-65: the go-race job runs the same 200-way race against its Postgres server', () => {
+  const job = ciJob('go-race')
+  assert.ok(job.services?.postgres !== undefined, 'the go-race job has no Postgres server')
+  assert.match(job.env?.BAORI_STORE_POSTGRES_URL ?? '', /^postgres:\/\//u)
+  assert.deepEqual(ciJobsRunning('go-race'), ['go-race'])
   const suite = readFileSync(join(root, 'runtime/internal/store/postgres/spend_test.go'), 'utf8')
   assert.match(
     suite,

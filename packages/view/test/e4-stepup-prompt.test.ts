@@ -48,18 +48,17 @@ void test('AC-1503: the step-up proofs run on Firefox by the test:firefox script
 
 // @obligation AC-1504
 void test('AC-1504: CI installs firefox beside chromium and webkit and runs the Firefox cases', () => {
-  for (const file of ['workspace-tests.yml', 'dockerproofs.yml']) {
-    const text = readFileSync(join(workflows, file), 'utf8')
-    const line = text.split('\n').find((one) => one.includes('npx playwright install'))
-    assert.match(line ?? '', /chromium/u, `${file} must install chromium`)
-    assert.match(line ?? '', /webkit/u, `${file} must install webkit`)
-    assert.match(line ?? '', /firefox/u, `${file} must install firefox`)
-    assert.match(
-      text,
-      /npm run test:firefox -w @baori\/view/u,
-      `${file} must run the Firefox cases`,
-    )
-  }
+  const text = readFileSync(join(workflows, 'checks.yml'), 'utf8')
+  const view = text.slice(text.indexOf('\n  view:\n'), text.indexOf('\n  go-race:\n'))
+  const line = view.split('\n').find((one) => one.includes('npx playwright install'))
+  assert.match(line ?? '', /chromium/u, 'the view job must install chromium')
+  assert.match(line ?? '', /webkit/u, 'the view job must install webkit')
+  assert.match(line ?? '', /firefox/u, 'the view job must install firefox')
+  assert.match(
+    view,
+    /npm run test:firefox -w @baori\/view/u,
+    'the view job must run the Firefox cases',
+  )
 })
 
 /** Each step-up body that runs axe, from its export to the next one. */

@@ -7,13 +7,13 @@
 import { problemOf, TOOL_NAMES, TOOL_RENAMES } from '@baori/contract/mcp-standard'
 import { setAsideReader } from 'baori/api'
 
-import { errorCodes, RpcError } from './jsonrpc.js'
-import { failed, type Outcome, type Tool, type ToolDeps } from './tools/define.js'
-import { commandTools } from './tools/i10-commands.js'
-import { dataTools } from './tools/i10-data.js'
-import { projectTools } from './tools/project.js'
+import { errorCodes, RpcError } from './jsonrpc.ts'
+import { failed, type Outcome, type Tool, type ToolDeps } from './tools/define.ts'
+import { commandTools } from './tools/i10-commands.ts'
+import { dataTools } from './tools/i10-data.ts'
+import { projectTools } from './tools/project.ts'
 
-export type { ToolDeps } from './tools/define.js'
+export type { ToolDeps } from './tools/define.ts'
 
 /** Every tool, in the order tools/list gives them. */
 const every: readonly Tool[] = [...projectTools, ...dataTools, ...commandTools]

@@ -5,10 +5,10 @@
  */
 import { RULES } from '@baori/contract/mcp-standard'
 
-import { PROTOCOL_VERSION } from './index.js'
-import { errorCodes, RpcError, type Method } from './jsonrpc.js'
-import { callTool, listingOf, toolsFor, type ToolDeps } from './tools.js'
-import { pageOf } from './tools/paging.js'
+import { PROTOCOL_VERSION } from './index.ts'
+import { errorCodes, RpcError, type Method } from './jsonrpc.ts'
+import { callTool, listingOf, toolsFor, type ToolDeps } from './tools.ts'
+import { pageOf } from './tools/paging.ts'
 
 const serverInfo = { name: 'baori-mcp', version: '0.1.0' } as const
 

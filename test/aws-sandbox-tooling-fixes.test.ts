@@ -216,22 +216,25 @@ void test('AC-802 (A-19): dockerproofs.mjs passes --build-context and the CA fil
   assert.match(text, /\['docker\/runtime\/Dockerfile', IMAGE\], \.\.\.BUILDER_IMAGES/u)
   assert.match(text, /imageBuild\(file, tag, ca\)/u)
   const images = (await import(join(root, 'scripts/dockerproofs/images.mjs'))) as {
-    caArgs: (args: string[]) => string[]
+    proofCa: (args: string[], env: Record<string, string>) => string[]
     imageBuild: (file: string, tag: string, ca: string[]) => string[]
   }
   const folder = mkdtempSync(join(tmpdir(), 'baori-ca-'))
   try {
     const ca = join(folder, 'proxy.pem')
     writeFileSync(ca, 'pem')
-    const given = images.caArgs(['--ca-file', ca])
+    const given = images.proofCa(['--ca-file', ca], {})
     assert.deepEqual(given, [
       '--build-context',
       `extra-ca=${folder}`,
       '--build-arg',
       'EXTRA_CA_FILE=proxy.pem',
     ])
-    assert.deepEqual(images.caArgs([]), [])
-    assert.throws(() => images.caArgs(['--ca-file', join(folder, 'none.pem')]), /is not a file/u)
+    assert.deepEqual(images.proofCa([], {}), [])
+    assert.throws(
+      () => images.proofCa(['--ca-file', join(folder, 'none.pem')], {}),
+      /is not a file/u,
+    )
     const argv = images.imageBuild('docker/runtime/builder.Dockerfile', 'baori-builder', given)
     assert.deepEqual(argv.slice(0, 3), ['buildx', 'build', '--load'])
     assert.ok(argv.includes('--build-context'))

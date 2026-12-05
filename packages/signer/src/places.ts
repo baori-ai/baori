@@ -6,7 +6,7 @@ import { homedir } from 'node:os'
 import { realpath } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path'
 
-import { environmentValue } from './config.js'
+import { environmentValue } from './config.ts'
 
 /** The parts of the laptop a signer reads: the home folder, the environment and the operating system. */
 export interface Laptop {

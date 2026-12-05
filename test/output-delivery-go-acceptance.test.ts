@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -22,10 +22,11 @@ void test('AC-34: the output delivery entry is closed by change 01M8H38H04P9R43F
 
 // @obligation AC-36
 void test('AC-36: the wait for a run answer is unchanged, so polling after 202 stays the contract', () => {
-  const base = execFileSync('git', ['merge-base', 'HEAD', 'main'], {
-    cwd: repo,
-    encoding: 'utf8',
-  }).trim()
+  const base = ['origin/main', 'main']
+    .map((ref) => spawnSync('git', ['merge-base', 'HEAD', ref], { cwd: repo, encoding: 'utf8' }))
+    .find((ran) => ran.status === 0)
+    ?.stdout.trim()
+  assert.ok(base !== undefined && base !== '', 'HEAD has no merge base with origin/main or main')
   const changed = execFileSync(
     'git',
     ['diff', '--name-only', base, '--', 'runtime/internal/entrywait'],

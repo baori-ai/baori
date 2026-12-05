@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const BASE = '7debb66d83f1e680fdffb4e4744b17ab42737121'
+const BASE = 'cad292802dc80b4b823e834b6b26d3f0d376cb0b'
 const GOLDEN = 'packages/contract/examples/refund/plan.json'
 const git = (...args: string[]): string =>
   execFileSync('git', args, { cwd: root, encoding: 'utf8' })

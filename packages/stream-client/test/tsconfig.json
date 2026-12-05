@@ -2,8 +2,13 @@
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
-    "rootDir": ".."
+    "rootDir": "..",
+    "allowImportingTsExtensions": true
   },
   "include": ["**/*.ts"],
-  "references": [{ "path": ".." }]
+  "references": [
+    {
+      "path": ".."
+    }
+  ]
 }

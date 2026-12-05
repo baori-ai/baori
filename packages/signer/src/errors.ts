@@ -52,13 +52,6 @@ export function signerHelperMissing(): SignerRefusal {
   )
 }
 
-export function signerHelperNotProgram(path: string): SignerRefusal {
-  return new SignerRefusal(
-    'signer-helper-missing',
-    `The file at ${path} is not a program, so Baori did not run it as the presence helper. Install the helper there, or set BAORI_PRESENCE_HELPER to its absolute path outside the project.`,
-  )
-}
-
 export function signerHelperExit(exitCode: number): SignerRefusal {
   return new SignerRefusal(
     'signer-helper-exit',

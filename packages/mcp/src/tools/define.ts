@@ -12,7 +12,7 @@ import {
 } from '@baori/contract/mcp-standard'
 import type * as BaoriApi from 'baori/api'
 
-import type { DocsSource } from '../docs/search.js'
+import type { DocsSource } from '../docs/search.ts'
 
 /**
  * The CLI's functions the tools may call. baori/api's release and rollback are left out: no tool reaches the signer

@@ -2905,6 +2905,11 @@ The builder's choices:
 - **The tooling drift is fixed in this change (D-01M8XDASCX0EFGY87RK8CVPQDR).** Main's start-from-green gate was red, so 17 drifted root tooling tests are repaired here. Two sub-rulings: the `paqad-chain` release job's exact grants (`contents: write` and `pull-requests: write`) are allowed and any other job or grant is refused; the guard table is checked in one direction, so every table entry's Go test carries its tag and tags from later changes are not required in the table.
 - **The changed-file tests are bounded to their own change's range.** The tests that list changed files end at their own branch's merge commit, not at the moving `HEAD` or the working tree.
 
+## 2026-12-04: One definition of the checks, main's workspace reds and the Paqad chain listing (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+- **Edits to earlier suites (logged under NFR-8).** Seven CI workflows are folded into `.github/workflows/checks.yml`, run through `scripts/checks.mjs`, so the suites that read the old workflow files now read the checks job or the stage that holds the same guarantee. Titles are kept except where the fact changed: `test/listing-workflow.test.ts` AC-10 and AC-63 and `test/month-spend-acceptance.test.ts` AC-65 name the checks workflow's jobs, and `test/workspace-tests-workflow.test.ts` says the rest part runs in the fast stage before framework and view. `test/connector-batch-go-acceptance.test.ts` AC-53 reads the go-race job's Postgres service in place of `store-postgres.yml`, title kept. Also edited, titles kept: `test/checks-coverage.test.ts`, `test/dockerproofs-build-order.test.ts`, `test/dockerproofs-watch.test.ts`, `test/egret-chain-checks.test.ts`, `test/go-test-budget.test.ts`, `test/l7-branch-acceptance.test.ts`, `test/loose-ends-branch-acceptance.test.ts`, `test/model-mistral-smoke.test.ts`, `test/phase-i-deploy-pin-wiring.test.ts`, `test/pre-push-hook.test.ts`, `test/tooling.test.ts`, `test/workflow-guard.test.ts`, `packages/baori/test/worker-boundary-links.test.ts` `packages/baori/test/worker-snapshot.test.ts` (the snapshot now leaves out `storage/`, AC-28) and `test/unlock-egret-e2e.test.ts` (the built CLI may take 120 s, not 45 s, since the fast stage runs suites side by side).
+- **The tooling suite now runs in CI, so its old reds are fixed here.** It ran only in Paqad's local checks before, and `main` held 27 failures nobody saw. The stand-in Paqad package gains the `dist/cli/index.js` and `dist/plugin/manifest-build.js` its tests read (they were never committed, since `dist/` is ignored; `.gitignore` now keeps this one), `test/plugin-build.test.ts` reads the shipped pin instead of naming 1.135.0 (title renamed to "the shipped pin is a released version with its npm integrity and a sha256 fingerprint"), and `runtime/internal/egret/builder/counts_test.go` waits for its first build before the test ends, so the temp folder is not removed under it. `packages/baori/test/worker-boundary-links.test.ts` clears a planted link a stopped run left behind before it plants its own, title kept.
+
 ## 2026-12-04: A-03 a retried create skips files that already match (change 01M8ZXX2HN9Y017R16WYKCZJ11)
 
 Status: accepted. Signed by the High Table chief; the owner delegated every ruling of this change.
@@ -3650,6 +3655,38 @@ Status: accepted. Signed by the High Table chief; the owner delegated every ruli
 Earlier commits of this change wrote these notes onto the edit lines of two older entries. That changed text above the log's end, which the log forbids, so the older lines are back to their words and the notes stand here.
 
 - **Edits to earlier suites.** `workspace-tests-workflow.test.ts` renames its AC-61 Node title to Node 26, and `l7-branch-acceptance.test.ts` lists the old title as replaced and renames its own AC-52 title to name Node 26 for the workspace suites. `checks-coverage.test.ts` reads the proofs command on its own line of the step's script, which now also logs the memory, title kept. `fake-agreement.test.ts` names each run and its steps when the guard never holds the run, titles kept. `door_events_test.go` and `door_events_leak_test.go` read the skipped-event log line with the declared type or `not subscribed` and no id, every title kept.
+
+## 2026-12-05: merging main into the one-definition-of-checks change (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner delegated every ruling of this redesign build and asked for main to be merged into pull request 102 before it is committed.
+
+Main and this change fixed four of the same problems in different ways. Each now has one fix.
+
+- **Issue:** two fixes each for the connector test memory, the presence helper that is not a program, the proxy CA of the Docker proof images and the coverage floors that Node 25 misread.
+- **Chosen:** the connector tests keep main's fix (7ed6d630) and drop this change's blocking clocks, since main's guard test rejects a wiring with no context and its clock test expects a sleep to return while the context lives. The presence helper keeps this change's check, made when the helper path is resolved, and drops main's second copy in `helper-run.ts`. The Docker proofs take main's `--ca-file` first and this change's `BAORI_DOCKER_EXTRA_CA` second (`proofCa` in `scripts/dockerproofs/images.mjs`). The workspace suites stay on Node 25 in `checks.yml`: main moved them to Node 26 because `tsx` made Node 25 count import lines as unrun, and this change runs them on Node's own TypeScript support, which reads them at 100% on Node 25. The CI Docker proofs keep this change's rounds at two packages a time, since the memory cause is fixed, and add main's swap as a safety net. The view job also runs main's Firefox step-up cases.
+- **Supersedes or amends:** amends "the workspace suites run on Node 26 in CI" (they stay on Node 25, as above) and "the CI Docker proofs run one package at a time" (two a time, in rounds).
+- **Edits to earlier suites (logged under NFR-8).** `workspace-tests-workflow.test.ts` reads the Go cache and the guard build from the framework and view jobs of `checks.yml`; `docker-extra-ca.test.ts` reads `proofCa` and gains one test; `aws-sandbox-tooling-fixes.test.ts` AC-802 calls `proofCa` in place of `caArgs`, which is no longer exported; `packages/stream-client` leaves `src/types.ts` out of its coverage, as main's AC-805 reads. `scripts/contract-pack/tarball.mjs` leaves out a generator's `<file>.<pid>.next`, which main's whole writes put beside the output, since a parallel pack listed one and failed reading it once renamed; `generators-write-whole.test.ts` gains one test. `build-order.test.ts` reads the three Docker proof facts from the dockerproofs job of `checks.yml`, and its "one package at a time with two hours" title becomes "each round on a runner of its own, two packages at a time"; `dockerproofs-build-order.test.ts` AC-15 reads Firefox in the view install; `packages/view/test/e4-stepup-prompt.test.ts` AC-1504 reads the view job of `checks.yml`; `docker-pass-decisions.test.ts` AC-2001 takes any later dated entry after its own, not only 2026-12-04 ones. The tech-debt overview counts follow the closed TD. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** One fix for each problem.
+- **Cost:** Neutral.
+- **Security:** Neutral.
+- **Usability:** Neutral.
+
+## 2026-12-05: the tooling and Go suites run in a fresh CI clone (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner turned on Auto-fix for pull request 102, which covers fixing its CI.
+
+The tooling suite's first CI runs (at f87fb188 and a5a48922) failed 26 tests that pass on a laptop. A laptop clone still holds the commits from before the 3 December history rewrite and a local `main`; a CI checkout has neither. The Go suite failed one test on timing.
+
+- **Issue:** tests read commits from before the rewrite, a local `main`, `golangci-lint`, the tracked hooks and macOS `stat`, and assume `CI` is the only CI marker and that npm exits 0 on SIGINT.
+- **Chosen:** each pinned commit points at its rewritten twin, the one with the same subject and author date. A test that finds where the branch left main tries `origin/main` before `main`. The tooling job installs `golangci-lint` and sets `core.hooksPath`, as `npm install` does. A test reads a file's size with `statSync`, clears every variable `ciIsSet` reads before it runs `baori policy:send`, and accepts the SIGINT that npm's shell re-raises on Linux, where npm ends by that signal even when its script exits 0. The wired set-up test waits for the waiting line before it pastes the key, since a key pasted first is held before the wait starts and the wait then ends without its line.
+- **Supersedes or amends:** Supersedes nothing.
+- **Edits to earlier suites (logged under NFR-8).** `connection-rules.test.ts`, `connector-batch-acceptance.test.ts`, `hardening-sweep-2-delivery.test.ts`, `l7-branch-acceptance.test.ts`, `live-executor-gates.test.ts`, `mcp-tool-standard-doc.test.ts`, `memory-knowledge-gates-acceptance.test.ts`, `restructure-acceptance.test.ts` and `runtime-five-features-delivery.test.ts` name the rewritten commits. `l7-branch-acceptance.test.ts`, `launch-trackers-acceptance.test.ts`, `output-delivery-go-acceptance.test.ts` and `phase-i-integration-checks.test.ts` take the merge base with `origin/main` first. `create-from-example-e2e.test.ts`, `unlock-egret-e2e.test.ts` and `cli-dev-acceptance.test.ts` run on Linux, and `setup_wired_test.go` waits for its log line. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** The tooling suite reads the same history in CI as on a laptop.
+- **Cost:** One more install step in the tooling job.
+- **Security:** Neutral.
+- **Usability:** Neutral.
 
 ## 2026-12-05: the living view redesign logs the earlier titles it replaced (change 01M90W6FB0F2S8TTV2XRP3YW5H)
 

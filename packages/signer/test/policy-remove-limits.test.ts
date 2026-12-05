@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { checkTrustPolicy, type TrustPolicy } from '@baori/contract'
 import { digestOf } from '@baori/contract/signing'
 
-import { removePlanLimits } from '../src/index.js'
+import { removePlanLimits } from '../src/index.ts'
 
 interface Fixture {
   readonly issued_at: string

@@ -1,0 +1,382 @@
+name: checks
+
+# Every check of a change, in the stages of scripts/checks/stages.mjs, through scripts/checks.mjs: the same definition
+# the pre-push hook and Paqad's checks stage run. static, then fast, then the heavy jobs side by side; each heavy job
+# runs only when the change needs it (scope) and only after fast is green, and gate is the one check main requires.
+# A push to main whose exact tree already passed as a pull request head reuses that run (scripts/checks-reuse.mjs).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  BASE: origin/${{ github.base_ref || 'main' }}
+
+jobs:
+  scope:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 5
+    outputs:
+      reuse: ${{ steps.reuse.outputs.reuse }}
+      tooling: ${{ steps.plan.outputs.tooling }}
+      framework: ${{ steps.plan.outputs.framework }}
+      view: ${{ steps.plan.outputs.view }}
+      go_race: ${{ steps.plan.outputs.go_race }}
+      listing: ${{ steps.plan.outputs.listing }}
+      dockerproofs_rest: ${{ steps.plan.outputs.dockerproofs_rest }}
+      builder_sandbox: ${{ steps.plan.outputs.builder_sandbox }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - name: Reuse a pull request run that passed on this exact tree
+        id: reuse
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/checks-reuse.mjs
+      - name: Which checks this change needs
+        id: plan
+        if: steps.reuse.outputs.reuse != 'true'
+        run: node scripts/checks.mjs --github-output --base "$BASE"
+
+  static:
+    needs: scope
+    if: needs.scope.outputs.reuse != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+          cache: npm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
+      - name: Install golangci-lint
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.15.0
+          install-only: true
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Install the pinned Paqad, whose rule scripts npm run rules runs
+        run: npm install -g --ignore-scripts --no-audit --no-fund "paqad-ai@$(node -p "require('./plugins/baori/paqad-pin.json').version")"
+      - name: Format, lint, typecheck, Go lint, rules, private key scan and build
+        run: node scripts/checks.mjs --stage static --base "$BASE"
+
+  fast:
+    needs: [scope, static]
+    if: needs.scope.outputs.reuse != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+          cache: npm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: Pack every public package in a dry run of the npm release
+        run: node scripts/npm-release.mjs --dry-run
+      - name: The workspace suites, knip and duplicates
+        timeout-minutes: 15
+        run: node scripts/checks.mjs --stage fast --base "$BASE"
+
+  tooling:
+    needs: [scope, fast]
+    if: needs.scope.outputs.tooling == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+          cache: npm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: Install the pinned Paqad, whose rule scripts the tooling tests run
+        run: npm install -g --ignore-scripts --no-audit --no-fund "paqad-ai@$(node -p "require('./plugins/baori/paqad-pin.json').version")"
+      - name: Install golangci-lint, which the guard acceptance tests run
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.15.0
+          install-only: true
+      - name: Run the tracked git hooks, as npm install's prepare script sets up
+        run: git config core.hooksPath .githooks
+      - name: The root tooling suites
+        timeout-minutes: 40
+        run: node scripts/checks.mjs --only tooling --all
+
+  framework:
+    needs: [scope, fast]
+    if: needs.scope.outputs.framework == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+          cache: npm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: Build the guard once, so the dev runs in the suites find it in the Go build cache
+        working-directory: runtime
+        run: go build -o "$RUNNER_TEMP/guard" ./cmd/guard
+      - name: The framework suite
+        run: node scripts/checks.mjs --only framework --all
+
+  view:
+    needs: [scope, fast]
+    if: needs.scope.outputs.view == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+          cache: npm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Install Chromium, WebKit and Firefox for the view walk and the step-up cases
+        run: npx playwright install --with-deps chromium webkit firefox
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: Build the guard once, so the dev runs in the suites find it in the Go build cache
+        working-directory: runtime
+        run: go build -o "$RUNNER_TEMP/guard" ./cmd/guard
+      - name: The view suite, the browser walk and the WebKit cases
+        run: node scripts/checks.mjs --only view --all
+      - name: The Firefox step-up cases of the view
+        run: npm run test:firefox -w @baori/view
+
+  go-race:
+    needs: [scope, fast]
+    if: needs.scope.outputs.go_race == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: baori
+          POSTGRES_PASSWORD: baori
+          POSTGRES_DB: baori
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U baori"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 30
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: baori
+          MYSQL_DATABASE: baori
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pbaori --silent"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 60
+    env:
+      BAORI_STORE_POSTGRES_URL: postgres://baori:baori@127.0.0.1:5432/baori?sslmode=disable
+      MYSQL_TEST_DSN: root:baori@tcp(127.0.0.1:3306)/baori
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
+      - name: Every runtime package under -race with cgo, Postgres and MySQL, at the coverage floor
+        run: node scripts/checks.mjs --only go-race --all
+
+  listing:
+    needs: [scope, fast]
+    if: needs.scope.outputs.listing == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+          cache: npm
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract and the framework
+        run: npm run build
+      - name: Rerun the conformance suite on every listed package, outside ones sandboxed
+        run: node scripts/checks.mjs --only listing --all
+
+  dockerproofs:
+    needs: [scope, fast]
+    if: needs.scope.outputs.dockerproofs_rest == 'true'
+    name: dockerproofs (${{ matrix.round }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        round: [rest, connector]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+          cache: npm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Install cosign for the image signing proof
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.4
+      - name: Add swap, a safety net so the image builds beside the services do not stop the runner
+        run: |
+          sudo fallocate -l 8G /mnt/proofs.swap
+          sudo chmod 600 /mnt/proofs.swap
+          sudo mkswap /mnt/proofs.swap
+          sudo swapon /mnt/proofs.swap
+          free -m
+      - name: The Docker proofs of this round, with the images built and the services up and down in the script
+        timeout-minutes: 50
+        env:
+          BAORI_DOCKERPROOFS_TIMEOUT: '40m'
+          BAORI_DOCKERPROOFS_PACKAGES: '2'
+          BAORI_DOCKERPROOFS_WATCH: '20'
+        run: node scripts/checks.mjs --only dockerproofs-${{ matrix.round }} --all
+      - name: What the Docker proofs left on the runner
+        if: always()
+        run: df -h / && free -m && docker system df && docker ps -a
+
+  builder-sandbox:
+    needs: [scope, fast]
+    if: needs.scope.outputs.builder_sandbox == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
+      - name: Install gVisor runsc from its official repository
+        run: |
+          curl -fsSL https://gvisor.dev/archive.key | sudo gpg --dearmor -o /usr/share/keyrings/gvisor-archive-keyring.gpg
+          echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main" | sudo tee /etc/apt/sources.list.d/gvisor.list
+          sudo apt-get update && sudo apt-get install -y runsc
+      - name: Register runsc in systrap mode as a Docker runtime
+        run: |
+          sudo runsc install -- --platform=systrap
+          sudo systemctl restart docker
+          docker info --format '{{json .Runtimes}}' | grep runsc
+      - name: Build the builder image and the connector image its egress proxy runs from
+        run: |
+          docker build -f docker/runtime/builder.Dockerfile -t baori-builder .
+          docker build -f docker/runtime/connector.Dockerfile -t baori-connector .
+      - name: The builder Docker proofs in the gVisor sandbox, where a missing runsc fails them
+        run: node scripts/checks.mjs --only builder-sandbox --all
+
+  gate:
+    needs:
+      [
+        scope,
+        static,
+        fast,
+        tooling,
+        framework,
+        view,
+        go-race,
+        listing,
+        dockerproofs,
+        builder-sandbox,
+      ]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Every job this change needed passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          REUSE: ${{ needs.scope.outputs.reuse }}
+        run: node scripts/checks-gate.mjs

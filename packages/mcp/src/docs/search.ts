@@ -16,7 +16,7 @@ import {
   type DocsBundle,
   type DocsPage,
   type SerialStore,
-} from './bundle.js'
+} from './bundle.ts'
 
 /** Where docs search reads from; the real files unless a test gives its own (a per-test key pair, a temp store). */
 export interface DocsSource {
