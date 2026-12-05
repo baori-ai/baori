@@ -3703,3 +3703,19 @@ Three local runs of the full checks each failed one different timing test in the
 - **Cost:** The heavy stage takes longer on a laptop.
 - **Security:** Neutral.
 - **Usability:** The pre-push hook and Paqad's checks stage give the same answer twice in a row.
+
+## 2026-12-05: the guard's lint and coverage acceptance reads the gates that enforce them (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner turned on Auto-fix for pull request 102, which covers fixing its CI.
+
+Once the tooling job installed `golangci-lint`, AC-20 of `guard-acceptance.test.ts` ran the whole Go lint and a race coverage run of every runtime package inside the tooling suite, hit its 600-second limit, and pushed the job past its 40-minute step. The same lint is the `lint-go` check of the static stage and the same coverage run with its 95% floor is `npm run test:go`, the go-race check.
+
+- **Issue:** the tooling job ran the Go lint and the Go race coverage a second time.
+- **Chosen:** AC-20 proves that `lint-go` runs `golangci-lint run ./...` and that `go-race` runs the race coverage of `./...` and then `go-coverage-floor.mjs`, which the staged checks run before every push and in CI.
+- **Supersedes or amends:** Supersedes nothing.
+- **Edits to earlier suites (logged under NFR-8).** `guard-acceptance.test.ts` AC-20 reads the staged checks and the root scripts. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** The Go lint and coverage are judged in one place each.
+- **Cost:** About ten minutes less in the tooling job.
+- **Security:** Neutral.
+- **Usability:** Neutral.
