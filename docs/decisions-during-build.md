@@ -3767,3 +3767,19 @@ The first sharded CI run failed AC-803 in tooling shard 4: the plugin build copi
 - **Cost:** Neutral.
 - **Security:** Neutral.
 - **Usability:** Neutral.
+
+## 2026-12-05: the living view test's clean-up stops a dev group that is still there (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner turned on Auto-fix for pull request 102, which covers fixing its CI.
+
+In tooling shard 3 every test of `living-view-acceptance.test.ts` passed and its `after` hook failed with `kill ESRCH`: the stop test had ended the dev group, whose process had not yet reported its exit, so the hook signalled a group that was gone. The same error showed in the tooling run at a5a48922.
+
+- **Issue:** the clean-up failed the file when the group it stops had already stopped.
+- **Chosen:** the hook treats `ESRCH`, a group that is gone, as stopped, and still fails on any other error.
+- **Supersedes or amends:** Supersedes nothing.
+- **Edits to earlier suites (logged under NFR-8).** `living-view-acceptance.test.ts` gains `stopGroup` in its `after` hook. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** Neutral.
+- **Cost:** Neutral.
+- **Security:** Neutral.
+- **Usability:** Neutral.
