@@ -19,7 +19,14 @@ export const STAGES = [
       { name: 'format', run: 'npm run format:check', area: 'all' },
       { name: 'build', run: 'npm run build', area: 'all', serial: 'build' },
       { name: 'typecheck', run: 'npm run typecheck', area: 'ts', serial: 'build' },
-      { name: 'lint', run: 'npm run lint', area: 'ts', serial: 'build' },
+      // Type-aware lint over the whole tree needs more than Node's default heap (it ran out at 4 GB).
+      {
+        name: 'lint',
+        run: 'npm run lint',
+        area: 'ts',
+        serial: 'build',
+        env: { NODE_OPTIONS: '--max-old-space-size=8192' },
+      },
       { name: 'lint-go', run: 'npm run lint:go', area: 'go', needs: 'golangci-lint' },
       { name: 'rules', run: 'npm run rules', area: 'all' },
       { name: 'private-key-scan', run: 'node scripts/deploy-pin.mjs scan', area: 'all' },
