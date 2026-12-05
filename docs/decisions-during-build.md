@@ -3815,3 +3815,19 @@ In tooling shard 1 every test of `worker-e2e.test.ts` failed: the guard answered
 - **Cost:** One build the first time a fresh checkout starts a rig.
 - **Security:** Neutral.
 - **Usability:** Neutral.
+
+## 2026-12-05: the tooling runner keeps the shard to itself (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner turned on Auto-fix for pull request 102, which covers fixing its CI.
+
+Running the four tooling shards in a fresh clone failed four tests of `go-test-budget.test.ts` in shard 2: the runner handed `BAORI_SHARD` on to the tests, so the Go wrapper they start with a stand-in `go` asked the real `go list` for its slice.
+
+- **Issue:** a test saw the shard meant for the runner.
+- **Chosen:** `scripts/test-tooling.mjs` picks its files with `BAORI_SHARD` and starts the tests without it, so each test runs as in a whole run.
+- **Supersedes or amends:** Supersedes nothing.
+- **Edits to earlier suites (logged under NFR-8).** `checks-shards.test.ts` gains one test. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** Neutral.
+- **Cost:** Neutral.
+- **Security:** Neutral.
+- **Usability:** Neutral.

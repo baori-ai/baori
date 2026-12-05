@@ -92,3 +92,9 @@ void test('a heavy job that fails cancels the rest of the run, and a failed shar
     if (job.strategy !== undefined) assert.equal(job.strategy['fail-fast'], true, name)
   }
 })
+
+void test('the tooling runner keeps BAORI_SHARD from the tests, so each test runs as in a whole run', () => {
+  const script = read('scripts/test-tooling.mjs')
+  assert.match(script, /delete testEnv\.BAORI_SHARD/u)
+  assert.match(script, /env: testEnv/u)
+})

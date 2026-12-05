@@ -23,11 +23,15 @@ const testsIn = (folder) =>
 /** This shard's files (every file when BAORI_SHARD is unset); the timed ones run alone inside it. */
 const files = sliceOf([...testsIn('test'), ...testsIn('test/phase-i')], shardOf())
 
+/** The tests' environment: the shard picks the files here, so no test sees it and each runs as in a whole run. */
+const testEnv = { ...process.env }
+delete testEnv.BAORI_SHARD
+
 const tsx = (args) =>
   spawnSync(
     'npx',
     ['tsx', '--test', `--test-timeout=${TEST_LIMIT_MS}`, '--test-force-exit', ...args],
-    { cwd: root, stdio: 'inherit' },
+    { cwd: root, stdio: 'inherit', env: testEnv },
   ).status ?? 1
 
 const run = (args, chosen) => (chosen.length === 0 ? 0 : tsx([...args, ...chosen]))
