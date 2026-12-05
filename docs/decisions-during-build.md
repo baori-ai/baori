@@ -3799,3 +3799,19 @@ AC-47 of `memory-knowledge-gates-acceptance.test.ts` holds `living-view-acceptan
 - **Cost:** Neutral.
 - **Security:** Neutral.
 - **Usability:** Neutral.
+
+## 2026-12-05: the worker rig builds its project when no approvers are compiled (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner turned on Auto-fix for pull request 102, which covers fixing its CI.
+
+In tooling shard 1 every test of `worker-e2e.test.ts` failed: the guard answered 403 to Sara's approval. The rig compiles the agent's plan but the guard reads `.baori/approvers.json` from the project, which `baori build` writes and git ignores. In one run of every file another test had built acme-shop first; in a shard of its own nothing had, and on a laptop the file was left from earlier runs.
+
+- **Issue:** the worker rig relied on another test having built the project.
+- **Chosen:** `startRig` in `test/worker-harness.ts` runs `baori build` in the project when it has no compiled approvers, as a developer does before `baori dev`.
+- **Supersedes or amends:** Supersedes nothing.
+- **Edits to earlier suites (logged under NFR-8).** `test/worker-harness.ts`, which `worker-e2e.test.ts` and the other worker suites use, gains the step. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** A shard is a fair test of each file alone.
+- **Cost:** One build the first time a fresh checkout starts a rig.
+- **Security:** Neutral.
+- **Usability:** Neutral.
