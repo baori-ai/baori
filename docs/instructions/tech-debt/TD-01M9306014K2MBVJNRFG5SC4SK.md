@@ -32,3 +32,7 @@ A wall-clock p95 on a shared hosted runner varies with the neighbours on its hos
 ## Fix to consider
 
 Keep the 50 ms requirement and make the measurement steadier: answer on a warmed store and judge the best of two passes, or run the load proof on a dedicated runner, or state a separate CI threshold beside the laptop one, as the scale proof already states 200 items in CI. Each needs the owner's ruling, since it changes how NFR-4 is proven.
+
+## Measured on 5 December 2026
+
+On the maintainer's Mac with the machine idle, three runs each: this branch 27.2, 28.0 and 27.3 ms at p95, main 26.8, 28.0 and 27.3 ms. No regression. On GitHub-hosted runners the same proof read 80.0 and 80.6 ms at 0486b82b and passed at a5a48922 and b5bf0922, so the hosted runner's hardware decides it. The tooling suite ran in CI for the first time in pull request 102; before that this proof only ran on laptops.
