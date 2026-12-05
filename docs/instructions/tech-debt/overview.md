@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M9306014K2MBVJNRFG5SC4SK](TD-01M9306014K2MBVJNRFG5SC4SK.md) (debt, low): The approval-load p95 proof can exceed 50 ms on a GitHub-hosted runner with no code change
 - [TD-01M92QWHAQ5J1FYMTE1KHQWF0W](TD-01M92QWHAQ5J1FYMTE1KHQWF0W.md) (debt, medium): The framework CI job runs 15 minutes, unsharded, since its coverage floor cannot be merged from lcov shards
 - [TD-01M90E7EV5KGEG5XYGTQYHDEXN](TD-01M90E7EV5KGEG5XYGTQYHDEXN.md) (gap, low): The dev banner's example answer can name an approver the gate refuses
 - [TD-01M902CRCXS6EZ6F58R7Y24ZEN](TD-01M902CRCXS6EZ6F58R7Y24ZEN.md) (gap, low): A trust policy that allows a GitHub ref ending in * cannot release keylessly
@@ -143,13 +144,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 140 open, 159 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 141 open, 159 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
 | medium   | 19   |
-| low      | 121  |
+| low      | 122  |
 
 ## Re-rated as features
 
