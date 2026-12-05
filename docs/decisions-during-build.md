@@ -3783,3 +3783,19 @@ In tooling shard 3 every test of `living-view-acceptance.test.ts` passed and its
 - **Cost:** Neutral.
 - **Security:** Neutral.
 - **Usability:** Neutral.
+
+## 2026-12-05: AC-47 allows the living view clean-up line that the ESRCH fix replaced (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner turned on Auto-fix for pull request 102, which covers fixing its CI.
+
+AC-47 of `memory-knowledge-gates-acceptance.test.ts` holds `living-view-acceptance.test.ts` to main but for the lines it lists as replaced on purpose. The fix that lets the clean-up pass when the dev group has stopped replaced the line that signalled the group, so AC-47 failed.
+
+- **Issue:** the clean-up fix changed a line AC-47 guards.
+- **Chosen:** AC-47 lists the replaced line beside the two hardening sweep 2 replaced; once this change is on main the line is no longer different from main.
+- **Supersedes or amends:** Supersedes nothing.
+- **Edits to earlier suites (logged under NFR-8).** `memory-knowledge-gates-acceptance.test.ts` lists one more replaced line. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** Neutral.
+- **Cost:** Neutral.
+- **Security:** Neutral.
+- **Usability:** Neutral.

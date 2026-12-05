@@ -54,6 +54,7 @@ const replacedOnPurpose: Readonly<Record<string, readonly string[]>> = {
   'test/living-view-acceptance.test.ts': [
     "    by: 'local developer',",
     "  assert.equal(name?.value?.by, 'local developer')",
+    "  if (dev.child.exitCode === null) process.kill(-(dev.child.pid ?? 0), 'SIGINT')",
   ],
   'test/living-view-rebuild.test.ts': [
     "    body: JSON.stringify({ decision: 'approved', by: 'local developer', revision: row.revision }),",
