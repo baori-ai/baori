@@ -88,3 +88,22 @@ void test('AC-1403: the dark danger colour reaches 4.8 to 1 on the surface and t
     assert.ok(ratio >= 4.8, `danger on ${canvas} in dark is ${String(ratio)}`)
   }
 })
+
+void test('AC-84: the status words and rule chips reach 4.5 to 1 from kit tokens on every page ground in both themes', () => {
+  const words = [
+    '--color-text',
+    '--color-muted',
+    '--color-accent',
+    '--color-attention',
+    '--color-danger',
+    '--color-success',
+  ]
+  for (const theme of THEMES) {
+    for (const ground of [...CANVASES, '--color-surface-2', '--color-selected']) {
+      for (const word of words) {
+        const ratio = contrast(hexOf(word, theme), hexOf(ground, theme))
+        assert.ok(ratio >= 4.5, `${word} on ${ground} in ${theme} is ${String(ratio)}`)
+      }
+    }
+  }
+})

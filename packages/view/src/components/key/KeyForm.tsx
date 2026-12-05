@@ -35,7 +35,7 @@ export const KeyForm = ({ sentence, onGive }: KeyFormProps): ReactElement => {
           }}
         />
       </label>
-      <UseKeyButton />
+      <UseKeyButton className="action" />
     </form>
   )
 }

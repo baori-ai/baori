@@ -15,7 +15,7 @@ import { builtText, doctorOf } from './connectors/zendesk-shop.js'
 import { baseWithheld, executor, proven, type TsProof } from './sign-in/proofs.js'
 
 /** The commit this change started from, which the earlier suites are compared with. */
-const base = 'e1ba5266'
+const base = 'f82b2b43'
 const sinceBase = { skip: baseWithheld(base) }
 
 const example = (file: string, title: string): TsProof => ({

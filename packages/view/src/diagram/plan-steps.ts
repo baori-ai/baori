@@ -1,16 +1,10 @@
 import type { Plan, Step } from '@baori/contract'
 
-import { findStep, grouped } from '../state/plan-lookup.js'
+import { findStep } from '../state/plan-lookup.js'
 import type { BindsRef } from '../state/run-state.js'
 import { titleOf } from './words.js'
 
 export { findStep, grouped, joined } from '../state/plan-lookup.js'
-
-export const stepTotal = (steps: readonly Step[]): number =>
-  steps.reduce((total, step) => {
-    const inner = step.kind === 'agent' ? step.plan.steps : (grouped(step) ?? [])
-    return total + 1 + stepTotal(inner)
-  }, 0)
 
 export interface BoundWrite {
   readonly title: string

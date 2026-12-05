@@ -2,14 +2,13 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 
 import { expect } from 'playwright/test'
-import type { Browser, Page, Route } from 'playwright'
+import type { Browser, Locator } from 'playwright'
 
-import { controlTable, type Controls } from '@baori/contract'
+import { controlTable } from '@baori/contract'
 
 import { requireFreshBundle } from './bundle-support.js'
-import { startFakeGuard } from './fake-guard.js'
-import { plan } from './page-support.js'
-import { openBrowser } from './walk-support.js'
+import { footer, none, openControls, type Held, type OpenWith } from './support/controls-support.js'
+import { axeViolations, openBrowser } from './walk-support.js'
 
 let browser: Browser
 
@@ -22,55 +21,7 @@ after(async () => {
   await browser.close()
 })
 
-/** A guard's controls API in the page: GET gives the state held here, a POST moves it or refuses it. */
-interface Held {
-  answer: Controls | undefined
-  posts: string[]
-  refuse?: string
-  hold?: Promise<void>
-}
-
-const fulfil = async (route: Route, status: number, body: object): Promise<void> => {
-  await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
-}
-
-const serveControls = async (page: Page, held: Held): Promise<void> => {
-  await page.route('**/api/controls**', async (route) => {
-    const request = route.request()
-    if (request.method() === 'GET') {
-      if (held.answer === undefined) await fulfil(route, 503, { error: 'the store is down' })
-      else await fulfil(route, 200, held.answer)
-      return
-    }
-    const action = new URL(request.url()).pathname.replace('/api/controls/', '')
-    held.posts.push(action)
-    await held.hold
-    if (held.refuse !== undefined) {
-      await fulfil(route, 409, { error: held.refuse })
-      return
-    }
-    const state = { action: action as Controls['state']['action'], revision: 1, who: 'ops' }
-    Object.assign(held, { answer: { state, table: controlTable } })
-    await fulfil(route, 200, { state })
-  })
-}
-
-const openWith = async (held: Held) => {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
-  const guard = await startFakeGuard({ plan })
-  page.setDefaultTimeout(10_000)
-  await serveControls(page, held)
-  await page.goto(guard.url)
-  return {
-    page,
-    done: async () => {
-      await page.close()
-      await guard.close()
-    },
-  }
-}
-
-const none = (): Controls => ({ state: { action: 'none', revision: 0 }, table: controlTable })
+const openWith: OpenWith = (held, board) => openControls(browser, held, board)
 
 void test('AC-38: the banner names the state in force, and says unknown when the read fails', async () => {
   const held: Held = {
@@ -88,7 +39,7 @@ void test('AC-38: the banner names the state in force, and says unknown when the
   }
   const { page, done } = await openWith(held)
   try {
-    const controls = page.locator('[data-controls]')
+    const controls = page.locator('[data-control-state]')
     await expect(controls).toContainText(
       'Pause is in force, applied by ops at 2026-11-18T12:00:00Z.',
     )
@@ -119,7 +70,7 @@ void test('AC-39: Stop asks to confirm with its row, disables the buttons while 
     await expect(page.locator('[data-control="pause"]')).toBeDisabled()
     await expect(page.locator('[data-control="stop"]')).toHaveText('Applying')
     release()
-    await expect(page.locator('[data-controls="stop"]')).toBeVisible()
+    await expect(page.locator('[data-controls-page="stop"]')).toBeVisible()
     await expect(page.locator('[data-control="pause"]')).toHaveCount(0)
     await expect(page.locator('[data-control="undoStop"]')).toBeVisible()
     held.refuse = 'Stop is in force, applied by ops, so Stop cannot be applied.'
@@ -154,6 +105,111 @@ void test('AC-40: by keyboard alone focus moves into the confirmation and back, 
     await page.keyboard.press('Escape')
     await expect(release).toBeFocused()
     assert.deepEqual(held.posts, [])
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-2 AC-28 AC-73 AC-82: #controls opens Controls first with its title, sentence, normal state and one action', async () => {
+  const { page, done } = await openWith({ answer: none(), posts: [] })
+  try {
+    await page.getByRole('heading', { level: 1, name: 'Controls' }).waitFor()
+    await page.getByText('One place to pause or stop every agent').waitFor()
+    const card = page.getByRole('region', { name: 'What is in force' })
+    await expect(
+      card.getByRole('heading', { name: 'Everything is running normally' }),
+    ).toBeVisible()
+    await expect(card.getByRole('button')).toHaveCount(0)
+    await page.getByRole('region', { name: 'Stuck or unhandled' }).waitFor()
+    assert.equal(await page.getByRole('region', { name: 'Access key' }).count(), 1)
+    assert.deepEqual(await axeViolations(page), [])
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-29: each card lists what happens to new runs, running work and waiting runs, Pause applies at once', async () => {
+  const held: Held = { answer: none(), posts: [] }
+  const { page, done } = await openWith(held)
+  try {
+    const pause = page.getByRole('region', { name: 'Pause', exact: true })
+    await expect(pause).toContainText('New runs')
+    await expect(pause).toContainText('Running work')
+    await expect(pause).toContainText('Parked runs')
+    const stop = page.getByRole('region', { name: 'Stop', exact: true })
+    await expect(stop).toContainText('Refused')
+    await pause.getByRole('button', { name: 'Pause' }).click()
+    await expect(footer(page)).toHaveText('Paused')
+    assert.deepEqual(held.posts, ['pause'])
+    const card = page.getByRole('region', { name: 'What is in force' })
+    await card.getByRole('button', { name: 'Unpause' }).click()
+    await expect(footer(page)).toHaveText('All agents running')
+    assert.deepEqual(held.posts, ['pause', 'unpause'])
+  } finally {
+    await done()
+  }
+})
+
+const paintOf = (target: Locator): Promise<readonly string[]> =>
+  target.evaluate((element) => {
+    const { backgroundColor, borderTopStyle, borderTopWidth } = getComputedStyle(element)
+    return [backgroundColor, borderTopStyle, borderTopWidth]
+  })
+
+void test('AC-29 AC-33: Emergency stop is the one filled danger button and Use this key is a bordered button', async () => {
+  const held: Held = { answer: none(), posts: [] }
+  const { page, done } = await openWith(held)
+  try {
+    const [danger] = await paintOf(page.locator('[data-control="emergencyStop"]'))
+    const [calm] = await paintOf(page.locator('[data-control="stop"]'))
+    assert.notEqual(danger, 'rgba(0, 0, 0, 0)')
+    assert.notEqual(danger, calm)
+    const [, style, width] = await paintOf(page.getByRole('button', { name: 'Use this key' }))
+    assert.equal(style, 'solid')
+    assert.notEqual(width, '0px')
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-30: the ask-first dialog starts on Cancel, keeps Tab inside, closes on Esc and gives focus back to Stop', async () => {
+  const { page, done } = await openWith({ answer: none(), posts: [] })
+  try {
+    const stop = page.locator('[data-control="stop"]')
+    await stop.click()
+    const dialog = page.getByRole('dialog', { name: 'Apply Stop?' })
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+    for (let press = 0; press < 5; press += 1) {
+      await page.keyboard.press('Tab')
+      assert.equal(await dialog.evaluate((node) => node.contains(document.activeElement)), true)
+    }
+    await page.keyboard.press('Shift+Tab')
+    assert.equal(await dialog.evaluate((node) => node.contains(document.activeElement)), true)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(stop).toBeFocused()
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-31: Cancel sends nothing and keeps the footer; confirming shows Stopped, who, when, reason and undo', async () => {
+  const held: Held = { answer: none(), posts: [] }
+  const { page, done } = await openWith(held)
+  try {
+    await page.locator('[data-control="stop"]').click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+    assert.deepEqual(held.posts, [])
+    await expect(footer(page)).toHaveText('All agents running')
+    await page.locator('[data-control="stop"]').click()
+    await page.getByLabel('Reason (optional)').fill('a leak')
+    await page.locator('[data-control-apply="stop"]').click()
+    await expect(footer(page)).toHaveText('Stopped')
+    const card = page.getByRole('region', { name: 'What is in force' })
+    await expect(card).toContainText('Stop is in force, applied by ops at 2026-11-18T12:00:00Z.')
+    await expect(card).toContainText('Reason: a leak')
+    await expect(card.getByRole('button', { name: 'Undo stop' })).toBeVisible()
+    assert.deepEqual(held.posts, ['stop'])
   } finally {
     await done()
   }

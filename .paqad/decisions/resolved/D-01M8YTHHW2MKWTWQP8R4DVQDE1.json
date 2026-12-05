@@ -1,0 +1,58 @@
+{
+  "id": "D-01M8YTHHW2MKWTWQP8R4DVQDE1",
+  "category": "spec.change",
+  "title": "Also fix the bundle test that hard-codes Paqad 1.135.0",
+  "context": "test/create-bundle-config.test.ts AC-13 asserts the pin equals '1.135.0'. PR 101 moved the pin to 1.136.1, so the test fails and eslint reports a never-typed template (lint red). Every future chain bump would break it again. The test already checks the pin equals BUNDLED_PAQAD_VERSION, which is the real invariant.",
+  "options": [
+    {
+      "option_key": "drop",
+      "label": "Remove the hard-coded 1.135.0 line; keep pin equals BUNDLED_PAQAD_VERSION",
+      "one_line_preview": "Remove the hard-coded 1.135.0 line; keep pin equals BUNDLED_PAQAD_VERSION",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "separate",
+      "label": "Leave it for a separate change",
+      "one_line_preview": "Leave it for a separate change",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "drop",
+  "created_at": "2026-12-03T20:46:41.027Z",
+  "status": "resolved",
+  "change": "01M8YS2CEJR2GXFT0XSVYNNZ5Q",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 179
+  },
+  "suggestion": {
+    "earlier_id": "D-01M8XDASCX0EFGY87RK8CVPQDR",
+    "option_key": "drop",
+    "reason": "Same kind of question: a test on main is red because of the base, and last time the answer was to fix it in the same change as a separate commit.",
+    "at": "2026-12-03T20:46:51.346Z"
+  },
+  "chosen": "drop",
+  "rationale": "Owner chose to fix it in this PR, as with D-01M8XDASCX0EFGY87RK8CVPQDR",
+  "resolved_at": "2026-12-03T20:51:36.060Z",
+  "decision_id": "D-01M8YTHHW2MKWTWQP8R4DVQDE1",
+  "fingerprint": "sha256:867c8d9a5babbbaa595c617b084d40a8ef638c4463b12e2a3f0208778040027d",
+  "question": "Also fix the bundle test that hard-codes Paqad 1.135.0",
+  "recommendation_reason": "Same kind of question: a test on main is red because of the base, and last time the answer was to fix it in the same change as a separate commit.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M8YS2CEJR2GXFT0XSVYNNZ5Q",
+  "ttl_until": "2027-01-02T20:46:41.027Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "drop",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-03T20:51:36.060Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose to fix it in this PR, as with D-01M8XDASCX0EFGY87RK8CVPQDR"
+  }
+}

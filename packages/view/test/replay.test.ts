@@ -15,7 +15,7 @@ import { PACES } from '../src/state/story/timing.js'
 import { emptyView, type ViewState } from '../src/state/view-state.js'
 import { packageRoot, requireFreshBundle } from './bundle-support.js'
 import { eventsOf, refundEvents, refundPlan } from './events-support.js'
-import { heldRow, opened, startedRuns } from './page-support.js'
+import { heldRow, opened, pickRun, startedRuns } from './page-support.js'
 import { openBrowser } from './walk-support.js'
 
 const landedInStoryOrder = (events: readonly Event[]): readonly Event[] => {
@@ -127,7 +127,7 @@ const stored = { ...heldRow, id: 'run_done', state: 'completed', pendingApproval
 const openStored = async (): ReturnType<typeof opened> => {
   assert.ok(browser !== undefined)
   const open = await opened(browser, { runs: [stored], events: refundEvents() })
-  await open.page.locator('[data-run="run_done"]').click()
+  await pickRun(open.page, 'run_done')
   await open.page.getByRole('region', { name: 'Story player' }).waitFor()
   return open
 }

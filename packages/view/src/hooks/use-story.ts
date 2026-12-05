@@ -15,6 +15,9 @@ import { liveRun } from './story/live-telling.js'
 import { NOTHING, replayRun, untaken, type Player, type Reel, type Shown } from './story/telling.js'
 import { playerModel, usePlayerSettings, type PlayerModel } from './story/use-player-settings.js'
 
+/** The title bar run choice, where focus rests on the run being watched again. */
+const RUN_CHOICE = '[data-run-choice="yes"]'
+
 export type { Reel, Shown } from './story/telling.js'
 export type { PlayerModel } from './story/use-player-settings.js'
 
@@ -60,7 +63,7 @@ const useRestart = (
       ...(runPlan === undefined ? {} : { plan: runPlan }),
     })
     again()
-    document.querySelector<HTMLElement>(`[data-run="${CSS.escape(runId)}"]`)?.focus()
+    document.querySelector<HTMLElement>(RUN_CHOICE)?.focus()
   }, [runId, runPlan, dispatch, again])
 
 /** What a telling hands back: the beat shown, the reel and, for a replay, the player. */

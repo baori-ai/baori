@@ -74,3 +74,95 @@ export const bannerOf = (read: Controls | undefined): Banner => {
 /** Release opens once Emergency stop is undone and runs are still held. */
 export const offersRelease = (read: Controls | undefined): boolean =>
   read !== undefined && read.state.action !== 'emergencyStop' && (read.heldRuns?.length ?? 0) > 0
+
+/** The guard state in the sidebar's plain words, with the icon it stands beside. */
+export interface GuardState {
+  readonly words: string
+  readonly icon: 'play' | 'pause' | 'square' | 'octagon' | 'alert'
+  readonly action: Control | 'unknown'
+}
+
+const STATE_WORDS: Readonly<Record<Control, Omit<GuardState, 'action'>>> = {
+  none: { words: 'All agents running', icon: 'play' },
+  pause: { words: 'Paused', icon: 'pause' },
+  stop: { words: 'Stopped', icon: 'square' },
+  emergencyStop: { words: 'Emergency stop', icon: 'octagon' },
+}
+
+/** The sidebar's guard state, from the one shared controls read; an unknown read says it is not known. */
+export const guardStateWords = (read: Controls | undefined): GuardState =>
+  read === undefined
+    ? { words: UNKNOWN, icon: 'alert', action: 'unknown' }
+    : { ...STATE_WORDS[read.state.action], action: read.state.action }
+
+/** What the Controls page's state card says: its title, the lines under it, and the undo it offers. */
+export interface StateCard {
+  readonly state: Control | 'unknown'
+  readonly title: string
+  readonly lines: readonly string[]
+  readonly undo: Move | undefined
+}
+
+const CARD_TITLES: Readonly<Record<Control, string>> = {
+  none: 'Everything is running normally',
+  pause: 'Agents are paused',
+  stop: 'Agents are stopped',
+  emergencyStop: 'Emergency stop is on',
+}
+
+const UNDOS: Readonly<Record<Control, Move | undefined>> = {
+  none: undefined,
+  pause: 'unpause',
+  stop: 'undoStop',
+  emergencyStop: 'undoEmergencyStop',
+}
+
+/** The state card: everything normal, or the control in force with who, when, the reason, its row and its undo. */
+export const stateCard = (read: Controls | undefined): StateCard => {
+  if (read === undefined)
+    return { state: 'unknown', title: 'Not known', lines: [UNKNOWN], undo: undefined }
+  const { action } = read.state
+  const lines =
+    action === 'none'
+      ? ['No control is in force. Agents start runs and finish them by themselves.']
+      : bannerOf(read).lines
+  return { state: action, title: CARD_TITLES[action], lines, undo: UNDOS[action] }
+}
+
+/** The three control cards, in the order they stand, each with one plain sentence of what it does. */
+export const CONTROL_CARDS: readonly {
+  readonly move: Exclude<Control, 'none'>
+  readonly what: string
+}[] = [
+  { move: 'pause', what: 'No new runs start. Runs already going finish their work.' },
+  {
+    move: 'stop',
+    what: 'Nothing new starts, and runs stop at their next step. Nothing already done is undone.',
+  },
+  {
+    move: 'emergencyStop',
+    what: 'Everything halts at once, even mid-step. Runs are held so a person can release or cancel each one.',
+  },
+]
+
+/** Whether a move is offered now: only the moves allowed from the control in force, none while it is unknown. */
+export const offered = (read: Controls | undefined, move: Move): boolean =>
+  movesFrom(read?.state.action).includes(move)
+
+/** One cell of a control card: what the control does to one kind of work. */
+export interface CardRow {
+  readonly name: string
+  readonly cell: string
+}
+
+/** The three B7 cells a control card shows: new runs, running work and parked runs, in the table's own words. */
+export const cardRows = (
+  action: Control,
+  table: ControlTable = controlTable,
+): readonly CardRow[] => {
+  const row = table.rows.find((found) => found.action === action)
+  if (row === undefined) return []
+  return table.columns
+    .slice(0, 3)
+    .map((column) => ({ name: column.name, cell: row.cells[column.id] }))
+}

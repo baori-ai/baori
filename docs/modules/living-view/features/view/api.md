@@ -16,6 +16,10 @@ All of it goes through `packages/view/src/data/api.ts`, `controls-api.ts`, `sse.
 | `GET /api/approvals`        | The pending approvals, with the `revision` an answer has to name                                                                             |
 | `GET /api/parked`           | The writes a person can settle                                                                                                               |
 | `GET /api/controls`         | The control in force, the B7 table, the records and the held runs, every 5 seconds                                                           |
+| `GET /api/runs?{filters}`   | Run history: one page of runs for the agent, status, error code and time filters, with a cursor for the next page                            |
+| `GET /api/runs/codes`       | Run history: the error codes seen on runs, with their counts and descriptions                                                                |
+| `GET /api/learning/learned` | What Momo learned: the learned entries, page by page; a change goes through `/api/learning/learned/{id}` behind step-up                      |
+| `GET /api/brain/board`      | Controls: Stuck or unhandled, every 30 seconds while the page shows, and nothing when the guard has no board route                           |
 
 ## What it writes
 

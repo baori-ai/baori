@@ -9,7 +9,7 @@ import { repo } from './cli-harness.js'
 import { baseWithheld, proven } from './sign-in/proofs.js'
 
 /** The commit this change started from, which the earlier suites are compared with. */
-const base = 'e1ba5266'
+const base = 'f82b2b43'
 const sinceBase = { skip: baseWithheld(base) }
 
 const read = (path: string): string => readFileSync(join(repo, path), 'utf8')

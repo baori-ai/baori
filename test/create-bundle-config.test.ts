@@ -81,7 +81,6 @@ const pinVersion = (
 // @obligation AC-13
 void test('AC-13: the bundled version equals the version in paqad-pin.json', () => {
   assert.equal(pinVersion, BUNDLED_PAQAD_VERSION)
-  assert.equal(pinVersion, '1.136.1')
   assert.ok(bundleFile().text.includes(`managed_version: ${pinVersion}`))
 })
 

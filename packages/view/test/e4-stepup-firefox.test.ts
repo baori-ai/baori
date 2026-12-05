@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test'
 
 import type { Browser } from 'playwright'
 
-import { focusStaysInPrompt, idleWarning, restatesAction } from './e4-browser.js'
+import { focusStaysInPrompt, idleWarning, restatesAction } from './e4/e4-browser.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser | undefined

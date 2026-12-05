@@ -56,7 +56,7 @@
 
 .shelf-line.is-recall,
 .shelf-line.is-search {
-  border-inline-start-color: var(--color-data-internal);
+  border-inline-start-color: var(--color-accent);
 }
 
 .shelf-head {
@@ -101,11 +101,8 @@
   margin-inline-start: var(--space-1);
 }
 
-.notebook-untrusted,
-.shelf-untrusted {
-  border-block-end: var(--border-thin) solid var(--color-untrusted);
-  color: var(--color-text);
-  font-size: var(--text-xs);
+.notebook-field .untrusted-mark,
+.shelf-head .untrusted-mark {
   margin-inline-start: var(--space-1);
 }
 

@@ -1,11 +1,10 @@
 # Where these fonts come from
 
-Each family is one variable latin woff2 with its SIL Open Font License beside it. They were taken with `npm pack` from the packages below and copied by hand, with no install and no dependency added. To update a family, pack a newer version, copy the same two files, change the version and digest here.
+Plus Jakarta Sans is the one typeface of a Baori UI. The two files are the ones in Baori developer kit 1.0 (the Teal architecture, 12 November 2026), `fonts/` beside `baori-tokens.css`, copied by hand with no install and no dependency added. The SIL Open Font License `plusjakartasans-ofl.txt` sits beside them. Ids and data use the system monospace stack, so no mono file ships.
 
-| Family         | File                                     | License                  | Package                               | Version | SHA-256 of the woff2                                               |
-| -------------- | ---------------------------------------- | ------------------------ | ------------------------------------- | ------- | ------------------------------------------------------------------ |
-| Space Grotesk  | `space-grotesk-latin-wght-normal.woff2`  | `space-grotesk-OFL.txt`  | `@fontsource-variable/space-grotesk`  | 5.3.0   | `0640890476fc1198ab4de571fb658de443c4d85b66466ec09534a8737ab1ce9d` |
-| Inter          | `inter-latin-wght-normal.woff2`          | `inter-OFL.txt`          | `@fontsource-variable/inter`          | 5.3.0   | `3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62` |
-| JetBrains Mono | `jetbrains-mono-latin-wght-normal.woff2` | `jetbrains-mono-OFL.txt` | `@fontsource-variable/jetbrains-mono` | 5.3.0   | `18be452724bfdc236c074ca94a249a7f41a86752c7d04ab258ce9ed5651f6a7e` |
+| Family            | File                   | Weight | License                   | Source                  | SHA-256 of the file                                                |
+| ----------------- | ---------------------- | ------ | ------------------------- | ----------------------- | ------------------------------------------------------------------ |
+| Plus Jakarta Sans | `jakarta-body.ttf`     | 400    | `plusjakartasans-ofl.txt` | Baori developer kit 1.0 | `48442f39bf8421c992212adcaea382d47afadada4f51cbf2d8d3898c8f3f4c8a` |
+| Plus Jakarta Sans | `jakarta-semibold.ttf` | 600    | `plusjakartasans-ofl.txt` | Baori developer kit 1.0 | `7303d8ee6c1fa54947f967caceef38a3762944587482c9e575109d446430c3f7` |
 
-The weights in use are Space Grotesk 500 and 700, Inter 400, 500 and 600, and JetBrains Mono 400 and 500. These files are static assets, outside the 300KB gzipped limit on built JS and CSS.
+The files ship as TrueType, as the kit gives them. Converting them to woff2 is recorded as tech debt; it is a file swap with the same family name in `src/tokens.css`. These files are static assets, outside the 300KB gzipped limit on built JS and CSS.

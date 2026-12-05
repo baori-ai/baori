@@ -5,7 +5,6 @@ import { after, before, test } from 'node:test'
 
 import type { Browser, Page } from 'playwright'
 
-import { designedIn } from '../src/state/story/frame/frame-captions.js'
 import { buildStory } from '../src/state/story/story.js'
 import { PACES, totalOf } from '../src/state/story/timing.js'
 import { packageRoot, requireFreshBundle } from './bundle-support.js'
@@ -23,7 +22,10 @@ import {
   playStory,
   settled,
 } from './story-page-support.js'
+import { emulateMotion } from './console-support.js'
 import { axeViolations, openBrowser } from './walk-support.js'
+import { contrastOf, paintOf, rgbaOf } from './support/contrast-support.js'
+import { motionSettled } from './support/motion-support.js'
 
 let browser: Browser
 
@@ -56,17 +58,19 @@ const toCredits = async (page: Page): Promise<void> => {
   await page.locator('[data-card="credits"]').waitFor()
 }
 
-void test('AC-31: AC-35: the refund credits name the team, the owner and what was designed in, the poured dot gone', async () => {
+void test('AC-31: AC-35: AC-70: the closing card says only Built by the support team with Watch again, the poured dot gone', async () => {
   const { page, done } = await openReplay()
   try {
     await toCredits(page)
     const card = page.locator('[data-card="credits"]')
-    assert.equal(await card.locator('[data-frame="eyebrow"]').textContent(), 'Built by')
-    assert.equal(await card.locator('h2').textContent(), 'The support team')
-    assert.equal(await card.locator('[data-frame="owned"]').textContent(), 'Sara · owner')
-    assert.deepEqual(await card.locator('li').allTextContents(), designedIn(plan))
-    assert.equal(await card.locator('[data-frame="baori"]').textContent(), 'Built with Baori')
+    assert.equal(await card.getByRole('heading').textContent(), 'Built by the support team')
+    assert.equal(CREDITS, 'Built by the support team.')
+    assert.doesNotMatch(captions.join(' '), /Built with Baori/)
+    assert.equal(await card.getByRole('heading').count(), 1)
+    assert.doesNotMatch((await card.textContent()) ?? '', /Built with Baori|Sara|Designed in/)
+    assert.equal(await card.getByRole('listitem').count(), 0)
     assert.equal(await card.getByRole('button', { name: 'Watch again' }).count(), 1)
+    assert.equal(await card.getByRole('button').count(), 1)
     await assertWide(page, plan)
     await page.clock.runFor(100)
     const dots = await dotsOf(page)
@@ -90,7 +94,10 @@ void test('AC-32: Watch again plays the story at once from its title, the same r
     await captionIs(page, TITLE)
     assert.equal(await playButton(page).count(), 0)
     assert.equal(await focusedRun(page), 'run_done')
-    assert.equal(await page.locator('[data-run="run_done"]').getAttribute('aria-current'), 'true')
+    assert.equal(
+      await page.locator('[data-picker="yes"]').getByLabel('Run', { exact: true }).inputValue(),
+      'run_done',
+    )
     await page.clock.runFor(6500)
     await captionIs(page, captions[1] ?? '')
     assert.equal(await page.locator('body').getAttribute('data-kept'), 'yes')
@@ -189,12 +196,35 @@ void test('AC-37: the cards rise on transform and opacity tokens, and only fade 
   try {
     await titled(page)
     assert.deepEqual(await animationOf(page), ['card-rise', '0.48s', 'cubic-bezier(0, 0, 0.2, 1)'])
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await emulateMotion(page, 'reduce')
     assert.equal((await animationOf(page))[0], 'stage-fade')
     const camera = await page
       .locator('[data-scale]')
       .evaluate((view) => getComputedStyle(view).transitionDuration)
     assert.equal(camera, '0s')
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-58: AC-70: the closing card sits on its own surface, its words and Watch again at 4.5:1 in both themes', async () => {
+  const { page, done } = await openReplay()
+  try {
+    await toCredits(page)
+    await page.clock.resume()
+    await risen(page)
+    const card = page.locator('[data-card="credits"]')
+    for (const colorScheme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ colorScheme })
+      await motionSettled(page)
+      const surface = await paintOf(card)
+      assert.equal(surface.opacity, 1, `the card shows through in ${colorScheme}`)
+      assert.equal(rgbaOf(surface.background)[3], 1, `the card has no surface in ${colorScheme}`)
+      const title = await paintOf(card.getByRole('heading'))
+      assert.ok(contrastOf(title.color, surface.background) >= 4.5, `Built by in ${colorScheme}`)
+      const again = await paintOf(card.getByRole('button', { name: 'Watch again' }))
+      assert.ok(contrastOf(again.color, again.background) >= 4.5, `Watch again in ${colorScheme}`)
+    }
   } finally {
     await done()
   }

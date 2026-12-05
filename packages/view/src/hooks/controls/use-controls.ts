@@ -22,6 +22,8 @@ export interface ControlsModel {
   readonly cancel: () => void
   readonly openRelease: (open: boolean) => void
   readonly held: (move: HeldMove, runs: readonly string[]) => void
+  /** Drops an open confirmation or release screen unsent, as when the person leaves the page. */
+  readonly drop: () => void
 }
 
 const sentenceOf = (error: unknown): string =>
@@ -70,6 +72,10 @@ export function useControls(api: ControlsApi): ControlsModel {
   const { busy, refusal, run } = useApplying(refresh)
   const [confirming, setConfirming] = useState<Move | undefined>(undefined)
   const [releasing, setReleasing] = useState(false)
+  const drop = useCallback(() => {
+    setConfirming(undefined)
+    setReleasing(false)
+  }, [])
   const apply = (move: Move, body: ControlBody): void => {
     const revision = read === undefined ? {} : { revision: read.state.revision }
     void run(move, () => api.apply(move, { ...body, ...revision }))
@@ -93,5 +99,6 @@ export function useControls(api: ControlsApi): ControlsModel {
     },
     openRelease: setReleasing,
     held: (move, runs) => void run(move, () => api.held(move, { runs })),
+    drop,
   }
 }

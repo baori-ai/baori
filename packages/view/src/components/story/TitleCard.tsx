@@ -46,7 +46,7 @@ export const TitleCard = ({ frame, waiting, onPlay }: TitleCardProps): ReactElem
         </p>
       )}
       {waiting ? (
-        <button type="button" className="frame-button" onClick={onPlay}>
+        <button type="button" className="frame-button" data-play-key="yes" onClick={onPlay}>
           Play the story
         </button>
       ) : null}

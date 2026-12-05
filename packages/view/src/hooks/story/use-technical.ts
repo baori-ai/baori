@@ -1,36 +1,21 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 
-const KEY = 'baori.view.technical'
-
-const remembered = (): boolean => {
-  try {
-    return localStorage.getItem(KEY) === 'on'
-  } catch {
-    return false
-  }
-}
-
-const remember = (on: boolean): void => {
-  try {
-    localStorage.setItem(KEY, on ? 'on' : 'off')
-  } catch {
-    return
-  }
-}
+import { prefs } from '../shell/prefs-here.js'
+import { useStored } from '../shell/use-stored.js'
 
 export interface Technical {
   readonly on: boolean
   readonly toggle: () => void
 }
 
-/** Baori's technical drawing as a switch, remembered in this browser: off tells runs as stories. */
+/**
+ * Baori's technical drawing as a switch, remembered in this browser under baori.view.technical: off tells runs as
+ * stories. Settings' Words choice is the same switch.
+ */
 export function useTechnical(): Technical {
-  const [on, setOn] = useState(remembered)
+  const on = useStored(prefs.technical)
   const toggle = useCallback(() => {
-    setOn((was) => {
-      remember(!was)
-      return !was
-    })
+    prefs.technical.set(!prefs.technical.get())
   }, [])
   return { on, toggle }
 }

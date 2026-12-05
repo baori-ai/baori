@@ -14,18 +14,22 @@ const fromAssets = (path: string): string => join(staticDir, path.replace(/^\//,
 
 const SCRIPT = /<script type="module" crossorigin src="([^"]+)"><\/script>/g
 const STYLE = /<link rel="stylesheet" crossorigin href="([^"]+)">/g
-const FONT = /url\((\/assets\/[^)]+\.woff2)\)/g
+const CLASSIC = /<script src="([^"]+)"><\/script>/g
+const FONT = /url\((\/assets\/[^)]+\.(woff2|ttf))\)/g
+const FONT_TYPES: Readonly<Record<string, string>> = { woff2: 'font/woff2', ttf: 'font/ttf' }
+
+const codeOf = (src: string): string =>
+  readFileSync(fromAssets(src), 'utf8').replace(/<\/script/gi, '<\\/script')
 
 const inlineScript = (html: string): string =>
-  html.replace(SCRIPT, (_, src: string) => {
-    const code = readFileSync(fromAssets(src), 'utf8').replace(/<\/script/gi, '<\\/script')
-    return `<script type="module">${code}</script>`
-  })
+  html
+    .replace(CLASSIC, (_, src: string) => `<script>${codeOf(src)}</script>`)
+    .replace(SCRIPT, (_, src: string) => `<script type="module">${codeOf(src)}</script>`)
 
 const withFonts = (css: string): string =>
-  css.replace(FONT, (_, href: string) => {
+  css.replace(FONT, (_, href: string, kind: string) => {
     const font = readFileSync(fromAssets(href)).toString('base64')
-    return `url(data:font/woff2;base64,${font})`
+    return `url(data:${FONT_TYPES[kind] ?? 'font/woff2'};base64,${font})`
   })
 
 const inlineStyle = (html: string): string =>

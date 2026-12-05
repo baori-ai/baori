@@ -1,0 +1,60 @@
+{
+  "id": "D-01M90WY0C37GS3NQN195R8J022",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on What Momo learned (#learned) lesson switch",
+  "context": "Chief architect: The claims agree in substance and both will be built; the skill requires a pick because a must-level security finding is involved. Recommend the security claim as the binding rule; the QA claim (no go back means the switch cannot turn it on and says why; a refused step-up leaves the lesson unchanged) is its test and is already part of the merged ruling on the sibling conflict. The delegate can accept the recommendation without trade-off.\n\nTarget: What Momo learned (#learned) lesson switch\n- security-auditor: Turning a lesson off and going back both pass step-up as today; the switch never shows a fake on state the guard did not confirm.\n- qa-engineer: Given a lesson that is off and the guard offers no go back, then the switch cannot turn it on and says why; a refused step-up leaves the lesson unchanged.\n\n[expert-conflict-fork:5bee439d71203aef]",
+  "options": [
+    {
+      "option_key": "turning-a-lesson-off-and-going-back-both",
+      "label": "Turning a lesson off and going back both pass step-up as today; the switch never shows a fake on state the guard did not confirm. — security-auditor",
+      "one_line_preview": "Turning a lesson off and going back both pass step-up as today; the switch never shows a fake on state the guard did not confirm. — security-auditor",
+      "trade_off": "Easy maintenance: reuses the one existing step-up path; no new state Security: every lesson change is stepped up and the screen shows only guard-confirmed state Cost effectiveness: no new code path; only the existing step-up call Usability: the switch always tells the truth about the lesson",
+      "quality_notes": {
+        "easy_maintenance": "reuses the one existing step-up path; no new state",
+        "security": "every lesson change is stepped up and the screen shows only guard-confirmed state",
+        "cost_effectiveness": "no new code path; only the existing step-up call",
+        "usability": "the switch always tells the truth about the lesson"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "given-a-lesson-that-is-off-and-the-guard",
+      "label": "Given a lesson that is off and the guard offers no go back, then the switch cannot turn it on and says why; a refused step-up leaves the lesson unchanged. — qa-engineer",
+      "one_line_preview": "Given a lesson that is off and the guard offers no go back, then the switch cannot turn it on and says why; a refused step-up leaves the lesson unchanged. — qa-engineer",
+      "trade_off": "Easy maintenance: a test criterion over the same behaviour; nothing extra to maintain Security: covers the refused step-up path but does not by itself require go back to be stepped up Cost effectiveness: one or two page tests Usability: the person learns why the lesson cannot come back on",
+      "quality_notes": {
+        "easy_maintenance": "a test criterion over the same behaviour; nothing extra to maintain",
+        "security": "covers the refused step-up path but does not by itself require go back to be stepped up",
+        "cost_effectiveness": "one or two page tests",
+        "usability": "the person learns why the lesson cannot come back on"
+      },
+      "evidence": {}
+    }
+  ],
+  "recommendation": "turning-a-lesson-off-and-going-back-both",
+  "created_at": "2026-12-04T16:06:55.108Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01M90W6FB0F2S8TTV2XRP3YW5H",
+  "chosen": "turning-a-lesson-off-and-going-back-both",
+  "rationale": "Orchestrator under owner delegation: security claim verbatim; the QA claim becomes its test; the two agree",
+  "resolved_at": "2026-12-04T16:07:22.620Z",
+  "decision_id": "D-01M90WY0C37GS3NQN195R8J022",
+  "fingerprint": "sha256:c178b8dff10dadf156e6020132c9ea1700abdf961b3379af727a3855dad14b1f",
+  "question": "Experts disagree on What Momo learned (#learned) lesson switch",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01M90W6FB0F2S8TTV2XRP3YW5H",
+  "ttl_until": "2027-01-03T16:06:55.108Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "turning-a-lesson-off-and-going-back-both",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-04T16:07:22.620Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Orchestrator under owner delegation: security claim verbatim; the QA claim becomes its test; the two agree"
+  }
+}

@@ -17,7 +17,10 @@ before(async () => {
   browser = await openBrowser()
   dev = startDev({ detached: true })
   await dev.serving()
-  page = await browser.newPage({ viewport: { width: 1920, height: 1080 } })
+  page = await browser.newPage({
+    viewport: { width: 1920, height: 1080 },
+    reducedMotion: 'reduce',
+  })
   page.setDefaultTimeout(UNDER_LOAD_MS)
   await page.goto(dev.value(/View: (\S+)/))
   await page.getByRole('group', { name: 'The living diagram of this agent' }).waitFor()
@@ -44,11 +47,8 @@ void test('a live story on the real page holds at the approval on the stage, not
   assert.match((await page.locator('[data-caption]').textContent()) ?? '', /must say yes/)
 })
 
-/** settled waits for the spot transition a theme switch starts to end, so axe reads the final colours (AC-1403). */
+/** settled waits for every transition a theme switch starts to end, so axe reads the final colours (AC-1403); the page runs with reduced motion, and waitForFunction polls on its own. */
 const settled = async (): Promise<void> => {
-  await page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  )
   await page.waitForFunction(() =>
     document
       .getAnimations()

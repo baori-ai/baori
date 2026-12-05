@@ -6,7 +6,7 @@ import { after, before, test } from 'node:test'
 import type { Browser } from 'playwright'
 
 import { forBrowser } from '../scripts/run-tests.js'
-import { restatesAction } from './e4-browser.js'
+import { restatesAction } from './e4/e4-browser.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -64,7 +64,7 @@ void test('AC-1504: CI installs firefox beside chromium and webkit and runs the 
 
 /** Each step-up body that runs axe, from its export to the next one. */
 const axeBodies = (): string[] =>
-  readFileSync(join(view, 'test', 'e4-browser.ts'), 'utf8')
+  readFileSync(join(view, 'test', 'e4', 'e4-browser.ts'), 'utf8')
     .split(/^export const /mu)
     .filter((body) => body.includes('axeViolations('))
 
