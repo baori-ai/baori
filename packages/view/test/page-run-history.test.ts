@@ -150,6 +150,94 @@ void test('AC-25 AC-23: the Living view has no rail; agent and run are labelled 
   }
 })
 
+void test('AC-18: the filters are reached by keyboard in order, each with a visible focus', async () => {
+  const { page, done } = await history()
+  try {
+    await page.getByRole('searchbox', { name: 'Search runs' }).focus()
+    const reached: string[] = []
+    for (let at = 0; at < 4; at += 1) {
+      reached.push(
+        await page.locator(':focus').evaluate((element) => {
+          const name =
+            element.getAttribute('aria-label') ??
+            element.getAttribute('data-status-chip') ??
+            element.getAttribute('type') ??
+            ''
+          return `${name} ${getComputedStyle(element).outlineStyle}`
+        }),
+      )
+      await page.keyboard.press('Tab')
+    }
+    assert.deepEqual(reached, ['search solid', 'Agent solid', 'Time solid', 'all solid'])
+  } finally {
+    await done()
+  }
+})
+
+const failedRun = (at: number): object => ({
+  id: `run_bad_${String(at).padStart(3, '0')}`,
+  agent: 'refund',
+  status: 'failed',
+  errorCode: 'output_invalid',
+  created: '2026-11-06T00:00:00Z',
+  cost: { amount: 0, tokens: 0, called: false },
+})
+
+const FAILED = Array.from({ length: 150 }, (_, at) => failedRun(at))
+
+const paged = (query: URLSearchParams): object => {
+  asked.push(query)
+  const first = query.get('cursor') === 'c1' ? 100 : 0
+  return { runs: FAILED.slice(first, first + 100), next: first === 0 ? 'c1' : undefined }
+}
+
+const NEXT_PAGE = /\/api\/runs\?.*cursor=c1/u
+
+void test('AC-19 AC-22: More runs keeps the filters and the rows while it loads, a refusal offers Try again, a filter change starts over', async () => {
+  asked.length = 0
+  const { page, done } = await history({ guard: { search: paged } })
+  try {
+    await page
+      .getByRole('group', { name: 'Status' })
+      .getByRole('button', { name: /^Failed \d+$/ })
+      .click()
+    const rows = page.locator('[data-page="runs"] [data-run^="run_bad_"]')
+    await rows.nth(99).waitFor()
+    assert.equal(await rows.count(), 100)
+    let release: () => void = () => undefined
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route(NEXT_PAGE, async (route) => {
+      await held
+      await route.fulfill({ status: 500, body: 'no' })
+    })
+    await page.getByRole('button', { name: 'More runs' }).click()
+    await page.getByRole('status').getByText('Loading runs.').waitFor()
+    assert.equal(await rows.count(), 100)
+    release()
+    const refused = page.getByRole('alert').filter({ hasText: 'The search could not be loaded' })
+    await refused.waitFor()
+    assert.equal(await rows.count(), 100)
+    await page.unroute(NEXT_PAGE)
+    await refused.getByRole('button', { name: 'Try again' }).click()
+    await rows.nth(149).waitFor()
+    assert.equal(await rows.count(), 150)
+    assert.match(page.url(), /status=failed/u)
+    assert.equal(asked.at(-1)?.get('cursor'), 'c1')
+    assert.equal(asked.at(-1)?.get('status'), 'failed')
+    await page.getByRole('search', { name: 'Find runs' }).getByLabel('Agent').selectOption('refund')
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-page="runs"] [data-run^="run_bad_"]').length === 100,
+    )
+    assert.equal(asked.at(-1)?.get('cursor') ?? '', '')
+    assert.equal(asked.at(-1)?.get('agent'), 'refund')
+    assert.equal(asked.at(-1)?.get('status'), 'failed')
+  } finally {
+    await done()
+  }
+})
+
 const queuedRow = { ...doneRow, id: 'run_queued', state: 'queued', created: '2026-11-08T00:00:00Z' }
 
 for (const width of [1440, 390]) {

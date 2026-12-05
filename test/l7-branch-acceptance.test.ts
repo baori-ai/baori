@@ -45,6 +45,7 @@ const LATER = [
   '01M8EPHYRGWTM4AB73PHQZGW50',
   '01M8PZ3BGC43F2XEMK2R9G2X7E',
   '01M8ZXX2HN9Y017R16WYKCZJ11',
+  '01M90W6FB0F2S8TTV2XRP3YW5H',
 ]
 const TEST_FILE = /(\.test\.[cm]?[jt]sx?|_test\.go)$/
 const PINS_REPLACED = new Set([
@@ -67,6 +68,66 @@ const PINS_REPLACED = new Set([
   'the build covers the workspaces that have source, the view last',
   'AC-61: the workspace job installs without scripts, builds, then runs its part of the workspace suites on Node 25',
   'AC-52: CI runs on Node 25, Go under -race at the 95% floor, and every workspace suite holds 95% coverage',
+  // The living view and console redesign (01M90W6FB0F2S8TTV2XRP3YW5H), logged in docs/decisions-during-build.md.
+  // Renamed in place to the redesign's criteria, same file, same check.
+  'AC-11: the built JS and CSS stay under 300KB gzipped with fonts counted apart',
+  'AC-31: AC-35: the refund credits name the team, the owner and what was designed in, the poured dot gone',
+  'AC-5: past the classify step the dot carries the untrusted ring and the step its chip',
+  'AC-7: once the fraud gate has stopped the run the dot is grey with its stop square',
+  'AC-8: once a step has been reached, one dot rests on the line just before it',
+  'AC-30: a plan with no manifest keeps the title and the credits with nothing empty',
+  'AC-8: the story speaks plain words, with Passed on the gate and Next after it',
+  'AC-4: the template holds the slot, the code, the styles and the fonts, and loads nothing',
+  'AC-5: a saved story opens offline on its title and plays, with no Play and no Save',
+  'FR-34: the step counter total counts every step of the plan',
+  'AC-19: the credits leave out only what is missing',
+  'AC-13: the brand doc and tokens.css hold the same values',
+  'AC-13: every font url exists with its OFL license beside it',
+  'AC-14: every semantic text pair reaches 4.5 to 1 in both themes',
+  // Bao never splits (AC-64): page-dot "AC-9: AC-64: Bao never splits ...".
+  'AC-9: at the parallel group the dot rests as two twins, one before each branch',
+  // The rail is gone (AC-25); a run is picked in the title bar picker, so the row is now the picker.
+  // page-player "AC-9: the player keys work once focus leaves the run chosen in the title bar picker".
+  'AC-9: the player keys work with focus still on the run row chosen from the list',
+  // page-story-keys "Space after picking the run ...", and after the end page-credits AC-33.
+  'Space on the run row pauses the story and the run is read only once',
+  'Space on the run row again plays the story on to its finish and starts no run',
+  'Space on the run row after the story has ended presses the row and plays it again',
+  // Rail removed (AC-25): run rows are run-history AC-18 and AC-57, agents are the title bar picker.
+  'FR-48: a rail row shows state, duration and spend, and the agents show by module',
+  // Rail run search removed (AC-25); Run history and the title bar picker replace it.
+  // The error code picker is gone: error words are found by the search box (AC-19), the code's
+  // catalog description is in the run drawer (run-history AC-20 AC-21).
+  'AC-28, AC-30: a failed run is found by its error code in two clicks',
+  'AC-29: the picker lists each code with its run count and catalog description',
+  'AC-30: a picked code shows as pressed and the found rows open their run',
+  'FR-44: with no failed runs the picker reads No error codes yet and is disabled',
+  // page-run-history "AC-18: the filters are reached by keyboard in order, each with a visible focus".
+  'AC-31: the filters are reached by keyboard in order, each with a visible focus',
+  'AC-31: every filter has a visible label, in the order agent, status, error code, time',
+  // page-run-history "AC-19 AC-22: More runs keeps the filters and the rows while it loads, ...".
+  'AC-32: the next page keeps the filters and the scroll, and a filter change starts over',
+  'FR-43: while loading the rows stay and say they are busy, and a refusal offers a retry',
+  // page-run-history "AC-19 AC-22: the search box filters only the loaded rows, and no match offers Clear filters".
+  'FR-42: a search with no match names its filters and offers to clear them',
+  // Removed with the rail: Run history filters apply on change with no form to submit, has no
+  // filling notice and no live count of found runs; "Needs you · N" names the waiting count.
+  'AC-22, AC-23: Enter submits the filter bar through its action and every chosen filter stays',
+  'AC-27: a search on a store still filling older runs says so',
+  'FR-45: the count of found runs is announced through a polite live region',
+  // The old palette and fonts gave way to developer kit 1.0 (AC-1) and Plus Jakarta Sans (AC-30):
+  // brand-tokens "AC-1: tokens.css holds the developer kit 1.0 values in both themes ...".
+  'AC-22: the five exact hexes are unchanged',
+  'AC-22: the dark theme uses the exact colors for words and controls',
+  // Removed with sandstone: no darker palette shades remain.
+  'AC-22: the three darker shades reach 4.5 to 1 on sandstone',
+  // brand-tokens "AC-1: each theme has a focus color and a control border at 3 to 1 or more on its canvas".
+  'AC-22: each theme has a focus color at 3 to 1 or more on its canvas',
+  // brand-tokens "AC-28 FR-8: data classes are teal tints ..." and "AC-29 FR-9: the untrusted marker
+  // takes the warning color ..."; the doc no longer names palette data classes (no purple secret).
+  'FR-8: data classes differ from each other and danger, and secret is not red',
+  'FR-9: the untrusted marker keeps the danger color and differs by shape and word',
+  'FR-3: the doc names both data classes outside the palette and the two inside it',
 ])
 
 const titlesOf = (source: string): string[] => [
