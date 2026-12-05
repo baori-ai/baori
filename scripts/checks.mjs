@@ -70,10 +70,12 @@ const cleanTree = () => {
 const stampOf = (tree, name) =>
   join(git('rev-parse', '--git-dir').stdout.trim(), 'baori-checks', tree, name)
 
+/**
+ * Runs one check. It starts without the GIT_ variables a git hook exports: a check whose tests run git in a scratch
+ * folder would otherwise reach this repository (in a worktree, git init there marks the shared config bare).
+ */
 function runOne(check, running) {
   return new Promise((resolve) => {
-    // A git hook exports GIT_DIR and friends. A check whose tests run git in a scratch folder would then reach this
-    // repository instead (in a worktree, git init there marks the shared config bare), so checks start without them.
     const env = Object.fromEntries(
       Object.entries({ ...process.env, ...check.env }).filter(([key]) => !key.startsWith('GIT_')),
     )
