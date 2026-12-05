@@ -112,6 +112,7 @@ void test('AC-19: the pull request adds only the files the chain changed, never 
   const files = changedFiles({ publish: ['packages/baori', 'packages/view'] })
   assert.deepEqual(files, [
     'plugins/baori/paqad-pin.json',
+    'plugins/baori/paqad-pin.md',
     'packages/baori/src/create/paqad-version.ts',
     'packages/baori/package.json',
     'packages/view/package.json',

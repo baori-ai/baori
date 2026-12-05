@@ -33,6 +33,27 @@ export function writePin(file, { version, integrity, fingerprint }) {
   writeFileSync(file, `${JSON.stringify({ version, integrity, fingerprint }, null, 2)}\n`)
 }
 
+const NOTE_LINES = [
+  [/^(- Version: `)[^`]*(`)/m, 'version'],
+  [/^(- Integrity: `)[^`]*(`)/m, 'integrity'],
+  [/^(- Fingerprint: `)[^`]*(`)/m, 'fingerprint'],
+]
+
+/** Rewrites the version, integrity and fingerprint lines of the pin note (paqad-pin.md) to the new pin. */
+export function writePinNote(file, pin) {
+  let text = readFileSync(file, 'utf8')
+  for (const [line, key] of NOTE_LINES) {
+    if (!line.test(text)) {
+      throw new Error(
+        `${file} has no "- ${key[0].toUpperCase()}${key.slice(1)}: \`...\`" line: restore it so the chain can update it.`,
+      )
+    }
+    text = text.replace(line, `$1${pin[key]}$2`)
+  }
+  text = text.replace(/(npm view paqad-ai@)[0-9][^ ]* (dist\.integrity)/, `$1${pin.version} $2`)
+  writeFileSync(file, text)
+}
+
 const CONSTANT = /(export const BUNDLED_PAQAD_VERSION = ')[^']*(')/
 
 export function writeVersionConstant(file, version) {
