@@ -72,7 +72,11 @@ const stampOf = (tree, name) =>
 
 function runOne(check, running) {
   return new Promise((resolve) => {
-    const env = { ...process.env, ...check.env }
+    // A git hook exports GIT_DIR and friends. A check whose tests run git in a scratch folder would then reach this
+    // repository instead (in a worktree, git init there marks the shared config bare), so checks start without them.
+    const env = Object.fromEntries(
+      Object.entries({ ...process.env, ...check.env }).filter(([key]) => !key.startsWith('GIT_')),
+    )
     const child = spawn(check.run, {
       cwd: root,
       shell: true,
