@@ -1,0 +1,59 @@
+{
+  "id": "D-01M91RFRGZA2EWZ37YED0JRN94",
+  "category": "delivery.open_pr",
+  "title": "Force-push the main-rebased branch to PR 104 or open a new PR",
+  "context": "The branch was rebased onto the updated main (dropping the PR 102 base), so updating PR 104 needs a force push, which auto mode blocked. Local checks are green except two failures that predate this change and come from the environment: the Docker proofs cannot run go mod download here, and the MCP canary test flags the macOS temp path.",
+  "options": [
+    {
+      "option_key": "force-push",
+      "label": "Allow the force push to PR 104 and retarget it to main",
+      "one_line_preview": "Allow the force push to PR 104 and retarget it to main",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "new-pr",
+      "label": "Push under a new branch name and open a fresh PR to main; close 104 as superseded",
+      "one_line_preview": "Push under a new branch name and open a fresh PR to main; close 104 as superseded",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "Merge instead of force push: merge the pushed branch into the main-based branch, run the tests, push as a fast-forward to PR 104, then watch CI with Auto-fix",
+      "one_line_preview": "Merge instead of force push: merge the pushed branch into the main-based branch, run the tests, push as a fast-forward to PR 104, then watch CI with Auto-fix",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "force-push",
+  "created_at": "2026-12-05T00:08:28.448Z",
+  "status": "resolved",
+  "change": "01M90W6FB0F2S8TTV2XRP3YW5H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 177,
+    "none_reason": "No earlier answer covers force-pushing this rebased branch"
+  },
+  "chosen": "other",
+  "rationale": "",
+  "resolved_at": "2026-12-05T06:31:37.998Z",
+  "decision_id": "D-01M91RFRGZA2EWZ37YED0JRN94",
+  "fingerprint": "sha256:366fa6e427c3ff4e2262c0c6ba37b32e01bbe337dcb90f9e6231642a0343645c",
+  "question": "Force-push the main-rebased branch to PR 104 or open a new PR",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M90W6FB0F2S8TTV2XRP3YW5H",
+  "ttl_until": "2026-12-06T00:08:28.448Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-05T06:31:37.998Z",
+    "responded_by": "human",
+    "carry_over_scope": "task"
+  }
+}
