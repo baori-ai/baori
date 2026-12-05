@@ -35,6 +35,7 @@ export interface Step {
 
 export interface Job {
   readonly needs?: string | readonly string[]
+  readonly permissions?: Readonly<Record<string, string>>
   readonly if?: string
   readonly 'runs-on': string
   readonly 'timeout-minutes'?: number
@@ -42,7 +43,11 @@ export interface Job {
   readonly env?: Readonly<Record<string, string>>
   readonly strategy?: {
     readonly 'fail-fast'?: boolean
-    readonly matrix?: Readonly<Partial<Record<string, readonly string[]>>>
+    readonly matrix?: Readonly<
+      Partial<Record<string, readonly string[]>> & {
+        include?: readonly Readonly<Record<string, string>>[]
+      }
+    >
   }
   readonly steps: readonly Step[]
 }
@@ -90,13 +95,21 @@ export const checkNamed = (name: string): Check => {
 const stageOf = (name: string): string =>
   STAGES.find((stage) => stage.checks.some((check) => check.name === name))?.name ?? ''
 
+/** The values a matrix key takes, from its list or from each include entry, once each. */
+export const matrixValues = (job: Job, key: string): string[] => {
+  const matrix = job.strategy?.matrix
+  const listed = key === 'include' ? [] : (matrix?.[key] ?? [])
+  const included = (matrix?.include ?? []).flatMap((entry) => entry[key] ?? [])
+  return [...new Set([...listed, ...included])]
+}
+
 /** Each command a job runs, with a matrix value read in for every value the matrix holds. */
 export const jobRuns = (job: Job): string[] =>
   job.steps.flatMap((step) => {
     if (step.run === undefined) return []
     const key = /\$\{\{ matrix\.(\w+) \}\}/u.exec(step.run)?.[1]
     if (key === undefined) return [step.run]
-    const values = job.strategy?.matrix?.[key] ?? []
+    const values = matrixValues(job, key)
     return values.map((value) => step.run?.replaceAll(`\${{ matrix.${key} }}`, value) ?? '')
   })
 

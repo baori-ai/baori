@@ -45,3 +45,6 @@ packages/view/test-results/
 # paqad session files written when a tool runs from inside a package
 packages/*/.paqad/
 runtime/.paqad/
+
+# Shard coverage of the framework suite, merged by scripts/lcov-floor.mjs
+/coverage/

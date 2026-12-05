@@ -3719,3 +3719,19 @@ Once the tooling job installed `golangci-lint`, AC-20 of `guard-acceptance.test.
 - **Cost:** About ten minutes less in the tooling job.
 - **Security:** Neutral.
 - **Usability:** Neutral.
+
+## 2026-12-05: a CI job over eight minutes runs in parallel shards (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner ruled that CI must be fast as well as fail fast: any job that takes over eight minutes is split so its parts run side by side, and once anything fails, nothing else keeps running, since the run is already red.
+
+The jobs of the run at f03ace9c took: tooling 41 minutes (about 28 once AC-20 stopped running the Go gates again), dockerproofs rest 17, framework 15, go-race 11, dockerproofs connector 7, view 7, static 4, fast 3, and the rest under 3.
+
+- **Issue:** four jobs take over eight minutes.
+- **Chosen:** one variable, `BAORI_SHARD=i/n`, which the CI matrix sets on the step and `scripts/checks/shard.mjs` reads, picks slice `i` of `n`, dealt round robin over a sorted list so each slice gets a share of the heavy items. Unset, every runner runs everything, so a laptop and the pre-push hook run each check whole as before. tooling runs in four shards by test file, the timed files still alone inside theirs. go-race runs in two shards by Go package; the coverage floor is judged per package, so each shard judges the packages it ran. The rest round of the Docker proofs runs in two shards by package, and the connector round stays alone. framework runs in three shards with Node's `--test-shard`; each writes its coverage as lcov, and the `framework-coverage` job merges them in `scripts/lcov-floor.mjs` and applies the same 95% floor for lines, branches and functions that the whole run applies, since a slice alone covers only part of `src`. `gate` needs `framework-coverage`. Every matrix sets `fail-fast: true`, so a failed shard cancels its siblings, and every heavy job ends with a step that runs only on its failure and cancels the whole run with `gh run cancel`, for which those jobs hold `actions: write`; `gate` is then cancelled, which keeps the required check red.
+- **Supersedes or amends:** Amends "One definition of the checks": a heavy CI job may run as a matrix of shards of one check. Amends the earlier `fail-fast: false` of the Docker proof rounds.
+- **Edits to earlier suites (logged under NFR-8).** `dockerproofs-build-order.test.ts` AC-15 reads the rounds and shards of the include matrix through `matrixValues`, which `test/ci/checks.ts` gains with the `permissions` field of a job, and reads `fail-fast: true`. `checks-shards.test.ts` is new. Every title kept.
+- **Scalability:** A job that grows past eight minutes gets more shards by editing its matrix.
+- **Maintenance:** One variable and one slicing rule for every runner.
+- **Cost:** Each shard repeats its job's setup (checkout, install, build), so the total runner minutes grow while the time to a result falls.
+- **Security:** The artifacts hold coverage counts only and are kept one day. The heavy jobs hold `actions: write` only to cancel their own run; a pull request from a fork gets a read-only token, its cancel fails quietly and the run is red all the same.
+- **Usability:** A pull request learns its result in about the time of its slowest shard.
