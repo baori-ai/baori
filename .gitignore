@@ -1,5 +1,6 @@
 node_modules/
 dist/
+!test/__fixtures__/paqad-package/dist/
 *.tsbuildinfo
 runtime/bin/
 runtime/coverage.out
