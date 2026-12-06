@@ -3831,3 +3831,19 @@ Running the four tooling shards in a fresh clone failed four tests of `go-test-b
 - **Cost:** Neutral.
 - **Security:** Neutral.
 - **Usability:** Neutral.
+
+## 2026-12-06: the approval-load proof has its own limit on a GitHub-hosted runner (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner chose a separate CI limit on 6 December 2026.
+
+The NFR-4 load proof (1,000 runs on the embedded store, 8 answering at once) measured 80.0, 80.6 and 63.7 ms at p95 on GitHub-hosted runners and about 27 ms on an idle laptop, on this branch and on main alike. The shared runner's hardware decided the result, not the code.
+
+- **Issue:** a wall-clock limit set for a laptop failed on a hosted runner with no code change.
+- **Chosen:** `test/guard-load-acceptance.test.ts` passes 120 ms as the p95 limit when `GITHUB_ACTIONS` is `true`, and 50 ms everywhere else, so a laptop and the pre-push hook keep the 50 ms requirement. The test title keeps its source text and reads the limit in force.
+- **Supersedes or amends:** Amends the group commit entry (ruling D-01M79TERG81RGJYVTTJKT0AMN0) only for runs on a GitHub-hosted runner. Closes TD-01M9306014K2MBVJNRFG5SC4SK.
+- **Edits to earlier suites (logged under NFR-8).** `guard-load-acceptance.test.ts` picks its NFR-4 limit from `GITHUB_ACTIONS`. Every title kept. The Go test and its environment variables are unchanged.
+- **Scalability:** Neutral.
+- **Maintenance:** A CI run is judged on the hardware it has; a slower path still fails at 120 ms in CI and at 50 ms on a laptop.
+- **Cost:** Neutral.
+- **Security:** Neutral.
+- **Usability:** Neutral.

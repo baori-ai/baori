@@ -3,7 +3,7 @@ id: "TD-01M9306014K2MBVJNRFG5SC4SK"
 title: "The approval-load p95 proof can exceed 50 ms on a GitHub-hosted runner with no code change"
 kind: "debt"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/server/load_test.go"
   - "test/guard-load-acceptance.test.ts"
@@ -16,7 +16,7 @@ session: "86a4d8f4-0e60-47e6-bf80-f15533be6d7a"
 created_at: "2026-12-05T11:42:11.432Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Owner ruling 2026-12-06: a separate CI limit. The proof keeps 50 ms on laptops and uses 120 ms on GitHub-hosted runners, in test/guard-load-acceptance.test.ts."
 ---
 
 ## What
