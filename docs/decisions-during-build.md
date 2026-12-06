@@ -3847,3 +3847,19 @@ The NFR-4 load proof (1,000 runs on the embedded store, 8 answering at once) mea
 - **Cost:** Neutral.
 - **Security:** Neutral.
 - **Usability:** Neutral.
+
+## 2026-12-06: the approval-load proof's limit on a GitHub-hosted runner is 300 ms (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner chose this on 6 December 2026 (ruling D-01M96G4VHJR6ZMV2BM1JG474W4).
+
+With the 120 ms limit, the NFR-4 load proof read 219 ms at p95 in tooling shard 4 of CI run 47694385116, where every other job passed. Hosted runners have now read 64, 80, 81 and 219 ms for the same code.
+
+- **Issue:** 120 ms still failed on a hosted runner with no code change.
+- **Chosen:** `test/guard-load-acceptance.test.ts` uses 300 ms when `GITHUB_ACTIONS` is `true`. Laptops and the pre-push hook keep 50 ms. The test stays in its tooling shard.
+- **Supersedes or amends:** Supersedes the 120 ms figure of the earlier entry of 6 December 2026 on this proof; the rest of that entry stands.
+- **Edits to earlier suites (logged under NFR-8).** `guard-load-acceptance.test.ts` changes only its hosted-runner number. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** A reading above 300 ms in CI is a real slowdown worth a look, not runner noise.
+- **Cost:** Neutral.
+- **Security:** Neutral.
+- **Usability:** Neutral.

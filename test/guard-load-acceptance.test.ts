@@ -45,12 +45,12 @@ const onEmbedded = { ...process.env, BAORI_TEST_STORE: 'embedded' }
  * embedded store, then answered through the approvals API by 8 people at once while the answered
  * runs resume, and each answer acknowledged within 50 ms at the 95th percentile. It runs without
  * the race detector, which slows every call it watches. On a GitHub-hosted runner the limit is
- * 120 ms: the same code measured 64 to 81 ms there and 27 ms on an idle laptop, so the shared
- * runner's hardware decides the number (owner ruling 2026-12-06, TD-01M9306014K2MBVJNRFG5SC4SK).
+ * 300 ms: the same code measured 64 to 219 ms there and 27 ms on an idle laptop, so the shared
+ * runner's hardware decides the number (owner rulings 2026-12-06, D-01M96G4VHJR6ZMV2BM1JG474W4).
  */
 const loadRuns = 1000
 const laptopP95Ms = 50
-const hostedRunnerP95Ms = 120
+const hostedRunnerP95Ms = 300
 const answerP95Ms = process.env.GITHUB_ACTIONS === 'true' ? hostedRunnerP95Ms : laptopP95Ms
 const answerers = 8
 const loadRun = run(
