@@ -144,12 +144,13 @@ func TestAC40SettingTheClockBackNeverRevivesAnExpiredLicence(t *testing.T) {
 }
 
 // @obligation AC-40
-// TestAC40TheClockNeverRunsBack reads the latest time seen when the time now is earlier, and starts from the time
-// kept in the folder; a folder with no time kept, or none at all, starts from now.
+// TestAC40TheClockNeverRunsBack reads the latest time seen when the time now is earlier and no real time passed, and
+// starts from the time kept in the folder; a folder with no time kept, or none at all, starts from now.
 func TestAC40TheClockNeverRunsBack(t *testing.T) {
 	dir := t.TempDir()
 	clock := &setClock{at: noon()}
-	first := licence.NewClock(clock.Now, dir)
+	still := (&monoClock{}).Elapsed
+	first := licence.NewClockWith(clock.Now, still, dir)
 	if got := first.Now(); !got.Equal(noon()) {
 		t.Fatalf("the first time is %s", got)
 	}
@@ -157,7 +158,7 @@ func TestAC40TheClockNeverRunsBack(t *testing.T) {
 	if got := first.Now(); !got.Equal(noon()) {
 		t.Errorf("the clock set back read %s, want %s", got, noon())
 	}
-	if got := licence.NewClock(clock.Now, dir).Now(); !got.Equal(noon()) {
+	if got := licence.NewClockWith(clock.Now, still, dir).Now(); !got.Equal(noon()) {
 		t.Errorf("a restarted clock read %s, want %s", got, noon())
 	}
 	if got := licence.NewClock(clock.Now, "").Now(); !got.Equal(noon().Add(-time.Hour)) {

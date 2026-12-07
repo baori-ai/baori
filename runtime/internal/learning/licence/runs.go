@@ -48,72 +48,93 @@ const keepAhead = (MaxDays + 1) * day
 // by a wrong future time.
 const vouchSkew = time.Hour
 
-// Clock is the one clock every licence is judged on (AF-D169). It keeps an anchor: the first time it read, then each
-// later time it read within keepAhead of the anchor, and the issue time of each newer licence Egret signed (Vouch). A
-// time read further ahead is a wrong future time: the clock reads keepAhead past the anchor at most, and the anchor
-// moves on only by the time that really passed while the guard ran. A time earlier than the latest time seen reads as
-// that time or the anchor, whichever is later, so setting the server's clock back never goes before the anchor and
-// never revives a licence that ended by it, while a clock that read a wrong future time comes back once the system
-// time is right. The latest time and the anchor are kept in the licence folder, so a restart does not forget them.
+// Clock is the one clock every licence is judged on (AF-D169). It keeps an anchor, never ahead of the time it gives:
+// the first time it read, then each time it read at or after the latest time it gave and within keepAhead of the
+// anchor, and the issue time of each newer licence Egret signed (Vouch). A time read further ahead is a wrong future
+// time: the clock reads keepAhead past the anchor at most. A time earlier than the latest time it gave reads as that
+// time or the anchor, whichever is later. In both cases the anchor moves on by the time that really passed, read on
+// the process's own monotonic clock that a change of system time never moves. So a clock set back keeps moving on at
+// real speed and a licence still ends on time, a wrong future time moves the clock at most keepAhead ahead, and a clock
+// that read a wrong future time comes back once the system time is right. The latest time and the anchor are kept in
+// the licence folder, so a restart does not forget them.
 type Clock struct {
-	now    func() time.Time
-	dir    string
-	mu     sync.Mutex
-	seen   time.Time
-	kept   time.Time
-	anchor time.Time
-	// read is when the clock was last read, on the process's own clock that a change of system time never moves.
-	read time.Time
+	now     func() time.Time
+	elapsed func() time.Duration
+	dir     string
+	mu      sync.Mutex
+	seen    time.Time
+	kept    time.Time
+	anchor  time.Time
+	// mono is the reading of elapsed when the anchor was last moved on by the time that passed.
+	mono time.Duration
 }
 
-// NewClock gives the licence clock over now, keeping the latest time it has seen and its anchor in dir. A nil now is
-// the system clock; an empty dir keeps them in memory only. A folder from before the anchor was kept anchors at the
-// time kept.
+// NewClock gives the licence clock over now, keeping the latest time it gave and its anchor in dir. A nil now is the
+// system clock; an empty dir keeps them in memory only. The time that really passed is read on the process's
+// monotonic clock.
 func NewClock(now func() time.Time, dir string) *Clock {
+	return NewClockWith(now, nil, dir)
+}
+
+// NewClockWith is NewClock with the monotonic time that really passed read from elapsed, which must never run back;
+// nil is the time since the clock was made, on the process's monotonic clock. A test drives it to pass time the
+// system clock does not show.
+func NewClockWith(now func() time.Time, elapsed func() time.Duration, dir string) *Clock {
 	if now == nil {
 		now = time.Now
 	}
-	c := &Clock{now: now, dir: dir, read: time.Now()}
-	if dir == "" {
-		return c
+	if elapsed == nil {
+		made := time.Now()
+		elapsed = func() time.Duration { return time.Since(made) }
 	}
-	raw, err := readIn(dir, clockFile)
-	if err != nil {
-		return c
-	}
-	lines := strings.Fields(string(raw))
-	if len(lines) == 0 {
-		return c
-	}
-	if at, err := time.Parse(time.RFC3339Nano, lines[0]); err == nil {
-		c.seen, c.kept, c.anchor = at.UTC(), at.UTC(), at.UTC()
-	}
-	if len(lines) > 1 {
-		if at, err := time.Parse(time.RFC3339Nano, lines[1]); err == nil && !c.seen.IsZero() {
-			c.anchor = at.UTC()
-		}
+	c := &Clock{now: now, elapsed: elapsed, dir: dir, mono: elapsed()}
+	if dir != "" {
+		c.load()
 	}
 	return c
 }
 
+// load reads the time kept and the anchor from the licence folder. An anchor ahead of the time kept, or none, is the
+// time kept.
+func (c *Clock) load() {
+	raw, err := readIn(c.dir, clockFile)
+	if err != nil {
+		return
+	}
+	lines := strings.Fields(string(raw))
+	if len(lines) == 0 {
+		return
+	}
+	at, err := time.Parse(time.RFC3339Nano, lines[0])
+	if err != nil {
+		return
+	}
+	c.seen, c.kept, c.anchor = at.UTC(), at.UTC(), at.UTC()
+	if len(lines) > 1 {
+		if anchor, err := time.Parse(time.RFC3339Nano, lines[1]); err == nil && !anchor.After(at) {
+			c.anchor = anchor.UTC()
+		}
+	}
+}
+
 // Now gives the time on the licence clock: the time now within keepAhead of the anchor, or that bound past it, and
-// never earlier than the anchor.
+// never earlier than the anchor moved on by the time that really passed.
 func (c *Clock) Now() time.Time {
 	at := c.now().UTC()
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	passed := time.Since(c.read)
-	c.read = time.Now()
+	passed := c.passed()
 	switch {
 	case c.anchor.IsZero():
 		c.anchor = at
-	case at.After(c.anchor.Add(keepAhead)):
-		c.anchor = c.anchor.Add(max(passed, 0))
+	case at.After(c.anchor.Add(passed + keepAhead)):
+		c.anchor = c.anchor.Add(passed)
 		at = later(c.seen, c.anchor.Add(keepAhead))
-	case at.Before(c.seen):
-		at = later(at, c.anchor)
+	case !at.Before(c.seen):
+		c.anchor = at
 	default:
-		c.anchor = later(at, c.anchor)
+		c.anchor = c.anchor.Add(passed)
+		at = later(at, c.anchor)
 	}
 	c.seen = at
 	if at.Sub(c.kept) >= keepEvery || at.Before(c.kept) {
@@ -122,11 +143,20 @@ func (c *Clock) Now() time.Time {
 	return at
 }
 
+// passed is the monotonic time that passed since the last reading, never less than none.
+func (c *Clock) passed() time.Duration {
+	mono := c.elapsed()
+	passed := max(mono-c.mono, 0)
+	c.mono = max(mono, c.mono)
+	return passed
+}
+
 // Vouch takes the issue time of a newer licence Egret signed as a time already passed. When the clock has run more
 // than vouchSkew past it while the system clock reads earlier, a wrong future time was read: the clock and its anchor
 // come back to the later of the system time and the issue time, and keep that. Otherwise a later issue time moves the
-// anchor on. A clock set back is never brought back this way, only a newer signed licence moves it, and every licence
-// before that one stays ended.
+// anchor on, but never past the latest time the clock gave, so the anchor is never ahead of the clock and a licence
+// issued ahead of the clock still starts later. A clock set back is never brought back this way, only a newer signed
+// licence moves it, and every licence before that one stays ended.
 func (c *Clock) Vouch(issued time.Time) {
 	issued = issued.UTC()
 	at := c.now().UTC()
@@ -138,10 +168,18 @@ func (c *Clock) Vouch(issued time.Time) {
 		c.keep()
 		return
 	}
-	if issued.After(c.anchor) {
-		c.anchor = issued
+	if bound := earlier(issued, c.seen); bound.After(c.anchor) {
+		c.anchor = bound
 		c.keep()
 	}
+}
+
+// earlier is the earlier of two times.
+func earlier(a, b time.Time) time.Time {
+	if b.Before(a) {
+		return b
+	}
+	return a
 }
 
 // later is the later of two times.

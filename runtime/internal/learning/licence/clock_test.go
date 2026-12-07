@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -50,9 +51,89 @@ func TestAC40AWrongFutureTimeMovesTheKeptTimeADayPastTheLongestLicenceAtMost(t *
 	if got := keptIn(t, dir); got.After(bound.Add(time.Minute)) {
 		t.Errorf("after a restart the kept time is %s, past %s", got, bound)
 	}
-	again.Set(noon().Add(-days))
-	if got := licence.NewClock(again.Now, dir).Now(); got.Before(noon()) || got.After(noon().Add(time.Minute)) {
-		t.Errorf("a clock set back before the anchor read %s, want the anchor %s", got, noon())
+	again.Set(noon().Add(-365 * days))
+	mono := &monoClock{}
+	setBack := licence.NewRuns(kit.Keys(t), licence.Folder{Dir: dir}, licence.ModeGuard,
+		licence.NewClockWith(again.Now, mono.Elapsed, dir))
+	if err := setBack.AdmitPlan(planOf(licence.Momo)); err != nil {
+		t.Fatalf("a clock set back a year read before the licence began: %v", err)
+	}
+	mono.Pass(licence.MaxDays*days + time.Second)
+	refusedWith(t, "a clock set back a year, 30 days on", setBack.AdmitPlan(planOf(licence.Momo)), licence.ReasonEnded)
+}
+
+// monoClock is the monotonic time that really passed, driven by the test.
+type monoClock struct {
+	mu     sync.Mutex
+	passed time.Duration
+}
+
+func (m *monoClock) Elapsed() time.Duration {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.passed
+}
+
+func (m *monoClock) Pass(d time.Duration) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.passed += d
+}
+
+// @obligation AC-40
+// TestAC40AClockSetBackMovesOnAtRealSpeedSoAnOpenLicenceStillEnds sets the system clock back a year while a licence
+// runs: the clock never reads earlier than before, moves on by the time that really passes, and the licence ends 30
+// days after its issue, as signed, across a restart too.
+func TestAC40AClockSetBackMovesOnAtRealSpeedSoAnOpenLicenceStillEnds(t *testing.T) {
+	kit, dir := licencetest.New(t, licence.Momo), t.TempDir()
+	kit.Hold(t, dir, kit.Licence(noon(), licence.AccountOpen))
+	system, mono := &setClock{at: noon()}, &monoClock{}
+	clock := licence.NewClockWith(system.Now, mono.Elapsed, dir)
+	runs := licence.NewRuns(kit.Keys(t), licence.Folder{Dir: dir}, licence.ModeGuard, clock)
+	if err := runs.AdmitPlan(planOf(licence.Momo)); err != nil {
+		t.Fatalf("at issue: refused %v", err)
+	}
+	system.Set(noon().Add(-365 * days))
+	mono.Pass(10 * days)
+	if got := clock.Now(); !got.Equal(noon().Add(10 * days)) {
+		t.Errorf("ten days after a set back the clock read %s, want %s", got, noon().Add(10*days))
+	}
+	if err := runs.AdmitPlan(planOf(licence.Momo)); err != nil {
+		t.Fatalf("ten days on: refused %v", err)
+	}
+	mono.Pass(licence.MaxDays*days - 10*days + time.Second)
+	refusedWith(t, "30 days on with the clock set back", runs.AdmitPlan(planOf(licence.Momo)), licence.ReasonEnded)
+	restarted := licence.NewRuns(kit.Keys(t), licence.Folder{Dir: dir}, licence.ModeGuard,
+		licence.NewClockWith(system.Now, (&monoClock{}).Elapsed, dir))
+	refusedWith(t, "a restart with the clock set back", restarted.AdmitPlan(planOf(licence.Momo)), licence.ReasonEnded)
+}
+
+// @obligation AC-40
+// TestAC40AVouchedIssueTimeAheadOfTheClockNeverMovesTheAnchorPastIt vouches an issue time half an hour ahead of the
+// clock: the clock does not jump to it, the anchor kept is never ahead of the time kept, and a licence issued then
+// still starts later.
+func TestAC40AVouchedIssueTimeAheadOfTheClockNeverMovesTheAnchorPastIt(t *testing.T) {
+	dir := t.TempDir()
+	system, mono := &setClock{at: noon()}, &monoClock{}
+	clock := licence.NewClockWith(system.Now, mono.Elapsed, dir)
+	clock.Now()
+	clock.Vouch(noon().Add(30 * time.Minute))
+	if got := clock.Now(); !got.Equal(noon()) {
+		t.Errorf("after vouching an issue time ahead the clock read %s, want %s", got, noon())
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, ".clock")) //nolint:gosec // the test's own temporary folder
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Fields(string(raw))
+	kept, _ := time.Parse(time.RFC3339Nano, lines[0])
+	anchor, _ := time.Parse(time.RFC3339Nano, lines[len(lines)-1])
+	if anchor.After(kept) {
+		t.Errorf("the anchor %s is ahead of the time kept %s", anchor, kept)
+	}
+	system.Set(noon().Add(-time.Hour))
+	if got := clock.Now(); got.Before(noon()) {
+		t.Errorf("a clock set back after the vouch read %s", got)
 	}
 }
 
@@ -117,7 +198,7 @@ func TestAC40ANewerSignedLicenceBringsBackAClockSetByAWrongFutureTime(t *testing
 func TestAC40AClockSetBackIsNotBroughtBackWithoutANewerSignedLicence(t *testing.T) {
 	kit, dir := licencetest.New(t, licence.Momo), t.TempDir()
 	system := &setClock{at: noon()}
-	clock := licence.NewClock(system.Now, dir)
+	clock := licence.NewClockWith(system.Now, (&monoClock{}).Elapsed, dir)
 	renewer := licence.Renewer{Keys: kit.Keys(t), Dir: dir, Clock: clock}
 	runs := licence.NewRuns(kit.Keys(t), licence.Folder{Dir: dir}, licence.ModeGuard, clock)
 	if _, err := renewer.Renew(kit.Sign(t, kit.Licence(noon(), licence.AccountOpen))); err != nil {

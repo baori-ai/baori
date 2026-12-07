@@ -41,6 +41,16 @@ void test(
 )
 
 void test(
+  'AC-40: a clock set back moves on at real speed so an open licence still ends',
+  goProof(licence('TestAC40AClockSetBackMovesOnAtRealSpeedSoAnOpenLicenceStillEnds')),
+)
+
+void test(
+  'AC-40: a vouched issue time ahead of the clock never moves the anchor past it',
+  goProof(licence('TestAC40AVouchedIssueTimeAheadOfTheClockNeverMovesTheAnchorPastIt')),
+)
+
+void test(
   'AC-40: a newer signed licence brings back a clock set by a wrong future time',
   goProof(licence('TestAC40ANewerSignedLicenceBringsBackAClockSetByAWrongFutureTime')),
 )
