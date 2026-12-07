@@ -17,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/workerset"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
@@ -96,6 +97,14 @@ type Options struct {
 	// Admit is asked before each run starts, as a test environment's run ceiling: an error refuses the run with its
 	// sentence. Nil admits every run.
 	Admit func() error
+	// Settle is asked at the very start of each new run, before any check and before the run's plan is snapshotted.
+	// It gives the plan the run takes, such as one with the applied settings laid over it. It must return a copy and
+	// leave the plan it is given untouched. Nil plan and nil error keeps the plan as it is; an error refuses the run
+	// with its sentence. A run already going keeps the plan it started with. Nil settles nothing.
+	Settle func(*plan.Plan) (*plan.Plan, error)
+	// AdmitPlan is asked after Admit with the plan the run takes, after Settle, such as a licence check for store
+	// agents: an error refuses the run with its sentence. Nil admits every run.
+	AdmitPlan func(*plan.Plan) error
 }
 
 // Connector makes the call of a tool on an mcp connection for the guard. An error that is a *connector.Failure is a

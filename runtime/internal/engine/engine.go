@@ -233,11 +233,35 @@ type StartRequest struct {
 
 // admission is what a new run is checked against before it is recorded.
 func (e *Engine) admission() admitted.Admission {
-	return admitted.Admission{Gate: e.control, Check: e.Check, Input: e.checkCompiled, Admit: e.options.Admit}
+	return admitted.Admission{
+		Gate: e.control, Check: e.Check, Input: e.checkCompiled, Admit: e.options.Admit, AdmitPlan: e.options.AdmitPlan,
+	}
 }
 
-// Start checks the plan and the input, records the run and starts driving it. It returns the run id at once.
+// settled is the plan a new run takes: the plan Options.Settle gives, or the plan as it is when Settle is nil or gives
+// no plan. It runs before the run's plan is snapshotted, so new settings reach new runs only.
+func (e *Engine) settled(p *plan.Plan) (*plan.Plan, error) {
+	if e.options.Settle == nil {
+		return p, nil
+	}
+	settled, err := e.options.Settle(p)
+	if err != nil {
+		return nil, err
+	}
+	if settled == nil {
+		return p, nil
+	}
+	return settled, nil
+}
+
+// Start settles the plan, checks it and the input, records the run and starts driving it. It returns the run id at
+// once.
 func (e *Engine) Start(req StartRequest) (string, error) {
+	settled, err := e.settled(req.Plan)
+	if err != nil {
+		return "", err
+	}
+	req.Plan = settled
 	queued, data, err := e.admission().Run(req.Plan, req.Input)
 	if err != nil {
 		return "", err
