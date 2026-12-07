@@ -1,0 +1,8 @@
+[
+  {
+    "name": "stripe",
+    "algorithm": "hmac-sha256",
+    "kind": "vendor",
+    "files": ["runtime/internal/signing/schemes.go"]
+  }
+]

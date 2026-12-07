@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/crypto/crypto-suite.schema.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori crypto suite",
+  "description": "The one file that names the algorithm for every security job in Baori (D168). Code asks for a job and never names an algorithm, so a weak algorithm is swapped by changing this file in the next release. Every job is required and every algorithm name is one Baori has a driver for. An old algorithm kept for reading old data sits in stillAccepted with an end date, and is refused after it. That the floor is not above the suite version cannot be said in JSON Schema: the Go and Node loaders check it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "suite",
+    "floor",
+    "transit",
+    "signing",
+    "sealing",
+    "mac",
+    "keyedDigest",
+    "kdf",
+    "digest",
+    "spare",
+    "stillAccepted",
+    "rotation"
+  ],
+  "properties": {
+    "suite": {
+      "$ref": "#/$defs/version",
+      "description": "The suite version this release states to other servers."
+    },
+    "floor": {
+      "$ref": "#/$defs/version",
+      "description": "The lowest suite version this release accepts from another server. Never above suite."
+    },
+    "transit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["keyExchange", "minTls"],
+      "description": "TLS between Baori parts.",
+      "properties": {
+        "keyExchange": { "$ref": "#/$defs/algorithm" },
+        "minTls": { "enum": ["1.3"], "description": "The lowest TLS version between Baori parts." }
+      }
+    },
+    "signing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["longLived", "request"],
+      "description": "Signatures. longLived joins the required algorithms with +: a long-lived record carries one signature per algorithm (two locks).",
+      "properties": {
+        "longLived": { "$ref": "#/$defs/algorithms" },
+        "request": { "$ref": "#/$defs/algorithm" }
+      }
+    },
+    "sealing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cipher"],
+      "description": "The cipher that seals stored values.",
+      "properties": {
+        "cipher": { "$ref": "#/$defs/algorithm" }
+      }
+    },
+    "mac": { "$ref": "#/$defs/algorithm", "description": "Baori's own message stamps." },
+    "keyedDigest": {
+      "$ref": "#/$defs/algorithm",
+      "description": "Hidden name tags (keyed digests)."
+    },
+    "kdf": { "$ref": "#/$defs/algorithm", "description": "Key splitting (key derivation)." },
+    "digest": { "$ref": "#/$defs/algorithm", "description": "Plain digests." },
+    "spare": {
+      "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/algorithm" }],
+      "description": "A spare long-lived signature algorithm; null until one exists."
+    },
+    "stillAccepted": {
+      "type": "array",
+      "description": "Old algorithms still accepted for reading old data, each until its end date (D176).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["job", "algorithm", "endDate"],
+        "properties": {
+          "job": { "$ref": "#/$defs/job" },
+          "algorithm": { "$ref": "#/$defs/algorithm" },
+          "endDate": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+            "description": "The last day the algorithm is accepted, YYYY-MM-DD. A CI check fails after it."
+          }
+        }
+      }
+    },
+    "rotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["serverKey", "memoryKey"],
+      "description": "How often Baori adds a new key by itself, in days.",
+      "properties": {
+        "serverKey": { "$ref": "#/$defs/period" },
+        "memoryKey": { "$ref": "#/$defs/period" }
+      }
+    }
+  },
+  "$defs": {
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]{4}\\.(0?[1-9]|1[0-2])$",
+      "description": "A suite version, YYYY.MM, compared as two integers so 2027.1 is newer than 2026.12."
+    },
+    "job": {
+      "enum": [
+        "transit",
+        "signing.longLived",
+        "signing.request",
+        "sealing",
+        "mac",
+        "keyedDigest",
+        "kdf",
+        "digest"
+      ]
+    },
+    "algorithm": {
+      "enum": [
+        "ecdsa-p256-sha256",
+        "ml-dsa-65",
+        "aes-256-gcm",
+        "aes-256-gcm-untagged",
+        "hmac-sha256",
+        "hkdf-sha256",
+        "sha256",
+        "x25519-mlkem768"
+      ],
+      "description": "A registered production algorithm."
+    },
+    "algorithms": {
+      "type": "string",
+      "pattern": "^(ecdsa-p256-sha256|ml-dsa-65|aes-256-gcm|aes-256-gcm-untagged|hmac-sha256|hkdf-sha256|sha256|x25519-mlkem768)(\\+(ecdsa-p256-sha256|ml-dsa-65|aes-256-gcm|aes-256-gcm-untagged|hmac-sha256|hkdf-sha256|sha256|x25519-mlkem768))*$",
+      "description": "One or more registered algorithms joined with +."
+    },
+    "period": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,3}d$",
+      "description": "A period in days, such as 90d."
+    }
+  }
+}

@@ -69,6 +69,31 @@
     "sha256": "335e4823ba681554197ef796dc6ea8e7d4d2b9527385d8d9879445366b0ab0cf",
     "mark": "internal"
   },
+  "crypto/crypto-report.schema.json": {
+    "version": "1.0.0",
+    "sha256": "24ce7fca2179e238d6b0c734084961e8623e51167a278b2a7e213b9090f2d41c",
+    "mark": "internal"
+  },
+  "crypto/crypto-suite.json": {
+    "version": "1.0.0",
+    "sha256": "38646cba3ac984949161b716402d2e946c11f73c5ae07257e02fc25a41d4f3a3",
+    "mark": "published"
+  },
+  "crypto/crypto-suite.schema.json": {
+    "version": "1.0.0",
+    "sha256": "94810e13f0dcbf28aaa7981f461ac9eeb788c80e19e06ad15c087f886b7cf7fe",
+    "mark": "published"
+  },
+  "crypto/vendor-schemes.json": {
+    "version": "1.0.0",
+    "sha256": "73f935c9b8011cc41b778f158d8898bc98ca02dae5ec757d5e08c3b0b1b67e10",
+    "mark": "internal"
+  },
+  "crypto/vendor-schemes.schema.json": {
+    "version": "1.0.0",
+    "sha256": "85f8624d10932a0521c21d45f42b8b41d9cb2a2aa93c64dd435ef304910114c8",
+    "mark": "internal"
+  },
   "desired-upload.json": {
     "version": "1.0.0",
     "sha256": "3af20cbe12879cadb4556ad7a4ec71d55120f60e5d7027df08284dade5bc8be2",
@@ -81,7 +106,7 @@
   },
   "enrol-request.json": {
     "version": "1.0.0",
-    "sha256": "14f2bc4e983c6bf69095f08050f185f805f1f18282f9fd6482f1c8a483a35afa",
+    "sha256": "a4ba32f7ca002521be55e251f3d580e04e0b66cf671bd4190c1b491097bd7a68",
     "mark": "published"
   },
   "entries.json": {
@@ -146,7 +171,7 @@
   },
   "memory-driver.json": {
     "version": "1.0.0",
-    "sha256": "0904a31af0c5cd871600388b8eba5e19306da1cf20bc70b8a636a3f927ad1360",
+    "sha256": "86eb77c75df70fb12250dccb37c54569bcc5ad9832eccce38e25430cf93a1088",
     "mark": "internal"
   },
   "models.json": {
@@ -186,7 +211,7 @@
   },
   "plan.json": {
     "version": "1.0.0",
-    "sha256": "a6915129f5a639c78e7a3ccb2e88614b77a0a3db351ad689543efc012b06ec75",
+    "sha256": "c4b4cb7bfdb8596b7b44cb0c465a0a957927e2a98c9456c17fabf170de896b4d",
     "mark": "published"
   },
   "policy-upload.json": {

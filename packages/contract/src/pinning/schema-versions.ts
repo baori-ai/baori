@@ -2,14 +2,35 @@ import { createHash } from 'node:crypto'
 import { readdirSync } from 'node:fs'
 import { sep } from 'node:path'
 
-/** Every schema file under schema/, protocol/ included, by path from schema/. Each carries its own semver contract version. */
-export const versionedSchemas: readonly string[] = readdirSync(
-  new URL('../../schema/', import.meta.url),
-  { recursive: true, encoding: 'utf8' },
-)
-  .filter((name) => name.endsWith('.json'))
-  .map((name) => name.split(sep).join('/'))
-  .sort()
+const jsonIn = (dir: string): string[] =>
+  readdirSync(new URL(`../../${dir}/`, import.meta.url), { recursive: true, encoding: 'utf8' })
+    .filter((name) => name.endsWith('.json'))
+    .map((name) => name.split(sep).join('/'))
+
+/** The prefix of the crypto suite files (C5): versioned beside the schemas, read from crypto/, not schema/. */
+export const CRYPTO_PREFIX = 'crypto/'
+
+/**
+ * Every schema file under schema/, protocol/ included, by path from schema/, and every JSON file under crypto/ as
+ * crypto/<file>. Each carries its own semver contract version.
+ */
+export const versionedSchemas: readonly string[] = [
+  ...jsonIn('schema'),
+  ...jsonIn('crypto').map((name) => CRYPTO_PREFIX + name),
+].sort()
+
+/** Where a versioned file lives, from the package root: crypto/<file> as it is, any other under schema/. */
+export const versionedPath = (name: string): string =>
+  name.startsWith(CRYPTO_PREFIX) ? name : `schema/${name}`
+
+/**
+ * The schema a crypto data file is checked against, such as crypto/crypto-suite.schema.json for
+ * crypto/crypto-suite.json. A data file holds exactly its values, so its version is its schema's version.
+ */
+export const dataSchemaOf = (name: string): string | undefined =>
+  name.startsWith(CRYPTO_PREFIX) && !name.endsWith('.schema.json')
+    ? name.replace(/\.json$/u, '.schema.json')
+    : undefined
 
 /** The two marks a schema row carries: published schemas are pinned outside the repository, internal ones are not. */
 export const schemaMarks = ['published', 'internal'] as const
@@ -86,6 +107,7 @@ const SCHEMA_BASE = 'https://baori.ai/schema/'
 
 /** A schema's $id must name its major version as <name>/v<major>.json; major 1 (or 0) may keep the legacy <name>.json id. */
 const idProblem = (name: string, text: string, version: string): string[] => {
+  if (dataSchemaOf(name) !== undefined) return [] // a crypto data file holds exactly its values: no $id
   const id = fieldOf(text, '$id')
   const major = parts(version)[0] ?? 0
   const wanted = `${SCHEMA_BASE}${name.replace(/\.json$/, '')}/v${String(major)}.json`
@@ -116,6 +138,12 @@ const versionIn = (name: string, text: string | undefined): string | string[] =>
     : [`${name} carries no semver ${VERSION_KEY}`]
 }
 
+/** The text that carries a file's version: its own, or its schema's for a crypto data file that exists. */
+const annotated = (name: string, files: VersionInput['files']): string | undefined => {
+  const schema = dataSchemaOf(name)
+  return schema === undefined || files[name] === undefined ? files[name] : (files[schema] ?? '')
+}
+
 const hashProblem = (name: string, version: string, before?: VersionRecord): string => {
   const why =
     before !== undefined && before.version !== version
@@ -144,7 +172,7 @@ const preLaunchSchema = (name: string, text: string, row: VersionRecord): string
 
 const oneSchema = (name: string, input: VersionInput): string[] => {
   const text = input.files[name] ?? ''
-  const version = versionIn(name, input.files[name])
+  const version = versionIn(name, annotated(name, input.files))
   if (typeof version !== 'string') return version
   const recorded = input.record[name]
   if (recorded === undefined) return [`${name} has no row in schema-versions.json`]
