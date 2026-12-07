@@ -1,0 +1,53 @@
+{
+  "id": "D-01M989R02DKF13MRFAH2M3FK5S",
+  "category": "architecture-path",
+  "title": "Config road: may the first version a server sees start the chain?",
+  "context": "With nothing applied yet (new server, or a server that lost its folder), W1 lets the first signed config version start the chain whatever its sequence. AC-19 only covers the case where a version is already applied. The version still passes signature, CheckConfigVersion, fit and the owner rule against the code's starting values.",
+  "options": [
+    {
+      "option_key": "first-starts",
+      "label": "First version starts the chain (owner rule against code defaults still applies)",
+      "one_line_preview": "First version starts the chain (owner rule against code defaults still applies)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "require-one",
+      "label": "Only sequence 1 may start the chain",
+      "one_line_preview": "Only sequence 1 may start the chain",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "first-starts",
+  "created_at": "2026-12-07T13:05:30.701Z",
+  "status": "resolved",
+  "change": "01M985KK65DZ04KQKHY6E2M1X5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 155,
+    "none_reason": "No earlier answer covers the first config version"
+  },
+  "chosen": "first-starts",
+  "rationale": "High Table chief (owner mandate). Usability: a new or rebuilt server can take Egret's current version without a manual reset. Security: the version still needs a trusted signature, a full CheckConfigVersion, a fit check and the owner rule for any widening against the code's starting values, so a replay can never loosen anything without the owner's key. Scalability and cost: no extra round trip or reset step for every new server. Maintenance: one rule, kept in settings/chain.go.",
+  "resolved_at": "2026-12-07T13:05:38.828Z",
+  "decision_id": "D-01M989R02DKF13MRFAH2M3FK5S",
+  "fingerprint": "sha256:1d61fd3d0cad095b8e2684828ae156933271a343f1f2340ea091da461c513444",
+  "question": "Config road: may the first version a server sees start the chain?",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M985KK65DZ04KQKHY6E2M1X5",
+  "ttl_until": "2027-03-07T13:05:30.701Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "first-starts",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-07T13:05:38.828Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "High Table chief (owner mandate). Usability: a new or rebuilt server can take Egret's current version without a manual reset. Security: the version still needs a trusted signature, a full CheckConfigVersion, a fit check and the owner rule for any widening against the code's starting values, so a replay can never loosen anything without the owner's key. Scalability and cost: no extra round trip or reset step for every new server. Maintenance: one rule, kept in settings/chain.go."
+  }
+}
