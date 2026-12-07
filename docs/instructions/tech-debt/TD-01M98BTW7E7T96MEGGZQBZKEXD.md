@@ -3,7 +3,7 @@ id: "TD-01M98BTW7E7T96MEGGZQBZKEXD"
 title: "Re-attach keeps a memory key that is scheduled for deletion"
 kind: "bug"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "runtime/internal/drivers/aws/secrets/secrets.go"
 found_in:
@@ -15,7 +15,7 @@ session: "ced491c8-dfac-443e-af77-bd4ea1f55dbe"
 created_at: "2026-12-07T13:42:02.180Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed in change 01M985KK65DZ04KQKHY6E2M1X5: EnsureMemoryKey reads DeletedDate from DescribeSecret and calls RestoreSecret before keeping a key scheduled for deletion; secretsmanager:RestoreSecret added to the needed rights; proven by TestAC34AReattachRestoresAMemoryKeyScheduledForDeletion and TestAC34ARestoreThatFailsStopsTheAttach."
 ---
 
 ## What

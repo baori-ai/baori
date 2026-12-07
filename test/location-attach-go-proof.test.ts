@@ -108,6 +108,18 @@ void test(
   goProof(aws('secrets/TestAC34ARerunNeverReplacesOrResendsTheMemoryKey')),
 )
 
+// @obligation AC-34
+void test(
+  'AC-34: a re-attach restores a memory key scheduled for deletion',
+  goProof(aws('secrets/TestAC34AReattachRestoresAMemoryKeyScheduledForDeletion')),
+)
+
+// @obligation AC-34
+void test(
+  'AC-34: a restore that fails stops the attach',
+  goProof(aws('secrets/TestAC34ARestoreThatFailsStopsTheAttach')),
+)
+
 // @obligation AC-36
 void test(
   'AC-36: a paused run database is retried long enough for a resume after a day',

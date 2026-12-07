@@ -25,6 +25,7 @@ const (
 	heldKeyPart = "6b"
 	opCreate    = "CreateSecret"
 	opDescribe  = "DescribeSecret"
+	opRestore   = "RestoreSecret"
 )
 
 // vault is a Secrets Manager fake that records every call and the body of each delete.
@@ -34,6 +35,7 @@ type vault struct {
 	calls   []string
 	deletes []map[string]any
 	bodies  []string
+	deleted map[string]bool
 }
 
 func (v *vault) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -54,12 +56,20 @@ func (v *vault) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			_, _ = w.Write([]byte(`{"__type":"ResourceNotFoundException"}`))
 			return
 		}
+		if v.deleted[in["SecretId"].(string)] {
+			_, _ = w.Write([]byte(`{"ARN":"arn:aws:secretsmanager:eu-west-1:123456789012:secret:x","DeletedDate":1.7e9}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"ARN":"arn:aws:secretsmanager:eu-west-1:123456789012:secret:x"}`))
+	case opRestore:
+		delete(v.deleted, in["SecretId"].(string))
 		_, _ = w.Write([]byte(`{"ARN":"arn:aws:secretsmanager:eu-west-1:123456789012:secret:x"}`))
 	case opCreate:
 		v.values[in["Name"].(string)] = in["SecretString"].(string)
 		_, _ = w.Write([]byte(`{"ARN":"arn:aws:secretsmanager:eu-west-1:123456789012:secret:x"}`))
 	case "DeleteSecret":
 		v.deletes = append(v.deletes, in)
+		v.deleted[in["SecretId"].(string)] = true
 		_, _ = w.Write([]byte(`{}`))
 	}
 }
@@ -73,7 +83,7 @@ func signed(endpoint, service string) *call.Client {
 
 func newVault(t *testing.T) (*vault, secrets.Client) {
 	t.Helper()
-	fake := &vault{values: map[string]string{}}
+	fake := &vault{values: map[string]string{}, deleted: map[string]bool{}}
 	server := httptest.NewServer(fake)
 	t.Cleanup(server.Close)
 	return fake, secrets.Client{Call: signed(server.URL, secrets.Service)}
@@ -199,5 +209,58 @@ func TestAC34ARerunNeverReplacesOrResendsTheMemoryKey(t *testing.T) {
 	}
 	if fake.values[memoryRef] != kept || strings.Join(fake.calls, ",") != opDescribe+","+opDescribe {
 		t.Fatalf("AC-34 a re-run sent %v", fake.calls)
+	}
+}
+
+// @obligation AC-32
+// @obligation AC-34
+// TestAC34AReattachRestoresAMemoryKeyScheduledForDeletion proves a re-attach inside the recovery window restores the
+// key it keeps, so AWS never deletes it later, makes no new key and never sends the key; a restore that fails stops
+// the attach without the key in its error.
+func TestAC34AReattachRestoresAMemoryKeyScheduledForDeletion(t *testing.T) {
+	fake, client := newVault(t)
+	kept := strings.Repeat(heldKeyPart, 32)
+	fake.values[memoryRef] = kept
+	if err := client.DeleteMemoryKey(t.Context(), memoryRef, 0, runDatabase(t, "")); err != nil {
+		t.Fatalf("AC-34 the delete failed: %v", err)
+	}
+	generate := func() (string, error) { t.Fatal("AC-34 a new key was made"); return "", nil }
+	if err := client.EnsureMemoryKey(t.Context(), memoryRef, generate, nil); err != nil {
+		t.Fatalf("AC-34 the re-attach failed: %v", err)
+	}
+	want := "DeleteSecret," + opDescribe + "," + opRestore
+	if got := strings.Join(fake.calls, ","); got != want || fake.deleted[memoryRef] || fake.values[memoryRef] != kept {
+		t.Fatalf("AC-34 the re-attach sent %s, want %s", got, want)
+	}
+	for _, body := range fake.bodies {
+		if strings.Contains(body, kept) {
+			t.Fatalf("AC-31 the key left in %s", body)
+		}
+	}
+	if err := client.EnsureMemoryKey(t.Context(), memoryRef, generate, nil); err != nil ||
+		fake.calls[len(fake.calls)-1] != opDescribe {
+		t.Fatalf("AC-34 a restored key was restored again: %v after %v", err, fake.calls)
+	}
+}
+
+// @obligation AC-34
+// TestAC34ARestoreThatFailsStopsTheAttach proves a memory key scheduled for deletion that cannot be restored stops the
+// attach with a plain error, and no new key is made.
+func TestAC34ARestoreThatFailsStopsTheAttach(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.Header.Get("X-Amz-Target"), opRestore) {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"__type":"InvalidRequestException"}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"ARN":"arn:x","DeletedDate":1.7e9}`))
+	}))
+	t.Cleanup(server.Close)
+	client := secrets.Client{Call: signed(server.URL, secrets.Service)}
+	client.Call.Retry = call.Retry{Attempts: 1}
+	generate := func() (string, error) { t.Fatal("AC-34 a new key was made"); return "", nil }
+	err := client.EnsureMemoryKey(t.Context(), memoryRef, generate, nil)
+	if err == nil || !strings.Contains(err.Error(), "scheduled for deletion") {
+		t.Fatalf("AC-34 a failed restore gave %v", err)
 	}
 }

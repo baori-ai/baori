@@ -9,6 +9,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -101,12 +102,16 @@ func MemoryKeyID(path string) string {
 
 // EnsureMemoryKey makes the memory key at id when no secret is there, calling generate inside this process only then,
 // and writes it straight to Secrets Manager. It never gives the key or its ARN back, and a key already there is never
-// read, sent or replaced, so a re-run attach keeps it.
+// read, sent or replaced, so a re-run attach keeps it. A key scheduled for deletion is restored first, so AWS does not
+// delete it once its recovery window ends (F7).
 func (c Client) EnsureMemoryKey(ctx context.Context, id string, generate func() (string, error),
 	tags map[string]string,
 ) error {
-	_, err := c.ARN(ctx, id)
-	if err == nil || !call.Is(err, notFound) {
+	deleting, err := c.scheduled(ctx, id)
+	switch {
+	case err == nil && deleting:
+		return c.restore(ctx, id)
+	case err == nil || !call.Is(err, notFound):
 		return err
 	}
 	key, err := generate()
@@ -115,6 +120,27 @@ func (c Client) EnsureMemoryKey(ctx context.Context, id string, generate func() 
 	}
 	_, err = c.Create(ctx, id, key, tags)
 	return err
+}
+
+// scheduled tells whether the secret at id is scheduled for deletion: DescribeSecret gives a DeletedDate only then.
+// https://docs.aws.amazon.com/secretsmanager/latest/apireference/API_DescribeSecret.html
+func (c Client) scheduled(ctx context.Context, id string) (bool, error) {
+	var described struct {
+		DeletedDate json.RawMessage `json:"DeletedDate"`
+	}
+	if err := c.do(ctx, "DescribeSecret", map[string]string{fieldSecretID: id}, &described); err != nil {
+		return false, err
+	}
+	return len(described.DeletedDate) > 0 && string(described.DeletedDate) != "null", nil
+}
+
+// restore cancels the scheduled deletion of the secret at id, which keeps its value.
+// https://docs.aws.amazon.com/secretsmanager/latest/apireference/API_RestoreSecret.html
+func (c Client) restore(ctx context.Context, id string) error {
+	if err := c.do(ctx, "RestoreSecret", map[string]string{fieldSecretID: id}, nil); err != nil {
+		return fmt.Errorf("the memory key is scheduled for deletion and could not be restored: %w", err)
+	}
+	return nil
 }
 
 // The recovery window a memory key delete keeps, in days, as DeleteSecret allows it.
