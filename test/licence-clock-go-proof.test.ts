@@ -29,8 +29,15 @@ void test(
 )
 
 void test(
-  'AC-40: a wrong future time moves the kept time a day past the longest licence at most',
+  'AC-40: a wrong future time read many times moves the kept time a day past the longest licence at most',
   goProof(licence('TestAC40AWrongFutureTimeMovesTheKeptTimeADayPastTheLongestLicenceAtMost')),
+)
+
+void test(
+  'AC-40: a clock set by a wrong future time comes back once the system time is right with no new licence',
+  goProof(
+    licence('TestAC40AClockSetByAWrongFutureTimeComesBackOnceTheSystemTimeIsRightWithNoNewLicence'),
+  ),
 )
 
 void test(

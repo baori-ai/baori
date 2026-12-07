@@ -18,7 +18,7 @@ func keptIn(t *testing.T, dir string) time.Time {
 	if err != nil {
 		t.Fatal(err)
 	}
-	at, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(string(raw)))
+	at, err := time.Parse(time.RFC3339Nano, strings.Fields(string(raw))[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,9 +26,8 @@ func keptIn(t *testing.T, dir string) time.Time {
 }
 
 // @obligation AC-40
-// TestAC40AWrongFutureTimeMovesTheKeptTimeADayPastTheLongestLicenceAtMost reads a wrong time ten years on once: the
-// kept time moves on by 31 days at most, so a restart does not keep the wrong time, and a licence held before it
-// still reads as ended.
+// TestAC40AWrongFutureTimeMovesTheKeptTimeADayPastTheLongestLicenceAtMost reads a wrong time ten years on many times:
+// the kept time stays within 31 days of the anchor in total, and a licence held before it still reads as ended.
 func TestAC40AWrongFutureTimeMovesTheKeptTimeADayPastTheLongestLicenceAtMost(t *testing.T) {
 	kit, dir := licencetest.New(t, licence.Momo), t.TempDir()
 	kit.Hold(t, dir, kit.Licence(noon(), licence.AccountOpen))
@@ -37,12 +36,50 @@ func TestAC40AWrongFutureTimeMovesTheKeptTimeADayPastTheLongestLicenceAtMost(t *
 		t.Fatalf("at issue: refused %v", err)
 	}
 	clock.Set(noon().AddDate(10, 0, 0))
-	refusedWith(t, "ten years on", runs.AdmitPlan(planOf(licence.Momo)), licence.ReasonEnded)
-	if got, want := keptIn(t, dir), noon().Add((licence.MaxDays+1)*days); !got.Equal(want) {
-		t.Errorf("the kept time is %s, want %s", got, want)
+	bound := noon().Add((licence.MaxDays + 1) * days)
+	for range 200 {
+		refusedWith(t, "ten years on", runs.AdmitPlan(planOf(licence.Momo)), licence.ReasonEnded)
 	}
-	restarted, _ := runsOver(t, kit, dir, noon().Add(time.Hour))
-	refusedWith(t, "a restart after the wrong time", restarted.AdmitPlan(planOf(licence.Momo)), licence.ReasonEnded)
+	if got := keptIn(t, dir); got.Before(bound) || got.After(bound.Add(time.Minute)) {
+		t.Errorf("after 200 readings the kept time is %s, want %s", got, bound)
+	}
+	restarted, again := runsOver(t, kit, dir, noon().AddDate(10, 0, 0))
+	for range 50 {
+		refusedWith(t, "a restart ten years on", restarted.AdmitPlan(planOf(licence.Momo)), licence.ReasonEnded)
+	}
+	if got := keptIn(t, dir); got.After(bound.Add(time.Minute)) {
+		t.Errorf("after a restart the kept time is %s, past %s", got, bound)
+	}
+	again.Set(noon().Add(-days))
+	if got := licence.NewClock(again.Now, dir).Now(); got.Before(noon()) || got.After(noon().Add(time.Minute)) {
+		t.Errorf("a clock set back before the anchor read %s, want the anchor %s", got, noon())
+	}
+}
+
+// @obligation AC-40
+// TestAC40AClockSetByAWrongFutureTimeComesBackOnceTheSystemTimeIsRightWithNoNewLicence reads a wrong time ten years
+// on, then the right time again, with no newer licence: the clock comes back to the system time, keeps it across a
+// restart, and the licence held runs again.
+func TestAC40AClockSetByAWrongFutureTimeComesBackOnceTheSystemTimeIsRightWithNoNewLicence(t *testing.T) {
+	kit, dir := licencetest.New(t, licence.Momo), t.TempDir()
+	kit.Hold(t, dir, kit.Licence(noon(), licence.AccountOpen))
+	runs, clock := runsOver(t, kit, dir, noon())
+	if err := runs.AdmitPlan(planOf(licence.Momo)); err != nil {
+		t.Fatalf("at issue: refused %v", err)
+	}
+	clock.Set(noon().AddDate(10, 0, 0))
+	refusedWith(t, "ten years on", runs.AdmitPlan(planOf(licence.Momo)), licence.ReasonEnded)
+	right := noon().Add(2 * time.Hour)
+	clock.Set(right)
+	if err := runs.AdmitPlan(planOf(licence.Momo)); err != nil {
+		t.Fatalf("with the system time right again: refused %v", err)
+	}
+	if got := keptIn(t, dir); !got.Equal(right) {
+		t.Errorf("the kept time is %s, want %s", got, right)
+	}
+	if got := licence.NewClock(clock.Now, dir).Now(); !got.Equal(right) {
+		t.Errorf("a restarted clock read %s, want %s", got, right)
+	}
 }
 
 // @obligation AC-40
