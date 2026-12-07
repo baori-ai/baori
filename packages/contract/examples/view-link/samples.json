@@ -1,0 +1,12 @@
+{
+  "nonce": "q2v7mF0xYp3LkT9wZbN4cA",
+  "person": "01J8A2B3C4D5E6F7G8H9J0K1M2",
+  "environment": "staging",
+  "purpose": "samples",
+  "audience": {
+    "project": "P-01M8A2B3C4D5E6F7G8H9J0K1M2",
+    "server": "env-prod-1"
+  },
+  "issued_at": "2026-11-26T09:00:00Z",
+  "expires_at": "2026-11-26T09:01:00Z"
+}

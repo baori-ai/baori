@@ -1,4 +1,4 @@
-// Package location is the location gate (#123, FR-8, OQ-6): the two routes a signed location request creates a
+// Package location is the location gate (FR-8, OQ-6): the two routes a signed location request creates a
 // location and attaches its environments through, in the customer's own cloud account, by drivers.Driver
 // CreateLocation and AttachEnvironment.
 //

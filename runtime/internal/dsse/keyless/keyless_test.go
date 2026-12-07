@@ -89,6 +89,9 @@ func TestKeylessVerifiesOffline(t *testing.T) {
 }
 
 // @obligation AC-28
+//
+// TestIdentityIsExact also proves, for AC-62, that the flag for CircleCI and Buildkite never lets a GitHub pin
+// go without the claims 1.15 and 1.17.
 func TestIdentityIsExact(t *testing.T) {
 	root := loadRoot(t, "roots/current.json")
 	bundle := readKitFile(t, provenance)
@@ -113,7 +116,6 @@ func TestIdentityIsExact(t *testing.T) {
 		"claim prefix":    {func(id *keyless.Identity) { id.Claims[ref] = "refs/heads/" }, mismatch},
 		"claim not there": {func(id *keyless.Identity) { id.Claims["1.3.6.1.4.1.57264.1.99"] = "x" }, mismatch},
 		"mismatch first":  {func(id *keyless.Identity) { id.Issuer, id.Claims[repo] = "x", "1" }, mismatch},
-		// AC-62: the flag for CircleCI and Buildkite never lets a GitHub pin go without 1.15 and 1.17.
 		"flag, no ids": {func(id *keyless.Identity) {
 			id.SubjectPinsIDs = true
 			delete(id.Claims, repo)

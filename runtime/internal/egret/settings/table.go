@@ -1,4 +1,4 @@
-// Package settings is the Go side of the config version road (#120): the settings table, the classifier and the fit
+// Package settings is the Go side of the config version road: the settings table, the classifier and the fit
 // check, ported from packages/contract/src/settings and proven on the same conformance pair files; the writer checks
 // of a config version; the chain of applied versions per agent and environment; the owner rule; and the overlay that
 // lays an applied version over the plan of each new run.

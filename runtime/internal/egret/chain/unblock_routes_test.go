@@ -105,7 +105,7 @@ func TestAC04EveryUnblockCodeHasOnePlainSentence(t *testing.T) {
 		sentence := Sentence(code)
 		failIf(t, !slices.Contains(answered, code), "got %s answered by no route", code)
 		failIf(t, sentence == fallback, "got %s with no sentence", code)
-		failIf(t, !strings.HasSuffix(sentence, ".") || strings.Contains(sentence, "—"),
+		failIf(t, !strings.HasSuffix(sentence, ".") || strings.Contains(sentence, "\u2014"),
 			"got %q for %s, want a plain sentence ending with a period", sentence, code)
 		failIf(t, keyOrPerson.MatchString(sentence), "got %q for %s naming a key or person", sentence, code)
 		failIf(t, slices.Contains(ServerCodes(), code) || slices.Contains(FR5Codes(), code),

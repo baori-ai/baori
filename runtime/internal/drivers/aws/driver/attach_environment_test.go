@@ -360,7 +360,8 @@ func TestAC31TheMemoryKeyNeverLeavesTheGateButIntoItsSecret(t *testing.T) {
 // @obligation AC-34
 // TestAC34ARerunAttachMakesNothingTwiceAndKeepsTheMemoryKey attaches twice and after a step failed: no role, secret,
 // schedule group or API is made twice, the memory key is made once and never sent again, and a re-run finishes the
-// parts a failed attach left missing.
+// parts a failed attach left missing. Each run asks for each role again and finds it there: the two location
+// roles and the environment roles the run reached.
 //
 //nolint:gocyclo // one scenario, read top to bottom
 func TestAC34ARerunAttachMakesNothingTwiceAndKeepsTheMemoryKey(t *testing.T) {
@@ -381,7 +382,6 @@ func TestAC34ARerunAttachMakesNothingTwiceAndKeepsTheMemoryKey(t *testing.T) {
 		t.Fatalf("AC-34 the re-runs made %d secrets in %d creates, %d APIs and %d functions", len(fake.secrets),
 			fake.calls[opCreateSecret], len(fake.apis), len(fake.functions))
 	}
-	// Each run asks for each role again and finds it there: two location roles and the environment roles reached.
 	if len(fake.roles) != 4 || fake.calls["CreateRole"] != (2+1)+(2+2)+(2+2) {
 		t.Fatalf("AC-34 the roles are %d after %d creates", len(fake.roles), fake.calls["CreateRole"])
 	}

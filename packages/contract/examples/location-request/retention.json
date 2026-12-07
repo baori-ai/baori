@@ -1,0 +1,121 @@
+{
+  "location": "eu-main",
+  "account": "123456789012",
+  "region": "eu-west-1",
+  "environments": [
+    {
+      "name": "keep-1-days",
+      "production": false,
+      "log_retention_days": 1
+    },
+    {
+      "name": "keep-3-days",
+      "production": false,
+      "log_retention_days": 3
+    },
+    {
+      "name": "keep-5-days",
+      "production": false,
+      "log_retention_days": 5
+    },
+    {
+      "name": "keep-7-days",
+      "production": false,
+      "log_retention_days": 7
+    },
+    {
+      "name": "keep-14-days",
+      "production": false,
+      "log_retention_days": 14
+    },
+    {
+      "name": "keep-30-days",
+      "production": false,
+      "log_retention_days": 30
+    },
+    {
+      "name": "keep-60-days",
+      "production": false,
+      "log_retention_days": 60
+    },
+    {
+      "name": "keep-90-days",
+      "production": false,
+      "log_retention_days": 90
+    },
+    {
+      "name": "keep-120-days",
+      "production": false,
+      "log_retention_days": 120
+    },
+    {
+      "name": "keep-150-days",
+      "production": false,
+      "log_retention_days": 150
+    },
+    {
+      "name": "keep-180-days",
+      "production": false,
+      "log_retention_days": 180
+    },
+    {
+      "name": "keep-365-days",
+      "production": false,
+      "log_retention_days": 365
+    },
+    {
+      "name": "keep-400-days",
+      "production": false,
+      "log_retention_days": 400
+    },
+    {
+      "name": "keep-545-days",
+      "production": false,
+      "log_retention_days": 545
+    },
+    {
+      "name": "keep-731-days",
+      "production": false,
+      "log_retention_days": 731
+    },
+    {
+      "name": "keep-1096-days",
+      "production": false,
+      "log_retention_days": 1096
+    },
+    {
+      "name": "keep-1827-days",
+      "production": false,
+      "log_retention_days": 1827
+    },
+    {
+      "name": "keep-2192-days",
+      "production": false,
+      "log_retention_days": 2192
+    },
+    {
+      "name": "keep-2557-days",
+      "production": false,
+      "log_retention_days": 2557
+    },
+    {
+      "name": "keep-2922-days",
+      "production": false,
+      "log_retention_days": 2922
+    },
+    {
+      "name": "keep-3288-days",
+      "production": false,
+      "log_retention_days": 3288
+    },
+    {
+      "name": "keep-3653-days",
+      "production": false,
+      "log_retention_days": 3653
+    }
+  ],
+  "nonce": "Zx8q2v7mF0xYp3LkT9wZbN",
+  "issued_at": "2026-12-07T09:00:00Z",
+  "expires_at": "2026-12-07T09:05:00Z",
+  "contract_version": "1"
+}

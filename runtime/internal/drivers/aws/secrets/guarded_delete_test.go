@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	keyID       = "baori/baori-acme-production-1/BAORI_MEMORY_KEY"
+	memoryRef   = "baori/baori-acme-production-1/BAORI_MEMORY_KEY"
 	clusterName = "baori-acme-production-1-run"
 	// heldKeyPart repeated is a fake memory key, built so no line holds a secret-looking value.
 	heldKeyPart = "6b"
@@ -105,7 +105,7 @@ func runDatabase(t *testing.T, status string) secrets.RunDatabase {
 func TestAC32TheMemoryKeyDeleteIsRefusedWhileTheRunDatabaseExists(t *testing.T) {
 	for _, status := range []string{"available", "creating", rds.StatusDeleting, "stopped"} {
 		fake, client := newVault(t)
-		err := client.DeleteMemoryKey(t.Context(), keyID, 0, runDatabase(t, status))
+		err := client.DeleteMemoryKey(t.Context(), memoryRef, 0, runDatabase(t, status))
 		if !errors.Is(err, secrets.ErrRunDatabase) || len(fake.calls) != 0 {
 			t.Fatalf("AC-32 a %s run database let the delete through: %v after %v", status, err, fake.calls)
 		}
@@ -113,7 +113,7 @@ func TestAC32TheMemoryKeyDeleteIsRefusedWhileTheRunDatabaseExists(t *testing.T) 
 	fake, client := newVault(t)
 	unknown := func(context.Context) (bool, error) { return false, errors.New("RDS cannot be reached") }
 	for _, database := range []secrets.RunDatabase{unknown, nil} {
-		if err := client.DeleteMemoryKey(t.Context(), keyID, 0, database); !errors.Is(err, secrets.ErrRunDatabase) {
+		if err := client.DeleteMemoryKey(t.Context(), memoryRef, 0, database); !errors.Is(err, secrets.ErrRunDatabase) {
 			t.Fatalf("AC-32 a run database that cannot be told let the delete through: %v", err)
 		}
 	}
@@ -130,13 +130,13 @@ func TestAC32AnAllowedDeleteKeepsARecoveryWindowAndNeverForces(t *testing.T) {
 	fake, client := newVault(t)
 	gone := runDatabase(t, "")
 	for _, days := range []int{0, secrets.MinRecoveryDays, secrets.MaxRecoveryDays} {
-		if err := client.DeleteMemoryKey(t.Context(), keyID, days, gone); err != nil {
+		if err := client.DeleteMemoryKey(t.Context(), memoryRef, days, gone); err != nil {
 			t.Fatalf("AC-32 an allowed delete of %d days failed: %v", days, err)
 		}
 	}
 	for at, want := range []float64{30, 7, 30} {
 		sent := fake.deletes[at]
-		if sent["RecoveryWindowInDays"] != want || sent["SecretId"] != keyID {
+		if sent["RecoveryWindowInDays"] != want || sent["SecretId"] != memoryRef {
 			t.Fatalf("AC-32 delete %d sent %v, want %v days", at, sent, want)
 		}
 		if _, forced := sent["ForceDeleteWithoutRecovery"]; forced {
@@ -144,7 +144,7 @@ func TestAC32AnAllowedDeleteKeepsARecoveryWindowAndNeverForces(t *testing.T) {
 		}
 	}
 	for _, days := range []int{-1, 6, 31} {
-		err := client.DeleteMemoryKey(t.Context(), keyID, days, gone)
+		err := client.DeleteMemoryKey(t.Context(), memoryRef, days, gone)
 		if !errors.Is(err, secrets.ErrRecoveryWindow) || len(fake.deletes) != 3 {
 			t.Fatalf("AC-32 a %d day window was not refused: %v", days, err)
 		}
@@ -159,11 +159,11 @@ func TestAC31TheMemoryKeyIsMadeInsideTheGateAndNeverGivenBack(t *testing.T) {
 	key := strings.Repeat(heldKeyPart, 32)
 	made := 0
 	generate := func() (string, error) { made++; return key, nil }
-	if err := client.EnsureMemoryKey(t.Context(), keyID, generate, map[string]string{"a": "b"}); err != nil {
+	if err := client.EnsureMemoryKey(t.Context(), memoryRef, generate, map[string]string{"a": "b"}); err != nil {
 		t.Fatalf("AC-31 making the key: %v", err)
 	}
-	if fake.values[keyID] != key || made != 1 {
-		t.Fatalf("AC-31 the key was made %d times and stored as %d bytes", made, len(fake.values[keyID]))
+	if fake.values[memoryRef] != key || made != 1 {
+		t.Fatalf("AC-31 the key was made %d times and stored as %d bytes", made, len(fake.values[memoryRef]))
 	}
 	for _, body := range fake.bodies {
 		if strings.Contains(body, key) {
@@ -171,7 +171,7 @@ func TestAC31TheMemoryKeyIsMadeInsideTheGateAndNeverGivenBack(t *testing.T) {
 		}
 	}
 	_, other := newVault(t)
-	err := other.EnsureMemoryKey(t.Context(), keyID, func() (string, error) {
+	err := other.EnsureMemoryKey(t.Context(), memoryRef, func() (string, error) {
 		return "", errors.New("no entropy for " + key)
 	}, nil)
 	if err == nil || strings.Contains(err.Error(), key) {
@@ -179,7 +179,7 @@ func TestAC31TheMemoryKeyIsMadeInsideTheGateAndNeverGivenBack(t *testing.T) {
 	}
 	refused := secrets.Client{Call: signed("http://127.0.0.1:1", secrets.Service)}
 	refused.Call.Retry = call.Retry{Attempts: 1}
-	err = refused.EnsureMemoryKey(t.Context(), keyID, generate, nil)
+	err = refused.EnsureMemoryKey(t.Context(), memoryRef, generate, nil)
 	if err == nil || strings.Contains(err.Error(), key) {
 		t.Fatalf("AC-31 an unreached service gave %v", err)
 	}
@@ -190,14 +190,14 @@ func TestAC31TheMemoryKeyIsMadeInsideTheGateAndNeverGivenBack(t *testing.T) {
 func TestAC34ARerunNeverReplacesOrResendsTheMemoryKey(t *testing.T) {
 	fake, client := newVault(t)
 	kept := strings.Repeat(heldKeyPart, 32)
-	fake.values[keyID] = kept
+	fake.values[memoryRef] = kept
 	generate := func() (string, error) { t.Fatal("AC-34 a new key was made"); return "", nil }
 	for range 2 {
-		if err := client.EnsureMemoryKey(t.Context(), keyID, generate, nil); err != nil {
+		if err := client.EnsureMemoryKey(t.Context(), memoryRef, generate, nil); err != nil {
 			t.Fatalf("AC-34 a re-run failed: %v", err)
 		}
 	}
-	if fake.values[keyID] != kept || strings.Join(fake.calls, ",") != opDescribe+","+opDescribe {
+	if fake.values[memoryRef] != kept || strings.Join(fake.calls, ",") != opDescribe+","+opDescribe {
 		t.Fatalf("AC-34 a re-run sent %v", fake.calls)
 	}
 }

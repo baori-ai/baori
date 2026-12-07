@@ -318,27 +318,30 @@ func TestAC33UnsignedOrBadlySignedCallersAreRefused(t *testing.T) {
 }
 
 // @obligation AC-33
+//
+// qa is strict: a test key alone is refused on attach and on a create that covers it, and an environment
+// the trust policy does not list is refused for any key. A test key is enough for the test environment,
+// and a strict key with no presence for the strict one.
 func TestAC33ACallerTheEnvironmentTrustPolicyDoesNotAllowIsRefused(t *testing.T) {
 	w := newWorld(t)
 	r := newRig(t, w, nil)
-	// qa is a strict environment: a test key alone is not enough, on attach or on a create that covers it.
 	r.send(t, attachPath+qa, w.bundle(t, tester, only(request(nonce(0)), qa))).
 		is(t, http.StatusForbidden, chain.CodeSignerNotTrusted)
 	r.send(t, locations+place, w.bundle(t, tester, only(request(nonce(1)), staging, qa))).
 		is(t, http.StatusForbidden, chain.CodeSignerNotTrusted)
-	// an environment the trust policy does not list is not allowed for any key.
 	unlisted := request(nonce(2))
 	unlisted["environments"] = []any{map[string]any{fieldName: "dev", Production: false}}
 	r.send(t, attachPath+"dev", w.bundle(t, person, unlisted)).is(t, http.StatusForbidden, chain.CodeSignerNotTrusted)
 	if r.driver.calls() != 0 {
 		t.Fatalf("the driver ran %d times for refused calls", r.driver.calls())
 	}
-	// a test key is enough for the test environment, and a strict key with no presence for the strict one.
 	r.send(t, attachPath+staging, w.bundle(t, tester, only(request(nonce(3)), staging))).is(t, http.StatusCreated, "")
 	r.send(t, attachPath+qa, w.bundle(t, strictBot, only(request(nonce(4)), qa))).is(t, http.StatusCreated, "")
 }
 
 // @obligation AC-33
+//
+// An environment named production is production, whatever its flag says.
 func TestAC33AProductionCallWithoutAPresentPersonIsRefused(t *testing.T) {
 	w := newWorld(t)
 	r := newRig(t, w, nil)
@@ -348,7 +351,6 @@ func TestAC33AProductionCallWithoutAPresentPersonIsRefused(t *testing.T) {
 	}
 	r.send(t, locations+place, w.bundle(t, strictBot, request(nonce(2)))).
 		is(t, http.StatusForbidden, chain.CodeLocationNeedsPerson)
-	// named production is production, whatever its flag says.
 	flagged := only(request(nonce(3)), Production)
 	flagged["environments"].([]any)[0].(map[string]any)[Production] = false
 	r.send(t, attachPath+Production, w.bundle(t, strictBot, flagged)).
@@ -366,6 +368,8 @@ func TestAC33AProductionCallWithoutAPresentPersonIsRefused(t *testing.T) {
 }
 
 // @obligation AC-33
+//
+// The replay guard is kept on disk, so a restarted connector still refuses a replayed request.
 func TestAC33OtherPlacesExpiredAndReplayedRequestsAreRefused(t *testing.T) {
 	w := newWorld(t)
 	dir := t.TempDir()
@@ -387,7 +391,6 @@ func TestAC33OtherPlacesExpiredAndReplayedRequestsAreRefused(t *testing.T) {
 	r.send(t, attachPath+staging, signed).is(t, http.StatusCreated, "")
 	r.send(t, locations+place, signed).is(t, http.StatusConflict, chain.CodeLocationRequestReplayed)
 	r.send(t, attachPath+staging, signed).is(t, http.StatusConflict, chain.CodeLocationRequestReplayed)
-	// the replay guard is kept on disk: a restarted connector still refuses the request.
 	restarted := rigIn(t, w, nil, dir, &fakeDriver{})
 	restarted.send(t, attachPath+staging, signed).is(t, http.StatusConflict, chain.CodeLocationRequestReplayed)
 	restarted.send(t, attachPath+Production, signed).is(t, http.StatusCreated, "")

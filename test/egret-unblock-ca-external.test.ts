@@ -1,5 +1,5 @@
 // @obligation AC-80
-// The second certificate authority item of #119: the server docs line and the progress entry that marks Egret 14.5 External.
+// The second certificate authority item of the Egret unblock change: the server docs line and the progress entry that marks Egret 14.5 External.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'

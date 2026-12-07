@@ -98,11 +98,14 @@ func routeOf(agent string) string {
 
 // hold makes the first step of every run from now on wait until letGo.
 func (g *unblockGuard) hold() *heldFirst {
-	held := &heldFirst{entered: make(chan struct{}, 8), release: make(chan struct{})}
+	held := &heldFirst{entered: make(chan struct{}), release: make(chan struct{})}
 	g.held = held
 	g.stub.On("first", workertest.Script{
 		Execute: func(ctx context.Context, _ workerwire.ExecuteRequest) (workerwire.ExecuteResponse, error) {
-			held.entered <- struct{}{}
+			select {
+			case held.entered <- struct{}{}:
+			case <-ctx.Done():
+			}
 			select {
 			case <-held.release:
 			case <-ctx.Done():

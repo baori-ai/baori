@@ -151,8 +151,9 @@ void test('AC-60: a Buildkite job and a job on another provider sign with the st
 // @obligation AC-60
 void test('AC-60: an unreadable stored key and a failed signing say fixed words and never the key', async () => {
   const key = stored()
-  const body = key.pem.split('\n')[1] ?? ''
-  const broken = `-----BEGIN PRIVATE KEY-----\n${body}\nnot-base64-@@@\n-----END PRIVATE KEY-----`
+  const lines = key.pem.trim().split('\n')
+  const body = lines[1] ?? ''
+  const broken = [lines[0], body, 'not-base64-@@@', lines.at(-1)].join('\n')
   const bad = await ciRun(circleEnv(broken))
   try {
     assert.equal(bad.code, 1)

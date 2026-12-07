@@ -49,7 +49,7 @@ const parsed = (value: string): KeyObject => {
         : createPrivateKey({ key: material, format: 'der', type: 'pkcs8' })
     if (key.asymmetricKeyDetails?.namedCurve === 'prime256v1') return key
   } catch {
-    // The reason can quote key material; say the fixed words below.
+    throw unreadable()
   }
   throw unreadable()
 }

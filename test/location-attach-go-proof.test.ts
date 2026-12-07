@@ -2,7 +2,7 @@ import { test } from 'node:test'
 
 import { goProof } from './go-proofs/runner.js'
 
-// The AWS side of the location gate (#123): each criterion is proved by the Go tests named here, run with fake AWS
+// The AWS side of the location gate: each criterion is proved by the Go tests named here, run with fake AWS
 // callers on this machine only.
 const aws = (name: string): string => `internal/drivers/aws/${name}`
 
