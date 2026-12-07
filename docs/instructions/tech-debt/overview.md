@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M98FP89J9XQJHK6ENPQG6MF1](TD-01M98FP89J9XQJHK6ENPQG6MF1.md) (gap, low): A set-back licence clock loses the guard's downtime on each restart
 - [TD-01M98FJ88RNW3PXWKW1NHB43MS](TD-01M98FJ88RNW3PXWKW1NHB43MS.md) (gap, low): A licence clock stepped forward on purpose can still walk ahead
 - [TD-01M98BTV6QXW2PQFF9CHB6J62S](TD-01M98BTV6QXW2PQFF9CHB6J62S.md) (gap, medium): Keyless CircleCI/Buildkite pin names a branch the certificate cannot prove
 - [TD-01M97XN2459AMFBEF7GPF6B867](TD-01M97XN2459AMFBEF7GPF6B867.md) (gap, low): A guard that stops right after a run completes can leave it without RUN_FINISHED

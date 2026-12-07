@@ -20,8 +20,6 @@ closed_reason: null
 
 ## What
 
-## What
-
 The licence clock trusts each forward step of under 31 days. Someone who can move the system clock forward on purpose, in steps, can walk the kept clock ahead. That makes store-agent licences read as expired early and shifts the daily count's UTC day.
 
 ## Why it is not fixed here
