@@ -1,0 +1,53 @@
+{
+  "id": "D-01M98BYHNY6EFPA0SYZHBGE1Y3",
+  "category": "architecture-path",
+  "title": "Statement audience when the server reports no address or name",
+  "context": "AC-26 lets a server enrol with no BAORI_CONNECTOR_ORIGIN/BAORI_SERVER_NAME, so serverid.Name is empty and, under D-01M98ATPAJXDM0DQQVDJ3YXTVS, every Egret statement is refused. The server always has the id Egret gave it at enrolment.",
+  "options": [
+    {
+      "option_key": "enrolled-id",
+      "label": "Accept a statement addressed to the server's enrolled id, or to its reported name when one is set",
+      "one_line_preview": "Accept a statement addressed to the server's enrolled id, or to its reported name when one is set",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "require-origin",
+      "label": "Refuse statements until an origin is set, and say so",
+      "one_line_preview": "Refuse statements until an origin is set, and say so",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "enrolled-id",
+  "created_at": "2026-12-07T13:44:02.495Z",
+  "status": "resolved",
+  "change": "01M985KK65DZ04KQKHY6E2M1X5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 158,
+    "none_reason": "Earlier audience answer assumed a known name"
+  },
+  "chosen": "enrolled-id",
+  "rationale": "High Table chief (owner mandate). Security: the enrolled id is unique to this server and is never another server's, so a statement for another server is still refused; an empty id still fails closed. Usability: a server without a public address keeps taking Egret's statements, as AC-26 promises. Scalability and cost: nothing new to store or send. Maintenance: one audience function used by the connector for both names.",
+  "resolved_at": "2026-12-07T13:44:03.338Z",
+  "decision_id": "D-01M98BYHNY6EFPA0SYZHBGE1Y3",
+  "fingerprint": "sha256:3e3dd72422d3975a554392f071f977da803c379e34c25e3ee648106c58bcc96d",
+  "question": "Statement audience when the server reports no address or name",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M985KK65DZ04KQKHY6E2M1X5",
+  "ttl_until": "2027-03-07T13:44:02.495Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "enrolled-id",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-07T13:44:03.338Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "High Table chief (owner mandate). Security: the enrolled id is unique to this server and is never another server's, so a statement for another server is still refused; an empty id still fails closed. Usability: a server without a public address keeps taking Egret's statements, as AC-26 promises. Scalability and cost: nothing new to store or send. Maintenance: one audience function used by the connector for both names."
+  }
+}
