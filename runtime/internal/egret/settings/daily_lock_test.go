@@ -35,7 +35,7 @@ func raceAdmissions(t *testing.T, guards []*Daily, perGuard int) (admitted, refu
 		for range perGuard {
 			wg.Go(func() {
 				<-start
-				err := daily.AdmitPlan(&plan.Plan{Agent: agentRefund})
+				_, err := daily.AdmitPlan(&plan.Plan{Agent: agentRefund})
 				switch {
 				case err == nil:
 					yes.Add(1)

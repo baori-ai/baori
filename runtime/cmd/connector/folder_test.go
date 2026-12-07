@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"errors"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -11,11 +12,12 @@ import (
 )
 
 // @obligation AC-91
-// TestAC91TheConnectorRefusesToStartWithNoFolderAndReadsTheFolderAsTheGuardDoes proves the connector never keeps its
-// files in the folder it was started in: with neither BAORI_CONNECTOR_DIR nor BAORI_CONNECTOR_STATE set, the wiring
-// and the break-glass and passkey-code commands refuse with the sentence naming the setting, and with either set the
-// folder is the one the guard reads.
-func TestAC91TheConnectorRefusesToStartWithNoFolderAndReadsTheFolderAsTheGuardDoes(t *testing.T) {
+// TestAC91TheConnectorRefusesToStartWithNoFolderAndWritesAppliedSettingsToTheAppliedFolder proves the connector never
+// keeps its files in the folder it was started in: with neither BAORI_CONNECTOR_DIR nor BAORI_CONNECTOR_STATE set,
+// the wiring and the break-glass and passkey-code commands refuse with the sentence naming the setting, and with
+// either set the folder is its own. The applied config versions go to BAORI_APPLIED_DIR, the folder the guard reads,
+// made when it is missing, and to the connector's own folder only when it is not set.
+func TestAC91TheConnectorRefusesToStartWithNoFolderAndWritesAppliedSettingsToTheAppliedFolder(t *testing.T) {
 	none := envFrom(map[string]string{})
 	w := wiring{clock: chainClock{}, log: &bytes.Buffer{}, ctx: t.Context()}
 	if _, err := w.wire(egret.Settings{Env: none, Store: &egret.MemoryStore{}}); !errors.Is(err, errNoFolder) {
@@ -38,5 +40,27 @@ func TestAC91TheConnectorRefusesToStartWithNoFolderAndReadsTheFolderAsTheGuardDo
 		if got, err := folderOf(envFrom(values)); err != nil || got != dir {
 			t.Errorf("%v gave the folder %q (%v), want %q", values, got, err, dir)
 		}
+	}
+	appliedIn(t, w, map[string]string{}, dir, dir)
+	own, shared := t.TempDir(), filepath.Join(t.TempDir(), "applied")
+	appliedIn(t, w, map[string]string{settings.AppliedDirSetting: shared}, own, shared)
+	if _, err := os.Stat(filepath.Join(own, settings.AppliedFile)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("the connector's own folder holds the applied versions: %v", err)
+	}
+}
+
+// appliedIn fails the test unless the connector with the settings, over its own folder dir, writes an applied config
+// version into want.
+func appliedIn(t *testing.T, w wiring, values map[string]string, dir, want string) {
+	t.Helper()
+	parts, err := w.unblockOf(envFrom(values), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := parts.applied.Put(settings.Applied{Agent: "work", Environment: envProduction, Sequence: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(want, settings.AppliedFile)); err != nil {
+		t.Fatalf("with %v the applied versions are not in %s: %v", values, want, err)
 	}
 }

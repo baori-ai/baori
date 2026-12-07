@@ -62,17 +62,21 @@ services:
       BAORI_HELD_DIR: '${BAORI_TEST_HELD_DIR:-}'
       # The guard writes the cleaned run log on the shared volume; the connector serves the signed read of it.
       BAORI_RUN_LOG_DIR: '/var/lib/policy-feed/run-log'
-      # The connector's folder, the same as the connector's own BAORI_CONNECTOR_DIR: the guard lays the config versions
-      # the connector applied (config-applied.json) over new runs, pauses an agent they pause, and keeps the day's run
-      # count and its lock file there for runs.max_per_day, so it mounts the folder read-write.
-      BAORI_CONNECTOR_DIR: '/var/lib/connector'
+      # The applied settings folder, the same as the connector's BAORI_APPLIED_DIR: the guard lays the config versions
+      # the connector applied (config-applied.json) over new runs and pauses an agent they pause. It mounts that volume
+      # read-only and never the connector's own folder, which holds the server key, the trust policy chain, passkeys
+      # and replay marks. The day's run count and its lock file for runs.max_per_day live in the guard's own state
+      # folder, on a volume only the guard mounts.
+      BAORI_APPLIED_DIR: '/var/lib/connector-applied'
+      BAORI_GUARD_STATE_DIR: '/var/lib/guard'
     read_only: true
     tmpfs:
       - /tmp
     # The refund agent's plan and route, and the hashed key the test and the connector call the guard with.
     volumes:
       - policy-feed:/var/lib/policy-feed
-      - connector-state:/var/lib/connector
+      - connector-applied:/var/lib/connector-applied:ro
+      - guard-state:/var/lib/guard
       - ./runtime/connector-fixtures/plans:/var/task/plans:ro
       - ./runtime/connector-fixtures/entries.json:/var/task/entries.json:ro
       - ${BAORI_TEST_GUARD_KEYS_DIR:-./runtime/connector-fixtures/keys}:/var/task/.baori:ro
@@ -139,6 +143,9 @@ services:
       # listener serves PUT /_baori/v1/policies and /_baori/v1/sources behind the server's own TLS front; the install
       # command's first trust policy and the machine enrolment proof come as files. Empty files enrol as before.
       BAORI_CONNECTOR_DIR: '/var/lib/connector'
+      # The connector writes the config versions it applied (config-applied.json) here, on a volume of its own that
+      # the guard mounts read-only, so the guard never sees the rest of the connector's folder.
+      BAORI_APPLIED_DIR: '/var/lib/connector-applied'
       BAORI_CONNECTOR_PUBLIC_ADDR: '0.0.0.0:8444'
       BAORI_TRUST_POLICY_FILE: '${BAORI_TEST_TRUST_POLICY_FILE:-}'
       BAORI_TRUST_POLICY_BUNDLE_FILE: '${BAORI_TEST_TRUST_POLICY_BUNDLE_FILE:-}'
@@ -180,6 +187,7 @@ services:
       - '${BAORI_TEST_CONNECTOR_DOCKER_GROUP:-65532}'
     volumes:
       - connector-state:/var/lib/connector
+      - connector-applied:/var/lib/connector-applied
       - policy-feed:/var/lib/policy-feed
       - ${BAORI_TEST_CHAIN_DIR:-/dev/null}:/run/chain:ro
       - ${BAORI_TEST_CONNECTOR_DOCKER_SOCKET:-/dev/null}:/var/run/docker.sock
@@ -234,9 +242,14 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
 
 # The connector keeps its last-applied marks and held documents here, on a durable volume that outlives the container.
-# The guard mounts it too, to read the config versions the connector applied and keep the day's run counts beside them.
+# Only the connector mounts it.
 volumes:
   connector-state:
+  # The config versions the connector applied (config-applied.json): the connector writes them, the guard reads them
+  # read-only.
+  connector-applied:
+  # The guard's own state: the day's run counts and their lock file. Only the guard mounts it.
+  guard-state:
   # The policy feed the connector writes and the guard reads (HT-6), and the guard's counts beside it.
   policy-feed:
 

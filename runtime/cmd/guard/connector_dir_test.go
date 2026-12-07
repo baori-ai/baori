@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/unblockwire"
 	"github.com/baori-ai/baori/runtime/internal/egret/settings"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -37,44 +38,62 @@ func started(t *testing.T, values map[string]string, dev bool) (string, engine.O
 }
 
 // @obligation AC-91
-// TestAC91AGuardWithNoConnectorFolderSaysTheAppliedSettingsAndDailyLimitAreOff proves a guard that starts with neither
-// BAORI_CONNECTOR_DIR nor BAORI_CONNECTOR_STATE logs one plain warning naming the setting to set, while a guard with
-// either set, or a dev guard, logs none and the connector folder is read as the connector reads it.
-func TestAC91AGuardWithNoConnectorFolderSaysTheAppliedSettingsAndDailyLimitAreOff(t *testing.T) {
-	logged := startLog(t, nil, false)
-	if strings.Count(logged, "level=WARN") != 1 || !strings.Contains(logged, "daily run limit are off") ||
-		!strings.Contains(logged, settings.ConnectorDirSetting) {
-		t.Fatalf("a guard with no connector folder logged %q", logged)
+// TestAC91AGuardWithNoAppliedFolderSaysTheAppliedSettingsAndDailyLimitAreOff proves a guard that starts with no
+// BAORI_APPLIED_DIR logs one plain warning naming the setting to set, even with the connector's own folder set, which
+// it never reads; a guard with an applied folder and no state folder of its own says its count is kept in memory; a
+// guard with both, or a dev guard, logs none.
+func TestAC91AGuardWithNoAppliedFolderSaysTheAppliedSettingsAndDailyLimitAreOff(t *testing.T) {
+	for _, values := range []map[string]string{nil, {settings.ConnectorDirSetting: t.TempDir()}} {
+		logged, o := started(t, values, false)
+		warnedOnce(t, logged, settings.AppliedDirSetting)
+		if !strings.Contains(logged, "daily run limit are off") || o.Settle != nil || o.Unadmit != nil {
+			t.Fatalf("a guard with %v logged %q", values, logged)
+		}
 	}
-	dir := t.TempDir()
-	for _, values := range []map[string]string{
-		{settings.ConnectorDirSetting: dir}, {settings.ConnectorStateSetting: dir + "/state.json"},
-	} {
-		if logged := startLog(t, values, false); strings.Contains(logged, "level=WARN") {
-			t.Errorf("a guard with %v logged %q", values, logged)
-		}
-		if got := settings.ConnectorDir(func(name string) string { return values[name] }); got != dir {
-			t.Errorf("%v gave the folder %q, want %q", values, got, dir)
-		}
+	applied := map[string]string{settings.AppliedDirSetting: t.TempDir()}
+	warnedOnce(t, startLog(t, applied, false), settings.GuardStateSetting)
+	applied[settings.GuardStateSetting] = t.TempDir()
+	if logged := startLog(t, applied, false); strings.Contains(logged, "level=WARN") {
+		t.Errorf("a guard with both folders logged %q", logged)
 	}
 	if logged := startLog(t, nil, true); logged != "" {
 		t.Errorf("a dev guard logged %q", logged)
 	}
+	if !strings.Contains(unblockwire.NoAppliedDir, "read-only") {
+		t.Errorf("the warning does not say the folder is mounted read-only: %q", unblockwire.NoAppliedDir)
+	}
+}
+
+// warnedOnce fails the test unless the guard logged exactly one warning, naming the setting.
+func warnedOnce(t *testing.T, logged, setting string) {
+	t.Helper()
+	if strings.Count(logged, "level=WARN") != 1 || !strings.Contains(logged, setting) {
+		t.Fatalf("want one warning naming %s, logged %q", setting, logged)
+	}
 }
 
 // @obligation AC-13
-// TestAC13AGuardWithAConnectorFolderGivesBackARunItCouldNotRecord proves the guard tells the engine how to give back
+// TestAC13AGuardWithAnAppliedFolderGivesBackARunItCouldNotRecord proves the guard tells the engine how to give back
 // the day's count of a run it admitted and could not record when it counts runs, and gives nothing back when it does
-// not; giving back a run of an agent with nothing counted leaves no count behind.
-func TestAC13AGuardWithAConnectorFolderGivesBackARunItCouldNotRecord(t *testing.T) {
-	dir := t.TempDir()
-	logged, o := started(t, map[string]string{settings.ConnectorDirSetting: dir}, false)
+// not; what it is handed back is only the count's token, so anything else gives nothing back, and the count lives in
+// the guard's state folder, never the applied folder.
+func TestAC13AGuardWithAnAppliedFolderGivesBackARunItCouldNotRecord(t *testing.T) {
+	applied, state := t.TempDir(), t.TempDir()
+	logged, o := started(t, map[string]string{
+		settings.AppliedDirSetting: applied, settings.GuardStateSetting: state,
+	}, false)
 	if o.Unadmit == nil {
-		t.Fatalf("a guard with a connector folder gives nothing back; logged %q", logged)
+		t.Fatalf("a guard with an applied folder gives nothing back; logged %q", logged)
 	}
 	o.Unadmit(&plan.Plan{Agent: customerAgent})
-	if _, err := os.Stat(filepath.Join(dir, settings.DailyFile)); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("giving back with nothing counted left %v", err)
+	o.Unadmit(settings.DailyToken{Agent: customerAgent, Day: "2026-12-07"})
+	for _, dir := range []string{applied, state} {
+		if _, err := os.Stat(filepath.Join(dir, settings.DailyFile)); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("giving back with nothing counted left %v in %s", err, dir)
+		}
+	}
+	if spent, err := o.AdmitPlan(&plan.Plan{Agent: customerAgent}); spent != nil || err != nil {
+		t.Fatalf("an agent with no applied version spent %v (%v)", spent, err)
 	}
 	if _, o := started(t, nil, false); o.Unadmit != nil {
 		t.Fatal("a guard that counts no runs gives runs back")

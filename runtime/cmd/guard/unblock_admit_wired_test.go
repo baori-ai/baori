@@ -46,26 +46,28 @@ type heldFirst struct {
 func (h *heldFirst) letGo() { h.once.Do(func() { close(h.release) }) }
 
 // unblockGuard is a guard wired as serve wires it, over the two plans, a stub worker, a licence folder holding the
-// store agent's licence kit and a connector folder the applied config versions are written to.
+// store agent's licence kit, an applied settings folder the applied config versions are written to and the guard's
+// own state folder the day's count is kept in.
 type unblockGuard struct {
-	t         *testing.T
-	kit       licencetest.Kit
-	licences  string
-	connector string
-	plans     string
-	entries   string
-	stub      *workertest.Stub
-	worker    string
-	held      *heldFirst
-	e         *engine.Engine
-	handler   http.Handler
+	t        *testing.T
+	kit      licencetest.Kit
+	licences string
+	applied  string
+	state    string
+	plans    string
+	entries  string
+	stub     *workertest.Stub
+	worker   string
+	held     *heldFirst
+	e        *engine.Engine
+	handler  http.Handler
 }
 
 func newUnblockGuard(t *testing.T) *unblockGuard {
 	t.Helper()
 	g := &unblockGuard{
-		t: t, kit: licencetest.New(t, licence.Momo), licences: t.TempDir(), connector: t.TempDir(),
-		plans: t.TempDir(), stub: workertest.New(),
+		t: t, kit: licencetest.New(t, licence.Momo), licences: t.TempDir(), applied: t.TempDir(),
+		state: t.TempDir(), plans: t.TempDir(), stub: workertest.New(),
 	}
 	for name, text := range map[string]string{customerAgent: customerPlan, licence.Momo: storePlan} {
 		if err := os.WriteFile(filepath.Join(g.plans, name+".json"), []byte(text), 0o600); err != nil {
@@ -110,13 +112,16 @@ func (g *unblockGuard) hold() *heldFirst {
 	return held
 }
 
-// env is the guard's settings: the kit's licence folder and keys, the connector folder and the environment.
+// env is the guard's settings: the kit's licence folder and keys, the applied settings and state folders and the
+// environment.
 func (g *unblockGuard) env() func(string) string {
 	keys := g.kit.Env(g.t, g.licences)
 	return func(name string) string {
 		switch name {
-		case settings.ConnectorDirSetting:
-			return g.connector
+		case settings.AppliedDirSetting:
+			return g.applied
+		case settings.GuardStateSetting:
+			return g.state
 		case framewire.PeersEnvironment:
 			return unblockEnvironment
 		}
@@ -195,7 +200,7 @@ func (g *unblockGuard) read(runID string) (string, float64) {
 	return answer.Run.Status, answer.Plan.Budget.Run.Money.Amount
 }
 
-// apply writes a config version for the agent into the connector folder, as the connector's config road does.
+// apply writes a config version for the agent into the applied settings folder, as the connector's config road does.
 func (g *unblockGuard) apply(agent string, sequence int64, values ...contract.SettingValue) {
 	g.t.Helper()
 	payload, err := json.Marshal(map[string]any{
@@ -210,7 +215,7 @@ func (g *unblockGuard) apply(agent string, sequence int64, values ...contract.Se
 		Agent: agent, Environment: unblockEnvironment, Sequence: sequence, Digest: settings.DigestOf(payload),
 		Payload: payload,
 	}
-	if err := (&settings.Store{Dir: g.connector}).Put(applied); err != nil {
+	if err := (&settings.Store{Dir: g.applied}).Put(applied); err != nil {
 		g.t.Fatal(err)
 	}
 }

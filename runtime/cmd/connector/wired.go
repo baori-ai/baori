@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"reflect"
 	"regexp"
 	"slices"
@@ -149,11 +150,18 @@ func (w wiring) partsOf(env func(string) string, dir string, r *roadParts) error
 	return w.eraseOf(env, dir, r)
 }
 
-// unblockOf opens the config, location and licence parts under the connector's folder. A location driver it does
-// not know stops the connector with a sentence naming the setting.
+// unblockOf opens the config, location and licence parts under the connector's folder, with the applied config
+// versions in the applied settings folder the guard reads (settings.AppliedDir). A location driver it does not know,
+// or an applied settings folder it cannot make, stops the connector with a sentence naming the setting.
 func (w wiring) unblockOf(env func(string) string, dir string) (unblockParts, error) {
+	applied := settings.AppliedDir(env, dir)
+	if err := os.MkdirAll(applied, 0o700); err != nil {
+		return unblockParts{}, fmt.Errorf("the applied settings folder (%s) could not be made: %w",
+			settings.AppliedDirSetting, err)
+	}
 	u := unblockParts{
-		applied: &settings.Store{Dir: dir}, places: &location.NonceFiles{Dir: dir}, company: env(locationCompanySetting),
+		applied: &settings.Store{Dir: applied}, places: &location.NonceFiles{Dir: dir},
+		company: env(locationCompanySetting),
 	}
 	if path := env(approversSetting); path != "" {
 		u.owners = settings.ApproversOwners(approvers.File{Path: path})

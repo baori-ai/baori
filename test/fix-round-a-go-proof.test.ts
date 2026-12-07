@@ -27,27 +27,51 @@ const services = (
   }
 ).services
 
-const mountOf = (service: Service | undefined, volume: string): string | undefined => {
+interface Mount {
+  target: string
+  readOnly: boolean
+}
+
+const mountOf = (service: Service | undefined, volume: string): Mount | undefined => {
   const line = (service?.volumes ?? []).find((one) => one.split(':')[0] === volume)
   if (line === undefined) return undefined
-  const [, target, mode] = line.split(':')
-  return mode === 'ro' ? undefined : target
+  const [, target = '', mode] = line.split(':')
+  return { target, readOnly: mode === 'ro' }
 }
 
 // @obligation AC-91
-void test('AC-91: the guard mounts the connector folder read-write and both name it alike', () => {
+void test('AC-91: the guard reads the applied folder read-only and never mounts the connector folder', () => {
   const guardService = services['connector-runtime']
   const connectorService = services.connector
   const guardEnv = guardService?.environment ?? {}
   const connectorEnv = connectorService?.environment ?? {}
-  const folder = connectorEnv.BAORI_CONNECTOR_DIR
-  assert.equal(folder, '/var/lib/connector')
-  assert.equal(mountOf(connectorService, 'connector-state'), folder)
-  assert.equal(guardEnv.BAORI_CONNECTOR_DIR, folder)
-  assert.equal(mountOf(guardService, 'connector-state'), folder)
+  const applied = connectorEnv.BAORI_APPLIED_DIR
+  assert.equal(applied, '/var/lib/connector-applied')
+  assert.deepEqual(mountOf(connectorService, 'connector-applied'), {
+    target: applied,
+    readOnly: false,
+  })
+  assert.equal(guardEnv.BAORI_APPLIED_DIR, applied)
+  assert.deepEqual(mountOf(guardService, 'connector-applied'), { target: applied, readOnly: true })
+  assert.equal(mountOf(guardService, 'connector-state'), undefined)
+  assert.ok(
+    !(guardService?.volumes ?? []).some((line) => line.split(':')[1] === '/var/lib/connector'),
+    'the guard mounts nothing at the connector folder',
+  )
+  assert.equal(guardEnv.BAORI_CONNECTOR_DIR, undefined)
+  assert.equal(guardEnv.BAORI_CONNECTOR_STATE, undefined)
+  const state = guardEnv.BAORI_GUARD_STATE_DIR
+  assert.equal(state, '/var/lib/guard')
+  assert.deepEqual(mountOf(guardService, 'guard-state'), { target: state, readOnly: false })
+  assert.equal(mountOf(connectorService, 'guard-state'), undefined)
+  assert.notEqual(state, applied)
   assert.equal(guardEnv.BAORI_ENVIRONMENT, connectorEnv.BAORI_ENVIRONMENT)
   const image = readFileSync(join(root, 'docker/runtime/Dockerfile'), 'utf8')
-  assert.match(image, /install -d -o 2000 -g 2000 [^\n]*\/var\/lib\/connector/)
+  assert.match(image, /install -d -o 2000 -g 2000 [^\n]*\/var\/lib\/connector-applied /)
+  assert.match(image, /install -d -o 2000 -g 2000 [^\n]*\/var\/lib\/guard /)
+  assert.doesNotMatch(image, /\/var\/lib\/connector[ \n]/)
+  const connectorImage = readFileSync(join(root, 'docker/runtime/connector.Dockerfile'), 'utf8')
+  assert.match(connectorImage, /--chown=2000:2000 \S+ \/var\/lib\/connector-applied\n/)
 })
 
 // @obligation AC-70
@@ -72,16 +96,18 @@ void test(
 
 // @obligation AC-91
 void test(
-  'AC-91: the connector refuses to start with no folder and reads it as the guard does',
+  'AC-91: the connector refuses to start with no folder and writes applied settings to the applied folder',
   goProof(
-    connector('TestAC91TheConnectorRefusesToStartWithNoFolderAndReadsTheFolderAsTheGuardDoes'),
+    connector(
+      'TestAC91TheConnectorRefusesToStartWithNoFolderAndWritesAppliedSettingsToTheAppliedFolder',
+    ),
   ),
 )
 
 // @obligation AC-91
 void test(
-  'AC-91: a guard with no connector folder says the applied settings and daily limit are off',
-  goProof(guard('TestAC91AGuardWithNoConnectorFolderSaysTheAppliedSettingsAndDailyLimitAreOff')),
+  'AC-91: a guard with no applied folder says the applied settings and daily limit are off',
+  goProof(guard('TestAC91AGuardWithNoAppliedFolderSaysTheAppliedSettingsAndDailyLimitAreOff')),
 )
 
 // @obligation AC-90
@@ -110,14 +136,20 @@ void test(
 
 // @obligation AC-13
 void test(
-  'AC-13: a guard with a connector folder gives back a run it could not record',
-  goProof(guard('TestAC13AGuardWithAConnectorFolderGivesBackARunItCouldNotRecord')),
+  'AC-13: a guard with an applied folder gives back a run it could not record',
+  goProof(guard('TestAC13AGuardWithAnAppliedFolderGivesBackARunItCouldNotRecord')),
 )
 
 // @obligation AC-13
 void test(
   'AC-13: a run given back lets one more start across guards',
   goProof(settings('TestAC13ARunGivenBackLetsOneMoreStartAcrossGuards')),
+)
+
+// @obligation AC-13
+void test(
+  'AC-13: a count given back across midnight leaves the new day as it is',
+  goProof(settings('TestAC13AGiveBackAcrossMidnightLeavesTheNewDayAsItIs')),
 )
 
 // @obligation AC-91

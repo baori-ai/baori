@@ -218,12 +218,12 @@ func (w wiring) executor(s egret.Settings) (egret.Executor, error) {
 }
 
 // errNoFolder stops the connector, or a command of it, when neither setting names its folder: it never keeps its keys,
-// marks and applied settings in whatever folder it was started in, where the guard would never read them.
+// marks and applied settings in whatever folder it was started in.
 var errNoFolder = errors.New("set " + settings.ConnectorDirSetting + " to the connector's folder on its state " +
-	"volume, shared with the guard, or set " + settings.ConnectorStateSetting + " to the state file in it")
+	"volume, or set " + settings.ConnectorStateSetting + " to the state file in it")
 
-// dirOf is the connector's own folder on the state volume, read as the guard reads it (settings.ConnectorDir): "" when
-// neither setting names it.
+// dirOf is the connector's own folder on the state volume (settings.ConnectorDir): "" when neither setting names it.
+// The guard never reads it.
 func dirOf(env func(string) string) string {
 	return settings.ConnectorDir(env)
 }

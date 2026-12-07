@@ -41,8 +41,11 @@ COPY --from=node /usr/bin/node /var/task/node
 COPY --from=node /nodedeps/ /lib64/
 COPY --from=node /node-version.txt /var/task/node-version.txt
 COPY docker/runtime/worker.mjs /var/task/worker.mjs
+# The applied settings folder (read-only in the guard) and the guard's own state folder are owned by 2000, so a
+# volume the guard mounts first starts with that owner and the connector, the same user, can write the applied file.
 RUN mkdir -p /var/task/plans && chmod +x /var/task/bootstrap /var/task/guard /var/task/node && \
-    install -d -o 2000 -g 2000 /var/task/plans /var/lib/policy-feed /var/lib/connector && chown -R 2000:2000 /var/task
+    install -d -o 2000 -g 2000 /var/task/plans /var/lib/policy-feed /var/lib/connector-applied /var/lib/guard && \
+    chown -R 2000:2000 /var/task
 # The guard serves on this port in server mode; the published port reaches it. Lambda ignores EXPOSE.
 EXPOSE 4317
 # A fixed non-root user so the server runs unprivileged; the guard and worker bind only loopback and ports above 1024.

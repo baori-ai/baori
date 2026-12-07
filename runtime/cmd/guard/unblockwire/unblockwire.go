@@ -1,14 +1,15 @@
 // Package unblockwire sets what Egret's applied settings and the store agents' licences do to the guard's runs: each
 // new run takes the config version the connector applied (Settle), a store agent runs only on a licence that runs now
 // and stops at its next checkpoint once it no longer does, an agent with an applied version starts at most its
-// runs.max_per_day in a UTC day (AdmitPlan), and a run counted that could not be recorded is given back (Unadmit). A
-// customer's own agent never reads a licence. It moved out of the guard command to keep serve.go small.
+// runs.max_per_day in a UTC day (AdmitPlan), and the count spent on a run that could not be recorded is given back
+// (Unadmit). A customer's own agent never reads a licence. The guard reads the applied versions from their own
+// folder, mounted read-only, and keeps the day's count in its own state folder: it never sees the connector's folder.
+// It moved out of the guard command to keep serve.go small.
 package unblockwire
 
 import (
 	"errors"
 	"log/slog"
-	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/egret/settings"
 	"github.com/baori-ai/baori/runtime/internal/engine"
@@ -17,10 +18,15 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
-// NoConnectorDir is the warning a guard gives when it starts with no connector folder set.
-const NoConnectorDir = "guard: " + settings.ConnectorDirSetting + " and " + settings.ConnectorStateSetting +
-	" are not set, so the settings Egret applies and the daily run limit are off. Set " +
-	settings.ConnectorDirSetting + " to the connector's folder, shared with this guard and writable by it."
+// NoAppliedDir is the warning a guard gives when it starts with no applied settings folder set.
+const NoAppliedDir = "guard: " + settings.AppliedDirSetting + " is not set, so the settings Egret applies and the " +
+	"daily run limit are off. Set " + settings.AppliedDirSetting + " to the folder the connector writes " +
+	settings.AppliedFile + " in, mounted read-only in this guard."
+
+// NoStateDir is the warning a guard gives when it reads applied settings but has no state folder of its own set.
+const NoStateDir = "guard: " + settings.GuardStateSetting + " is not set, so the day's run count is kept in memory " +
+	"and starts again when the guard restarts. Set " + settings.GuardStateSetting + " to a folder of this guard's " +
+	"own that it can write."
 
 // Inputs are what the guard hands: its settings, the environment it serves, whether it is a dev guard, its logger
 // (nil logs nothing) and the one licence clock.
@@ -32,34 +38,55 @@ type Inputs struct {
 	Clock       *licence.Clock
 }
 
-// Apply sets the controls, Settle, AdmitPlan and Unadmit of o. With no connector folder set, no settings are laid
-// over and no runs are counted, and a guard that is not a dev guard says so once as it starts.
+// Apply sets the controls, Settle, AdmitPlan and Unadmit of o. With no applied settings folder set, no settings are
+// laid over and no runs are counted, and a guard that is not a dev guard says so once as it starts.
 func Apply(o engine.Options, in Inputs) engine.Options {
 	runs := licence.RunsFrom(in.Env, in.Dev, in.Clock)
 	o.Controls = control.WithRunStops(o.Controls, runs)
-	admits := []func(*plan.Plan) error{runs.AdmitPlan}
-	dir := settings.ConnectorDir(in.Env)
-	if dir == "" && !in.Dev && in.Logger != nil {
-		in.Logger.Warn(NoConnectorDir)
+	daily := dailyOf(in)
+	if daily != nil {
+		o.Settle = settledOf(settings.NewOverlay(in.Environment, daily.Applied).Settle)
+		o.Unadmit = givenBack(daily, in.Logger)
 	}
-	if dir != "" {
-		applied := &settings.Store{Dir: dir}
-		o.Settle = settledOf(settings.NewOverlay(in.Environment, applied).Settle)
-		daily := &settings.Daily{Environment: in.Environment, Applied: applied, Dir: dir, Now: in.Clock.Now}
-		admits = append(admits, daily.AdmitPlan)
-		o.Unadmit = givenBack(daily, in.Clock.Now, in.Logger)
-	}
-	o.AdmitPlan = admitAll(admits...)
+	o.AdmitPlan = admitAll(runs.AdmitPlan, daily)
 	return o
 }
 
-// givenBack gives back the day's count of a run admitted and then not recorded. A count that cannot be given back is
-// logged and kept, so the day runs fewer runs, never more.
-func givenBack(daily *settings.Daily, now func() time.Time, logger *slog.Logger) func(*plan.Plan) {
-	return func(p *plan.Plan) {
-		if err := daily.GiveBack(p.Agent, now()); err != nil && logger != nil {
-			logger.Warn("guard: a run that did not start still counts toward today's runs", "agent", p.Agent,
-				"error", err)
+// dailyOf is the day's count over the applied settings folder, kept in the guard's state folder, or nil when no
+// applied settings folder is set.
+func dailyOf(in Inputs) *settings.Daily {
+	applied := in.Env(settings.AppliedDirSetting)
+	if applied == "" {
+		warn(in, NoAppliedDir)
+		return nil
+	}
+	state := in.Env(settings.GuardStateSetting)
+	if state == "" {
+		warn(in, NoStateDir)
+	}
+	return &settings.Daily{
+		Environment: in.Environment, Applied: &settings.Store{Dir: applied}, Dir: state, Now: in.Clock.Now,
+	}
+}
+
+// warn logs the warning once as the guard starts, unless it is a dev guard.
+func warn(in Inputs, warning string) {
+	if !in.Dev && in.Logger != nil {
+		in.Logger.Warn(warning)
+	}
+}
+
+// givenBack gives back the count spent on a run admitted and then not recorded, by its token. A count that cannot be
+// given back is logged and kept, so the day runs fewer runs, never more.
+func givenBack(daily *settings.Daily, logger *slog.Logger) func(any) {
+	return func(spent any) {
+		token, ok := spent.(settings.DailyToken)
+		if !ok {
+			return
+		}
+		if err := daily.GiveBack(token); err != nil && logger != nil {
+			logger.Warn("guard: a run that did not start still counts toward its day's runs", "agent", token.Agent,
+				"day", token.Day, "error", err)
 		}
 	}
 }
@@ -75,21 +102,27 @@ func settledOf(settle func(*plan.Plan) (*plan.Plan, error)) func(*plan.Plan) (*p
 	}
 }
 
-// admitAll admits a run only when every check admits it, asked in order; a licence or daily refusal is answered as a
-// refusal with its plain next step.
-func admitAll(admits ...func(*plan.Plan) error) func(*plan.Plan) error {
-	return func(p *plan.Plan) error {
-		for _, admit := range admits {
-			err := admit(p)
-			if errors.Is(err, licence.ErrRefused) || errors.Is(err, settings.ErrRunsPerDay) {
-				return refusal{err}
-			}
-			if err != nil {
-				return err
-			}
+// admitAll admits a run only when the licence check and then the day's count admit it, and gives the count's token
+// when one was spent; a licence or daily refusal is answered as a refusal with its plain next step.
+func admitAll(licensed func(*plan.Plan) error, daily *settings.Daily) func(*plan.Plan) (any, error) {
+	return func(p *plan.Plan) (any, error) {
+		if err := licensed(p); err != nil {
+			return nil, refusalOf(err)
 		}
-		return nil
+		token, err := daily.AdmitPlan(p)
+		if err != nil || token == (settings.DailyToken{}) {
+			return nil, refusalOf(err)
+		}
+		return token, nil
 	}
+}
+
+// refusalOf answers a licence or daily refusal as a refusal, any other error as it is.
+func refusalOf(err error) error {
+	if errors.Is(err, licence.ErrRefused) || errors.Is(err, settings.ErrRunsPerDay) {
+		return refusal{err}
+	}
+	return err
 }
 
 // refusal is a run the settings or the licence refused: it reads as its plain next step and is answered 422, as

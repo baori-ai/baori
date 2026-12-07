@@ -45,8 +45,8 @@ func (g *unblockGuard) calls(path string) int {
 
 // @obligation AC-91
 // TestAC91ThroughServeANewRunTakesTheAppliedConfigAndARunningRunKeepsItsOwn proves guard serve sets the settings
-// overlay over the connector's folder: a run going when a config version applies keeps the budget it started with,
-// and the next run takes the applied one.
+// overlay over the applied settings folder: a run going when a config version applies keeps the budget it started
+// with, and the next run takes the applied one.
 func TestAC91ThroughServeANewRunTakesTheAppliedConfigAndARunningRunKeepsItsOwn(t *testing.T) {
 	g := newUnblockGuard(t)
 	g.wire()
@@ -153,10 +153,10 @@ func TestAC91ThroughServeRunsMaxPerDayRefusesTheNextRunOfTheDayAcrossARestart(t 
 	}
 }
 
-// countedToday fails the test unless the connector folder counts want runs of the agent today.
+// countedToday fails the test unless the guard's state folder counts want runs of the agent today.
 func (g *unblockGuard) countedToday(agent string, want int64) {
 	g.t.Helper()
-	if count, err := (&settings.Daily{Dir: g.connector}).Count(agent, time.Now()); err != nil || count != want {
+	if count, err := (&settings.Daily{Dir: g.state}).Count(agent, time.Now()); err != nil || count != want {
 		g.t.Errorf("the day's count of %s is %d (%v), want %d", agent, count, err, want)
 	}
 }
