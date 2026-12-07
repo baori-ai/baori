@@ -1,0 +1,53 @@
+{
+  "id": "D-01M99DE0R4KVKKWAA7N2R9JZJH",
+  "category": "spec.contradiction",
+  "title": "A passed stillAccepted end date must not stop a deployed server from starting",
+  "context": "W0G built suite.Load (and the Node loader) to reject the whole suite once a stillAccepted endDate has passed, so a release deployed before 2027-06-30 would refuse to start after it. D176 says CI fails once the date has passed and an old algorithm is refused only once a new key exists, with doctor warning before. Runtime should drop only the expired entry, not refuse to start.",
+  "options": [
+    {
+      "option_key": "expire-entry",
+      "label": "At runtime the loader keeps loading and treats an expired stillAccepted entry as no longer accepted (reads under it are refused with an actionable error, doctor warns 30 days before and errors after); only CI (the end-date check) fails on a past date",
+      "one_line_preview": "At runtime the loader keeps loading and treats an expired stillAccepted entry as no longer accepted (reads under it are refused with an actionable error, doctor warns 30 days before and errors after); only CI (the end-date check) fails on a past date",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "refuse-start",
+      "label": "Keep refusing to load the suite after the date (server will not start)",
+      "one_line_preview": "Keep refusing to load the suite after the date (server will not start)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "expire-entry",
+  "created_at": "2026-12-07T23:29:12.453Z",
+  "status": "resolved",
+  "change": "01M99A06WQKJFJACHJSSXE0XX1",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 157,
+    "none_reason": "No earlier answer covers runtime handling of a passed crypto end date"
+  },
+  "chosen": "expire-entry",
+  "rationale": "Chief lenses: security - expired entry refused at runtime, CI and doctor still catch the date; usability and customer cost - a deployed server never bricks on a calendar date; maintenance - one rule (D176) applied the same in Go and Node; scalability - no fleet-wide outage on one day.",
+  "resolved_at": "2026-12-07T23:29:19.938Z",
+  "decision_id": "D-01M99DE0R4KVKKWAA7N2R9JZJH",
+  "fingerprint": "sha256:fb7a8cd8fd767df34db12ce437ae9ffaa0034edaf1bcc0392e4cc168e4b4a5f3",
+  "question": "A passed stillAccepted end date must not stop a deployed server from starting",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M99A06WQKJFJACHJSSXE0XX1",
+  "ttl_until": "2026-12-14T23:29:12.453Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "expire-entry",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-07T23:29:19.938Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Chief lenses: security - expired entry refused at runtime, CI and doctor still catch the date; usability and customer cost - a deployed server never bricks on a calendar date; maintenance - one rule (D176) applied the same in Go and Node; scalability - no fleet-wide outage on one day."
+  }
+}
