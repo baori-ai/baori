@@ -227,11 +227,11 @@ type StartRequest struct {
 	Deliver string
 }
 
-// admission is what a new run is checked against before it is recorded.
-func (e *Engine) admission() admitted.Admission {
-	return admitted.Admission{
-		Gate: e.control, Check: e.Check, Input: e.checkCompiled, Admit: e.options.Admit, AdmitPlan: e.options.AdmitPlan,
-	}
+// admission is what a new run is checked against before it is recorded; what AdmitPlan spent on it goes in spent.
+func (e *Engine) admission(spent *options.Spent) admitted.Admission {
+	a := admitted.Admission{Gate: e.control, Check: e.Check, Input: e.checkCompiled, Admit: e.options.Admit}
+	a.AdmitPlan = e.options.Spending(spent)
+	return a
 }
 
 // Start settles the plan, checks it and the input, records the run and starts driving it. It returns the run id at
@@ -241,7 +241,8 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 	if req.Plan, err = e.options.Settled(req.Plan); err != nil {
 		return "", err
 	}
-	queued, data, err := e.admission().Run(req.Plan, req.Input)
+	var spent options.Spent
+	queued, data, err := e.admission(&spent).Run(req.Plan, req.Input)
 	if err != nil {
 		return "", err
 	}
@@ -255,7 +256,7 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 		defer e.runs.Lock(run.ID)()
 	}
 	if err := e.options.Store.CreateRun(run); err != nil {
-		e.options.Unadmitted(req.Plan)
+		e.options.Unadmitted(spent)
 		return "", fmt.Errorf("recording the run: %w", err)
 	}
 	e.callers.Hold(run.ID, req.Waiting)

@@ -105,12 +105,16 @@ type Options struct {
 	Settle func(*plan.Plan) (*plan.Plan, error)
 	// AdmitPlan is asked last of the checks with the plan the run takes, after Admit, the control's start and Settle,
 	// such as a licence check for store agents or a count of the day's runs: an error refuses the run with its
-	// sentence. Nil admits every run.
-	AdmitPlan func(*plan.Plan) error
-	// Unadmit is told the plan of a run AdmitPlan admitted that could then not be recorded, so a count AdmitPlan kept
-	// is given back. Nil gives nothing back.
-	Unadmit func(*plan.Plan)
+	// sentence. It gives what it spent on the run, such as the day's count it took, or nil when it spent nothing. Nil
+	// admits every run.
+	AdmitPlan func(*plan.Plan) (Spent, error)
+	// Unadmit is handed back what AdmitPlan spent on a run that could then not be recorded, so exactly that count is
+	// given back. It is never told of a run AdmitPlan spent nothing on. Nil gives nothing back.
+	Unadmit func(Spent)
 }
+
+// Spent is what AdmitPlan spent on one run, handed back to Unadmit unchanged; the engine never reads it.
+type Spent = any
 
 // Connector makes the call of a tool on an mcp connection for the guard. An error that is a *connector.Failure is a
 // stated failure; any other error leaves it unknown whether the server acted.
@@ -143,9 +147,23 @@ func (o *Options) WorkerStatuses(final func(string) bool) ([]workerset.Status, e
 	return o.Workers.StatusesOf(runs, final), nil
 }
 
-// Unadmitted tells Unadmit, when it is set, the plan of a run AdmitPlan admitted that could not be recorded.
-func (o *Options) Unadmitted(p *plan.Plan) {
-	if o.Unadmit != nil {
-		o.Unadmit(p)
+// Spending is AdmitPlan as an admission asks it, keeping what AdmitPlan spent on the run in spent; nil when AdmitPlan
+// is unset.
+func (o *Options) Spending(spent *Spent) func(*plan.Plan) error {
+	admit := o.AdmitPlan
+	if admit == nil {
+		return nil
+	}
+	return func(p *plan.Plan) (err error) {
+		*spent, err = admit(p)
+		return err
+	}
+}
+
+// Unadmitted hands Unadmit, when it is set, what AdmitPlan spent on a run that could not be recorded; nil spent is
+// nothing to give back.
+func (o *Options) Unadmitted(spent Spent) {
+	if o.Unadmit != nil && spent != nil {
+		o.Unadmit(spent)
 	}
 }

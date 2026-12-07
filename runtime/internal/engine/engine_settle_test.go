@@ -50,10 +50,14 @@ func snapshotTitle(b *bench, runID string) string {
 
 func seamEngine(b *bench, settle func(*plan.Plan) (*plan.Plan, error), admit func(*plan.Plan) error) *engine.Engine {
 	b.t.Helper()
-	e := engine.New(engine.Options{
+	o := engine.Options{
 		Store: b.store, Worker: b.stub, Hub: b.hub, IDs: b.ids, Logger: slog.New(slog.DiscardHandler),
-		Settle: settle, AdmitPlan: admit,
-	})
+		Settle: settle,
+	}
+	if admit != nil {
+		o.AdmitPlan = func(p *plan.Plan) (any, error) { return nil, admit(p) }
+	}
+	e := engine.New(o)
 	b.t.Cleanup(e.Close)
 	return e
 }
