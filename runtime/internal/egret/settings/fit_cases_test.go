@@ -81,7 +81,7 @@ func TestAC15FitOfRefusesTheNineWaitingSettings(t *testing.T) {
 	step := stepRefund
 	written := map[string]string{
 		"budget.park.most": `{"amount_minor":5,"currency":"EUR"}`, "budget.park.wait": `"2h"`,
-		"approval.remind_after": `"1h"`, "approval.escalate_after": `"1d"`, "approval.escalate_to": `["finance-lead"]`,
+		keyRemind: `"1h"`, "approval.escalate_after": `"1d"`, "approval.escalate_to": `["finance-lead"]`,
 		"step.model": `"small"`, "schedule.when": `"0 9 * * 1"`, "schedule.label": `"Morning run"`,
 		"alert.route": `"channel:slack"`,
 	}
@@ -123,7 +123,7 @@ func TestAC15CodeSettingsOfReadsTheReleaseFixture(t *testing.T) {
 		t.Fatalf("got %+v, want not-a-release", refusal)
 	}
 	payload, _ := os.ReadFile(filepath.Join(contractRoot, "conformance/release/pass/first-release.json"))
-	if _, refusal := CodeSettingsOf(payload, "billing"); refusal == nil || refusal.Code != CodeAgentNotInRelease {
+	if _, refusal := CodeSettingsOf(payload, agentOther); refusal == nil || refusal.Code != CodeAgentNotInRelease {
 		t.Fatalf("got %+v, want agent-not-in-release", refusal)
 	}
 }

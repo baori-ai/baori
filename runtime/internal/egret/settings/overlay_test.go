@@ -16,10 +16,10 @@ func codePlan() *plan.Plan {
 		Plan: plan.Version, Agent: agentRefund, Version: "1.0.0",
 		Budget: &plan.Budget{Run: &plan.Envelope{Money: &plan.Money{Amount: 0.05, Currency: euro}}},
 		Steps: []plan.Step{
-			{ID: "fetch", Kind: plan.KindTool, Tool: "orders.read", Hosts: []string{"api.shopify.com", "api.other.com"}},
+			{ID: "fetch", Kind: plan.KindTool, Tool: "orders.read", Hosts: []string{hostShop, "api.other.com"}},
 			{
 				ID: "approve", Kind: plan.KindApproval, Approval: stepRefund, Approvers: []string{"approver"},
-				Count: 1, Via: map[string]any{"email": true},
+				Count: 1, Via: map[string]any{viaEmail: true},
 			},
 		},
 	}
@@ -36,13 +36,13 @@ func version(t *testing.T, sequence int64, values ...map[string]any) Applied {
 		d["values"], d["sequence"] = list, sequence
 	})
 	return Applied{
-		Agent: agentRefund, Environment: "production", Sequence: sequence, Digest: DigestOf(payload), Payload: payload,
+		Agent: agentRefund, Environment: envProd, Sequence: sequence, Digest: DigestOf(payload), Payload: payload,
 	}
 }
 
 func budget(minor int) map[string]any {
 	return map[string]any{
-		fieldKey: KeyBudgetRun, fieldType: typeMoney, fieldValue: map[string]any{"amount_minor": minor, "currency": euro},
+		fieldKey: KeyBudgetRun, fieldType: typeMoney, fieldValue: map[string]any{fieldMinor: minor, "currency": euro},
 	}
 }
 
@@ -75,7 +75,7 @@ func settled(t *testing.T, overlay *Overlay, p *plan.Plan) (float64, int) {
 // the plan; a run starting while versions apply takes the whole old or the whole new settings (go test -race).
 func TestAC13NewRunsTakeTheNewVersionAndARunningRunKeepsItsOwn(t *testing.T) {
 	store := &Store{}
-	overlay := NewOverlay("production", store)
+	overlay := NewOverlay(envProd, store)
 	p := codePlan()
 	before := snapshot(t, p)
 	kept, err := overlay.Settle(p)
@@ -132,21 +132,21 @@ func racing(t *testing.T, store *Store, overlay *Overlay, p *plan.Plan, old, nex
 // back as the code states them, and pause back off lets runs start again.
 func TestAC17ASettingLeftOutReadsAsTheCodeStartingValue(t *testing.T) {
 	store := &Store{}
-	overlay := NewOverlay("production", store)
+	overlay := NewOverlay(envProd, store)
 	p := codePlan()
 	hostOff := map[string]any{fieldKey: KeyHostOn, fieldTarget: "api.other.com", fieldType: typeSwitch, fieldValue: false}
 	channel := map[string]any{
 		fieldKey: KeyApprovalChan, fieldTarget: stepRefund, fieldType: "channel", fieldValue: "slack",
 	}
 	roles := map[string]any{
-		fieldKey: KeyApprovalRoles, fieldTarget: stepRefund, fieldType: typeRoles, fieldValue: []string{"finance-lead"},
+		fieldKey: KeyApprovalRoles, fieldTarget: stepRefund, fieldType: typeRoles, fieldValue: []string{roleFinance},
 	}
 	must(t, store.Put(version(t, 1, budget(800), hostOff, channel, roles)))
 	first, err := overlay.Settle(p)
 	must(t, err)
 	failIf(t, first.Budget.Run.Money.Amount != 8 || !reflect.DeepEqual(first.Steps[0].Hosts,
-		[]string{"api.shopify.com"}) || !reflect.DeepEqual(first.Steps[1].Via, map[string]any{"slack": true}) ||
-		!reflect.DeepEqual(first.Steps[1].Approvers, []string{"finance-lead"}),
+		[]string{hostShop}) || !reflect.DeepEqual(first.Steps[1].Via, map[string]any{"slack": true}) ||
+		!reflect.DeepEqual(first.Steps[1].Approvers, []string{roleFinance}),
 		"got %+v, want the first version laid over the plan", first)
 	paused := map[string]any{fieldKey: KeyPause, fieldType: typeSwitch, fieldValue: true}
 	must(t, store.Put(version(t, 2, paused)))
@@ -157,7 +157,7 @@ func TestAC17ASettingLeftOutReadsAsTheCodeStartingValue(t *testing.T) {
 	must(t, err)
 	failIf(t, snapshot(t, back) != snapshot(t, p), "got %+v, want every left-out setting back at its starting value", back)
 	other := map[string]any{
-		fieldKey: KeyBudgetRun, fieldType: typeMoney, fieldValue: map[string]any{"amount_minor": 900, "currency": "GBP"},
+		fieldKey: KeyBudgetRun, fieldType: typeMoney, fieldValue: map[string]any{fieldMinor: 900, "currency": "GBP"},
 	}
 	must(t, store.Put(version(t, 4, other)))
 	kept, err := overlay.Settle(p)

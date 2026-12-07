@@ -3,6 +3,7 @@ package settings
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"math"
 	"regexp"
 	"slices"
@@ -98,7 +99,7 @@ func secretProblem(path string) Problem {
 // fieldProblems refuses a computed field, a field named like a secret and a field named like a person.
 func fieldProblems(raw map[string]any, at string) []Problem {
 	var found []Problem
-	for _, field := range slices.Sorted(mapKeys(raw)) {
+	for _, field := range slices.Sorted(maps.Keys(raw)) {
 		path := at + "/" + field
 		switch {
 		case computedField.MatchString(field):
@@ -112,16 +113,6 @@ func fieldProblems(raw map[string]any, at string) []Problem {
 		}
 	}
 	return found
-}
-
-func mapKeys(raw map[string]any) func(func(string) bool) {
-	return func(yield func(string) bool) {
-		for key := range raw {
-			if !yield(key) {
-				return
-			}
-		}
-	}
 }
 
 // texts are the text of an entry the people and secret checks read: its target, then its value or each item of it.

@@ -2,15 +2,11 @@ package compare
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
-	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/settings"
@@ -194,34 +190,20 @@ func mustJSON(v any) []byte {
 	return raw
 }
 
-// keptRelease writes one kept file the way the apply pipeline does, for a release payload and environment.
+// keptRelease writes one kept file the way the apply pipeline does, for a release payload and environment. A tampered
+// file has its bundle changed on disk after the desired state named its digest.
 func keptRelease(t *testing.T, dir, environment string, sequence int64, payload []byte, tamper bool) string {
 	t.Helper()
-	envelope := mustJSON(map[string]any{
-		"payload": base64.StdEncoding.EncodeToString(payload), "payloadType": "application/vnd.baori.release.v1+json",
-		"signatures": []map[string]string{{"keyid": "k", "sig": base64.StdEncoding.EncodeToString([]byte("sig"))}},
-	})
-	bundle := mustJSON(map[string]any{"mediaType": dsse.BundleMediaType, "dsseEnvelope": json.RawMessage(envelope)})
+	bundle := bundleOf(payload)
 	digest := chain.DigestOf(payload)
 	desired := egret.DesiredState{
 		Environment: environment, ReleaseDigest: digest, SigstoreBundleRef: egret.BundleRef{Digest: chain.DigestOf(bundle)},
 	}
 	desired.Sequence = sequence
-	signed := mustJSON(map[string]any{
-		"payload": base64.StdEncoding.EncodeToString(mustJSON(desired)), "payloadType": "x", "signatures": []any{},
-	})
 	if tamper {
 		bundle = append(bundle[:len(bundle)-1:len(bundle)-1], ' ', '}')
 	}
-	folder := filepath.Join(dir, keptFolder)
-	if err := os.MkdirAll(folder, 0o700); err != nil {
-		t.Fatalf("making the folder: %v", err)
-	}
-	file := mustJSON(keptFile{Envelope: signed, ReleaseBundle: bundle})
-	name := strings.TrimPrefix(digest, "sha256:") + ".json"
-	if err := os.WriteFile(filepath.Join(folder, name), file, 0o600); err != nil {
-		t.Fatalf("writing a kept file: %v", err)
-	}
+	keptAs(t, dir, strings.TrimPrefix(digest, "sha256:")+".json", desired, bundle)
 	return digest
 }
 
@@ -231,21 +213,21 @@ func keptRelease(t *testing.T, dir, environment string, sequence int64, payload 
 // file whose bundle was changed on disk is left out.
 func TestAC50TheComparisonReadsTheReleasesTheRoadKeptAndSkipsOneThatNoLongerMatchesItsDigest(t *testing.T) {
 	dir := t.TempDir()
-	one := keptRelease(t, dir, "production", 1, releaseWith(agentOf("support", 100)), false)
-	two := keptRelease(t, dir, "production", 2, releaseWith(agentOf("support", 200)), false)
-	keptRelease(t, dir, "production", 3, releaseWith(agentOf("support", 300)), true)
+	one := keptRelease(t, dir, production, 1, releaseWith(agentOf("support", 100)), false)
+	two := keptRelease(t, dir, production, 2, releaseWith(agentOf("support", 200)), false)
+	keptRelease(t, dir, production, 3, releaseWith(agentOf("support", 300)), true)
 	keptRelease(t, dir, "staging", 4, releaseWith(agentOf("support", 400)), false)
 	releases := DirReleases{Dir: dir}
-	got, err := releases.List(context.Background(), "production")
+	got, err := releases.List(context.Background(), production)
 	if err != nil || len(got) != 2 || got[0].Digest != two || got[1].Digest != one || got[0].Sequence != 2 {
 		t.Fatalf("got %+v %v, want production's two good releases, newest first", got, err)
 	}
 	releases.Serving = func(string) string { return one }
-	got, _ = releases.List(context.Background(), "production")
+	got, _ = releases.List(context.Background(), production)
 	if got[0].Digest != one {
 		t.Fatalf("got %s first, want the serving release first", got[0].Digest)
 	}
-	none, err := DirReleases{Dir: t.TempDir()}.List(context.Background(), "production")
+	none, err := DirReleases{Dir: t.TempDir()}.List(context.Background(), production)
 	if err != nil || len(none) != 0 {
 		t.Fatalf("got %+v %v, want none for a folder with no kept releases", none, err)
 	}

@@ -20,6 +20,13 @@ const (
 	fieldTarget = "target"
 	fieldType   = "type"
 	fieldValue  = "value"
+	envProd     = "production"
+	agentOther  = "billing"
+	viaEmail    = "email"
+	roleFinance = "finance-lead"
+	hostShop    = "api.shopify.com"
+	fieldMinor  = "amount_minor"
+	keyRemind   = "approval.remind_after"
 )
 
 // readJSON reads a file of packages/contract as plain JSON.
@@ -99,7 +106,7 @@ func TestAC15NineSettingsAreWaiting(t *testing.T) {
 		}
 	}
 	want := []string{
-		"budget.park.most", "budget.park.wait", "approval.remind_after", "approval.escalate_after",
+		"budget.park.most", "budget.park.wait", keyRemind, "approval.escalate_after",
 		"approval.escalate_to", "step.model", "schedule.when", "schedule.label", "alert.route",
 	}
 	if !reflect.DeepEqual(waiting, want) {

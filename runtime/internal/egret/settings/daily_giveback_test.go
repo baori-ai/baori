@@ -20,12 +20,12 @@ func TestAC13ARunGivenBackLetsOneMoreStartAcrossGuards(t *testing.T) {
 	one, two := guardOver(t, dir, day), guardOver(t, dir, day)
 	spent := fillDay(t, one)
 	refuseNext(t, one)
-	giveBack(t, two, spent[0], DailyToken{}, DailyToken{Agent: "billing", Day: spent[0].Day})
+	giveBack(t, two, spent[0], DailyToken{}, DailyToken{Agent: agentOther, Day: spent[0].Day})
 	if _, err := one.AdmitPlan(&plan.Plan{Agent: agentRefund}); err != nil {
 		t.Fatalf("a run after one was given back gave %v", err)
 	}
 	countIs(t, two, agentRefund, day, dailyLimit)
-	countIs(t, two, "billing", day, 0)
+	countIs(t, two, agentOther, day, 0)
 }
 
 // @obligation AC-13

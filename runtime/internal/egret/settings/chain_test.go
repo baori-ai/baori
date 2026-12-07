@@ -11,7 +11,7 @@ import (
 // head is an applied version at sequence 5 with the digest of its payload.
 func head() Applied {
 	payload := []byte(`{"sequence":5}`)
-	return Applied{Agent: agentRefund, Environment: "production", Sequence: 5, Digest: DigestOf(payload), Payload: payload}
+	return Applied{Agent: agentRefund, Environment: envProd, Sequence: 5, Digest: DigestOf(payload), Payload: payload}
 }
 
 // @obligation AC-10
@@ -67,12 +67,12 @@ func TestAC10AppliedVersionsSurviveARestartPerAgentAndEnvironment(t *testing.T) 
 	must(t, first.Put(applied))
 	must(t, first.Put(staging))
 	again := &Store{Dir: dir}
-	got, found, err := again.Get(agentRefund, "production")
+	got, found, err := again.Get(agentRefund, envProd)
 	failIf(t, err != nil || !found || got.Sequence != 5 || got.Digest != applied.Digest,
 		"got %+v %v %v, want sequence 5 back", got, found, err)
 	kept, _, _ := again.Get(agentRefund, "staging")
 	failIf(t, kept.Sequence != 1, "got staging %d, want 1 kept apart", kept.Sequence)
-	_, shared, _ := again.Get("billing", "production")
+	_, shared, _ := again.Get(agentOther, envProd)
 	failIf(t, shared, "another agent shares the stream")
 	info, err := os.Stat(filepath.Join(dir, AppliedFile))
 	failIf(t, err != nil || info.Mode().Perm() != 0o600, "got %v %v, want a 0600 file", info, err)
@@ -87,7 +87,7 @@ func TestAC10AppliedVersionsSurviveARestartPerAgentAndEnvironment(t *testing.T) 
 // stream is not held up.
 func TestAC11OneLockPerAgentAndEnvironment(t *testing.T) {
 	var locks Locks
-	release := locks.Lock(agentRefund, "production")
+	release := locks.Lock(agentRefund, envProd)
 	other := make(chan struct{})
 	go func() {
 		defer close(other)
@@ -97,7 +97,7 @@ func TestAC11OneLockPerAgentAndEnvironment(t *testing.T) {
 	start, entered := make(chan struct{}), make(chan struct{})
 	go func() {
 		<-start
-		defer locks.Lock(agentRefund, "production")()
+		defer locks.Lock(agentRefund, envProd)()
 		close(entered)
 	}()
 	close(start)
@@ -114,7 +114,7 @@ func TestAC11OneLockPerAgentAndEnvironment(t *testing.T) {
 		wait.Add(1)
 		go func() {
 			defer wait.Done()
-			defer locks.Lock(agentRefund, "production")()
+			defer locks.Lock(agentRefund, envProd)()
 			counter++
 		}()
 	}
