@@ -176,7 +176,7 @@ void test('AC-10: the env file holds exactly the keys the Go sources read, outsi
     .map((match) => match[1])
     .concat(/SandboxKey = "(\w+)"/u.exec(read('runtime/internal/drivers/aws/guard.go'))?.[1])
     .concat(
-      /KeyBaseImage = "(\w+)"/u.exec(read('runtime/internal/drivers/aws/driver/target.go'))?.[1],
+      /KeyBaseImage = "(\w+)"/u.exec(read('runtime/internal/drivers/aws/driver/driver.go'))?.[1],
     )
   const inputs = await inputsFor(base)
   const write = setup.planSetup(inputs).find((step) => step.kind === 'write-env')

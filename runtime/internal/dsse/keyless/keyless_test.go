@@ -88,10 +88,10 @@ func TestKeylessVerifiesOffline(t *testing.T) {
 	runKitCases(t, "keyless-accept")
 }
 
-// @obligation AC-28
-//
 // TestIdentityIsExact also proves, for AC-62, that the flag for CircleCI and Buildkite never lets a GitHub pin
 // go without the claims 1.15 and 1.17.
+//
+// @obligation AC-28
 func TestIdentityIsExact(t *testing.T) {
 	root := loadRoot(t, "roots/current.json")
 	bundle := readKitFile(t, provenance)
