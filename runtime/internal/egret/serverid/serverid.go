@@ -10,7 +10,6 @@
 package serverid
 
 import (
-	"net/url"
 	"regexp"
 	"strings"
 )
@@ -50,13 +49,10 @@ func Of(env func(string) string) Identity {
 // Origin is the origin as it is reported: the text with one trailing slash dropped, or "" when it is not a plain
 // https origin (http for localhost), has a path, query, userinfo or fragment, or is longer than the contract takes.
 func Origin(raw string) string {
+	// The anchored pattern takes a scheme, a host and a port alone, so a path, query, userinfo or fragment never
+	// matches it.
 	text := strings.TrimSuffix(raw, "/")
-	if text == "" || len(text) > maxOriginLength || !originPattern.MatchString(text) {
-		return ""
-	}
-	parsed, err := url.Parse(text)
-	if err != nil || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" ||
-		text != parsed.Scheme+"://"+parsed.Host {
+	if len(text) > maxOriginLength || !originPattern.MatchString(text) {
 		return ""
 	}
 	return text
@@ -73,11 +69,8 @@ func Name(env func(string) string) string {
 	if name := env(NameSetting); namePattern.MatchString(name) {
 		return name
 	}
-	parsed, err := url.Parse(origin)
-	if err != nil {
-		return ""
-	}
-	return parsed.Host
+	_, host, _ := strings.Cut(origin, "://")
+	return host
 }
 
 // Missing is the sentence the server prints when it has no usable origin: what is wrong and how to set it. It is ""
