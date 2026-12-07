@@ -48,9 +48,8 @@ func Of(env func(string) string) Identity {
 
 // Origin is the origin as it is reported: the text with one trailing slash dropped, or "" when it is not a plain
 // https origin (http for localhost), has a path, query, userinfo or fragment, or is longer than the contract takes.
+// The anchored pattern takes a scheme, a host and a port alone, so a path, query, userinfo or fragment never matches.
 func Origin(raw string) string {
-	// The anchored pattern takes a scheme, a host and a port alone, so a path, query, userinfo or fragment never
-	// matches it.
 	text := strings.TrimSuffix(raw, "/")
 	if len(text) > maxOriginLength || !originPattern.MatchString(text) {
 		return ""

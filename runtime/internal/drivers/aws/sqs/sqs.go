@@ -52,9 +52,9 @@ func (c Client) do(ctx context.Context, operation string, in, out any) error {
 }
 
 // Attributes are the dead-letter queue's and the queue's attributes: both SSE-SQS, the dead-letter queue keeping a
-// message 14 days and the queue moving one there after MaxReceives receives.
+// message 14 days and the queue moving one there after MaxReceives receives. Marshalling a map of strings cannot fail,
+// so its error is not read.
 func Attributes(q Queues) (dead, queue map[string]string) {
-	// Marshalling a map of strings to strings cannot fail, so the error is not read.
 	redrive, _ := json.Marshal(map[string]string{
 		"deadLetterTargetArn": ARN(q.Region, q.Account, q.Dead), "maxReceiveCount": strconv.Itoa(MaxReceives),
 	})
