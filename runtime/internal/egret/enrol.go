@@ -1,6 +1,7 @@
 package egret
 
 import (
+	"context"
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -12,8 +13,12 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"fmt"
+	"os"
 	"regexp"
 	"strings"
+
+	"github.com/baori-ai/baori/runtime/internal/egret/serverid"
 )
 
 // ErrRefused marks anything the connector will not accept: a bad fingerprint, a wrong signature, an older document, an
@@ -299,4 +304,52 @@ func requestOf(enrol *Enrolment, proofKey []byte) (EnrolRequest, error) {
 		return enrol.Request()
 	}
 	return enrol.ProvedRequest(proofKey)
+}
+
+// installFirst stores the first trust policy the install command carries before the enrol request leaves, so a first
+// policy the chain verifier refuses stops enrolment. A connector already enrolled installs nothing.
+func installFirst(ctx context.Context, state State, cfg serveConfig) error {
+	if state.Enrolled || cfg.parts.FirstPolicy == nil {
+		return nil
+	}
+	return cfg.parts.FirstPolicy(ctx)
+}
+
+// enrolOnce sends the production enrol request the first time, with the code from the secret store, the server public
+// key and, when the install command carries its secret, the enrolment proof, and records that Egret accepted it under
+// a new enrolment id, so a restart never spends the single-use code again. Enrolling again starts a new enrolment id
+// and deletes the old enrolment's sequence counters.
+func enrolOnce(ctx context.Context, state State, enrol *Enrolment, cfg serveConfig) (State, error) {
+	if state.Enrolled || cfg.parts.Enrol == nil {
+		return state, nil
+	}
+	request, err := requestOf(enrol, cfg.proofKey)
+	if err != nil {
+		return state, err
+	}
+	request = cfg.withIdentity(request)
+	if err := cfg.parts.Enrol(ctx, cfg.http, request); err != nil {
+		return state, err
+	}
+	state = state.ReEnrolled(NewEnrolmentID())
+	state.Enrolled = true
+	return state, nil
+}
+
+// withIdentity adds the server's origin and name to the enrol request. A server with no usable origin still enrols,
+// without them, and says how to set one.
+func (c serveConfig) withIdentity(request EnrolRequest) EnrolRequest {
+	if c.env == nil {
+		return request
+	}
+	identity := serverid.Of(c.env)
+	request.ServerOrigin, request.ServerName = identity.Origin, identity.Name
+	if note := serverid.Missing(c.env); note != "" {
+		out := c.notes
+		if out == nil {
+			out = os.Stderr
+		}
+		_, _ = fmt.Fprintln(out, note)
+	}
+	return request
 }
