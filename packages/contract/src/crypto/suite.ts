@@ -1,7 +1,7 @@
 /**
  * The Node suite loader (FR-42). It reads the package's own crypto/crypto-suite.json, never a copy, an environment
  * variable or a peer's value, and checks it the way the Go loader does: every job present, every algorithm one Baori
- * has a driver for, no stillAccepted entry past its end date, and the floor not above the suite version.
+ * has a driver for, no stillAccepted entry without an end date, and the floor not above the suite version.
  */
 import { readFileSync } from 'node:fs'
 
@@ -103,8 +103,11 @@ function settingProblems(suite: CryptoSuite): string[] {
   return problems
 }
 
-/** Problems with the stillAccepted entries at the day today (YYYY-MM-DD): a missing or past end date fails. */
-export function endDateProblems(suite: CryptoSuite, today: string): string[] {
+/**
+ * Problems with the stillAccepted entries at the day today (YYYY-MM-DD). With pastDates, a past end date fails: that
+ * is the CI end-date check only. The loader never passes it, so a passed date cannot stop a deployed server.
+ */
+export function endDateProblems(suite: CryptoSuite, today: string, pastDates = true): string[] {
   const given: unknown = suite.stillAccepted
   const entries = (Array.isArray(given) ? given : [undefined]) as (
     Partial<StillAccepted> | undefined
@@ -116,7 +119,7 @@ export function endDateProblems(suite: CryptoSuite, today: string): string[] {
         'A stillAccepted entry needs a job, an algorithm and an endDate (YYYY-MM-DD); add them.',
       ]
     }
-    return endDate < today
+    return pastDates && endDate < today
       ? [
           `${algorithm} for ${job} was accepted only until ${endDate}; remove it from stillAccepted.`,
         ]
@@ -146,7 +149,7 @@ export function suiteProblems(
       .map(([job, name]) => unregistered(job, name)),
     ...versionProblems(suite),
     ...settingProblems(suite),
-    ...endDateProblems(suite, today),
+    ...endDateProblems(suite, today, false),
   ]
 }
 
@@ -165,7 +168,7 @@ export function parseCryptoSuite(
 /** The path of the shipped suite, inside this package. */
 export const suiteFile: URL = new URL('../../crypto/crypto-suite.json', import.meta.url)
 
-/** Reads and checks the package's own crypto-suite.json; throws CryptoRefusal when it is not valid today. */
+/** Reads and checks the package's own crypto-suite.json; throws CryptoRefusal when it is not valid. */
 export function loadCryptoSuite(): Readonly<CryptoSuite> {
   return parseCryptoSuite(readFileSync(suiteFile, 'utf8'), new Date().toISOString().slice(0, 10))
 }

@@ -238,29 +238,22 @@ void test('AC-65: the Node loader reads the real shipped crypto-suite.json and g
 })
 
 // @obligation AC-65
-void test('AC-65 FR-50: @baori/contract/crypto exports exactly the seam, and each unjoined job refuses naming its job', async () => {
+void test('AC-65 FR-50: @baori/contract/crypto exports exactly the seam, and a refused job names its job', async () => {
   const names = Object.keys(crypto).sort().join(' ')
   assert.match(names, /^CryptoRefusal checkStricter compareVersions cryptoSuite decodePublicKey /u)
   assert.match(names, / deriveKey digest encodePublicKey keyId keyedDigest loadCryptoSuite mac /u)
   assert.match(names, / mac open seal signLongLived signRequest verifyLongLived verifyRequest$/u)
   const bytes = new Uint8Array([1])
+  // The two-lock jobs are built: an envelope with no signatures and a generation with no keys refuse.
   const calls: [string, () => unknown][] = [
     ['signing.longLived', () => crypto.verifyLongLived([], bytes, [])],
     ['signing.request', () => crypto.checkStricter({})],
-    ['sealing', () => crypto.seal({} as never, bytes, bytes)],
-    ['sealing', () => crypto.open(() => undefined, bytes, bytes)],
-    ['mac', () => crypto.mac({} as never, bytes)],
-    ['keyedDigest', () => crypto.keyedDigest({} as never, bytes)],
-    ['kdf', () => crypto.deriveKey({} as never, bytes, 'info', 32)],
-    ['digest', () => crypto.digest(bytes)],
-    ['signing.longLived', () => crypto.encodePublicKey('ml-dsa-65', {} as never)],
-    ['signing.longLived', () => crypto.decodePublicKey({} as never)],
   ]
   for (const [job, call] of calls) {
     assert.throws(call, (error: unknown) => error instanceof CryptoRefusal && error.job === job)
   }
   await assert.rejects(crypto.signLongLived([], bytes), CryptoRefusal)
-  await assert.rejects(crypto.signRequest({} as never, bytes), CryptoRefusal)
+  assert.equal(crypto.digest(bytes).length, 32)
   assert.throws(() => {
     crypto.verifyRequest({} as never, bytes, { keyid: 'k', sig: '' })
   }, CryptoRefusal)

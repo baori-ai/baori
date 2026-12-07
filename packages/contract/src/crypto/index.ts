@@ -2,12 +2,15 @@
  * @baori/contract/crypto (FR-50): the only door Node code uses for cryptography. Code asks for a job; the algorithm
  * comes from the shipped crypto-suite.json. It never exports a driver, the registry or a way to replace the suite.
  *
- * The job functions are seams: until the drivers (registry.ts), the two-lock rule (twolock.ts) and the stricter
- * setting (stricter.ts) are joined in, each refuses with a CryptoRefusal saying the job is not built yet.
+ * The request, sealing, stamp, key-splitting and digest jobs resolve through the driver registry (jobs.ts); the
+ * long-lived jobs follow the two-lock rule (twolock.ts). The stricter setting (stricter.ts) is still a seam that
+ * refuses with a CryptoRefusal.
  */
-import { createHash, type KeyObject } from 'node:crypto'
+import { createHash } from 'node:crypto'
 
+import { jobsFor } from './jobs.js'
 import { CryptoRefusal, loadCryptoSuite } from './suite.js'
+import { shippedTwoLock } from './twolock.js'
 import type {
   CryptoSetting,
   CryptoSuite,
@@ -44,14 +47,12 @@ const notBuilt = (job: Job): never => {
   throw new CryptoRefusal(job, notBuiltText(job))
 }
 
-const notYet = (job: Job): Promise<never> =>
-  Promise.reject(new CryptoRefusal(job, notBuiltText(job)))
-
 /** Signs a long-lived payload with every key of one generation: one signature per suite algorithm (two locks). */
 export const signLongLived: (
   generation: SigningKey[],
   payload: Uint8Array,
-) => Promise<Signature[]> = () => notYet('signing.longLived')
+) => Promise<Signature[]> = (generation, payload) =>
+  shippedTwoLock().signLongLived(generation, payload)
 
 /* eslint-disable max-params -- verifyLongLived and deriveKey keep the frozen FR-50 signatures. */
 
@@ -61,36 +62,36 @@ export const verifyLongLived: (
   payload: Uint8Array,
   sigs: Signature[],
   now?: Date,
-) => { generation: string } = () => notBuilt('signing.longLived')
+) => { generation: string } = (keys, payload, sigs, now) =>
+  shippedTwoLock().verify({ keys, payload, sigs, now: now ?? new Date() })
+
+const shipped = jobsFor(cryptoSuite)
 
 /** Signs a request with the one request lock. */
-export const signRequest: (key: SigningKey, payload: Uint8Array) => Promise<Signature> = () =>
-  notYet('signing.request')
+export const signRequest: (key: SigningKey, payload: Uint8Array) => Promise<Signature> =
+  shipped.signRequest
 
 /** Verifies a request signature; throws a CryptoRefusal when it does not verify. */
-export const verifyRequest: (key: KeyRecord, payload: Uint8Array, sig: Signature) => void = () =>
-  notBuilt('signing.request')
+export const verifyRequest: (key: KeyRecord, payload: Uint8Array, sig: Signature) => void =
+  shipped.verifyRequest
 
 /** Seals a value under a key, bound to the caller's context (crypto/sealed-format.md). */
-export const seal: (
-  key: SecretKeyRef,
-  plaintext: Uint8Array,
-  context: Uint8Array,
-) => Uint8Array = () => notBuilt('sealing')
+export const seal: (key: SecretKeyRef, plaintext: Uint8Array, context: Uint8Array) => Uint8Array =
+  shipped.seal
 
 /** Opens a sealed value with the key it names; throws a CryptoRefusal when it cannot. */
 export const open: (
   keys: (kid: string) => SecretKeyRef | undefined,
   sealed: Uint8Array,
   context: Uint8Array,
-) => Opened = () => notBuilt('sealing')
+) => Opened = shipped.open
 
 /** Baori's own message stamp. */
-export const mac: (key: SecretKeyRef, message: Uint8Array) => Uint8Array = () => notBuilt('mac')
+export const mac: (key: SecretKeyRef, message: Uint8Array) => Uint8Array = shipped.mac
 
 /** A hidden name tag: a keyed digest. */
-export const keyedDigest: (key: SecretKeyRef, message: Uint8Array) => Uint8Array = () =>
-  notBuilt('keyedDigest')
+export const keyedDigest: (key: SecretKeyRef, message: Uint8Array) => Uint8Array =
+  shipped.keyedDigest
 
 /** Key splitting: n bytes derived from a secret, a salt and an info label. */
 export const deriveKey: (
@@ -98,12 +99,12 @@ export const deriveKey: (
   salt: Uint8Array,
   info: string,
   n: number,
-) => Uint8Array = () => notBuilt('kdf')
+) => Uint8Array = shipped.deriveKey
 
 /* eslint-enable max-params */
 
 /** A plain digest. */
-export const digest: (message: Uint8Array) => Uint8Array = () => notBuilt('digest')
+export const digest: (message: Uint8Array) => Uint8Array = shipped.digest
 
 /** The key id of a public key: "k1:" and the hex of the first 16 bytes of SHA-256(alg, 0x00, public key) (FR-43). */
 export function keyId(alg: string, publicKey: Uint8Array): string {
@@ -115,12 +116,7 @@ export function keyId(alg: string, publicKey: Uint8Array): string {
   return `k1:${sum.subarray(0, 16).toString('hex')}`
 }
 
-/** A public key as it travels in a key record: base64url SPKI DER for ECDSA, the raw bytes for ML-DSA-65. */
-export const encodePublicKey: (alg: string, key: KeyObject) => string = () =>
-  notBuilt('signing.longLived')
-
-/** The public key a key record carries. */
-export const decodePublicKey: (record: KeyRecord) => KeyObject = () => notBuilt('signing.longLived')
+export { decodePublicKey, encodePublicKey } from './registry.js'
 
 /** Checks a customer crypto setting: it may only be stricter than the suite (D179). */
 export const checkStricter: (setting: CryptoSetting, suite?: CryptoSuite) => StricterResult = () =>
