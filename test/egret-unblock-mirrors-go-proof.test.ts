@@ -7,6 +7,7 @@ const egret = (name: string): string => `internal/egret/${name}`
 const conformance = (name: string): string => `internal/egret/conformance/${name}`
 const chain = (name: string): string => `internal/egret/chain/${name}`
 const road = (name: string): string => `internal/egret/road/${name}`
+const peers = (name: string): string => `internal/peers/${name}`
 
 void test(
   'AC-04: ObservedState Valid and observed-state.json agree on the server origin, name, environments and failed code',
@@ -81,4 +82,14 @@ void test(
 void test(
   'AC-04: a body the road OnRefuse hook passes on is never served as HTML',
   goProof(road('TestAC04ABodyTheHookPassesIsNeverServedAsHTML')),
+)
+
+void test(
+  'AC-04: a road reply whose handler named no type is never served as HTML',
+  goProof(chain('TestAC04ARoadReplyIsNeverServedAsHTML')),
+)
+
+void test(
+  'AC-04: a peer reply whose front door named no type is never served as HTML',
+  goProof(peers('TestAC04APeerReplyIsNeverServedAsHTML')),
 )
