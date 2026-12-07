@@ -14,6 +14,8 @@ export interface ChangeButtonProps {
   readonly disabled: boolean
   readonly focus?: string | undefined
   readonly onChange: (id: string, action: EntryAction) => void
+  /** The button's words, when the page names the change its own way. */
+  readonly words?: string | undefined
 }
 
 /** One change a person makes to a learned entry; focus comes back to it after its step-up ends. */
@@ -23,13 +25,13 @@ export const ChangeButton = ({
   disabled,
   focus,
   onChange,
+  words = LEARNED_WORDS[action],
 }: ChangeButtonProps): ReactElement => {
   const button = useRef<HTMLButtonElement>(null)
   const key = focusKey(row.id, action)
   useEffect(() => {
     if (focus === key) button.current?.focus()
   }, [focus, key])
-  const words = LEARNED_WORDS[action]
   return (
     <button
       type="button"

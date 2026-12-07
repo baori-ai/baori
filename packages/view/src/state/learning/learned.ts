@@ -24,6 +24,8 @@ export interface LearnedRow {
   readonly writtenBy?: string
   readonly undoOf?: number
   readonly at: string
+  /** The entry's own content as the guard keeps it; a lesson's plain text is read from it. */
+  readonly body?: unknown
 }
 
 /** A change a person makes to a learned entry. */
@@ -70,6 +72,37 @@ export type LearnedEvent =
       readonly action: EntryAction
       readonly sentence: string
     }
+
+/** A lesson's switch, read from its row as the guard confirmed it: never on unless the guard says it is in use. */
+export interface LessonSwitch {
+  readonly on: boolean
+  /** Only a lesson in use can be switched, and only off; it comes back on only through Go back. */
+  readonly can: boolean
+  /** Whether the guard offers Go back, to the earlier version. */
+  readonly goBack: boolean
+  /** One plain line saying why the switch cannot be pressed. */
+  readonly why: string | undefined
+}
+
+/** switchOf reads a lesson's switch from its row: in use is on, anything else is off, greyed and says why. */
+export const switchOf = (row: LearnedRow): LessonSwitch => {
+  const goBack = row.version >= 2
+  if (row.state === 'approved') return { on: true, can: true, goBack, why: undefined }
+  return {
+    on: false,
+    can: false,
+    goBack,
+    why: goBack ? LEARNED_WORDS.offBack : LEARNED_WORDS.offNone,
+  }
+}
+
+/** The page's two lists: the lessons in use and the ones switched off; a lesson still waiting shows in Needs you. */
+export const lessonGroups = (
+  rows: readonly LearnedRow[],
+): { readonly inUse: readonly LearnedRow[]; readonly off: readonly LearnedRow[] } => ({
+  inUse: rows.filter(({ state }) => state === 'approved'),
+  off: rows.filter(({ state }) => state === 'off'),
+})
 
 export const initialLearned: LearnedState = { status: 'loading', rows: [], cursor: '', said: '' }
 

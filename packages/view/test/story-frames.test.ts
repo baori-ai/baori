@@ -51,10 +51,7 @@ void test('AC-18: a plan with no manifest keeps both frames and says nothing emp
   assert.equal(story.beats[0]?.caption, 'Refund.')
   assert.equal(story.beats[0].chapter, 'Title')
   assert.equal(story.beats.at(-1)?.kind, 'credits')
-  assert.equal(
-    story.beats.at(-1)?.caption,
-    'A fraud check, two approvals, two checks, a guarded refund, two fallbacks. Built with Baori.',
-  )
+  assert.equal(story.beats.at(-1)?.caption, 'Built by Refund.')
   for (const { caption } of story.beats) {
     assert.doesNotMatch(caption, /undefined|\.\s*\.|the {2}team|^\s|\s$/)
   }
@@ -71,17 +68,22 @@ const promised = (steps: Step[], owner?: { team?: string }): Plan => ({
 const gate = (id: string): Step =>
   ({ id, kind: 'gate', condition: { reads: [], label: id } }) as unknown as Step
 
-void test('AC-19: the credits leave out only what is missing', () => {
-  assert.equal(creditsCaption(promised([gate('a')])), 'One check. Built with Baori.')
-  assert.equal(
-    creditsCaption(promised([], { team: 'support' })),
-    'Built by the support team. Built with Baori.',
-  )
-  assert.equal(creditsCaption(promised([])), 'Built with Baori.')
+void test('AC-19: AC-30: AC-31: AC-70: the credits caption says only who built it, in the card’s own words', () => {
+  assert.equal(creditsCaption(promised([gate('a')])), 'Built by Refund.')
+  assert.equal(creditsCaption(promised([], { team: 'support' })), 'Built by the support team.')
   assert.equal(
     creditsCaption(promised([gate('a')], { team: 'support' })),
-    'Built by the support team: one check. Built with Baori.',
+    'Built by the support team.',
   )
+  assert.equal(creditsCaption(refundPlan()), 'Built by the support team.')
+  for (const plan of [
+    promised([]),
+    promised([gate('a')], { team: 'support' }),
+    bare(),
+    refundPlan(),
+  ]) {
+    assert.doesNotMatch(creditsCaption(plan), /Built with Baori|Baori|check|fallback/)
+  }
 })
 
 const tool = (id: string, extra: object = {}): Step =>

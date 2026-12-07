@@ -4,7 +4,6 @@ import { test } from 'node:test'
 import { EmptyState } from '../src/components/EmptyState.js'
 import { Header } from '../src/components/Header.js'
 import { Notices } from '../src/components/Notices.js'
-import { Rail } from '../src/components/Rail.js'
 import { RunClock } from '../src/components/RunClock.js'
 import type { Clock } from '../src/data/clock.js'
 import { reduceAll } from '../src/state/reduce-run.js'
@@ -51,8 +50,10 @@ void test('AC-37: a guard reporting allowRemote shows the sindoor line, and with
 
 void test('FR-52: the agent name and step counter draw, and a play button only when asked', () => {
   const markup = header(emptyView)
-  assert.ok(markup.includes('<h1 class="title">Refund</h1>'))
-  assert.ok(markup.includes('0 of 19 steps'))
+  assert.ok(
+    markup.includes('<h1 class="title" tabindex="-1" data-page-title="living-view">Refund</h1>'),
+  )
+  assert.ok(markup.includes('0 of 16 steps'), 'AC-50: one count, the numbered steps')
   const bare = render(Header, {
     state: emptyView,
     clock,
@@ -63,8 +64,25 @@ void test('FR-52: the agent name and step counter draw, and a play button only w
     technical: { on: true, toggle: noop },
   })
   assert.ok(!bare.includes('class="play"'))
-  assert.ok(bare.includes('Baori'))
+  assert.ok(bare.includes('>Baori</h1>'))
   assert.ok(bare.includes('0 of 0 steps'))
+})
+
+void test('AC-60 FR-52: while a story is told the title bar is calm, one mode pill and no counters', () => {
+  const calm = render(Header, {
+    state: { ...emptyView, replay: true },
+    clock,
+    showPlay: false,
+    playing: true,
+    onPlay: noop,
+    onExplain: noop,
+    technical: { on: false, toggle: noop },
+    story: true,
+  })
+  assert.ok(calm.includes('Replay · no tokens spent'))
+  assert.ok(!calm.includes('data-counter="steps"'))
+  assert.ok(calm.includes('class="quiet"'))
+  assert.ok(calm.includes('data-switch="technical"'))
 })
 
 void test('FR-53: the empty state teaches the first run in one sentence and one button', () => {
@@ -94,47 +112,6 @@ void test('FR-37: the stated run sentence, an unknown event and a gone guard or 
   assert.ok(markup.includes('A new plan is ready for the next run'))
   assert.ok(markup.includes('Replay of a stored run'))
   assert.ok(markup.includes('hello'))
-})
-
-void test('FR-48: a rail row shows state, duration and spend, and the agents show by module', () => {
-  const rows = [
-    {
-      id: 'run_abcdef',
-      agent: 'refund',
-      state: 'waiting',
-      created: '',
-      durationMs: 62_000,
-      spend: 0.0035,
-      currency: 'EUR',
-      pendingApprovals: 1,
-      rank: 'pending' as const,
-    },
-    {
-      id: 'run_ghijkl',
-      agent: 'refund',
-      state: 'completed',
-      created: '',
-      durationMs: 5,
-      spend: null,
-      pendingApprovals: 0,
-      rank: 'rest' as const,
-    },
-  ]
-  const markup = render(Rail, {
-    agents: [{ agent: 'refund', module: 'support' }, { agent: 'other' }],
-    agent: 'refund',
-    rows,
-    runId: 'run_abcdef',
-    onAgent: noop,
-    onRun: noop,
-  })
-  assert.ok(markup.includes('approval waiting'))
-  assert.ok(markup.includes('01:02'))
-  assert.ok(markup.includes('0.0035 EUR'))
-  assert.ok(markup.includes('no spend'))
-  assert.ok(markup.includes('support'))
-  assert.ok(markup.includes('no module'))
-  assert.ok(markup.includes('aria-current="true"'))
 })
 
 void test('FR-34: the clock draws from the run, passed a clock and read at the last event when stopped', () => {

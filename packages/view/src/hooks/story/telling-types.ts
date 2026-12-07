@@ -2,6 +2,7 @@ import type { Dispatch } from 'react'
 import type { Plan } from '@baori/contract'
 
 import type { Clock } from '../../data/clock.js'
+import { motionIsReduced } from '../../state/look/look.js'
 import type { Spot } from '../../diagram/journey/spot.js'
 import type { ViewAction } from '../../state/reduce-view.js'
 import type { Frame } from '../../state/story/frame/frames.js'
@@ -43,6 +44,8 @@ export interface Reel {
   readonly ticket: string
   readonly frame: Frame
   readonly took?: number
+  /** The run the story tells: it seeds Bao's personality, so a replay and a saved story file draw the same. */
+  readonly runId: string
 }
 
 export interface Telling {
@@ -64,5 +67,6 @@ export const untaken = (): boolean => false
 
 export const urlOf = (runId: string): string => `/api/runs/${encodeURIComponent(runId)}/events`
 
+/** Whether motion is reduced: the root attribute Settings and the pre-paint script set, the one source of truth. */
 export const reducedMotion = (): boolean =>
-  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  motionIsReduced(typeof document === 'undefined' ? undefined : document.documentElement)

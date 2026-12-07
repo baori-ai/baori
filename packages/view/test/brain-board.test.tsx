@@ -96,12 +96,16 @@ void test('AC-105: a happening shows as queued until intake files it', () => {
 })
 
 // @obligation AC-105
-void test('AC-105: an empty picture shows its empty state, and loading and error show theirs', () => {
+void test('AC-105 AC-25: an empty picture shows its empty state, and loading and a quiet error show theirs', () => {
   assert.match(ready({ ...full, empty: true }), /data-empty="brain".*The picture is empty/u)
   assert.doesNotMatch(ready({ ...full, empty: true }), /data-part=/u)
   assert.match(html({ phase: 'loading' }), /data-brain-loading="yes".*Loading the picture/u)
   const failed = html({ phase: 'error', sentence: 'The guard is not answering.' })
-  assert.match(failed, /role="alert".*The board could not be read.*The guard is not answering/u)
+  assert.match(
+    failed,
+    /role="status" data-quiet="board">.*Not loaded\..*The board could not be read.*The guard is not answering/u,
+  )
+  assert.doesNotMatch(failed, /role="alert"/u)
   assert.match(failed, /Try again/u)
 })
 

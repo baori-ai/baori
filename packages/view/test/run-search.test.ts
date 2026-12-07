@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { FoundRows } from '../src/components/rail/FoundRows.js'
+import { RunTable } from '../src/components/runs/RunTable.js'
 import { createApi } from '../src/data/api.js'
+import { rowOfFound } from '../src/state/search/run-history.js'
 import {
   addressWith,
   costText,
@@ -87,12 +88,12 @@ void test('AC-1501: a found run reads its state, the field GET /api/runs returns
     created: '2026-11-06T00:00:00Z',
     cost: { amount: 0, tokens: 0, called: false },
   }
-  const html = render(FoundRows, {
-    found: [found],
-    next: '',
-    busy: false,
-    onRun: () => undefined,
-    onMore: () => undefined,
+  const html = render(RunTable, {
+    label: 'Runs',
+    rows: [rowOfFound(found)],
+    open: undefined,
+    onOpen: () => undefined,
   })
-  assert.match(html, /<span class="rail-id">completed<\/span>/u)
+  assert.match(html, /data-state="completed"/u)
+  assert.match(html, /Finished/u)
 })

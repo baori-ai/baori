@@ -4,6 +4,7 @@
 - [TD-01M98BTV6QXW2PQFF9CHB6J62S](TD-01M98BTV6QXW2PQFF9CHB6J62S.md) (gap, medium): Keyless CircleCI/Buildkite pin names a branch the certificate cannot prove
 - [TD-01M97XN2459AMFBEF7GPF6B867](TD-01M97XN2459AMFBEF7GPF6B867.md) (gap, low): A guard that stops right after a run completes can leave it without RUN_FINISHED
 - [TD-01M92QWHAQ5J1FYMTE1KHQWF0W](TD-01M92QWHAQ5J1FYMTE1KHQWF0W.md) (debt, medium): The framework CI job runs 15 minutes, unsharded, since its coverage floor cannot be merged from lcov shards
+- [TD-01M90MQ7Z3V9K2T5W8XYJAKRF0](TD-01M90MQ7Z3V9K2T5W8XYJAKRF0.md) (debt, low): The view ships Plus Jakarta Sans as TrueType, not woff2
 - [TD-01M90E7EV5KGEG5XYGTQYHDEXN](TD-01M90E7EV5KGEG5XYGTQYHDEXN.md) (gap, low): The dev banner's example answer can name an approver the gate refuses
 - [TD-01M902CRCXS6EZ6F58R7Y24ZEN](TD-01M902CRCXS6EZ6F58R7Y24ZEN.md) (gap, low): A trust policy that allows a GitHub ref ending in * cannot release keylessly
 - [TD-01M902CQEQ1CFKNRN97XJ0TVA2](TD-01M902CQEQ1CFKNRN97XJ0TVA2.md) (gap, medium): A write that finished right before its step was saved can be repeated after a crash
@@ -147,13 +148,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 144 open, 162 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 145 open, 162 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
 | medium   | 20   |
-| low      | 124  |
+| low      | 125  |
 
 ## Re-rated as features
 

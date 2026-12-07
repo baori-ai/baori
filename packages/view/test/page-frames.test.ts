@@ -86,7 +86,13 @@ void test('AC-25: Play the story starts it once, the title runs 6.5 s and the fi
 })
 
 const starts: readonly [string, (page: Page) => Promise<void>][] = [
-  ['Space on the run row', (page) => page.keyboard.press('Space')],
+  [
+    'Space after picking the run',
+    async (page) => {
+      await blurFocus(page)
+      await page.keyboard.press('Space')
+    },
+  ],
   ['Enter on Play the story', (page) => playButton(page).press('Enter')],
   ['Space on Play the story', (page) => playButton(page).press('Space')],
 ]
@@ -176,7 +182,7 @@ void test('AC-29: the refund title card shows the whole promise and one Play the
   }
 })
 
-void test('AC-30: a plan with no manifest keeps the title and the credits with nothing empty', async () => {
+void test('AC-30: AC-70: a plan with no manifest keeps the title, and the closing card names the agent', async () => {
   const { page, done } = await openReplay({ plan: without(plan, 'manifest') })
   try {
     await onTitle(page, 'run_done', 'Refund.')
@@ -192,9 +198,11 @@ void test('AC-30: a plan with no manifest keeps the title and the credits with n
     await page.clock.runFor(TOTAL)
     const credits = page.locator('[data-card="credits"]')
     await credits.waitFor()
-    assert.match((await credits.textContent()) ?? '', /Built with Baori/)
+    await captionIs(page, 'Built by Refund.')
+    assert.equal(await credits.getByRole('heading').textContent(), 'Built by Refund')
+    assert.doesNotMatch((await credits.textContent()) ?? '', /Built with Baori|undefined/)
     assert.equal(await credits.getByRole('button', { name: 'Watch again' }).count(), 1)
-    assert.equal(await credits.locator('[data-frame="title"], [data-frame="eyebrow"]').count(), 0)
+    assert.equal(await credits.locator('[data-frame="eyebrow"]').count(), 0)
   } finally {
     await done()
   }

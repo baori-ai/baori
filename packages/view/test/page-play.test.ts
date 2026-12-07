@@ -60,7 +60,7 @@ void test('AC-23: an agent with no sample stays on the drawing with one sentence
       /has no sample yet/,
     )
     assert.equal(startedRuns(guard), 0)
-    assert.equal(await page.locator('[data-rail="runs"] li').count(), 0)
+    assert.equal(await page.locator('[data-picker="yes"] option[data-run]').count(), 0)
     assert.equal(await playButton(page).isEnabled(), true)
   } finally {
     await done()
@@ -96,7 +96,7 @@ void test('AC-23: a sample the guard refuses shows its sentence with no rail row
       (await page.locator('[data-notice]:not([data-controls] *)').textContent()) ?? '',
       /does not match the schema/,
     )
-    assert.equal(await page.locator('[data-rail="runs"] li').count(), 0)
+    assert.equal(await page.locator('[data-picker="yes"] option[data-run]').count(), 0)
     assert.equal(await playButton(page).isEnabled(), true)
   } finally {
     await done()

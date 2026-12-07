@@ -10,6 +10,8 @@ import { useDraft } from '../../hooks/draft/use-draft.js'
 import type { RunState } from '../../state/run-state.js'
 import { EdgeLine } from './EdgeLine.js'
 import { NodeOf } from './NodeOf.js'
+import { PartLabel } from './journey/PartLabel.js'
+import { RuleChips } from './journey/RuleChips.js'
 import { StubLine } from './StubLine.js'
 
 export interface DiagramProps {
@@ -49,6 +51,18 @@ const drawnNode = (node: GraphNode, props: DiagramProps): ReactElement => {
   )
 }
 
+const bandsOf = (journey: Journey | undefined): ReactNode =>
+  journey?.rows?.map((row) => <PartLabel key={row.number} row={row} />) ?? null
+
+/** Each numbered step's number and its rule words, drawn over the steps in the story. */
+const marksOf = (nodes: readonly GraphNode[], journey: Journey | undefined): ReactNode =>
+  journey?.numbers === undefined
+    ? null
+    : nodes.flatMap((node) => {
+        const number = journey.numbers?.get(node.path)
+        return number === undefined ? [] : [<RuleChips key={node.id} node={node} number={number} />]
+      })
+
 const useDraftPaths = (): ReadonlySet<string> | undefined => {
   const view = useDraft()
   return useMemo(() => (view === undefined ? undefined : draftPaths(view)), [view])
@@ -71,6 +85,7 @@ export const Diagram = (props: DiagramProps): ReactElement => {
       height={graph.height}
       viewBox={`0 0 ${String(graph.width)} ${String(graph.height)}`}
     >
+      {bandsOf(journey)}
       {edges.map((edge) => (
         <EdgeLine
           key={edge.id}
@@ -88,6 +103,7 @@ export const Diagram = (props: DiagramProps): ReactElement => {
       ))}
       {props.children}
       {nodes.map((node) => drawnNode(node, props))}
+      {marksOf(nodes, journey)}
     </svg>
   )
 }

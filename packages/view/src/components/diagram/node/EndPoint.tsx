@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react'
 
 import type { GraphNode } from '../../../diagram/plan-graph.js'
+import { ENTRY_ICON } from '../../../diagram/journey/step-icons.js'
+import { StepGlyph } from '../journey/StepGlyph.js'
 import { OutputButton } from './OutputButton.js'
 
 export interface EndPointProps {
@@ -33,6 +35,7 @@ export const EndPoint = ({
       <OutputButton done={done} onOpen={onOpen} plain={plain} ending={ending} />
     ) : (
       <div className={`end end-${node.kind}`} data-end={node.kind}>
+        {plain && node.kind === 'entry' ? <StepGlyph icon={ENTRY_ICON} /> : null}
         <span className="end-word">{plain ? PLAIN[node.kind]?.[0] : WORDS[node.kind]}</span>
         <span className="end-label">{plain ? PLAIN[node.kind]?.[1] : node.label}</span>
       </div>

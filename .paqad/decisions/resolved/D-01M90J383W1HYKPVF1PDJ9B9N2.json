@@ -1,0 +1,59 @@
+{
+  "id": "D-01M90J383W1HYKPVF1PDJ9B9N2",
+  "category": "architecture-path",
+  "title": "Phase order for the living view and console redesign",
+  "context": "Build the locked mocks (living view v6, console v2) into packages/view phase by phase, one branch and PR per phase. Phase 1 is built now.",
+  "options": [
+    {
+      "option_key": "shell-first",
+      "label": "1 Shell: kit tokens, Jakarta, logo, sidebar pages, theme, Settings; 2 Needs you; 3 living view stage; 4 Run history + Controls; 5 Policies, Momo, Source",
+      "one_line_preview": "1 Shell: kit tokens, Jakarta, logo, sidebar pages, theme, Settings; 2 Needs you; 3 living view stage; 4 Run history + Controls; 5 Policies, Momo, Source",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "stage-first",
+      "label": "1 Kit tokens + living view stage (Bao, rows, right rail); 2 shell + Settings; 3 Needs you; 4 the other pages",
+      "one_line_preview": "1 Kit tokens + living view stage (Bao, rows, right rail); 2 shell + Settings; 3 Needs you; 4 the other pages",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "tokens-only",
+      "label": "1 Token and font swap only, no layout change; then shell, Needs you, stage, other pages",
+      "one_line_preview": "1 Token and font swap only, no layout change; then shell, Needs you, stage, other pages",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "shell-first",
+  "created_at": "2026-12-04T12:57:32.540Z",
+  "status": "resolved",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 168,
+    "none_reason": "No earlier answer covers the view redesign; matching titles are about conformance kit keys and tokens"
+  },
+  "chosen": "shell-first",
+  "rationale": "Owner picked shell first on 2026-12-04",
+  "resolved_at": "2026-12-04T12:59:04.560Z",
+  "decision_id": "D-01M90J383W1HYKPVF1PDJ9B9N2",
+  "fingerprint": "sha256:79cc0e16463c3f041e30f62ffc05e0f0b491f2aa16de24a44bd09c8461300970",
+  "question": "Phase order for the living view and console redesign",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "no-active-change",
+  "ttl_until": "2027-03-04T12:57:32.540Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "shell-first",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-04T12:59:04.560Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner picked shell first on 2026-12-04"
+  }
+}

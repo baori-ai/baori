@@ -3,6 +3,7 @@ import type { Step } from '@baori/contract'
 
 import { kindWord } from '../../../diagram/words.js'
 import type { StepState } from '../../../state/run-state.js'
+import { UntrustedMark } from '../UntrustedMark.js'
 
 export interface StepMarksProps {
   readonly step: Step
@@ -37,7 +38,7 @@ export const StepMarks = ({ step, state }: StepMarksProps): ReactElement => {
           {name}
         </span>
       ))}
-      {step.untrusted === true ? <span className="node-untrusted">untrusted</span> : null}
+      {step.untrusted === true ? <UntrustedMark where="node" /> : null}
     </span>
   )
 }

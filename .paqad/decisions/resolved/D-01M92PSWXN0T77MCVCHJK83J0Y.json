@@ -1,0 +1,53 @@
+{
+  "id": "D-01M92PSWXN0T77MCVCHJK83J0Y",
+  "category": "delivery.ci_red",
+  "title": "Resume PR 104 after the other change merges",
+  "context": "Owner paused this change on 2026-12-05 to finish another change first. On resume: merge main, run checks, push with BAORI_DOCKER_EXTRA_CA, turn Auto-fix on. Local f2dce423 is unpushed.",
+  "options": [
+    {
+      "option_key": "resume",
+      "label": "Resume now: merge main, check, push",
+      "one_line_preview": "Resume now: merge main, check, push",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "wait",
+      "label": "Keep paused until the other change is merged",
+      "one_line_preview": "Keep paused until the other change is merged",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "wait",
+  "created_at": "2026-12-05T08:58:17.909Z",
+  "status": "resolved",
+  "change": "01M90W6FB0F2S8TTV2XRP3YW5H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 179,
+    "none_reason": "fresh question"
+  },
+  "chosen": "resume",
+  "rationale": "Owner 2026-12-07: \"main is updated and CI is updated. Can you make sure to merge main first into this branch than push?\"",
+  "resolved_at": "2026-12-07T11:39:44.109Z",
+  "decision_id": "D-01M92PSWXN0T77MCVCHJK83J0Y",
+  "fingerprint": "sha256:72b7b46c7e8e4011d290c2a3e92d9d2958ed17c01b210ea2d53fe1a6477b4d3f",
+  "question": "Resume PR 104 after the other change merges",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M90W6FB0F2S8TTV2XRP3YW5H",
+  "ttl_until": "2026-12-06T08:58:17.909Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "resume",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-07T11:39:44.109Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner 2026-12-07: \"main is updated and CI is updated. Can you make sure to merge main first into this branch than push?\""
+  }
+}

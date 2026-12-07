@@ -3,7 +3,13 @@ import { test } from 'node:test'
 
 import { journeyGraph } from '../src/diagram/journey/journey-graph.js'
 import { around, spotClass, spotOf } from '../src/diagram/journey/spot.js'
-import { spotCap, spotFrame } from '../src/diagram/journey/spot-frame.js'
+import {
+  ROW_LEAST,
+  rowsFrame,
+  spotCap,
+  spotFrame,
+  WHOLE_LEAST,
+} from '../src/diagram/journey/spot-frame.js'
 import { planGraph } from '../src/diagram/plan-picture.js'
 import { reduceAll } from '../src/state/reduce-run.js'
 import { emptyRun, type RunState } from '../src/state/run-state.js'
@@ -103,4 +109,22 @@ void test('AC-3: the scale is capped at 1.5 per 1280 px of width and never over 
 
 void test('AC-3: before the stage is measured the frame is scale 1 at the origin', () => {
   assert.deepEqual(spotFrame(rect, { width: 0, height: 720 }), { scale: 1, x: 0, y: 0 })
+})
+
+void test('AC-51: the rows camera keeps a readable scale on a step and never shrinks the whole plan under the floor', () => {
+  const drawing = { width: 1400, height: 1500 }
+  const room = { width: 900, height: 640 }
+  const step = rowsFrame(drawing, room, { rect })
+  assert.equal(step.scale, ROW_LEAST)
+  const [x = 0, y = 0] = centre(step)
+  assert.ok(Math.abs(x - room.width / 2) < 1e-9 && Math.abs(y - room.height / 2) < 1e-9)
+  const whole = rowsFrame(drawing, room, { rect: undefined })
+  assert.equal(whole.scale, WHOLE_LEAST)
+  assert.equal(whole.y, 0)
+  assert.equal(rowsFrame({ width: 400, height: 300 }, room, { rect: undefined }).scale, 1.25)
+  assert.deepEqual(rowsFrame(drawing, { width: 0, height: 640 }, { rect }), {
+    scale: 1,
+    x: 0,
+    y: 0,
+  })
 })

@@ -12,7 +12,7 @@ import { buildStory } from '../src/state/story/story.js'
 import { PACES } from '../src/state/story/timing.js'
 import { packageRoot, requireFreshBundle } from './bundle-support.js'
 import { refundEvents } from './events-support.js'
-import { heldRow, opened, pendingRow, plan, started, asked } from './page-support.js'
+import { heldRow, opened, pendingRow, plan, started, asked, pickRun } from './page-support.js'
 import { captionIs, onTitle, playButton, playStory } from './story-page-support.js'
 import { axeViolations, openBrowser } from './walk-support.js'
 
@@ -53,15 +53,16 @@ const savedStory = async (): Promise<string> => {
   }
 }
 
-void test('AC-4: the template holds the slot, the code, the styles and the fonts, and loads nothing', () => {
+void test('AC-4 AC-30: the template holds the slot, the code, the pre-paint script, the styles and the fonts, and loads nothing', () => {
   const template = readFileSync(join(packageRoot, 'static', 'assets', 'story.html'), 'utf8')
   assert.ok(template.includes(STORY_SLOT))
   assert.match(template, /<script type="module">/)
-  assert.match(template, /url\(data:font\/woff2;base64,/)
+  assert.equal(template.split('url(data:font/ttf;base64,').length - 1, 2)
+  assert.match(template, /<script>\(function\(\)\{[^<]*baori\.view\.theme/)
   assert.doesNotMatch(template, /(?:src|href)="\/assets\/|url\(\/assets\//)
 })
 
-void test('AC-5: a saved story opens offline on its title and plays, with no Play and no Save', async () => {
+void test('AC-5 AC-22 AC-23: a saved story opens offline on its title and plays, with no Play, no Save and no sidebar', async () => {
   const path = await savedStory()
   const context = await browser.newContext()
   const asked: string[] = []
@@ -82,6 +83,16 @@ void test('AC-5: a saved story opens offline on its title and plays, with no Pla
     const slot = await page.evaluate(() => document.getElementById('baori-story')?.textContent)
     assert.equal(readStory(slot)?.events.length, refundEvents().length)
     assert.equal(await page.title(), 'Refund: the story of one run')
+    assert.equal(
+      await page.locator('[data-sidebar]').count(),
+      0,
+      'AC-22: no sidebar in a story file',
+    )
+    assert.equal(
+      await page.locator('[data-picker="yes"]').locator('[data-brand]').textContent(),
+      'Baori',
+      'AC-22: with no sidebar, the story file still names Baori',
+    )
     assert.equal(
       await page
         .locator('[data-header]')
@@ -119,7 +130,7 @@ void test('AC-6: a live story and a replay off fakes have no Save the story', as
     events: [started(), asked(3)],
   })
   try {
-    await live.page.locator('[data-run="run_fake"]').click()
+    await pickRun(live.page, 'run_fake')
     await live.page.locator('[data-stage-card]').waitFor()
     assert.equal(await saveButton(live.page).count(), 0)
   } finally {
@@ -171,5 +182,40 @@ void test('AC-1304: Save the story with the guard down says what to do, never Fa
     assert.doesNotMatch(await text(), /Failed to fetch/)
   } finally {
     await done()
+  }
+})
+
+/** Plays a story on its page until Bao is on the stage, and reads the personality he carries. */
+const drawnIn = async (page: Page): Promise<string | null> => {
+  await playButton(page).click()
+  await page.locator('[data-bao-layer]').waitFor({ state: 'attached' })
+  return page.locator('[data-bao-layer]').getAttribute('data-personality')
+}
+
+void test('AC-69: a saved story opened on another computer replays the same seed, follows its reduced motion and has personality on', async () => {
+  const path = await savedStory()
+  const { page: replay, done } = await opened(browser, {
+    mode: 'fakes',
+    runs: [finishedRow],
+    events: refundEvents(),
+  })
+  let drawn: string | null
+  try {
+    await onTitle(replay, 'run_done', TITLE)
+    drawn = await drawnIn(replay)
+  } finally {
+    await done()
+  }
+  assert.match(drawn ?? '', / \/ .*\b(double-hop|play-bow|wiggle|proud-sit|spin)\b/, 'on')
+  const elsewhere = await browser.newContext({ reducedMotion: 'reduce' })
+  const page = await elsewhere.newPage()
+  try {
+    await page.goto(pathToFileURL(path).href)
+    await captionIs(page, TITLE)
+    assert.equal(await page.evaluate(() => localStorage.getItem('baori.view.personality')), null)
+    assert.equal(await drawnIn(page), drawn, 'the same seed draws the same')
+    assert.equal(await page.locator('html').getAttribute('data-motion'), 'reduced')
+  } finally {
+    await elsewhere.close()
   }
 })
