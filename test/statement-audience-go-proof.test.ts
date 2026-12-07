@@ -51,3 +51,9 @@ void test(
     ),
   ),
 )
+
+// @obligation AC-70
+void test(
+  'AC-70: the stand-in addresses its statement to the server the connector checks, by name or enrolled id',
+  goProof('cmd/standinegret/TestAC70StandInStatementIsForTheServerTheConnectorChecks'),
+)

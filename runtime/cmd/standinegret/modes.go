@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/egret"
 )
@@ -44,6 +45,7 @@ func (s *standIn) setMode(mode string) error {
 		s.reply = s.captured
 		return nil
 	}
+	s.docs.server = s.addressee()
 	reply, err := s.docs.forMode(mode)
 	if err != nil {
 		return err
@@ -54,6 +56,18 @@ func (s *standIn) setMode(mode string) error {
 		s.captured = body
 	}
 	return nil
+}
+
+// addressee is the server a statement is for, as Egret addresses it: the name the connector enrolled with, else its
+// enrolled id, the server fingerprint as 64 lowercase hex characters with no spaces. Both are what the connector checks
+// a statement's audience against, and both fit the audience server pattern of egret-statement.json. It is "" before a
+// connector enrolled. The caller holds the lock.
+func (s *standIn) addressee() string {
+	if s.identity.Name != "" {
+		return s.identity.Name
+	}
+	pending, _ := s.registry.Enrolment(s.environment)
+	return strings.ReplaceAll(fingerprintOf(pending.PublicKey), " ", "")
 }
 
 // replayRequest offers the last accepted sync-call envelope again, as an attacker who captured it would: the ledger
