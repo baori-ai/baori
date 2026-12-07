@@ -226,7 +226,7 @@
   },
   "protocol/observed-state.json": {
     "version": "1.0.0",
-    "sha256": "561c0f57c40dcae6cebfd5b3e27033c6b0d3e3e523e23a173f357f4cd8b96426",
+    "sha256": "102f26195a918ba0347320a62ffebc3a42425fe9c21fa7c29890f32664abfcbd",
     "mark": "published"
   },
   "protocol/permission-snapshot.json": {

@@ -31,7 +31,7 @@ func TestObservedCanary(t *testing.T) {
 	}
 	summary := SummaryWith(store, people)(context.Background())
 	want := egret.PolicySummary{Digest: policy.Digest, Sequence: 3, Counts: egret.PolicyCounts{
-		Keys: 2, People: 2, CIIdentities: 0, ReachPeople: 2, ReachDomains: 1, ReachSystems: 1,
+		Keys: 2, People: 2, CIIdentities: 0, ReachPeople: 2, ReachDomains: 1, ReachSystems: 1, Environments: 1,
 	}}
 	if summary == nil || *summary != want {
 		t.Fatalf("the summary is %+v, want %+v", summary, want)

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
-	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
@@ -44,8 +43,9 @@ func SummaryWith(store chain.PolicyStore, people seams.PeopleStore) func(context
 }
 
 // SummaryOf is one accepted policy as observed state reports it: integers alone, never a key, a person, an address,
-// a domain or a host. People counts the distinct people holding keys; each reach count adds up every environment's
-// list, and with no people store the reach people count is 0. Person ids that differ only by case are one person.
+// a domain or a host. People counts the distinct people holding a strict presence key and Environments the
+// environments the policy names, even with no limits; each reach count adds up every environment's list, and with no
+// people store the reach people count is 0. Person ids that differ only by case are one person.
 func SummaryOf(signed chain.Signed) (*egret.PolicySummary, error) {
 	return summaryOf(context.Background(), signed, nil)
 }
@@ -63,11 +63,10 @@ func summaryOf(ctx context.Context, signed chain.Signed, people seams.PeopleStor
 }
 
 func countsOf(trust contract.TrustPolicy) egret.PolicyCounts {
-	people := map[string]bool{}
-	for _, key := range trust.Keys {
-		people[strings.ToUpper(key.Person)] = true
+	counts := egret.PolicyCounts{
+		Keys: len(trust.Keys), People: policy.StrictPeopleOf(trust), CIIdentities: len(trust.CIIdentities),
+		Environments: len(trust.Environments),
 	}
-	counts := egret.PolicyCounts{Keys: len(trust.Keys), People: len(people), CIIdentities: len(trust.CIIdentities)}
 	for _, environment := range trust.Environments {
 		counts.ReachDomains += len(environment.Reach.Domains)
 		counts.ReachSystems += len(environment.Reach.Systems)

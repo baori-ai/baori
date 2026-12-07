@@ -116,7 +116,7 @@ func (h desiredHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.o.Progress.Set(environment, digest, seams.StageReceived)
 	up.ReceivedAt = h.now()
 	outcome := h.o.Runner.Run(r.Context(), up)
-	h.o.Progress.Set(environment, digest, outcome.Stage)
+	h.o.Progress.Record(environment, digest, outcome)
 	h.answerOutcome(w, environment, digest, outcome)
 }
 
@@ -273,8 +273,18 @@ type Progress struct {
 	last map[string]egret.ObservedProgress
 }
 
-// Set records the stage of an environment's release, replacing the environment's earlier one.
+// ReleaseFailedCode is the code a failed release carries when the runner named none.
+const ReleaseFailedCode = "release-failed"
+
+// Set records the stage of an environment's release, replacing the environment's earlier one. A failed stage carries
+// ReleaseFailedCode; Record keeps the runner's own code.
 func (p *Progress) Set(environment, releaseDigest string, stage seams.Stage) {
+	p.Record(environment, releaseDigest, seams.Outcome{Stage: stage})
+}
+
+// Record records where an outcome left an environment's release. A failed release carries the outcome's code, or
+// ReleaseFailedCode when it has none, and any other stage carries no code.
+func (p *Progress) Record(environment, releaseDigest string, outcome seams.Outcome) {
 	if p == nil {
 		return
 	}
@@ -283,9 +293,16 @@ func (p *Progress) Set(environment, releaseDigest string, stage seams.Stage) {
 	if p.last == nil {
 		p.last = map[string]egret.ObservedProgress{}
 	}
-	p.last[environment] = egret.ObservedProgress{
-		Environment: environment, ReleaseDigest: releaseDigest, Stage: string(stage),
+	row := egret.ObservedProgress{
+		Environment: environment, ReleaseDigest: releaseDigest, Stage: string(outcome.Stage),
 	}
+	if outcome.Stage == seams.StageFailed {
+		row.Code = outcome.Code
+		if row.Code == "" {
+			row.Code = ReleaseFailedCode
+		}
+	}
+	p.last[environment] = row
 }
 
 // Blocks gives the progress of each environment, in environment order, for seams.ObservedSources.Progress.

@@ -155,13 +155,13 @@ type ObservedProgress struct {
 }
 
 // valid refuses a progress row out of its shape: an environment that is not a name, a digest a writer would not write,
-// a stage off the closed set, a code that is not a code, or a code on a stage other than failed.
+// a stage off the closed set, a code that is not a code, a failed stage with no code, or a code on any other stage.
 func (p ObservedProgress) valid() bool {
 	if !environmentPattern.MatchString(p.Environment) || !digestPattern.MatchString(p.ReleaseDigest) ||
 		!isStage(p.Stage) || !isOptionalCode(p.Code) {
 		return false
 	}
-	return p.Code == "" || p.Stage == StageFailed
+	return (p.Stage == StageFailed) == (p.Code != "")
 }
 
 // ObservedStatement is the last Egret statement the server recorded: its audit checkpoint sequence, its digest and

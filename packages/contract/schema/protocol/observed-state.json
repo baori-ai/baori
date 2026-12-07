@@ -566,6 +566,7 @@
       "else": {
         "properties": {
           "code": {
+            "type": "string",
             "maxLength": 0
           }
         }

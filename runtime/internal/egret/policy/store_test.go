@@ -126,7 +126,7 @@ func TestObservedCanary(t *testing.T) {
 	if summary == nil || summary.Sequence != 2 || !strings.HasPrefix(summary.Digest, "sha256:") {
 		t.Fatalf("got %+v, want the summary of sequence 2", summary)
 	}
-	want := egret.PolicyCounts{Keys: 3, People: 2, ReachPeople: 0, ReachDomains: 1}
+	want := egret.PolicyCounts{Keys: 3, People: 2, ReachPeople: 0, ReachDomains: 1, Environments: 1}
 	if summary.Counts != want {
 		t.Fatalf("got %+v, want %+v with no people store", summary.Counts, want)
 	}

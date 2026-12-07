@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"os/signal"
@@ -17,6 +18,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/egret/serverid"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
@@ -38,6 +40,10 @@ type serveConfig struct {
 	http             *http.Client
 	parts            Parts
 	proofKey         []byte
+	// env is read again on every sync, so a changed origin or name shows on the next one; notes is where the server
+	// says how to set its origin (stderr when nil).
+	env   func(string) string
+	notes io.Writer
 }
 
 // Parts are what the connector command wires into the loop, since they live in sub-packages that build on this one:
@@ -196,12 +202,31 @@ func enrolOnce(ctx context.Context, state State, enrol *Enrolment, cfg serveConf
 	if err != nil {
 		return state, err
 	}
+	request = cfg.withIdentity(request)
 	if err := cfg.parts.Enrol(ctx, cfg.http, request); err != nil {
 		return state, err
 	}
 	state = state.ReEnrolled(NewEnrolmentID())
 	state.Enrolled = true
 	return state, nil
+}
+
+// withIdentity adds the server's origin and name to the enrol request. A server with no usable origin still enrols,
+// without them, and says how to set one.
+func (c serveConfig) withIdentity(request EnrolRequest) EnrolRequest {
+	if c.env == nil {
+		return request
+	}
+	identity := serverid.Of(c.env)
+	request.ServerOrigin, request.ServerName = identity.Origin, identity.Name
+	if note := serverid.Missing(c.env); note != "" {
+		out := c.notes
+		if out == nil {
+			out = os.Stderr
+		}
+		_, _ = fmt.Fprintln(out, note)
+	}
+	return request
 }
 
 func loadOrMakeKey(prior State) (*ecdsa.PrivateKey, error) {
@@ -253,6 +278,10 @@ func syncOnce(ctx context.Context, conn *Connector, cfg serveConfig, clock seams
 		Environment: cfg.environment, Release: cfg.release, Health: conn.Health().Code,
 		At: clock.Now().Unix(), ContractVersion: ContractVersion,
 	}
+	if cfg.env != nil {
+		identity := serverid.Of(cfg.env)
+		report.ServerOrigin, report.ServerName = identity.Origin, identity.Name
+	}
 	if cfg.parts.Observe != nil {
 		report = cfg.parts.Observe(ctx, report, conn.LastSeen())
 	}
@@ -293,6 +322,7 @@ func readConfig(env func(string) string) (serveConfig, error) {
 		environment:      env("BAORI_ENVIRONMENT"),
 		release:          env("BAORI_RELEASE"),
 		proofKey:         []byte(Secret(env, "BAORI_ENROL_PROOF_KEY")),
+		env:              env,
 	}
 	if cfg.address == "" || cfg.code == "" || cfg.statePath == "" {
 		return serveConfig{}, fmt.Errorf("the connector needs BAORI_EGRET_ADDR, BAORI_ENROL_CODE and BAORI_CONNECTOR_STATE")
