@@ -2,9 +2,11 @@
 // package at a time, since beside the others its race build and containers ran a 16 GB machine out of memory
 // (TD-01M8XZ01TXYGHKHQ04ZW59DYAS). BAORI_DOCKERPROOFS_ROUND set to rest or connector runs one round only, so CI runs
 // each round on a runner of its own; the connector round alone is verbose, so a hang shows the proof it stopped in.
+// BAORI_SHARD splits the rest round further, by package, over several runners (scripts/checks/shard.mjs).
 import { spawnSync } from 'node:child_process'
 import process from 'node:process'
 
+import { shardOf, sliceOf } from './checks/shard.mjs'
 import { startWatch } from './dockerproofs-watch.mjs'
 
 /**
@@ -33,7 +35,8 @@ function chosenRun({ goTest, flags, jobs, options, env, list }) {
   if (run || path !== './...')
     return goTest([...flags, ...(run ? ['-v', '-run', run] : []), path], options)
   const round = env.BAORI_DOCKERPROOFS_ROUND
-  if (round === 'rest') return goTest([...flags, ...packagesBut(options, list)], options)
+  if (round === 'rest')
+    return goTest([...flags, ...sliceOf(packagesBut(options, list), shardOf(env))], options)
   if (round === 'connector') return goTest([...alone(flags, jobs), '-v', ALONE], options)
   if (round) throw new Error(`BAORI_DOCKERPROOFS_ROUND is rest or connector, not ${round}`)
   return inTwoRounds({ goTest, flags, jobs, options, list })

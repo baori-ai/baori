@@ -8,7 +8,15 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { checkNamed, ciJob, ciJobsRunning, ciText, jobRuns, type Step } from './ci/checks.js'
+import {
+  checkNamed,
+  ciJob,
+  ciJobsRunning,
+  ciText,
+  jobRuns,
+  matrixValues,
+  type Step,
+} from './ci/checks.js'
 
 const root = join(import.meta.dirname, '..')
 const script = readFileSync(join(root, 'scripts/dockerproofs.mjs'), 'utf8')
@@ -71,8 +79,9 @@ void test('AC-13: CI installs cosign 3, whose sign takes --use-signing-config, a
 
 void test('AC-15: CI runs each round of the Docker proofs on a runner of its own, with go test timing out before the step', () => {
   const job = ciJob('dockerproofs')
-  assert.equal(job.strategy?.['fail-fast'], false)
-  assert.deepEqual(job.strategy.matrix?.round, ['rest', 'connector'])
+  assert.equal(job.strategy?.['fail-fast'], true)
+  assert.deepEqual(matrixValues(job, 'round'), ['rest', 'connector'])
+  assert.deepEqual(matrixValues(job, 'shard'), ['1/2', '2/2', ''])
   assert.equal(proofsStep()['timeout-minutes'], 50)
   assert.equal(proofsStep().env?.BAORI_DOCKERPROOFS_TIMEOUT, '40m')
   for (const round of ['rest', 'connector'])

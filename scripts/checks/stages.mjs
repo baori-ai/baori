@@ -4,8 +4,8 @@
 // area says which changes need it (scripts/checks/scope.mjs): ts, go, docker or listing; all runs on every change.
 // needs names what a laptop must have; a check whose need is missing is skipped there with the reason, never on CI.
 // Checks that share a serial key run one after another on a laptop: the Docker proofs share host ports and one compose
-// project, and they, the framework and the view suites start real servers whose time limits starve when they share
-// the CPU. CI runs each in a job of its own. Build, typecheck and lint share a key on every machine:
+// project, and they, the tooling, framework and view suites start real servers whose time limits starve when they share
+// the CPU, which the Go race suite fills. CI runs each in a job of its own. Build, typecheck and lint share a key on every machine:
 // typecheck writes the same outputs build does, and lint's type-aware rules read the built types, which a fresh
 // checkout has only once build has run.
 
@@ -36,7 +36,7 @@ export const STAGES = [
   {
     name: 'heavy',
     checks: [
-      { name: 'tooling', run: 'npm run test:tooling', area: 'all' },
+      { name: 'tooling', run: 'npm run test:tooling', area: 'all', serial: 'dev-server' },
       {
         name: 'framework',
         run: 'node scripts/test-workspaces.mjs framework',
@@ -49,7 +49,7 @@ export const STAGES = [
         area: 'ts',
         serial: 'dev-server',
       },
-      { name: 'go-race', run: 'npm run test:go', area: 'go' },
+      { name: 'go-race', run: 'npm run test:go', area: 'go', serial: 'dev-server' },
       { name: 'listing', run: 'npm run listing:check', area: 'listing' },
       {
         name: 'dockerproofs-rest',

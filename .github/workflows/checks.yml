@@ -115,8 +115,16 @@ jobs:
   tooling:
     needs: [scope, fast]
     if: needs.scope.outputs.tooling == 'true'
+    name: tooling (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: write
+    timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1/4, 2/4, 3/4, 4/4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -143,15 +151,25 @@ jobs:
           install-only: true
       - name: Run the tracked git hooks, as npm install's prepare script sets up
         run: git config core.hooksPath .githooks
-      - name: The root tooling suites
-        timeout-minutes: 40
+      - name: This shard of the root tooling suites
+        timeout-minutes: 25
+        env:
+          BAORI_SHARD: ${{ matrix.shard }}
         run: node scripts/checks.mjs --only tooling --all
+      - name: Stop the rest of this run, which a failed check has already made red
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
 
   framework:
     needs: [scope, fast]
     if: needs.scope.outputs.framework == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: write
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -173,11 +191,19 @@ jobs:
         run: go build -o "$RUNNER_TEMP/guard" ./cmd/guard
       - name: The framework suite
         run: node scripts/checks.mjs --only framework --all
+      - name: Stop the rest of this run, which a failed check has already made red
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
 
   view:
     needs: [scope, fast]
     if: needs.scope.outputs.view == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -204,12 +230,25 @@ jobs:
         run: node scripts/checks.mjs --only view --all
       - name: The Firefox step-up cases of the view
         run: npm run test:firefox -w @baori/view
+      - name: Stop the rest of this run, which a failed check has already made red
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
 
   go-race:
     needs: [scope, fast]
     if: needs.scope.outputs.go_race == 'true'
+    name: go-race (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: write
+    timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1/2, 2/2]
     services:
       postgres:
         image: pgvector/pgvector:pg17
@@ -251,8 +290,15 @@ jobs:
         with:
           go-version-file: runtime/go.mod
           cache-dependency-path: runtime/go.sum
-      - name: Every runtime package under -race with cgo, Postgres and MySQL, at the coverage floor
+      - name: This shard of the runtime packages under -race with cgo, Postgres and MySQL, at the coverage floor
+        env:
+          BAORI_SHARD: ${{ matrix.shard }}
         run: node scripts/checks.mjs --only go-race --all
+      - name: Stop the rest of this run, which a failed check has already made red
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
 
   listing:
     needs: [scope, fast]
@@ -277,13 +323,22 @@ jobs:
   dockerproofs:
     needs: [scope, fast]
     if: needs.scope.outputs.dockerproofs_rest == 'true'
-    name: dockerproofs (${{ matrix.round }})
+    name: dockerproofs (${{ matrix.round }} ${{ matrix.shard }})
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     timeout-minutes: 60
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
-        round: [rest, connector]
+        include:
+          - round: rest
+            shard: 1/2
+          - round: rest
+            shard: 2/2
+          - round: connector
+            shard: ''
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -316,15 +371,24 @@ jobs:
           BAORI_DOCKERPROOFS_TIMEOUT: '40m'
           BAORI_DOCKERPROOFS_PACKAGES: '2'
           BAORI_DOCKERPROOFS_WATCH: '20'
+          BAORI_SHARD: ${{ matrix.shard }}
         run: node scripts/checks.mjs --only dockerproofs-${{ matrix.round }} --all
       - name: What the Docker proofs left on the runner
         if: always()
         run: df -h / && free -m && docker system df && docker ps -a
+      - name: Stop the rest of this run, which a failed check has already made red
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
 
   builder-sandbox:
     needs: [scope, fast]
     if: needs.scope.outputs.builder_sandbox == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -353,6 +417,11 @@ jobs:
           docker build -f docker/runtime/connector.Dockerfile -t baori-connector .
       - name: The builder Docker proofs in the gVisor sandbox, where a missing runsc fails them
         run: node scripts/checks.mjs --only builder-sandbox --all
+      - name: Stop the rest of this run, which a failed check has already made red
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
 
   gate:
     needs:

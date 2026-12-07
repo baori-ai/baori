@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from 'node:test'
+
+import { ciJob, matrixValues, RUN_CHECKS } from './ci/checks.js'
+
+const root = join(import.meta.dirname, '..')
+const read = (path: string): string => readFileSync(join(root, path), 'utf8')
+
+interface Shard {
+  index: number
+  total: number
+}
+const { shardOf, sliceOf } = (await import(
+  new URL('../scripts/checks/shard.mjs', import.meta.url).href
+)) as {
+  shardOf: (env: Record<string, string>) => Shard | undefined
+  sliceOf: (items: readonly string[], shard: Shard | undefined) => string[]
+}
+void test('a shard is i/n, unset means the whole check, and a bad value is refused with the form', () => {
+  assert.equal(shardOf({}), undefined)
+  assert.equal(shardOf({ BAORI_SHARD: '' }), undefined)
+  assert.deepEqual(shardOf({ BAORI_SHARD: '2/3' }), { index: 2, total: 3 })
+  for (const bad of ['0/2', '3/2', 'two', '1-2'])
+    assert.throws(() => shardOf({ BAORI_SHARD: bad }), /i\/n with 1 <= i <= n/u, bad)
+})
+
+void test('the slices of a list hold every item exactly once, and no shard means the whole list', () => {
+  const items = Array.from(
+    { length: 23 },
+    (_, at) => `test/file-${String(at).padStart(2, '0')}.test.ts`,
+  )
+  assert.deepEqual(sliceOf(items, undefined), items)
+  for (const total of [2, 3, 4]) {
+    const slices = Array.from({ length: total }, (_, at) =>
+      sliceOf(items, { index: at + 1, total }),
+    )
+    assert.deepEqual(slices.flat().sort(), [...items].sort(), String(total))
+    assert.ok(
+      Math.max(...slices.map((one) => one.length)) - Math.min(...slices.map((one) => one.length)) <=
+        1,
+    )
+  }
+})
+
+void test('the tooling, go-race and Docker proof jobs run in shards that cover them whole, each step naming its shard', () => {
+  for (const [job, shards] of [
+    ['tooling', ['1/4', '2/4', '3/4', '4/4']],
+    ['go-race', ['1/2', '2/2']],
+  ] as const) {
+    assert.deepEqual(matrixValues(ciJob(job), 'shard'), shards, job)
+    assert.equal(ciJob(job).strategy?.['fail-fast'], true, job)
+    const step = ciJob(job).steps.find((one) => one.run?.startsWith(RUN_CHECKS) === true)
+    assert.equal(step?.env?.BAORI_SHARD, '${{ matrix.shard }}', job)
+  }
+  assert.deepEqual(matrixValues(ciJob('dockerproofs'), 'shard'), ['1/2', '2/2', ''])
+})
+
+void test('each sharded runner takes its slice from BAORI_SHARD and runs everything without it', () => {
+  for (const script of [
+    'scripts/test-tooling.mjs',
+    'scripts/go-test-budget.mjs',
+    'scripts/dockerproofs-rounds.mjs',
+  ])
+    assert.match(read(script), /from '\.\/checks\/shard\.mjs'/u, script)
+})
+
+void test('a heavy job that fails cancels the rest of the run, and a failed shard cancels its siblings', () => {
+  assert.equal(
+    ciJob('listing').permissions,
+    undefined,
+    'the listing job holds no token, so it cancels nothing',
+  )
+  for (const name of [
+    'tooling',
+    'framework',
+    'view',
+    'go-race',
+    'dockerproofs',
+    'builder-sandbox',
+  ]) {
+    const job = ciJob(name)
+    assert.deepEqual(job.permissions, { contents: 'read', actions: 'write' }, name)
+    const last = job.steps.at(-1)
+    assert.equal(last?.if, 'failure()', name)
+    assert.equal(
+      last.run,
+      'gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true',
+      name,
+    )
+    if (job.strategy !== undefined) assert.equal(job.strategy['fail-fast'], true, name)
+  }
+})
+
+void test('the tooling runner keeps BAORI_SHARD from the tests, so each test runs as in a whole run', () => {
+  const script = read('scripts/test-tooling.mjs')
+  assert.match(script, /delete testEnv\.BAORI_SHARD/u)
+  assert.match(script, /env: testEnv/u)
+})
