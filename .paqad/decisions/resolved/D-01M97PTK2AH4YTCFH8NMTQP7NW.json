@@ -1,0 +1,53 @@
+{
+  "id": "D-01M97PTK2AH4YTCFH8NMTQP7NW",
+  "category": "test.flaky_judgement",
+  "title": "AC-114 Go proof misses RUN_FINISHED when the guard stops right after completed",
+  "context": "CI run 47770031025 failed only on TestAC114 (slow_ticket_test.go:181): the last event is STEP_FINISHED. engine/run.go endWithOutcome saves status completed, then appends RUN_FINISHED; the test stops the guard as soon as it reads completed, and the process can exit between the two writes. Pre-existing on main; not touched by this change.",
+  "options": [
+    {
+      "option_key": "test-wait",
+      "label": "Test waits for RUN_FINISHED before stopping the guard; log the shutdown gap as tech debt",
+      "one_line_preview": "Test waits for RUN_FINISHED before stopping the guard; log the shutdown gap as tech debt",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "drain",
+      "label": "Fix the guard: on SIGINT, finish writing in-flight run ends before exiting",
+      "one_line_preview": "Fix the guard: on SIGINT, finish writing in-flight run ends before exiting",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "test-wait",
+  "created_at": "2026-12-07T07:34:52.746Z",
+  "status": "resolved",
+  "change": "01M92EK0BF0MDCRCG9YAHYWHF3",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 155,
+    "none_reason": "No earlier answer covers this AC-114 shutdown gap."
+  },
+  "chosen": "test-wait",
+  "rationale": "Owner chose 2026-12-07: the test waits for RUN_FINISHED before stopping the guard; the shutdown gap goes to tech debt.",
+  "resolved_at": "2026-12-07T09:33:02.791Z",
+  "decision_id": "D-01M97PTK2AH4YTCFH8NMTQP7NW",
+  "fingerprint": "sha256:b348694714fcfa3a6a684d21df0605605d367a53c7f4e7bc013c5625977a00ed",
+  "question": "AC-114 Go proof misses RUN_FINISHED when the guard stops right after completed",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M92EK0BF0MDCRCG9YAHYWHF3",
+  "ttl_until": "2027-01-06T07:34:52.746Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "test-wait",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-07T09:33:02.791Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose 2026-12-07: the test waits for RUN_FINISHED before stopping the guard; the shutdown gap goes to tech debt."
+  }
+}

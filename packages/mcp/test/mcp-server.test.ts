@@ -5,8 +5,8 @@ import { PassThrough } from 'node:stream'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { TOOL_NAMES } from '../src/index.js'
-import { insideProjectModules, methodsOf, realParts, start } from '../src/server.js'
+import { TOOL_NAMES } from '../src/index.ts'
+import { insideProjectModules, methodsOf, realParts, start } from '../src/server.ts'
 import {
   call,
   project,
@@ -14,7 +14,7 @@ import {
   toolDeps,
   type Frame,
   removeProjects,
-} from './tools/tool-support.js'
+} from './tools/tool-support.ts'
 
 const root = project()
 

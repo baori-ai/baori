@@ -39,6 +39,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
       - run: npm ci --ignore-scripts
       - run: npm run build -w @baori/contract
       - name: Verify the ${{ matrix.platform }} signature in TypeScript and Go

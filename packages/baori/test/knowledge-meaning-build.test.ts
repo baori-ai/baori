@@ -1,8 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { fileURLToPath } from 'node:url'
 
 import { main } from '../src/cli/main.js'
 import { BuildError } from '../src/errors/BuildError.js'
@@ -10,8 +7,7 @@ import { checkMeaning } from '../src/store/knowledge-meaning.js'
 import type { StorageDriver } from '../src/store/storage-drivers.js'
 import { pinnedPlan } from './__fixtures__/knowledge-support.js'
 import { keep } from './cli-support.js'
-
-const fixtures = fileURLToPath(new URL('./__fixtures__/', import.meta.url))
+import { projectWith } from './config-support.js'
 
 const sentence =
   'policies is pinned to the embedding model openai:text-embedding-3-small, but no installed ' +
@@ -55,19 +51,15 @@ const files: Readonly<Record<string, string>> = {
 }
 
 // @obligation AC-40
+// @obligation AC-19
 void test('an embedding-pinned set with no meaning driver is refused at build', async () => {
-  const root = mkdtempSync(join(fixtures, 'tmp-'))
+  const project = projectWith({ ...files, '.gitignore': '.baori/\n.env\n' })
   try {
-    for (const [name, text] of Object.entries(files)) {
-      mkdirSync(dirname(join(root, name)), { recursive: true })
-      writeFileSync(join(root, name), text)
-    }
-    writeFileSync(join(root, '.gitignore'), '.baori/\n.env\n')
-    const io = keep(root)
+    const io = keep(project.root)
     assert.equal(await main(['build'], io), 1)
     assert.ok(io.errors.join('\n').includes(sentence), io.errors.join('\n'))
   } finally {
-    rmSync(root, { recursive: true, force: true })
+    project.drop()
   }
 })
 

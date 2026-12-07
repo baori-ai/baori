@@ -15,7 +15,7 @@ import {
 } from './connectors/zendesk-shop.js'
 import { baseWithheld, executor, proven, signin, type TsProof } from './sign-in/proofs.js'
 
-const base = '9c93b268'
+const base = 'ac3042e2'
 const sinceBase = { skip: baseWithheld(base) }
 
 const engine = (name: string): string => `internal/engine/${name}`

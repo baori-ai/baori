@@ -2,6 +2,11 @@
 # beside the runtime server, enrols with Egret, syncs observed state outbound over HTTPS, and applies signed documents
 # through the closed action list. Build from the repo root:
 #   docker build -f docker/runtime/connector.Dockerfile -t baori-connector .
+# Behind a TLS-inspecting proxy, add its CA to the build stage only (never the image): set BAORI_DOCKER_EXTRA_CA to the
+# PEM file for npm run test:dockerproofs, or pass --build-context extra-ca=<folder> --build-arg EXTRA_CA_FILE=<file.pem>.
+
+# extra-ca is empty unless a build context of that name is given; EXTRA_CA_FILE names the one PEM file in it to trust.
+FROM scratch AS extra-ca
 
 # Behind a TLS-inspecting proxy, add its CA to the build stage that reaches the network (never the final image):
 #   docker buildx build --build-context extra-ca=<folder> --build-arg EXTRA_CA_FILE=<file.pem> ...

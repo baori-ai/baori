@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+
+import { runsBeforePushAndInCi } from './ci/checks.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 
@@ -16,8 +17,8 @@ const { refuse } = (await import(
 // @obligation NFR-1
 // @obligation AC-15
 void test('NFR-1 AC-15: pre-push runs the private key scan, and the scan passes on the tracked files', () => {
-  const hook = readFileSync(new URL('../lefthook.yml', import.meta.url), 'utf8')
-  assert.match(hook, /pre-push:[\s\S]*node scripts\/deploy-pin\.mjs scan/u)
+  const check = runsBeforePushAndInCi('node scripts/deploy-pin.mjs scan')
+  assert.equal(check.area, 'all', 'the scan is skipped for some changes')
   const scan = spawnSync(process.execPath, ['scripts/deploy-pin.mjs', 'scan'], {
     cwd: root,
     encoding: 'utf8',

@@ -5,6 +5,11 @@
 # uses the baori CLI built here from this repository into /opt/runner, never the one a project's npm ci installed.
 # Both stages are pinned by digest. Build from the repo root:
 #   docker build -f docker/runtime/builder.Dockerfile -t baori-builder .
+# Behind a TLS-inspecting proxy, add its CA to the build stage only (never the image): set BAORI_DOCKER_EXTRA_CA to the
+# PEM file for npm run test:dockerproofs, or pass --build-context extra-ca=<folder> --build-arg EXTRA_CA_FILE=<file.pem>.
+
+# extra-ca is empty unless a build context of that name is given; EXTRA_CA_FILE names the one PEM file in it to trust.
+FROM scratch AS extra-ca
 
 # Behind a TLS-inspecting proxy, add its CA to the build stage that reaches the network (never the final image):
 #   docker buildx build --build-context extra-ca=<folder> --build-arg EXTRA_CA_FILE=<file.pem> ...

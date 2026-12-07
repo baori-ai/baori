@@ -8,8 +8,8 @@ import { dirname, join } from 'node:path'
 
 import type { Shape } from '@baori/contract/mcp-standard'
 
-import { DocsRefusal } from '../docs/bundle.js'
-import { docsSearch, realDocsSource } from '../docs/search.js'
+import { DocsRefusal } from '../docs/bundle.ts'
+import { docsSearch, realDocsSource } from '../docs/search.ts'
 import {
   cursorField,
   defineTool,
@@ -19,8 +19,8 @@ import {
   type Outcome,
   type Tool,
   type ToolDeps,
-} from './define.js'
-import { pageOf } from './paging.js'
+} from './define.ts'
+import { pageOf } from './paging.ts'
 
 const environmentsFile = '.baori/config/environments.json'
 const words: Shape = { type: 'array', items: { type: 'string', minLength: 1, maxLength: 253 } }

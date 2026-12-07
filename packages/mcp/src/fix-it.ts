@@ -9,9 +9,9 @@
  */
 import type { FixItState } from 'baori/api'
 
-import { releaseCommand } from './handover.js'
-import { done, failed, type Args, type ToolDeps } from './tools/define.js'
-import { pageOf } from './tools/paging.js'
+import { releaseCommand } from './handover.ts'
+import { done, failed, type Args, type ToolDeps } from './tools/define.ts'
+import { pageOf } from './tools/paging.ts'
 
 const fixItLimit = 3
 /** The environment of the fix-it loop; baori/api status reads its count on the same environment. */

@@ -71,8 +71,17 @@ before(async () => {
   revision = pending.revision
 })
 
+/** Stops the dev group, which the stop test may already have ended: a group that is gone needs no signal. */
+const stopGroup = (pid: number): void => {
+  try {
+    process.kill(-pid, 'SIGINT')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error
+  }
+}
+
 after(async () => {
-  if (dev.child.exitCode === null) process.kill(-(dev.child.pid ?? 0), 'SIGINT')
+  if (dev.child.exitCode === null) stopGroup(dev.child.pid ?? 0)
   await dev.ended
   stopLeftovers()
 })

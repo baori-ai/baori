@@ -4,10 +4,10 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { NAMES, PROTOCOL_VERSION, TOOL_NAMES, TOOL_RENAMES, outputShapeOf } from '../src/index.js'
-import { methodsOf } from '../src/methods.js'
-import { callTool, toolsFor, tools } from '../src/tools.js'
-import { project, toolDeps } from './tools/tool-support.js'
+import { NAMES, PROTOCOL_VERSION, TOOL_NAMES, TOOL_RENAMES, outputShapeOf } from '../src/index.ts'
+import { methodsOf } from '../src/methods.ts'
+import { callTool, toolsFor, tools } from '../src/tools.ts'
+import { project, toolDeps } from './tools/tool-support.ts'
 
 const renames: readonly (readonly [string, string])[] = [
   ['status', 'project_status'],

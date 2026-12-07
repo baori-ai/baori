@@ -124,19 +124,17 @@ void test('AC-3: a tarball whose bytes or tree differ from the pin is refused an
 })
 
 // @obligation AC-3
-void test('the shipped pin is 1.136.1 with its npm integrity and a sha256 fingerprint', () => {
+void test('the shipped pin is a released version with its npm integrity and a sha256 fingerprint', () => {
   const shipped = JSON.parse(
     readFileSync(join(repo, 'plugins/baori/paqad-pin.json'), 'utf8'),
   ) as typeof pin
-  assert.equal(shipped.version, '1.136.1')
-  assert.equal(
-    shipped.integrity,
-    'sha512-fYoZor31w+QQ6IwC7OvnZZHpmcc3CBBqmQzLcfLQ+ezIu5ZPLG6vO3VczdmqrCno0q2zXuRSvmqYSgDzDo+xAg==',
-  )
+  assert.match(shipped.version, /^\d+\.\d+\.\d+$/u)
+  assert.match(shipped.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/u)
   assert.match(shipped.fingerprint, /^sha256:[0-9a-f]{64}$/u)
   const note = readFileSync(join(repo, 'plugins/baori/paqad-pin.md'), 'utf8')
   assert.ok(note.includes(shipped.integrity))
   assert.ok(note.includes(shipped.fingerprint))
+  assert.ok(note.includes(`- Version: \`${shipped.version}\``))
 })
 
 // @obligation AC-3

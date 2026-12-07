@@ -4,8 +4,8 @@
  * band_state_read (baori band). Each answers with what the command printed.
  */
 import type { Shape } from '@baori/contract/mcp-standard'
-import { commandOutcome } from './commands.js'
-import { defineTool, type Args, type Tool } from './define.js'
+import { commandOutcome } from './commands.ts'
+import { defineTool, type Args, type Tool } from './define.ts'
 
 const pathField: Shape = { type: 'string', minLength: 1, maxLength: 1024 }
 const nameField: Shape = { type: 'string', pattern: '^[a-z][a-z0-9-]{0,62}$' }

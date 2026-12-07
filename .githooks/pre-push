@@ -1,2 +1,4 @@
 #!/bin/sh
 exec "$(dirname "$0")/lefthook-run" pre-push "$@"
+# paqad-ai git-workflow
+if command -v paqad-ai >/dev/null 2>&1; then paqad-ai git-workflow check-push || exit 1; fi

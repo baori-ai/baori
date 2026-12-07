@@ -3,7 +3,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { buildPolicy, policyStrictKey } from '../src/index.js'
+import { buildPolicy, policyStrictKey } from '../src/index.ts'
 import {
   fakeHelper,
   fakeKey,
@@ -13,7 +13,7 @@ import {
   refusedWith,
   tempFolder,
   type FakeKey,
-} from './signer-support.js'
+} from './signer-support.ts'
 
 const projectName = 'P-01M89HTRXP29V1Q0SWGP814FR5'
 

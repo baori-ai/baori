@@ -14,7 +14,7 @@ import { parse } from 'yaml'
 
 import { toolsFormat, type Connections, type ConnectorTools } from '@baori/contract'
 
-import { brainTools } from '../src/index.js'
+import { brainTools } from '../src/index.ts'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 export const appFolder = join(here, '../app/brain')

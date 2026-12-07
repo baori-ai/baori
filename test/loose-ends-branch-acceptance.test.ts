@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { ciJob, runsBeforePushAndInCi } from './ci/checks.js'
 import { goProof } from './go-proofs/runner.js'
 import { debts, DEBT_DIR, overviewOf } from './tech-debt/overview.js'
 
@@ -44,14 +45,20 @@ void test('AC-61: the full check runs build, every workspace, the root suites un
   assert.match(all.test ?? '', /test --workspaces .*test:tooling.*test:go/)
   assert.match(all['test:go'] ?? '', /go test -race .*go-coverage-floor\.mjs/)
   assert.match(read('scripts/test-tooling.mjs'), /--test-timeout=\$\{TEST_LIMIT_MS\}/)
-  const hook = read('lefthook.yml')
-  for (const name of ['rules', 'go-race', 'listing-check'])
-    assert.match(hook, new RegExp(`name: ${name}\\n`))
-  assert.match(
-    read('.github/workflows/go-race.yml'),
-    /node-version: 25\n[\s\S]*run: npm run test:go\n/,
+  for (const command of [
+    'npm run rules',
+    'npm run test:go',
+    'npm run listing:check',
+    'npm run build',
+  ])
+    runsBeforePushAndInCi(command)
+  for (const part of ['rest', 'framework', 'view'])
+    runsBeforePushAndInCi(`node scripts/test-workspaces.mjs ${part}`)
+  runsBeforePushAndInCi('npm run test:tooling')
+  const node = ciJob('go-race').steps.find(
+    (step) => step.uses?.startsWith('actions/setup-node@') === true,
   )
-  assert.match(read('.github/workflows/verified-packages.yml'), /run: npm run listing:check\n/)
+  assert.equal(node?.with?.['node-version'], 25)
 })
 
 // @obligation AC-45

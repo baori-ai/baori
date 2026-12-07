@@ -5,7 +5,7 @@ import {
   type Message,
   type Sink,
   type SocketFactory,
-} from './types.js'
+} from './types.ts'
 
 /** A run's subscribe ticket, signed by the runtime for a caller with permission on the run. */
 export interface Ticket {

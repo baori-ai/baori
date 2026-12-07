@@ -7,7 +7,7 @@ import {
   stuckRow,
   text,
   unhandledRow,
-} from './shapes.js'
+} from './shapes.ts'
 
 /** A tool of the built-in baori connection as the build needs to know it: its access, its words and its schemas. */
 export interface BrainTool {

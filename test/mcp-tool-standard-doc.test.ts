@@ -74,8 +74,8 @@ void test('AC-47: the pinned revision passage and the pinned-revision row say th
 })
 
 /** The change that shipped the MCP standard in the contract package: its branch tip and its merge base with main. */
-const TIP = 'cdec8f94d541a691c853ffa358bd41fd917801cd'
-const BASE = 'd5b5af5dacb2577c17787665c3ff381c8f67f9b0'
+const TIP = '83a983269bd2b0bcfc06f29434b4829eff72161f'
+const BASE = 'd05a151eb59ace654bfacc83320062ba94b49791'
 
 // @obligation AC-48
 void test('AC-48: the change that shipped the MCP standard left nothing under runtime/ different from main', () => {

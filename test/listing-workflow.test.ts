@@ -9,35 +9,34 @@ import { parse } from 'yaml'
 
 import { checkVerified } from '@baori/contract'
 
+import { areasOf, checkNamed, ci, ciJob, ciJobsRunning, ciText, jobRuns } from './ci/checks.js'
 import { packed, repository, run } from './connectors/outside-repo.js'
 
 const read = (path: string): string => readFileSync(join(repository, path), 'utf8')
 
-interface Workflow {
-  readonly on: Record<string, { paths?: string[] }>
-  readonly permissions: Record<string, string>
-  readonly jobs: Record<string, { steps: { run?: string; env?: unknown; with?: unknown }[] }>
-}
-
-void test('AC-10: the listing workflow runs on pull_request only, with read-only permissions and no secret', () => {
-  const text = read('.github/workflows/verified-packages.yml')
-  const workflow = parse(text) as Workflow
-  assert.deepEqual(Object.keys(workflow.on), ['pull_request'])
-  assert.doesNotMatch(text, /pull_request_target|secrets\.|GITHUB_TOKEN|id-token/u)
+void test('AC-10: the listing job runs on pull requests and pushes to main for changes to the listing, with read-only permissions and no secret', () => {
+  const workflow = ci()
+  assert.deepEqual(Object.keys(workflow.on).sort(), ['pull_request', 'push'])
+  assert.doesNotMatch(ciText(), /pull_request_target|secrets\.|GITHUB_TOKEN|id-token/u)
   assert.deepEqual(workflow.permissions, { contents: 'read' })
-  const paths = workflow.on.pull_request?.paths ?? []
-  assert.ok(paths.includes('verified-packages.json'))
-  assert.ok(paths.includes('packages/connector-*/**'))
-  const steps = Object.values(workflow.jobs).flatMap(({ steps: each }) => each)
-  assert.ok(steps.some((step) => step.run === 'npm run listing:check'))
-  assert.ok(steps.some((step) => step.run?.includes('--ignore-scripts') === true))
+  const job = ciJob('listing')
+  assert.equal(job.if, "needs.scope.outputs.listing == 'true'")
+  for (const file of ['verified-packages.json', 'packages/connector-github/src/index.ts'])
+    assert.ok(areasOf([file]).has('listing'), file)
+  assert.equal(areasOf(['runtime/go.sum']).has('listing'), true, 'a shared file runs every area')
+  assert.equal(areasOf(['docs/a.md']).has('listing'), false)
+  assert.equal(checkNamed('listing').run, 'npm run listing:check')
+  assert.deepEqual(ciJobsRunning('listing'), ['listing'])
+  assert.ok(jobRuns(job).includes('npm ci --ignore-scripts'))
 })
 
-void test('AC-63: no step of the listing workflow is given an environment, so no smoke test key is present', () => {
-  const workflow = parse(read('.github/workflows/verified-packages.yml')) as Workflow
-  const steps = Object.values(workflow.jobs).flatMap(({ steps: each }) => each)
-  assert.ok(steps.every((step) => step.env === undefined))
-  assert.doesNotMatch(read('.github/workflows/verified-packages.yml'), /_KEY|_TOKEN|SMOKE/u)
+void test('AC-63: no step of the listing job is given an environment, so no smoke test key is present', () => {
+  const job = ciJob('listing')
+  assert.equal(job.env, undefined)
+  assert.ok(job.steps.every((step) => step.env === undefined))
+  assert.equal(checkNamed('listing').env, undefined)
+  assert.deepEqual(Object.keys((parse(ciText()) as { env?: object }).env ?? {}), ['BASE'])
+  assert.doesNotMatch(JSON.stringify(job), /_KEY|_TOKEN|SMOKE/u)
 })
 
 void test('AC-12: every connector package of this repository is listed with source this repository and listing:check passes', () => {

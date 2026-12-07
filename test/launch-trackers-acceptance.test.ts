@@ -44,7 +44,14 @@ const DEFERRED: Record<string, RegExp> = {
   'TD-01M8H7NM6EVNJYN0PRY33HPHF0': /secret scanner/iu,
 }
 
-const base = (): string => git('merge-base', 'HEAD', 'main').trim()
+/** The point this branch left main: the merge base with origin/main, else with main. */
+const base = (): string => {
+  try {
+    return git('merge-base', 'HEAD', 'origin/main').trim()
+  } catch {
+    return git('merge-base', 'HEAD', 'main').trim()
+  }
+}
 
 void test('AC-36: decisions-during-build.md only gains lines, with one dated entry holding OQ1 to OQ14 and the earlier-suite edits', () => {
   const file = 'docs/decisions-during-build.md'

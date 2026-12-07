@@ -9,12 +9,12 @@ import type { KeyObject } from 'node:crypto'
 import { checkConfigVersion, checkSignerReply, checkSignerRequest } from '@baori/contract'
 import type { SignerHelperReply } from '@baori/contract'
 
-import { signerCancelled, signerHelperKeyMismatch, signerHelperReply } from './errors.js'
-import type { ProjectRef, Signer, SignerScheme } from './types.js'
-import { resolveHelper } from './helper-path.js'
-import { runHelper } from './helper-run.js'
-import { keyIdOf } from './local-key.js'
-import type { Laptop } from './places.js'
+import { signerCancelled, signerHelperKeyMismatch, signerHelperReply } from './errors.ts'
+import type { ProjectRef, Signer, SignerScheme } from './types.ts'
+import { resolveHelper } from './helper-path.ts'
+import { runHelper } from './helper-run.ts'
+import { keyIdOf } from './local-key.ts'
+import type { Laptop } from './places.ts'
 
 /** The strict key the helper signs with, as the trust policy names it: its key id and SPKI DER public key, base64. */
 export interface PresenceKey {

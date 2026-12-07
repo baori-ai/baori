@@ -1,7 +1,7 @@
 /** The environments file (I23) as policy builder input: its test environments, merged with the named ones. */
 import type { EnvironmentsDoc } from '@baori/contract'
 
-import type { EnvironmentInput, PolicyInput } from './types.js'
+import type { EnvironmentInput, PolicyInput } from './types.ts'
 
 type EnvironmentEntry = EnvironmentsDoc['environments'][string]
 

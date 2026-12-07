@@ -5,8 +5,8 @@ import { after, test } from 'node:test'
 
 import * as api from 'baori/api'
 
-import { docsSearch } from '../src/docs/search.js'
-import { callTool, type ToolDeps } from '../src/tools.js'
+import { docsSearch } from '../src/docs/search.ts'
+import { callTool, type ToolDeps } from '../src/tools.ts'
 import {
   canary,
   docsSource,
@@ -14,7 +14,7 @@ import {
   project,
   toolDeps,
   removeProjects,
-} from './tools/tool-support.js'
+} from './tools/tool-support.ts'
 
 const root = project()
 after(removeProjects)
@@ -134,6 +134,7 @@ void test('AC-91 (PI-22): docs_search answers what the docs bundle holds and fai
 })
 
 // @obligation AC-91
+// @obligation AC-18
 void test('AC-91 (PI-22): a canary finds no key, code or fingerprint in any tool output', async () => {
   const deps = toolDeps(root)
   const calls: readonly (readonly [string, Record<string, unknown>])[] = [
@@ -150,7 +151,7 @@ void test('AC-91 (PI-22): a canary finds no key, code or fingerprint in any tool
   ]
   for (const [name, args] of calls) {
     const seen = { ...(await callTool(deps, name, args)).structuredContent, next_cursor: undefined }
-    const text = JSON.stringify(seen)
+    const text = JSON.stringify(seen).replaceAll(root, '<project>')
     assert.doesNotMatch(text, new RegExp(canary, 'u'), name)
     assert.doesNotMatch(
       text,

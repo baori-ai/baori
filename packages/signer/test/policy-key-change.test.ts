@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { checkTrustPolicy, type TrustPolicy } from '@baori/contract'
 import { digestOf } from '@baori/contract/signing'
 
-import { addPolicyKey, removePolicyKey } from '../src/index.js'
+import { addPolicyKey, removePolicyKey } from '../src/index.ts'
 
 const fixture = JSON.parse(
   readFileSync(join(import.meta.dirname, 'fixtures', 'remove-limits.json'), 'utf8'),

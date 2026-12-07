@@ -5,12 +5,12 @@ import { after, test } from 'node:test'
 
 import { resultProblems } from '@baori/contract/mcp-standard'
 
-import { conformanceProblems, outputShapeOf, problemOf, type Snapshot } from '../src/index.js'
-import { callTool, type ToolDeps } from '../src/tools.js'
-import { printedBy } from '../src/tools/commands.js'
-import { defineTool, failed, hintsOf } from '../src/tools/define.js'
-import { pageOf } from '../src/tools/paging.js'
-import { docsSource, project, toolDeps, removeProjects } from './tools/tool-support.js'
+import { conformanceProblems, outputShapeOf, problemOf, type Snapshot } from '../src/index.ts'
+import { callTool, type ToolDeps } from '../src/tools.ts'
+import { printedBy } from '../src/tools/commands.ts'
+import { defineTool, failed, hintsOf } from '../src/tools/define.ts'
+import { pageOf } from '../src/tools/paging.ts'
+import { docsSource, project, toolDeps, removeProjects } from './tools/tool-support.ts'
 
 const root = project()
 after(removeProjects)

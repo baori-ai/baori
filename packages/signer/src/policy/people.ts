@@ -1,8 +1,8 @@
 import { checkPeopleDocument, type PeopleDocument } from '@baori/contract'
 import { digestOf } from '@baori/contract/signing'
 
-import { mismatch, utc } from './text.js'
-import type { BuiltPeopleDocument, PolicyInput } from './types.js'
+import { mismatch, utc } from './text.ts'
+import type { BuiltPeopleDocument, PolicyInput } from './types.ts'
 
 /** One people document per environment, validated, with its exact bytes and digest. */
 export function peopleDocumentsOf(input: PolicyInput): BuiltPeopleDocument[] {

@@ -1,0 +1,60 @@
+{
+  "id": "D-01M96G4VHJR6ZMV2BM1JG474W4",
+  "category": "fix.proof_method",
+  "title": "How CI proves the approval-load limit (NFR-4)",
+  "context": "With a 120 ms CI limit, the NFR-4 load proof read 219 ms at p95 in tooling shard 4 of run 47694385116 (earlier 64 to 81 ms; 27 ms on an idle laptop). It runs after the shard's other tests, which can leave processes behind, on a shared runner. Every other CI job passed.",
+  "options": [
+    {
+      "option_key": "own-job",
+      "label": "Run it in its own CI job on a fresh runner, keep 120 ms",
+      "one_line_preview": "Run it in its own CI job on a fresh runner, keep 120 ms",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "raise",
+      "label": "Raise the CI limit to 300 ms, keep it in the tooling shard",
+      "one_line_preview": "Raise the CI limit to 300 ms, keep it in the tooling shard",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "laptop-only",
+      "label": "Laptop and pre-push only; CI skips it",
+      "one_line_preview": "Laptop and pre-push only; CI skips it",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "own-job",
+  "created_at": "2026-12-06T20:18:54.642Z",
+  "status": "resolved",
+  "change": "01M92EK0BF0MDCRCG9YAHYWHF3",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 159,
+    "none_reason": "No earlier answer covers how CI proves the NFR-4 load limit; today's separate-CI-limit ruling set the number, not where it runs."
+  },
+  "chosen": "raise",
+  "rationale": "Owner chose 2026-12-06: raise the CI limit to 300 ms and keep the test in the tooling shard; laptops keep 50 ms.",
+  "resolved_at": "2026-12-06T20:33:39.733Z",
+  "decision_id": "D-01M96G4VHJR6ZMV2BM1JG474W4",
+  "fingerprint": "sha256:a72b53ad42ae3f5fdb3b51aacb3b592475410f018396b4800f6e0280dd4f159f",
+  "question": "How CI proves the approval-load limit (NFR-4)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M92EK0BF0MDCRCG9YAHYWHF3",
+  "ttl_until": "2027-01-05T20:18:54.642Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "raise",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-06T20:33:39.733Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose 2026-12-06: raise the CI limit to 300 ms and keep the test in the tooling shard; laptops keep 50 ms."
+  }
+}

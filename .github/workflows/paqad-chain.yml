@@ -71,7 +71,11 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 25
-      - name: Move the pin and bump the published packages
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract and the framework the verified listing reads
+        run: npm run build
+      - name: Move the pin, bump the published packages and re-list them
         id: chain
         env:
           PAQAD_VERSION: ${{ github.event.client_payload.version }}

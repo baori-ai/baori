@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { checkPeopleDocument, checkTrustPolicy, type TrustPolicy } from '@baori/contract'
 import { digestOf } from '@baori/contract/signing'
 
-import { buildPolicy, newPersonId, type PolicyInput } from '../src/index.js'
+import { buildPolicy, newPersonId, type PolicyInput } from '../src/index.ts'
 
 const project = 'P-01M8A2B3C4D5E6F7G8H9J0K1M2'
 const issuedAt = new Date('2026-11-26T09:12:00.000Z')

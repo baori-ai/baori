@@ -14,8 +14,8 @@ import {
   pae,
   type DocsBundle,
   type SerialStore,
-} from '../src/docs/bundle.js'
-import { docsSearch, fileSerials, realDocsSource, type DocsSource } from '../src/docs/search.js'
+} from '../src/docs/bundle.ts'
+import { docsSearch, fileSerials, realDocsSource, type DocsSource } from '../src/docs/search.ts'
 
 const repo = join(import.meta.dirname, '../../..')
 

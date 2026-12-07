@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createServer as createRelay, type IncomingMessage } from 'node:http'
 import { createServer, type AddressInfo } from 'node:net'
@@ -62,12 +63,25 @@ export interface Rig {
   readonly stop: () => Promise<void>
 }
 
+/**
+ * Runs baori build in a project that has no compiled approvers yet, as a developer does before baori dev: the guard reads
+ * .baori/approvers.json from the project, and a test must not rely on another having built the project first.
+ */
+const builtProject = (root: string): void => {
+  if (existsSync(join(root, '.baori', 'approvers.json'))) return
+  execFileSync(process.execPath, [join(baori, 'bin', 'baori.js'), 'build'], {
+    cwd: root,
+    stdio: 'ignore',
+  })
+}
+
 /** Starts a rig on a project's agent; an edit changes the plan the guard is given, not the worker's. */
 export async function startRig(
   { root, agent }: { root: string; agent: string },
   edit: (plan: Plan) => Plan = (plan) => plan,
 ): Promise<Rig> {
   const { compileAgent, startWorker } = await framework()
+  builtProject(root)
   const plan = await compileAgent({ root, agent })
   const worker = await startWorker({ root, plan, port: 0 })
   const plans = mkdtempSync(join(tmpdir(), 'baori-plans-'))

@@ -1,4 +1,4 @@
-import type { StreamEvent } from './types.js'
+import type { StreamEvent } from './types.ts'
 
 /**
  * Ordered shows a run's events once each in seq order: an event before the next one due or already held is a

@@ -15,8 +15,8 @@ const git = (...args: string[]): { readonly ok: boolean; readonly out: string } 
   return { ok: done.status === 0, out: done.stdout.trim() }
 }
 
-const BEFORE = '80a88717af5f98bcc432bc5f0645d36f806705a4'
-const SWEEP = '01d6d84da81828963a3c4cc8286bcbc90d6db478'
+const BEFORE = '2f6dc6846a82df8f43fa0ee55b09fad59e3dd5a5'
+const SWEEP = 'e6f780427dea8ca8fdb7dd9b32e7454bda4140a4'
 
 const SWEEP_CLOSED = [
   'TD-01M6H4M77A5FG8GSRTKG223MGZ',

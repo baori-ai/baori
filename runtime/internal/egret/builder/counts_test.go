@@ -20,7 +20,11 @@ func TestBuilderCounts(t *testing.T) {
 		b := fixture(t, docker, "a", "b", "c")
 		b.gate = newGate(1, 8)
 		hold := holding(docker)
-		go func() { _, _ = b.Build(t.Context(), release("a"), digestOf("a")) }()
+		first := make(chan struct{})
+		go func() {
+			defer close(first)
+			_, _ = b.Build(t.Context(), release("a"), digestOf("a"))
+		}()
 		synctest.Wait()
 		failing := make(chan error, 1)
 		go func() {
@@ -37,6 +41,7 @@ func TestBuilderCounts(t *testing.T) {
 		if err := <-failing; err == nil {
 			t.Fatal("the failing build did not fail")
 		}
+		<-first
 		docker.runtimes = nil
 		_, _ = b.Build(t.Context(), release("c"), digestOf("c"))
 		state, counts := b.Observe(t.Context())
@@ -46,6 +51,10 @@ func TestBuilderCounts(t *testing.T) {
 		}
 		integersOnly(t, counts)
 	})
+}
+
+// TestBuilderRefusedHostsAreRead reads each host the egress proxy refused from its log lines.
+func TestBuilderRefusedHostsAreRead(t *testing.T) {
 	refused := `{"event":"builder-host-refused","host":"example.com:443"}` + "\n" +
 		`{"event":"builder-host-refused","host":"github.com:443"}` + "\n"
 	if got := egressproxy.RefusedHosts([]byte(refused)); len(got) != 2 || got[1] != "github.com:443" {

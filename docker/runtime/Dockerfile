@@ -4,6 +4,7 @@
 # overridden to run bootstrap directly with AWS_LAMBDA_RUNTIME_API unset (how Egret's compose file runs it). Build from the repo root:
 #   docker build -f docker/runtime/Dockerfile -t baori-runtime .
 # Behind a TLS-inspecting proxy, add its CA to the two build stages that reach the network (never the runtime image):
+# set BAORI_DOCKER_EXTRA_CA to the PEM file for npm run test:dockerproofs, or
 #   docker buildx build --build-context extra-ca=<folder> --build-arg EXTRA_CA_FILE=<file.pem> ...
 
 # extra-ca is empty unless a build context of that name is given; EXTRA_CA_FILE names the one PEM file in it to trust.

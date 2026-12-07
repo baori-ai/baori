@@ -4,6 +4,8 @@ import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 
+import { shardOf, sliceOf } from './checks/shard.mjs'
+
 const TEST_LIMIT_MS = 600_000
 
 const ALONE = [
@@ -18,15 +20,27 @@ const testsIn = (folder) =>
   readdirSync(join(root, folder))
     .filter((name) => name.endsWith('.test.ts'))
     .map((name) => `${folder}/${name}`)
-const files = [...testsIn('test'), ...testsIn('test/phase-i')].sort()
+/** This shard's files (every file when BAORI_SHARD is unset); the timed ones run alone inside it. */
+const files = sliceOf([...testsIn('test'), ...testsIn('test/phase-i')], shardOf())
+
+/** The tests' environment: the shard picks the files here, so no test sees it and each runs as in a whole run. */
+const testEnv = { ...process.env }
+delete testEnv.BAORI_SHARD
 
 const tsx = (args) =>
   spawnSync(
     'npx',
     ['tsx', '--test', `--test-timeout=${TEST_LIMIT_MS}`, '--test-force-exit', ...args],
-    { cwd: root, stdio: 'inherit' },
+    { cwd: root, stdio: 'inherit', env: testEnv },
   ).status ?? 1
 
-const together = tsx(files.filter((file) => !ALONE.includes(file)))
-const alone = tsx(['--test-concurrency=1', ...ALONE])
+const run = (args, chosen) => (chosen.length === 0 ? 0 : tsx([...args, ...chosen]))
+const together = run(
+  [],
+  files.filter((file) => !ALONE.includes(file)),
+)
+const alone = run(
+  ['--test-concurrency=1'],
+  files.filter((file) => ALONE.includes(file)),
+)
 process.exit(together === 0 && alone === 0 ? 0 : 1)
