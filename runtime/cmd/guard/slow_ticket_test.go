@@ -111,6 +111,25 @@ func (g guardProcess) runOnceAt(runID, status string) store.StepResult {
 	return step
 }
 
+// streamedToTheEnd reads the run's event stream until the guard closes it, which it does once RUN_FINISHED is stored,
+// so a test stops the guard only after the run's last event is on disk: the run reads completed a moment before it.
+func (g guardProcess) streamedToTheEnd(runID string) {
+	g.t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	r, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+g.addr+"/api/runs/"+runID+"/events", nil)
+	r.Header.Set("Authorization", "Bearer "+keys.DevKey)
+	resp, err := http.DefaultClient.Do(r)
+	if err != nil {
+		g.t.Fatalf("opening the event stream: %v", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	read, err := io.ReadAll(resp.Body)
+	if err != nil || !strings.Contains(string(read), events.TypeRunFinished) {
+		g.t.Fatalf("the event stream ended without RUN_FINISHED (%v): %s", err, read)
+	}
+}
+
 func freeAddress(t *testing.T) string {
 	t.Helper()
 	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
@@ -176,6 +195,7 @@ func TestAC114ARunParkedOnASlowToolIsFinishedByAFreshGuardProcessFromItsTicket(t
 	if !done.Untrusted || fmt.Sprint(done.Output) != "map[verified:true]" {
 		t.Fatalf("the slow step ended %+v", done)
 	}
+	g.streamedToTheEnd(started.RunID)
 	_ = fresh.Process.Signal(os.Interrupt)
 	_ = fresh.Wait()
 	numberedOn(t, started.RunID)

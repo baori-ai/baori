@@ -3863,3 +3863,19 @@ With the 120 ms limit, the NFR-4 load proof read 219 ms at p95 in tooling shard 
 - **Cost:** Neutral.
 - **Security:** Neutral.
 - **Usability:** Neutral.
+
+## 2026-12-07: the AC-114 Go proof waits for the run's last event before it stops the guard (change 01M8YS2CEJR2GXFT0XSVYNNZ5Q)
+
+Status: accepted. The owner chose this on 7 December 2026 (ruling D-01M97PTK2AH4YTCFH8NMTQP7NW).
+
+CI run 47770031025 failed only on `TestAC114ARunParkedOnASlowToolIsFinishedByAFreshGuardProcessFromItsTicket`: the guard saves a run as completed a moment before it appends RUN_FINISHED, and the test stopped the guard in between, so the stored stream ended on STEP_FINISHED.
+
+- **Issue:** a Go proof from main raced the guard's last write on a slow runner.
+- **Chosen:** the test reads the run's event stream until the guard closes it, which it does once RUN_FINISHED is stored, and only then stops the guard. The gap in the guard is TD-01M97XN2459AMFBEF7GPF6B867.
+- **Supersedes or amends:** Supersedes nothing.
+- **Edits to earlier suites (logged under NFR-8).** `runtime/cmd/guard/slow_ticket_test.go` gains the wait. Every title kept.
+- **Scalability:** Neutral.
+- **Maintenance:** The proof no longer depends on how fast the runner is.
+- **Cost:** Neutral.
+- **Security:** Neutral.
+- **Usability:** Neutral.
