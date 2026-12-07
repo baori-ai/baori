@@ -44,6 +44,18 @@ type Connector struct {
 	reconcile  bool
 	outcome    Outcome
 	ledger     Ledger
+	licences   LicenceSink
+}
+
+// LicenceSink takes the licences a sync reply relays. Egret only carries them: the sink verifies each one itself and
+// never fails the sync. licencefeed.Feed is one.
+type LicenceSink interface {
+	Take(licences []string)
+}
+
+// SetLicences sets where the licences of a delivered sync reply go. With none set they are left alone.
+func (c *Connector) SetLicences(sink LicenceSink) {
+	c.licences = sink
 }
 
 // Outcome is the observable result of one sync, so a dropped sync caught up reads apart from a failed call backed off.
@@ -205,6 +217,9 @@ func (c *Connector) Sync(ctx context.Context, report ObservedState) (Reply, time
 		return reply, c.Backoff(reply, now), ErrBackoff
 	}
 	c.settle(reply, now)
+	if c.licences != nil && len(reply.Licences) > 0 {
+		c.licences.Take(reply.Licences)
+	}
 	return reply, c.Next(reply, now), nil
 }
 

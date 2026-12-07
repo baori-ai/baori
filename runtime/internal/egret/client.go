@@ -68,9 +68,9 @@ func NewClient(base string, key *ecdsa.PrivateKey, clock seams.Clock, httpClient
 var ErrFieldRefused = Refusal{Code: "c9-field-refused"}
 
 // removedFields are the sync-reply fields C9 no longer carries; desired state, the trusted root and the bundles travel
-// only on the runtime road, and permission snapshots only inside the Egret statement.
+// only on the runtime road, config versions likewise, and permission snapshots only inside the Egret statement.
 func removedFields() []string {
-	return []string{"desired", "trusted_root", "release_bundle", "approval_bundle", "calls", "snapshot"}
+	return []string{"desired", "trusted_root", "release_bundle", "approval_bundle", "calls", "snapshot", "config"}
 }
 
 // Reply is what Egret answers a sync with (C9 down, AF-D164): the next interval, whether a person is waiting so a fast
