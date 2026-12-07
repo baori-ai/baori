@@ -230,7 +230,8 @@ func gitHostPin(identity contract.TrustPolicyCIIdentitiesItem) (keyless.Identity
 }
 
 // ciProviderPin is the keyless pin of a CircleCI or Buildkite identity. A CircleCI pin matches the Build Signer URI
-// too, which Fulcio writes as its subject.
+// too, which Fulcio writes as its subject. Fulcio writes no 1.15 or 1.17 for either, so the pin sets SubjectPinsIDs:
+// its exact issuer and subject, built from the stable ids, stand in for them.
 func ciProviderPin(identity contract.TrustPolicyCIIdentitiesItem) (keyless.Identity, bool) {
 	pin, err := ciidentity.KeylessOf(identity)
 	if err != nil {
@@ -240,7 +241,7 @@ func ciProviderPin(identity contract.TrustPolicyCIIdentitiesItem) (keyless.Ident
 	if pin.Provider == ciidentity.ProviderCircleCI {
 		claims[oidBuildSignerURI] = pin.Subject
 	}
-	return keyless.Identity{Issuer: pin.Issuer, SubjectURI: pin.Subject, Claims: claims}, true
+	return keyless.Identity{Issuer: pin.Issuer, SubjectURI: pin.Subject, Claims: claims, SubjectPinsIDs: true}, true
 }
 
 // runPinned adds a GitHub identity's ref and event_name claims to its pin, when it names them, and is false for a

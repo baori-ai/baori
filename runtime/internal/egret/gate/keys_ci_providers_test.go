@@ -55,6 +55,7 @@ func TestAC62CircleCIAndBuildkiteKeylessIdentitiesArePinnedExactly(t *testing.T)
 	circle, ok := identityOf(providerCI(ciidentity.ProviderCircleCI, circleIssuer, circleCIClaims()))
 	want := keyless.Identity{
 		Issuer: circleIssuer, SubjectURI: circleSubject, Claims: map[string]string{oidBuildSignerURI: circleSubject},
+		SubjectPinsIDs: true,
 	}
 	if !ok || !reflect.DeepEqual(circle, want) {
 		t.Fatalf("got %+v %v, want the CircleCI pin %+v", circle, ok, want)
@@ -63,7 +64,7 @@ func TestAC62CircleCIAndBuildkiteKeylessIdentitiesArePinnedExactly(t *testing.T)
 		buildkiteClaims()))
 	want = keyless.Identity{
 		Issuer: ciidentity.IssuerBuildkite, SubjectURI: "https://buildkite.com/acme/refund-helper",
-		Claims: map[string]string{},
+		Claims: map[string]string{}, SubjectPinsIDs: true,
 	}
 	if !ok || !reflect.DeepEqual(buildkite, want) {
 		t.Fatalf("got %+v %v, want the Buildkite pin %+v", buildkite, ok, want)
@@ -87,6 +88,18 @@ func TestAC62CircleCIAndBuildkiteKeylessIdentitiesArePinnedExactly(t *testing.T)
 		if _, ok := identityOf(identity); ok {
 			t.Fatalf("%s: got a keyless pin", name)
 		}
+	}
+}
+
+// @obligation AC-62
+// TestAC62OnlyCircleCIAndBuildkitePinsLetTheSubjectStandInForIds proves the gate sets SubjectPinsIDs on CircleCI and
+// Buildkite pins only: a GitLab pin still names 1.15 and 1.17.
+func TestAC62OnlyCircleCIAndBuildkitePinsLetTheSubjectStandInForIds(t *testing.T) {
+	gitlab, ok := identityOf(keylessCI("gitlab", map[string]string{
+		"project_id": "1", "namespace_id": "2", "ci_config_ref_uri": "gitlab.com/acme/shop//.gitlab-ci.yml@refs/heads/main",
+	}))
+	if !ok || gitlab.SubjectPinsIDs {
+		t.Fatalf("AC-62: got %+v %v, want a GitLab pin that still names 1.15 and 1.17", gitlab, ok)
 	}
 }
 

@@ -113,6 +113,12 @@ func TestIdentityIsExact(t *testing.T) {
 		"claim prefix":    {func(id *keyless.Identity) { id.Claims[ref] = "refs/heads/" }, mismatch},
 		"claim not there": {func(id *keyless.Identity) { id.Claims["1.3.6.1.4.1.57264.1.99"] = "x" }, mismatch},
 		"mismatch first":  {func(id *keyless.Identity) { id.Issuer, id.Claims[repo] = "x", "1" }, mismatch},
+		// AC-62: the flag for CircleCI and Buildkite never lets a GitHub pin go without 1.15 and 1.17.
+		"flag, no ids": {func(id *keyless.Identity) {
+			id.SubjectPinsIDs = true
+			delete(id.Claims, repo)
+			delete(id.Claims, owner)
+		}, nameOnly},
 	}
 	for name, c := range cases {
 		id := pinned()
