@@ -1,4 +1,7 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M98BV2QJN8J07KJYXMJFC5VS](TD-01M98BV2QJN8J07KJYXMJFC5VS.md) (debt, low): policy-ci-name-only sentence still says repository and owner ids; CircleCI/Buildkite pins are exempt
+- [TD-01M98BTW7E7T96MEGGZQBZKEXD](TD-01M98BTW7E7T96MEGGZQBZKEXD.md) (bug, low): Re-attach keeps a memory key that is scheduled for deletion
+- [TD-01M98BTV6QXW2PQFF9CHB6J62S](TD-01M98BTV6QXW2PQFF9CHB6J62S.md) (gap, medium): Keyless CircleCI/Buildkite pin names a branch the certificate cannot prove
 - [TD-01M97XN2459AMFBEF7GPF6B867](TD-01M97XN2459AMFBEF7GPF6B867.md) (gap, low): A guard that stops right after a run completes can leave it without RUN_FINISHED
 - [TD-01M92QWHAQ5J1FYMTE1KHQWF0W](TD-01M92QWHAQ5J1FYMTE1KHQWF0W.md) (debt, medium): The framework CI job runs 15 minutes, unsharded, since its coverage floor cannot be merged from lcov shards
 - [TD-01M90E7EV5KGEG5XYGTQYHDEXN](TD-01M90E7EV5KGEG5XYGTQYHDEXN.md) (gap, low): The dev banner's example answer can name an approver the gate refuses

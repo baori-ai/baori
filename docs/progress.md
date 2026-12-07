@@ -2,7 +2,7 @@
 
 One tracker of every feature Baori must have before release: the launch scope (L1 to L20) and every phase of the remaining build (A, B, C, D, E, H, Testing, and I for AI First). Each row says its status and where that status comes from, so anyone can check it.
 
-**Last updated:** 3 December 2026 (change 01M8XBJFBS8NPNA5KTGJJFGTRJ: settings declarations and the signed config document, Egret 6.1 items 1 and 2 built, the config version road follow-up, the start-from-green gate restored); 30 November 2026 (change 01M8PZ3BGC43F2XEMK2R9G2X7E: the band estimate and resume time, Ask the Handbook as the fifth example, create from an example, the personal data permission and correct, the knowledge items of 8.8, the one S1 run); 29 November 2026 (change 01M8KW7PDSJQEJRMSQZ3QBXH77: Meeting Follow-up F4 to F10 on fakes); 29 November 2026 (change 01M8K7EYPFHJF48BTYHT9ZJTBM: the Meeting Follow-up example, F1 Approve, F2 Refuse and F3 Change on fakes); 28 November 2026 (change 01M8HT3D7RWRDKE506V8H6E9JV: IPv6 fence, Lambda branch invocations, delivery follow-ups, rollback without a rebuild, secret scanner, waitFor deadlines and three more clouds); 28 November 2026 (change 01M8H38H04P9R43F3F1S7BHCNW: Lambda wakes on the agent image, named-address delivery, group time splits and four cleanups); 27 November 2026 (Phase I only, the Egret free build; 26 November 2026, for AF-D81 to AF-D124; 2026-11-26, open questions answered; 2026-11-26, AF-D112 to AF-D120; 2026-11-26, AF-D121 to AF-D124; 2026-11-26, AF-D125 to AF-D163, design frozen; 2026-11-26, AF-D164), against `8513373e`; the other phases 25 November 2026, against `2b6caaf4`, from the documents named in each row. A status read from a document, not from a run, is marked "per the doc"; rows marked **CHECK IN REPOSITORY** were not recorded in any document and must be checked before anyone relies on them.
+**Last updated:** 7 December 2026 (change 01M985KK65DZ04KQKHY6E2M1X5: the Egret framework pieces); 3 December 2026 (change 01M8XBJFBS8NPNA5KTGJJFGTRJ: settings declarations and the signed config document, Egret 6.1 items 1 and 2 built, the config version road follow-up, the start-from-green gate restored); 30 November 2026 (change 01M8PZ3BGC43F2XEMK2R9G2X7E: the band estimate and resume time, Ask the Handbook as the fifth example, create from an example, the personal data permission and correct, the knowledge items of 8.8, the one S1 run); 29 November 2026 (change 01M8KW7PDSJQEJRMSQZ3QBXH77: Meeting Follow-up F4 to F10 on fakes); 29 November 2026 (change 01M8K7EYPFHJF48BTYHT9ZJTBM: the Meeting Follow-up example, F1 Approve, F2 Refuse and F3 Change on fakes); 28 November 2026 (change 01M8HT3D7RWRDKE506V8H6E9JV: IPv6 fence, Lambda branch invocations, delivery follow-ups, rollback without a rebuild, secret scanner, waitFor deadlines and three more clouds); 28 November 2026 (change 01M8H38H04P9R43F3F1S7BHCNW: Lambda wakes on the agent image, named-address delivery, group time splits and four cleanups); 27 November 2026 (Phase I only, the Egret free build; 26 November 2026, for AF-D81 to AF-D124; 2026-11-26, open questions answered; 2026-11-26, AF-D112 to AF-D120; 2026-11-26, AF-D121 to AF-D124; 2026-11-26, AF-D125 to AF-D163, design frozen; 2026-11-26, AF-D164), against `8513373e`; the other phases 25 November 2026, against `2b6caaf4`, from the documents named in each row. A status read from a document, not from a run, is marked "per the doc"; rows marked **CHECK IN REPOSITORY** were not recorded in any document and must be checked before anyone relies on them.
 
 **How to update:** every pull request that builds an item changes its row in the same change: the status, the date, and the source (the test or the decisions-log entry that proves it). Never mark an item Built without its _Done when_ check passing. The prompt that picks the next item is [`prompts/build-next.md`](prompts/build-next.md).
 
@@ -481,7 +481,7 @@ One change on `feature/-settings-declarations-signed-config` builds Egret 6.1 as
 - **Egret 6.1 status:** Unblocked for the settings page and the fit check only. Delivery waits for the config version road below.
 - **The start-from-green gate:** main's gate was red: `packages/baori` branch coverage was 94.63 percent, under its 95 percent floor, and 17 root tooling tests had drifted after earlier merges. This change restores it: `packages/baori` branch coverage is 95.53 percent, and the tooling drift is fixed (D-01M8XDASCX0EFGY87RK8CVPQDR).
 
-**Follow-up: the config version road.** Not started. It builds the connector route for `environments/{env}/config`, the chain check and the apply step. Done when:
+**Follow-up: the config version road.** Built (change 01M985KK65DZ04KQKHY6E2M1X5, 7 December 2026; see [the server driver](drivers/server.md#the-egret-framework-pieces-change-01m985kk65dz04kqkhy6e2m1x5-7-december-2026)). It builds the connector route for `environments/{env}/config`, the chain check and the apply step. Done when:
 
 - a sequence at or below the last applied one, per agent and environment, is refused;
 - a resend of an applied version is answered "already applied";
@@ -521,3 +521,19 @@ The first automatic chain release (PR 101, Paqad 1.136.1, Baori 0.1.1) bumped ev
 ### 2026-12-07, Egret 14.5, the second certificate authority (change 01M985KK65DZ04KQKHY6E2M1X5)
 
 - **Egret 14.5 (second certificate authority):** External: Egret. Egret 14.5 is Egret's own certificate queue. Baori builds no ACME code: the TLS front (nginx or the cloud front door) carries a certificate from any authority by configuration, as `docs/drivers/server.md` says. The High Table chief's ruling is OQ-3 in the change's spec.
+
+### 2026-12-07, the Egret framework pieces (change 01M985KK65DZ04KQKHY6E2M1X5)
+
+These Egret steps are freed:
+
+- **Egret 6.1:** the config version road is built. The nine `waiting` settings stay waiting until a release carries them.
+- **Egret 13.6:** B1 and B2 are built.
+- **Egret 13.7:** the comparison surface is built (`compare` and `samples` viewing links).
+- **Egret 8.6:** the location gate is built, with the AWS driver.
+- **Egret 9.4, Baori side:** the licence clock is built. Momo's shell is in its private repository, outside this one.
+- **Egret 13.5:** stored-key CI signing, and keyless CircleCI and Buildkite, are built.
+- **Egret 13.3 gaps:** H1, H3 and H4 are built; H2 was already built.
+- **Egret 14.4 and 14.2:** built.
+- **Egret 14.5:** External: Egret (the entry above).
+
+`contract-v1.0.0-rc.4` is cut from main after this change merges. Egret must re-pin it before it talks to a server built from this change.

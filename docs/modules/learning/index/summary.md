@@ -27,3 +27,5 @@ The journey is [Momo proposes a lesson and a person answers it](../../../site-ma
 - [The Business Brain](../../brain/index/summary.md) tells Momo which agent is missing, by the count of happenings no agent handles.
 
 Deferred: Momo's price and plans (M-8). Open: the trademark check on "Momo" before any public use (M-11).
+
+Change 01M985KK65DZ04KQKHY6E2M1X5 (7 December 2026): the licence reader takes licences from the sync reply and keeps a `.clock` file in the licence folder, so a store agent's licence runs on one clock. Momo's shell is in its private repository.

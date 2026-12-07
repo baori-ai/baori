@@ -69,3 +69,7 @@ The connector no longer applies desired state, the trusted root, release or appr
 - **The set-up page.** `GET` and `POST /_baori/v1/setup` take the enrolment proof key the owner pastes, for a server whose install link cannot carry it (the AWS quick-create link). It is on the TLS public address only, and only when `BAORI_ENROL_PROOF_KEY_SHA256` is set and `BAORI_ENROL_PROOF_KEY` is not. It takes a 64-character hex key whose sha256 matches that digest, holds it once on the state volume, never echoes it, and closes after enrolment; the held key is deleted only once the enrolled state is saved. The connector waits for it with no time limit and logs a waiting line each hour; a held key that does not match the digest stops the start.
 - **The origin.** `BAORI_CONNECTOR_ORIGIN` is the connector's public origin that the passkey check reads.
 - **One contract.** `docs/drivers/server.md` is the one place that lists which `BAORI_*` settings the server install command must carry; it is not repeated here.
+
+## The Egret framework pieces (change 01M985KK65DZ04KQKHY6E2M1X5, 7 December 2026)
+
+The connector serves the config version road, the location gate, the compare and samples routes, takes licences from the sync reply and checks each statement's audience. [The server driver](../../../drivers/server.md#the-egret-framework-pieces-change-01m985kk65dz04kqkhy6e2m1x5-7-december-2026) describes them and their settings.

@@ -588,6 +588,18 @@ hold them instead, and the S3 and scheduler test fakes refuse an unsigned Conten
 real AWS does. A right added to `baori-deployer` reached API Gateway only after about 6 to 9 minutes, although IAM's
 policy simulation allowed it at once, so wait that long before re-running after changing the role.
 
+## The location gate on AWS (change 01M985KK65DZ04KQKHY6E2M1X5, 7 December 2026)
+
+With `BAORI_LOCATION_DRIVER=aws`, the location gate (see [the server driver](server.md)) creates a location and attaches its environments. `AttachEnvironment` runs these steps in order: the environment role, the store (bucket, front desk and memory key), the run database, the queues, the log group, the function, the doors and the schedule group.
+
+- **One role per environment.** A new function runs as its environment's role, and every resource the role names belongs to that environment only. An existing function keeps its role. The self-invoke policy is still written on the location runtime role for older functions.
+- **The run database.** One Aurora PostgreSQL 16.3 Serverless v2 cluster per environment, with a writer and the Data API on. It pauses itself when idle; the guard retries a resuming database for up to 60 seconds. Attach reads the cluster back. The function gets three settings: `BAORI_RUN_DATABASE_ARN`, `BAORI_RUN_DATABASE_SECRET_ARN` and `BAORI_RUN_DATABASE_NAME`. The guard falls back to them when its own Data API settings are empty.
+- **The queues.** Each environment gets `<environment id>-queue` and its dead-letter queue `<environment id>-dead`.
+- **Log retention.** Each log group is made with its retention: the `baori.log-retention-days` tag, or 7 days in staging and 30 in production when the tag is absent. `baori.production` marks production.
+- **The memory key never leaves the gate.** It is made inside the gate and never returned. A key that already exists, even one scheduled for deletion, is kept and never sent again.
+- **Guarded delete (F7).** The memory key cannot be deleted while the run database exists.
+- **New rights.** `Needed()` adds `rds:CreateDBCluster`, `rds:CreateDBInstance`, `rds:DescribeDBClusters` and `rds:AddTagsToResource`; `sqs:CreateQueue`, `sqs:GetQueueUrl`, `sqs:SetQueueAttributes` and `sqs:TagQueue`; and `logs:CreateLogGroup`, `logs:PutRetentionPolicy` and `logs:TagResource`; and `secretsmanager:DeleteSecret`. The permissions boundary adds two statements: `Queues` (send, receive, delete, change visibility and read attributes on `baori-*` queues) and `RunDatabaseSecrets` (`secretsmanager:GetSecretValue` on `rds!cluster-*` secrets, only where the `aws:rds:primaryDBClusterArn` tag names a `baori-*` cluster). RDS may need `iam:CreateServiceLinkedRole` the first time in an account; it is not in `Needed()`.
+
 ## The layer 2 emulator
 
 Floci (MIT, free) answers every service the driver calls; MiniStack and LocalStack's paid plan were not needed
