@@ -20,6 +20,8 @@ export interface ShellOptions {
   readonly guard?: Partial<FakeOptions>
   /** Playwright's clock, installed before the page loads, so a story runs only on runFor. */
   readonly clock?: boolean
+  /** Runs on the new page before it loads, so a request watcher sees the first reads too. */
+  readonly beforeLoad?: (page: Page) => void
 }
 
 /** The guard's own page policy, read from the Go source so the test runs under exactly what the guard sends. */
@@ -71,9 +73,8 @@ const blockStorage = (): void => {
   }
 }
 
-/** The standalone console on a fake guard, with the storage, the computer's settings and the address a test asks for. */
-export const openShell = async (browser: Browser, options: ShellOptions = {}): Promise<Opened> => {
-  const guard = await startFakeGuard({ plan, mode: 'fakes', ...options.guard })
+/** A new page with the computer's settings, storage and clock a test asks for, not yet loaded. */
+const preparePage = async (browser: Browser, options: ShellOptions): Promise<Page> => {
   const page = await browser.newPage({ viewport: { width: options.width ?? 1440, height: 900 } })
   page.setDefaultTimeout(10_000)
   await page.emulateMedia({
@@ -89,6 +90,14 @@ export const openShell = async (browser: Browser, options: ShellOptions = {}): P
   }, options.stored ?? {})
   if (options.blocked === true) await page.addInitScript(blockStorage)
   if (options.clock === true) await page.clock.install()
+  return page
+}
+
+/** The standalone console on a fake guard, with the storage, the computer's settings and the address a test asks for. */
+export const openShell = async (browser: Browser, options: ShellOptions = {}): Promise<Opened> => {
+  const guard = await startFakeGuard({ plan, mode: 'fakes', ...options.guard })
+  const page = await preparePage(browser, options)
+  options.beforeLoad?.(page)
   await page.goto(`${guard.url.replace(/\/$/, '')}${options.path ?? '/'}${options.hash ?? ''}`)
   return {
     page,

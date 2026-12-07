@@ -62,12 +62,15 @@ void test('AC-76: leaving Controls stops its board reads and timers; the shared 
 })
 
 void test('AC-76: leaving What Momo learned makes no more lesson reads', async () => {
+  let reads = new Map<string, number>()
   const { page, done } = await openShell(browser, {
     hash: '#learned',
     clock: true,
     guard: { learned: [{ id: 'faq-refunds' }] },
+    beforeLoad: (opened) => {
+      reads = countReads(opened)
+    },
   })
-  const reads = countReads(page)
   try {
     await page.getByRole('heading', { name: 'What Momo learned', level: 1 }).waitFor()
     await page.clock.runFor(5_000)
