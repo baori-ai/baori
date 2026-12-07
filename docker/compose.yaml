@@ -62,12 +62,17 @@ services:
       BAORI_HELD_DIR: '${BAORI_TEST_HELD_DIR:-}'
       # The guard writes the cleaned run log on the shared volume; the connector serves the signed read of it.
       BAORI_RUN_LOG_DIR: '/var/lib/policy-feed/run-log'
+      # The connector's folder, the same as the connector's own BAORI_CONNECTOR_DIR: the guard lays the config versions
+      # the connector applied (config-applied.json) over new runs, pauses an agent they pause, and keeps the day's run
+      # count and its lock file there for runs.max_per_day, so it mounts the folder read-write.
+      BAORI_CONNECTOR_DIR: '/var/lib/connector'
     read_only: true
     tmpfs:
       - /tmp
     # The refund agent's plan and route, and the hashed key the test and the connector call the guard with.
     volumes:
       - policy-feed:/var/lib/policy-feed
+      - connector-state:/var/lib/connector
       - ./runtime/connector-fixtures/plans:/var/task/plans:ro
       - ./runtime/connector-fixtures/entries.json:/var/task/entries.json:ro
       - ${BAORI_TEST_GUARD_KEYS_DIR:-./runtime/connector-fixtures/keys}:/var/task/.baori:ro
@@ -229,6 +234,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
 
 # The connector keeps its last-applied marks and held documents here, on a durable volume that outlives the container.
+# The guard mounts it too, to read the config versions the connector applied and keep the day's run counts beside them.
 volumes:
   connector-state:
   # The policy feed the connector writes and the guard reads (HT-6), and the guard's counts beside it.

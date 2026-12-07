@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/cmd/guard/deliverywire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/unblockwire"
 	"github.com/baori-ai/baori/runtime/internal/delivery"
 	"github.com/baori-ai/baori/runtime/internal/drivers/jobrun"
 	"github.com/baori-ai/baori/runtime/internal/engine"
@@ -128,7 +129,7 @@ func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, err
 // --wakes eventbridge off the Postgres store before it.
 func start(ctx context.Context, s *serving) (kept, *engine.Engine, *server.Server, error) {
 	withSecrets(s)
-	s.env = withLicences(s.env, s.options.licences)
+	s.env = unblockwire.WithLicences(s.env, s.options.licences)
 	phasehwire.RegisterServerStores(s.env)
 	armer, err := wakesOf(*s)
 	if err != nil {

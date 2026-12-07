@@ -14,6 +14,24 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
+// The settings naming the connector's folder, read the same way by the connector and the guard.
+const (
+	ConnectorDirSetting   = "BAORI_CONNECTOR_DIR"
+	ConnectorStateSetting = "BAORI_CONNECTOR_STATE"
+)
+
+// ConnectorDir is the connector's folder, where the applied config versions and the day's run counts live:
+// BAORI_CONNECTOR_DIR, else the folder of BAORI_CONNECTOR_STATE, or "" when neither is set.
+func ConnectorDir(env func(string) string) string {
+	if dir := env(ConnectorDirSetting); dir != "" {
+		return dir
+	}
+	if state := env(ConnectorStateSetting); state != "" {
+		return filepath.Dir(state)
+	}
+	return ""
+}
+
 // DailyFile is the file under the connector folder the day's run counts live in, beside config-applied.json.
 const DailyFile = "runs-per-day.json"
 
@@ -138,6 +156,41 @@ func (d *Daily) count(agent string, most int64) error {
 		return fmt.Errorf("the day's run count cannot be kept, so the run does not start: %w", err)
 	}
 	return nil
+}
+
+// GiveBack gives back one run of the agent counted on the UTC day of at, for a run AdmitPlan counted that was then
+// not recorded, so a run that never started does not use up the day. It takes the same lock as AdmitPlan, so a count
+// given back is never lost to another guard counting at once. An agent with no run counted that day is left as it is.
+func (d *Daily) GiveBack(agent string, at time.Time) error {
+	if d == nil {
+		return nil
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.Dir != "" {
+		unlock, err := lockDaily(d.Dir)
+		if err != nil {
+			return fmt.Errorf("the day's run count cannot be read, so the run is not given back: %w", err)
+		}
+		defer unlock()
+	}
+	counts, err := d.load()
+	if err != nil {
+		return fmt.Errorf("the day's run count cannot be read: %w", err)
+	}
+	key := agent + "/" + at.UTC().Format(time.DateOnly)
+	if counts[key] <= 0 {
+		return nil
+	}
+	kept := make(map[string]int64, len(counts))
+	for name, count := range counts {
+		kept[name] = count
+	}
+	kept[key]--
+	if kept[key] == 0 {
+		delete(kept, key)
+	}
+	return d.save(kept)
 }
 
 // Count gives how many runs of the agent were counted on the UTC day of at.

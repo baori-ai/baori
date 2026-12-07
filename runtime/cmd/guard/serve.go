@@ -10,7 +10,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"path/filepath"
 	"sync"
 	"time"
 
@@ -19,11 +18,9 @@ import (
 	"github.com/baori-ai/baori/runtime/cmd/guard/deliverywire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
-	"github.com/baori-ai/baori/runtime/internal/egret/settings"
-	"github.com/baori-ai/baori/runtime/internal/engine/control"
+	"github.com/baori-ai/baori/runtime/cmd/guard/unblockwire"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/learning/licence"
-	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/tickets"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
@@ -274,31 +271,14 @@ func withSignIns(o engine.Options, s serving, table *connections.Table) engine.O
 	return o
 }
 
-// The settings naming the connector's folder and the environment this guard serves, as the connector reads them.
-const (
-	connectorDirSetting   = "BAORI_CONNECTOR_DIR"
-	connectorStateSetting = "BAORI_CONNECTOR_STATE"
-)
-
-// unblocked sets what Egret's applied settings and the store agents' licences do to runs (AC-91): each new run takes
-// the config version the connector applied (Settle), a store agent runs only on a licence that runs now and stops at
-// its next checkpoint once it no longer does, and an agent with an applied version starts at most its runs.max_per_day
-// in a UTC day (AdmitPlan). A customer's own agent never reads a licence. With no connector folder set, no settings are
-// laid over and no runs are counted.
+// unblocked sets what Egret's applied settings and the store agents' licences do to runs (AC-91), over the one licence
+// clock and the environment this guard serves (see unblockwire).
 func unblocked(o engine.Options, s serving) engine.Options {
 	env := envOf(s)
-	clock := licenceClockOf(s, env)
-	runs := licence.RunsFrom(env, s.options.dev, clock)
-	o.Controls = control.WithRunStops(o.Controls, runs)
-	admits := []func(*plan.Plan) error{runs.AdmitPlan}
-	if dir := connectorDirOf(env); dir != "" {
-		environment, applied := env(framewire.PeersEnvironment), &settings.Store{Dir: dir}
-		o.Settle = settledOf(settings.NewOverlay(environment, applied).Settle)
-		daily := &settings.Daily{Environment: environment, Applied: applied, Dir: dir, Now: clock.Now}
-		admits = append(admits, daily.AdmitPlan)
-	}
-	o.AdmitPlan = admitAll(admits...)
-	return o
+	return unblockwire.Apply(o, unblockwire.Inputs{
+		Env: env, Environment: env(framewire.PeersEnvironment), Dev: s.options.dev, Logger: s.logger,
+		Clock: licenceClockOf(s, env),
+	})
 }
 
 // licenceClockOf is the one licence clock: the one the caller handed, or one over the guard's clock kept in the
@@ -308,66 +288,6 @@ func licenceClockOf(s serving, env func(string) string) *licence.Clock {
 		return s.licenceClock
 	}
 	return licence.NewClock(s.clockNow(), licence.FolderFrom(env).Dir)
-}
-
-// connectorDirOf is the connector's folder, where it writes the applied config versions: BAORI_CONNECTOR_DIR, else the
-// folder of BAORI_CONNECTOR_STATE, as the connector itself reads it; empty when neither is set.
-func connectorDirOf(env func(string) string) string {
-	if dir := env(connectorDirSetting); dir != "" {
-		return dir
-	}
-	if state := env(connectorStateSetting); state != "" {
-		return filepath.Dir(state)
-	}
-	return ""
-}
-
-// settledOf answers a paused agent's new run as a refusal, not a fault.
-func settledOf(settle func(*plan.Plan) (*plan.Plan, error)) func(*plan.Plan) (*plan.Plan, error) {
-	return func(p *plan.Plan) (*plan.Plan, error) {
-		settled, err := settle(p)
-		if errors.Is(err, settings.ErrPaused) {
-			return nil, refusal{err}
-		}
-		return settled, err
-	}
-}
-
-// admitAll admits a run only when every check admits it, asked in order; a licence or daily refusal is answered as a
-// refusal with its plain next step.
-func admitAll(admits ...func(*plan.Plan) error) func(*plan.Plan) error {
-	return func(p *plan.Plan) error {
-		for _, admit := range admits {
-			err := admit(p)
-			if errors.Is(err, licence.ErrRefused) || errors.Is(err, settings.ErrRunsPerDay) {
-				return refusal{err}
-			}
-			if err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-}
-
-// refusal is a run the settings or the licence refused: it reads as its plain next step and is answered 422, as
-// engine.ErrRefused is, never as a fault.
-type refusal struct{ error }
-
-func (r refusal) Unwrap() []error { return []error{r.error, engine.ErrRefused} }
-
-// withLicences passes the --licences folder to the licence check as BAORI_LICENCE_DIR, over the setting; with no
-// flag the settings are left as they are.
-func withLicences(env func(string) string, folder string) func(string) string {
-	if folder == "" {
-		return env
-	}
-	return func(name string) string {
-		if name == licence.LicenceDir {
-			return folder
-		}
-		return env(name)
-	}
 }
 
 // testEnvOf reads the guard's test environment (ruling 9): with BAORI_HELD_DIR set, mail leaves only inside the reach

@@ -10,7 +10,6 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -24,6 +23,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/policyapi"
 	roadseams "github.com/baori-ai/baori/runtime/internal/egret/seams"
 	"github.com/baori-ai/baori/runtime/internal/egret/serverid"
+	"github.com/baori-ai/baori/runtime/internal/egret/settings"
 	"github.com/baori-ai/baori/runtime/internal/egret/setup"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
@@ -54,11 +54,10 @@ type wiring struct {
 
 func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
 	w.log = &lockedLog{w: w.log}
-	pinned, err := pinnedOf(s.Env)
+	dir, pinned, err := folderAndPins(s.Env)
 	if err != nil {
 		return egret.Parts{}, err
 	}
-	dir := dirOf(s.Env)
 	parts, err := w.chainOf(s.Env, dir)
 	if err != nil {
 		return egret.Parts{}, err
@@ -94,22 +93,37 @@ func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
 	}, nil
 }
 
-// applyOf takes each delivered sync reply: the statement audience is read again first, as the policy in force may
-// have come since the last reply, then the pipeline applies the reply and the licences it relays go to the licence
-// feed, which verifies each against the store agents' own Eliyce key. The loop calls it on one goroutine.
+// folderAndPins reads the connector's folder, refused first when neither setting names it, and the pinned Egret keys.
+func folderAndPins(env func(string) string) (string, egret.Pinned, error) {
+	dir, err := folderOf(env)
+	if err != nil {
+		return "", egret.Pinned{}, err
+	}
+	pinned, err := pinnedOf(env)
+	return dir, pinned, err
+}
+
+// applyOf takes each delivered sync reply: the statement audience and the enrolled id are read again first, as the
+// policy in force may have come since the last reply and the server key is made at the first start, then the pipeline
+// applies the reply and the licences it relays go to the licence feed, which verifies each against the store agents'
+// own Eliyce key. The loop calls it on one goroutine.
 func applyOf(env func(string) string, parts chainParts, pipeline *apply.Pipeline, licences *licencefeed.Feed,
 ) func(context.Context, egret.Reply) {
+	enrolled := serverIDOf(pipeline.Store)
 	return func(ctx context.Context, reply egret.Reply) {
 		pipeline.Audience = audienceOf(env, parts)
+		pipeline.ServerID = enrolled()
 		pipeline.Run(ctx, reply)
 		licences.Take(reply.Licences)
 	}
 }
 
 // audienceOf is who an Egret statement must be for: this server's name, the one serverid.Name gives, which the enrol
-// request, observed state and the viewing link carry too, always; and the project of the policy in force when there
-// is one. Before the first policy the project is empty, so a statement for this server is accepted for any project;
-// applyOf reads this again before each reply, so a policy that arrives later adds the project check.
+// request, observed state and the viewing link carry too; and the project of the policy in force when there is one.
+// A server with no origin has no name here, and the pipeline then takes a statement addressed to its enrolled id
+// alone (applyOf sets it), so it still fails closed with neither. Before the first policy the project is empty, so a
+// statement for this server is accepted for any project; applyOf reads this again before each reply, so a policy that
+// arrives later adds the project check.
 func audienceOf(env func(string) string, parts chainParts) egret.StatementAudience {
 	audience := egret.StatementAudience{Server: serverid.Name(env)}
 	if current, found, err := parts.current(); err == nil && found {
@@ -203,9 +217,23 @@ func (w wiring) executor(s egret.Settings) (egret.Executor, error) {
 	}, nil
 }
 
-// dirOf is the connector's own folder on the state volume: BAORI_CONNECTOR_DIR, else the folder of its state file.
+// errNoFolder stops the connector, or a command of it, when neither setting names its folder: it never keeps its keys,
+// marks and applied settings in whatever folder it was started in, where the guard would never read them.
+var errNoFolder = errors.New("set " + settings.ConnectorDirSetting + " to the connector's folder on its state " +
+	"volume, shared with the guard, or set " + settings.ConnectorStateSetting + " to the state file in it")
+
+// dirOf is the connector's own folder on the state volume, read as the guard reads it (settings.ConnectorDir): "" when
+// neither setting names it.
 func dirOf(env func(string) string) string {
-	return or(env("BAORI_CONNECTOR_DIR"), filepath.Dir(env("BAORI_CONNECTOR_STATE")))
+	return settings.ConnectorDir(env)
+}
+
+// folderOf is dirOf, or errNoFolder when neither setting names the folder.
+func folderOf(env func(string) string) (string, error) {
+	if dir := dirOf(env); dir != "" {
+		return dir, nil
+	}
+	return "", errNoFolder
 }
 
 // context is what the wiring's background work runs under: the retention sweep stops with it.

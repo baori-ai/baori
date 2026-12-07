@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/unblockwire"
 	"github.com/baori-ai/baori/runtime/internal/hooks"
 	"github.com/baori-ai/baori/runtime/internal/learning/licence"
 	"github.com/baori-ai/baori/runtime/internal/shadow"
@@ -25,11 +26,11 @@ func TestAC74GuardServePassesTheLicenceFolderToTheLicenceCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	env := withLicences(func(name string) string { return "from-settings-" + name }, options.licences)
+	env := unblockwire.WithLicences(func(name string) string { return "from-settings-" + name }, options.licences)
 	if got := licence.FolderFrom(env).Dir; got != "/srv/baori/licences" {
 		t.Fatalf("the licence check reads %q, want the --licences folder", got)
 	}
-	plain := withLicences(func(string) string { return "/from/settings" }, "")
+	plain := unblockwire.WithLicences(func(string) string { return "/from/settings" }, "")
 	if got := licence.FolderFrom(plain).Dir; got != "/from/settings" {
 		t.Fatalf("with no flag the licence check reads %q", got)
 	}
