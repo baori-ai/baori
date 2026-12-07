@@ -63,10 +63,9 @@ void test('AC-27: hostile strings stay inert text and no run data lands in stora
     await page.getByRole('complementary', { name: 'Step detail' }).waitFor()
     assert.equal(await page.locator('img').count(), 0)
     assert.equal(await page.evaluate(() => (globalThis as { hacked?: number }).hacked), undefined)
-    assert.match(
-      (await page.getByRole('complementary', { name: 'Step detail' }).textContent()) ?? '',
-      /<script>/,
-    )
+    const detail =
+      (await page.getByRole('complementary', { name: 'Step detail' }).textContent()) ?? ''
+    assert.ok(detail.includes('<script>'), 'the hostile markup shows as literal text')
     assert.deepEqual(
       await page.evaluate(() => [localStorage.length, Object.keys(sessionStorage)]),
       [0, ['baori.answerer']],
