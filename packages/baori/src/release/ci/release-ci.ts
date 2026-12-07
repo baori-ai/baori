@@ -2,8 +2,9 @@
  * baori release --ci, headless: production and strict are refused first, and nothing prompts. Keyless in a CI with a
  * Sigstore token and a pinned identity; a CI with no such identity but a stored key (BAORI_CI_SIGNING_KEY) signs the
  * release and the desired state with it, for test only. Only a Sigstore outage (connect error, timeout, 5xx after two
- * retries, within 30 s) falls back to the stored test key, never to a connected server; a 4xx or a bundle that does not
- * verify stops the release. A connected server with no keyless or stored-key identity stops with ci_identity_missing.
+ * retries, within 30 s) falls back to the stored test key; a 4xx or a bundle that does not verify stops the release.
+ * To a connected server the desired state is signed by the keyless session or the CI's own stored key and
+ * never by the stored test key: with neither identity the release stops with ci_identity_missing.
  */
 import type { KeyObject } from 'node:crypto'
 

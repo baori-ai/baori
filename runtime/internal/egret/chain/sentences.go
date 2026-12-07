@@ -42,7 +42,8 @@ func policySentences() map[string]string {
 		"policy-strict-without-presence": "Give every strict key presence true, or scope it to test only.",
 		"policy-presence-keys-short": "Keep at least the minimum number of presence keys production needs in the " +
 			"policy.",
-		"policy-ci-name-only":   "Bind the CI identity to its stable ids (repository and owner ids), not to names alone.",
+		"policy-ci-name-only": "Bind the CI identity exactly to its provider's stable ids (GitHub repository and " +
+			"owner, CircleCI project, Buildkite pipeline) and a keyless one to its exact issuer, not to names alone.",
 		"policy-ci-not-staging": "Scope the CI identity to test environments only; CI never signs for production.",
 		"policy-test-key-change": "Sign this change with a presence key; the test key may only add people inside an " +
 			"approved domain.",
