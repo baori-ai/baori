@@ -158,7 +158,7 @@ func (h pullHandler) request(r *http.Request, digest string) (pull, string) {
 // (pull-policy-changed) and one for an environment this server does not serve (pull-unknown-release).
 func (h pullHandler) checked(request contract.PullRequest, signed seams.SignedBy) string {
 	switch {
-	case !inWindow(request.IssuedAt, request.ExpiresAt, h.now()):
+	case !InWindow(request.IssuedAt, request.ExpiresAt, h.now()):
 		return chain.CodePullExpired
 	case string(request.PolicyDigest) != signed.PolicyDigest:
 		return chain.CodePullPolicyChanged

@@ -164,7 +164,7 @@ func (h rollbackHandler) request(r *http.Request, environment string) (rollback,
 		return rollback{}, chain.CodeBadBundle
 	}
 	switch {
-	case !inWindow(request.IssuedAt, request.ExpiresAt, h.now()):
+	case !InWindow(request.IssuedAt, request.ExpiresAt, h.now()):
 		return rollback{}, chain.CodeRollbackExpired
 	case string(request.PolicyDigest) != signed.PolicyDigest:
 		return rollback{}, chain.CodeRollbackPolicyChanged

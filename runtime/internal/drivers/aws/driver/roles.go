@@ -2,10 +2,8 @@ package driver
 
 import (
 	"context"
-	"encoding/xml"
 	"fmt"
 	"maps"
-	"net/http"
 	"net/url"
 	"slices"
 	"strconv"
@@ -20,7 +18,6 @@ const (
 	iamVersion  = "2010-05-08"
 	fieldAction = "Action"
 	fieldRole   = "RoleName"
-	formType    = "application/x-www-form-urlencoded; charset=utf-8"
 	noEntity    = "NoSuchEntity"
 	entityThere = "EntityAlreadyExists"
 	// notBoundary is a policy the probe names in place of the boundary: a grant that allows a role write with it
@@ -32,19 +29,7 @@ const (
 type roleSpec struct{ name, service, policy string }
 
 func iamQuery(ctx context.Context, client *call.Client, values url.Values, out any) error {
-	values.Set("Version", iamVersion)
-	header := http.Header{}
-	header.Set("Content-Type", formType)
-	answer, err := client.Do(ctx, call.Request{
-		Method: http.MethodPost, Path: "/", Header: header, Body: []byte(values.Encode()),
-	})
-	if err != nil || out == nil {
-		return err
-	}
-	if err := xml.Unmarshal(answer.Body, out); err != nil {
-		return fmt.Errorf("the answer to %s is not the XML expected: %w", values.Get(fieldAction), err)
-	}
-	return nil
+	return client.Query(ctx, iamVersion, values, out)
 }
 
 // simulated gives which actions the principal is allowed on the resource when the request names boundary as the

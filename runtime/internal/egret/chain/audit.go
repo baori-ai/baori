@@ -42,14 +42,20 @@ type AuditLog struct {
 func (a *AuditLog) Record(record AuditRecord) error {
 	line := record
 	line.At = record.At.UTC()
-	raw, err := json.Marshal(line)
+	return WriteLine(&a.mu, a.W, line, "an audit record")
+}
+
+// WriteLine appends v as one JSON line to w, one writer at a time under mu. An error names what was written, never
+// its contents.
+func WriteLine(mu *sync.Mutex, w io.Writer, v any, what string) error {
+	raw, err := json.Marshal(v)
 	if err != nil {
-		return fmt.Errorf("encoding an audit record: %w", err)
+		return fmt.Errorf("encoding %s: %w", what, err)
 	}
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if _, err := a.W.Write(append(raw, '\n')); err != nil {
-		return fmt.Errorf("writing an audit record: %w", err)
+	mu.Lock()
+	defer mu.Unlock()
+	if _, err := w.Write(append(raw, '\n')); err != nil {
+		return fmt.Errorf("writing %s: %w", what, err)
 	}
 	return nil
 }

@@ -27,11 +27,12 @@ const (
 	StaticPrefix = Prefix + "static/"
 )
 
-// CompareScript is the script of the comparison and the samples pages under pages/static, and CompareStylePath the
-// stylesheet those two pages link on top of the shell's. The shell names the script by its sha256 in the page's
-// Content-Security-Policy, as it does for every page script, and the pages carry no inline script and no inline style.
+// CompareScript is the script of the comparison and the samples pages under pages/static: the one view-link script
+// the names page runs too, which draws by the page's data-kind. CompareStylePath is the stylesheet those two pages link
+// on top of the shell's. The shell names the script by its sha256 in the page's Content-Security-Policy, as it does for
+// every page script, and the pages carry no inline script and no inline style.
 const (
-	CompareScript    = "compare.js"
+	CompareScript    = "view.js"
 	CompareStylePath = Prefix + "style/compare.css"
 )
 

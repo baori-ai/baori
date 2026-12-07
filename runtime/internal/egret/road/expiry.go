@@ -10,11 +10,11 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
 
-// The time rules of a pinned road request (rollback and pull, INV-7), the view-link pattern: it lives at most
-// requestLife after it was issued, and the server allows requestSkew of clock difference either way.
+// The time rules of a pinned road request (rollback and pull, INV-7) and of a location request, the view-link pattern:
+// it lives at most requestLife after it was issued, and the server allows RequestSkew of clock difference either way.
 const (
 	requestLife = 5 * time.Minute
-	requestSkew = 5 * time.Second
+	RequestSkew = 5 * time.Second
 )
 
 // The audit events of the pinned road requests.
@@ -23,10 +23,10 @@ const (
 	eventRollbackAccepted = "rollback-accepted"
 )
 
-// inWindow reports whether a request issued and expiring at these times may still be used at now: it must expire
-// after it was issued and at most requestLife later, be issued no more than requestSkew ahead of now, and be read no
-// more than requestSkew after it expired.
-func inWindow(issuedAt, expiresAt contract.UtcTime, now time.Time) bool {
+// InWindow reports whether a request issued and expiring at these times may still be used at now: it must expire
+// after it was issued and at most requestLife later, be issued no more than RequestSkew ahead of now, and be read no
+// more than RequestSkew after it expired.
+func InWindow(issuedAt, expiresAt contract.UtcTime, now time.Time) bool {
 	issued, issuedErr := time.Parse(time.RFC3339Nano, string(issuedAt))
 	expires, expiresErr := time.Parse(time.RFC3339Nano, string(expiresAt))
 	switch {
@@ -34,7 +34,7 @@ func inWindow(issuedAt, expiresAt contract.UtcTime, now time.Time) bool {
 		return false
 	case !expires.After(issued) || expires.Sub(issued) > requestLife:
 		return false
-	case issued.After(now.Add(requestSkew)) || now.After(expires.Add(requestSkew)):
+	case issued.After(now.Add(RequestSkew)) || now.After(expires.Add(RequestSkew)):
 		return false
 	}
 	return true

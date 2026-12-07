@@ -119,8 +119,13 @@ func (s *Store) save(held map[string]Applied) error {
 	if err != nil {
 		return err
 	}
-	path := filepath.Join(s.Dir, AppliedFile)
-	temp, err := os.CreateTemp(s.Dir, ".config-*")
+	return WriteAtomic(filepath.Join(s.Dir, AppliedFile), ".config-*", raw)
+}
+
+// WriteAtomic writes a 0600 file by a temporary file in the same folder, named by the pattern, and a rename, so a
+// reader never sees half of it.
+func WriteAtomic(path, pattern string, raw []byte) error {
+	temp, err := os.CreateTemp(filepath.Dir(path), pattern)
 	if err != nil {
 		return err
 	}

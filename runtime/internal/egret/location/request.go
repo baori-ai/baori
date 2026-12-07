@@ -16,14 +16,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/road"
 	"github.com/baori-ai/baori/runtime/internal/egret/seams"
-)
-
-// The life of a location request: it expires at most 300 seconds after issued_at, and the server allows 5 seconds of
-// clock skew either way (location-request.json).
-const (
-	requestLife = 300 * time.Second
-	requestSkew = 5 * time.Second
 )
 
 // signed is one verified location request: the document, the digest of its payload and who signed it.
@@ -83,20 +77,10 @@ func signerCode(err error) string {
 	return chain.CodeStateNotWritable
 }
 
-// inWindow reports whether a request is inside its life: issued no later than now plus the skew, not yet past its
-// expiry plus the skew, and never living longer than 300 seconds.
+// inWindow reports whether a request is inside its life, by the rules of a pinned road request: issued no later than
+// now plus the skew, not yet past its expiry plus the skew, and never living longer than 300 seconds.
 func inWindow(doc contract.LocationRequest, now time.Time) bool {
-	issued, issuedErr := time.Parse(time.RFC3339Nano, string(doc.IssuedAt))
-	expires, expiresErr := time.Parse(time.RFC3339Nano, string(doc.ExpiresAt))
-	switch {
-	case issuedErr != nil || expiresErr != nil:
-		return false
-	case !expires.After(issued) || expires.Sub(issued) > requestLife:
-		return false
-	case issued.After(now.Add(requestSkew)) || now.After(expires.Add(requestSkew)):
-		return false
-	}
-	return true
+	return road.InWindow(doc.IssuedAt, doc.ExpiresAt, now)
 }
 
 // expiry is the time after which a request is refused as expired whatever else, the time its replay mark may go.
@@ -105,7 +89,7 @@ func expiry(doc contract.LocationRequest) time.Time {
 	if err != nil {
 		return time.Time{}
 	}
-	return expires.Add(requestSkew)
+	return expires.Add(road.RequestSkew)
 }
 
 // named gives the environment of the request with a name, and whether the request names it.

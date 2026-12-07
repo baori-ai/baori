@@ -3,7 +3,6 @@ package location
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -192,16 +191,7 @@ type AuditLog struct {
 func (a *AuditLog) Record(record AuditRecord) error {
 	line := record
 	line.At = record.At.UTC()
-	raw, err := json.Marshal(line)
-	if err != nil {
-		return fmt.Errorf("encoding a location audit record: %w", err)
-	}
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if _, err := a.W.Write(append(raw, '\n')); err != nil {
-		return fmt.Errorf("writing a location audit record: %w", err)
-	}
-	return nil
+	return chain.WriteLine(&a.mu, a.W, line, "a location audit record")
 }
 
 // who fills the signer of a record: the first key id and the first person.

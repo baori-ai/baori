@@ -205,11 +205,11 @@ func TestEF14PullExpiresAtTheEdges(t *testing.T) {
 		rig.put(t, release(4), pullDoc(release(4), issued)).is(t, http.StatusCreated, "")
 	}
 	rig := newPullRig(t)
-	rig.put(t, release(4), pullDoc(release(4), issued.Add(-requestSkew-time.Second))).is(t, 409, chain.CodePullExpired)
+	rig.put(t, release(4), pullDoc(release(4), issued.Add(-RequestSkew-time.Second))).is(t, 409, chain.CodePullExpired)
 	long := pullDoc(release(4), now)
 	long[fieldExpires] = now.Add(requestLife + time.Second).UTC().Format(time.RFC3339)
 	rig.put(t, release(4), long).is(t, 409, chain.CodePullExpired)
-	if inWindow("2026-12-01T12:00:00Z", "soon", now) || inWindow("then", "2026-12-01T12:00:00Z", now) {
+	if InWindow("2026-12-01T12:00:00Z", "soon", now) || InWindow("then", "2026-12-01T12:00:00Z", now) {
 		t.Fatal("an unreadable time was in the window")
 	}
 }

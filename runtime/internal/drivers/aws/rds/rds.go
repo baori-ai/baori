@@ -13,11 +13,9 @@ package rds
 
 import (
 	"context"
-	"encoding/xml"
 	"errors"
 	"fmt"
 	"maps"
-	"net/http"
 	"net/url"
 	"slices"
 	"strconv"
@@ -46,7 +44,6 @@ const (
 
 const (
 	apiVersion    = "2014-10-31"
-	formType      = "application/x-www-form-urlencoded; charset=utf-8"
 	fieldAction   = "Action"
 	fieldCluster  = "DBClusterIdentifier"
 	clusterThere  = "DBClusterAlreadyExistsFault"
@@ -96,19 +93,7 @@ type Client struct {
 }
 
 func (c Client) query(ctx context.Context, values url.Values, out any) error {
-	values.Set("Version", apiVersion)
-	header := http.Header{}
-	header.Set("Content-Type", formType)
-	answer, err := c.Call.Do(ctx, call.Request{
-		Method: http.MethodPost, Path: "/", Header: header, Body: []byte(values.Encode()),
-	})
-	if err != nil || out == nil {
-		return err
-	}
-	if err := xml.Unmarshal(answer.Body, out); err != nil {
-		return fmt.Errorf("the answer to %s is not the XML expected: %w", values.Get(fieldAction), err)
-	}
-	return nil
+	return c.Call.Query(ctx, apiVersion, values, out)
 }
 
 func tagged(values url.Values, tags map[string]string) {

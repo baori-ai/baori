@@ -312,7 +312,7 @@ func TestAC53TheSamplesPageReusesTheShellAndAddsNoConfirmButton(t *testing.T) {
 	page := f.get(t, "/_baori/v1/samples")
 	body := page.Body.String()
 	if page.Code != http.StatusOK || !strings.Contains(body, "Baori by Eliyce") ||
-		!strings.Contains(body, `src="`+pages.StaticPrefix+`compare.js"`) ||
+		!strings.Contains(body, `src="`+pages.StaticPrefix+pages.CompareScript+`"`) ||
 		strings.Count(body, "<button") != 1 || strings.Contains(strings.ToLower(body), "confirm</button") ||
 		strings.Contains(body, "<script>") || !strings.Contains(body, `data-view-path="/_baori/v1/samples"`) {
 		t.Fatalf("got %d %s, want the shell with one Show button", page.Code, body)
