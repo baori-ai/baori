@@ -236,3 +236,28 @@ func (d *Driver) allowSelfInvoke(ctx context.Context, n names) error {
 func branchRetries(ctx context.Context, functions lambda.Client, n names, version string) error {
 	return functions.EventRetries(ctx, n.function(), version, split.BranchRetries)
 }
+
+// environmentRole is the role an environment's function runs as, named from the environment so the deployer's
+// baori- role rights reach it, bounded by baori-boundary.
+func (n names) environmentRole() string { return n.env + "-role" }
+
+func (n names) environmentRoleARN() string {
+	return "arn:aws:iam::" + n.account + ":role/" + n.environmentRole()
+}
+
+// makeEnvironmentRole creates the environment's own execution role with the boundary, its tags and its policy over the
+// environment's own resources, attaching the boundary first to one made without it. A re-run makes no second role
+// and writes the same policy.
+func (d *Driver) makeEnvironmentRole(ctx context.Context, n names, tags map[string]string) error {
+	policy, err := environmentPolicy(n)
+	if err != nil {
+		return err
+	}
+	identity := d.iam(n.region)
+	boundary := BoundaryARN(n.account)
+	spec := roleSpec{name: n.environmentRole(), service: lambdaService, policy: policy}
+	if err := d.bound(ctx, identity.IAM, boundary, []roleSpec{spec}); err != nil {
+		return err
+	}
+	return makeRole(ctx, identity.IAM, spec, boundary, tags)
+}

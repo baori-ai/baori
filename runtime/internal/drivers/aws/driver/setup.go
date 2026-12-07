@@ -13,8 +13,11 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/frontdesk"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambda"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/logs"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/rds"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/s3"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/secrets"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/sqs"
 )
 
 // The two roles a location holds: the one the function runs as, and the one the scheduler invokes it with.
@@ -50,8 +53,11 @@ func Needed() []string {
 		"s3:PutLifecycleConfiguration", "s3:GetLifecycleConfiguration", "dynamodb:CreateTable",
 		"dynamodb:DescribeTable", "dynamodb:UpdateTimeToLive", "dynamodb:TagResource",
 		"secretsmanager:CreateSecret", "secretsmanager:DescribeSecret", "secretsmanager:TagResource",
-		"scheduler:CreateScheduleGroup", "scheduler:DeleteScheduleGroup", "scheduler:CreateSchedule",
-		"scheduler:UpdateSchedule", "scheduler:DeleteSchedule", "scheduler:TagResource", "tag:GetResources",
+		"secretsmanager:DeleteSecret", "rds:CreateDBCluster", "rds:CreateDBInstance", "rds:DescribeDBClusters",
+		"rds:AddTagsToResource", "sqs:CreateQueue", "sqs:GetQueueUrl", "sqs:SetQueueAttributes", "sqs:TagQueue",
+		"logs:CreateLogGroup", "logs:PutRetentionPolicy", "logs:TagResource", "scheduler:CreateScheduleGroup",
+		"scheduler:DeleteScheduleGroup", "scheduler:CreateSchedule", "scheduler:UpdateSchedule",
+		"scheduler:DeleteSchedule", "scheduler:TagResource", "tag:GetResources",
 	}
 }
 
@@ -196,11 +202,30 @@ func (d *Driver) CreateLocation(ctx context.Context, location drivers.Location) 
 	return ref, nil
 }
 
-// AttachEnvironment creates the environment's object store with its lifecycle, its front desk table, its secrets path
-// with a memory key, its function outside any VPC, its front door and WebSocket API and its schedule group, all
-// tagged. Running it again makes nothing twice and never replaces the memory key. When a step fails it gives the
-// environment's reference with the error and undoes nothing, since a re-run attach may be on a working environment:
-// Remove on that reference stops whatever the attach made.
+// The environment tags the location gate tells an attach with: whether the environment is production ("true" or
+// "false") and the retention of its log groups in days, absent for the default. They are the literal values of
+// egret/location TagProduction and TagLogRetentionDays, matched here so the driver does not import the gate.
+const (
+	TagProduction       = "baori.production"
+	TagLogRetentionDays = "baori.log-retention-days"
+)
+
+// productionOf says whether an environment is production: as its production tag says, or, with no tag, when it is
+// named production.
+func productionOf(environment drivers.Environment) bool {
+	if said, set := environment.Tags[TagProduction]; set {
+		return said == statusOK
+	}
+	return environment.Name == "production"
+}
+
+// AttachEnvironment creates the environment's own execution role under the boundary, its object store with its
+// lifecycle, its front desk table, its secrets path with a memory key made here and never given back, its run
+// database, its queue and dead-letter queue, its log group with its retention, then its function outside any VPC, its
+// front door and WebSocket API and its schedule group, all tagged. The log group is made before the function, so no
+// log is ever kept without a retention. Running it again makes nothing twice and never replaces the memory key. When
+// a step fails it gives the environment's reference with the error and undoes nothing, since a re-run attach may be
+// on a working environment: Remove on that reference stops whatever the attach made.
 func (d *Driver) AttachEnvironment(
 	ctx context.Context, location drivers.LocationRef, environment drivers.Environment,
 ) (drivers.EnvironmentRef, error) {
@@ -209,9 +234,44 @@ func (d *Driver) AttachEnvironment(
 	if err != nil {
 		return drivers.EnvironmentRef{}, err
 	}
-	located, err := d.iam(n.region).RoleTags(ctx, n.role(RoleRuntime))
+	production := productionOf(environment)
+	days, err := logs.Retention(environment.Tags[TagLogRetentionDays], production)
+	if err != nil {
+		return drivers.EnvironmentRef{}, err
+	}
+	tags, err := d.environmentTags(ctx, n, environment)
 	if err != nil {
 		return ref, err
+	}
+	compute := func(ctx context.Context, n names, tags map[string]string) error {
+		return d.compute(ctx, n, tags, environment.Settings)
+	}
+	database := func(ctx context.Context, n names, tags map[string]string) error {
+		return d.runDatabase(n).Ensure(ctx, rds.Cluster{
+			ID: n.cluster(), Writer: n.writer(), Production: production, Tags: tags,
+		})
+	}
+	groups := func(ctx context.Context, n names, tags map[string]string) error {
+		return logs.Client{Call: d.client(n.region, logs.Service, logs.Service)}.Ensure(ctx,
+			logs.FunctionGroup(n.function()), days, tags)
+	}
+	for _, step := range []func(context.Context, names, map[string]string) error{
+		d.makeEnvironmentRole, d.store, database, d.queues, groups, compute, d.doors, d.group,
+	} {
+		if err := step(ctx, n, tags); err != nil {
+			return ref, err
+		}
+	}
+	return ref, nil
+}
+
+// environmentTags are the environment's own tags with the location's beside them, never over one.
+func (d *Driver) environmentTags(ctx context.Context, n names, environment drivers.Environment) (
+	map[string]string, error,
+) {
+	located, err := d.iam(n.region).RoleTags(ctx, n.role(RoleRuntime))
+	if err != nil {
+		return nil, err
 	}
 	tags := tagsOf(n, environment)
 	for key, value := range located {
@@ -219,17 +279,79 @@ func (d *Driver) AttachEnvironment(
 			tags[key] = value
 		}
 	}
-	compute := func(ctx context.Context, n names, tags map[string]string) error {
-		return d.compute(ctx, n, tags, environment.Settings)
+	return tags, nil
+}
+
+// The names of an environment's run database, its writer and its queues. An RDS name holds no two hyphens in a row.
+func (n names) cluster() string {
+	return strings.Join(strings.FieldsFunc(n.env, isHyphen), "-") + "-run"
+}
+func (n names) writer() string    { return n.cluster() + "-writer" }
+func (n names) queue() string     { return n.env + "-queue" }
+func (n names) deadQueue() string { return n.env + "-dead" }
+
+func isHyphen(r rune) bool { return r == '-' }
+
+func (d *Driver) runDatabase(n names) rds.Client {
+	return rds.Client{Call: d.client(n.region, rds.Service, rds.Service)}
+}
+
+func (d *Driver) queues(ctx context.Context, n names, tags map[string]string) error {
+	return sqs.Client{Call: d.client(n.region, sqs.Service, sqs.Service)}.Ensure(ctx, sqs.Queues{
+		Region: n.region, Account: n.account, Queue: n.queue(), Dead: n.deadQueue(), Tags: tags,
+	})
+}
+
+// DeleteMemoryKey schedules the delete of the environment's memory key with a recovery window of recoveryDays, 7 to
+// 30, zero being 30, and never forces it. It is refused while the environment's run database exists in any state,
+// deleting among them (F7).
+func (d *Driver) DeleteMemoryKey(ctx context.Context, environment drivers.EnvironmentRef, recoveryDays int) error {
+	n, err := namesOf(environment)
+	if err != nil {
+		return err
 	}
-	for _, step := range []func(context.Context, names, map[string]string) error{
-		d.store, compute, d.doors, d.group,
-	} {
-		if err := step(ctx, n, tags); err != nil {
-			return ref, err
-		}
+	database := d.runDatabase(n)
+	vault := secrets.Client{Call: d.client(n.region, secrets.Service, secrets.Service)}
+	return vault.DeleteMemoryKey(ctx, secrets.MemoryKeyID(n.secrets()), recoveryDays,
+		func(ctx context.Context) (bool, error) { return database.Exists(ctx, n.cluster()) })
+}
+
+// Resource is one resource an attach makes, by kind and name: never an ARN, an address, a key or a secret value. The
+// kinds are the location-upload.json Resource kinds.
+type Resource struct {
+	Kind string `json:"kind"`
+	Name string `json:"name"`
+}
+
+// Resources names what AttachEnvironment makes for the environment, the answer the location gate gives: its role,
+// run database, front desk, bucket, secrets path, front door, queues, schedule group and log group.
+func Resources(environment drivers.EnvironmentRef) ([]Resource, error) {
+	n, err := namesOf(environment)
+	if err != nil {
+		return nil, err
 	}
-	return ref, nil
+	return []Resource{
+		{"execution-role", n.environmentRole()},
+		{"run-database", n.cluster()},
+		{"front-desk", n.table()},
+		{"bucket", n.bucket()},
+		{"secrets-path", n.secrets()},
+		{"front-door", n.door()},
+		{"queue", n.queue()},
+		{"dead-letter-queue", n.deadQueue()},
+		{"scheduler-group", n.group()},
+		{"log-group", logs.FunctionGroup(n.function())},
+	}, nil
+}
+
+// Names is Resources in the shape of the location gate's namer: an environment this driver did not attach names
+// nothing.
+func Names(_ drivers.LocationRef, environment drivers.EnvironmentRef) []Resource {
+	resources, err := Resources(environment)
+	if err != nil {
+		return nil
+	}
+	return resources
 }
 
 func (d *Driver) store(ctx context.Context, n names, tags map[string]string) error {
@@ -241,13 +363,8 @@ func (d *Driver) store(ctx context.Context, n names, tags map[string]string) err
 	if _, err := desk.CreateTable(ctx, n.table(), tags); err != nil {
 		return err
 	}
-	key, err := d.cfg.MemoryKey()
-	if err != nil {
-		return err
-	}
 	vault := secrets.Client{Call: d.client(n.region, secrets.Service, secrets.Service)}
-	_, err = vault.Create(ctx, secrets.MemoryKeyID(n.secrets()), key, tags)
-	return err
+	return vault.EnsureMemoryKey(ctx, secrets.MemoryKeyID(n.secrets()), d.cfg.MemoryKey, tags)
 }
 
 // Settings are the environment variables the function reads its own resources from.
@@ -270,12 +387,12 @@ func withSettings(n names, given map[string]string) map[string]string {
 	return out
 }
 
-// compute creates the function with its settings. A function already there keeps its settings: a later attach never
-// changes one.
+// compute creates the function with its settings, running as the environment's own role. A function already there
+// keeps its settings and its role: a later attach never changes one.
 func (d *Driver) compute(ctx context.Context, n names, tags, given map[string]string) error {
 	functions := lambda.Client{Call: d.client(n.region, lambda.Service, lambda.Service)}
 	_, err := functions.Create(ctx, lambda.Spec{
-		Name: n.function(), ImageURI: d.cfg.BaseImage, Role: n.roleARN(RoleRuntime), Env: withSettings(n, given),
+		Name: n.function(), ImageURI: d.cfg.BaseImage, Role: n.environmentRoleARN(), Env: withSettings(n, given),
 		Tags: tags,
 	})
 	if err != nil {
