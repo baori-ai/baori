@@ -14,7 +14,6 @@ import type { BuiltPeopleDocument, BuiltPolicy, PolicyInput, RandomBytes } from 
 export { newPersonId } from './person.ts'
 export type {
   BuiltPeopleDocument,
-  CiIdentityInput,
   BuiltPolicy,
   EnvironmentInput,
   KeyInput,
