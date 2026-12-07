@@ -80,10 +80,8 @@ func (*brokenState) Load() (egret.State, error) { return egret.State{}, errors.N
 
 // @obligation UE-24 UE-29
 // TestUE29TheRoadPartsReadThePolicyTheStateAndTheOrigin proves the passkey persons are the distinct people of the
-// policy in force, the viewing link keys come from the pinned set with its rotations, and the server name falls back
-// to the origin's host.
-//
-//nolint:gocyclo // one scenario, read top to bottom
+// policy in force and the viewing link keys come from the pinned set with its rotations. The server name is
+// serverid.Name, proven in its own package.
 func TestUE29TheRoadPartsReadThePolicyTheStateAndTheOrigin(t *testing.T) {
 	on := servedParts(t)
 	if persons, err := personsOf(on.chain)(t.Context()); err != nil || persons != nil {
@@ -100,15 +98,6 @@ func TestUE29TheRoadPartsReadThePolicyTheStateAndTheOrigin(t *testing.T) {
 	}
 	if _, err := statementKeys(&brokenState{}, egret.Pinned{})(t.Context()); err == nil {
 		t.Fatal("an unreadable state gave statement keys")
-	}
-	for want, values := range map[string]map[string]string{
-		"named.example":       {serverSetting: "named.example", originSetting: serverOrigin},
-		"server.example.test": {originSetting: serverOrigin},
-		"":                    {originSetting: "http://[::1"},
-	} {
-		if got := serverName(envFrom(values)); got != want {
-			t.Errorf("server name %q, want %q", got, want)
-		}
 	}
 }
 

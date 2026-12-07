@@ -68,7 +68,7 @@ func TestComposeLaptopRoadWithNoEgret(t *testing.T) {
 		releases[i] = chain.DigestOf(release)
 		previous = releases[i]
 	}
-	if serving := servingOf(t, stagingEnv); serving != releases[1] {
+	if serving := servedRelease(t, stagingEnv); serving != releases[1] {
 		t.Fatalf("the second release is not serving: %s", serving)
 	}
 
@@ -77,7 +77,7 @@ func TestComposeLaptopRoadWithNoEgret(t *testing.T) {
 	if back.status != http.StatusOK || !strings.Contains(back.body, `"stage":"live"`) {
 		t.Fatalf("the rollback to the first release answered %+v\n%s", back, p.logs())
 	}
-	if serving := servingOf(t, stagingEnv); serving != releases[0] {
+	if serving := servedRelease(t, stagingEnv); serving != releases[0] {
 		t.Fatalf("the rollback did not put the first release back: %s", serving)
 	}
 	stale := roadCall(t, http.MethodPut, "/_baori/v1/environments/staging/rollback", dsse.BundleMediaType, rollback)
@@ -89,7 +89,7 @@ func TestComposeLaptopRoadWithNoEgret(t *testing.T) {
 	if again.status != http.StatusOK || !strings.Contains(again.body, `"already_running":true`) {
 		t.Fatalf("the repeated rollback answered %+v", again)
 	}
-	if serving := servingOf(t, stagingEnv); serving != releases[0] {
+	if serving := servedRelease(t, stagingEnv); serving != releases[0] {
 		t.Fatalf("the repeated rollback changed what serves: %s", serving)
 	}
 	if state := p.observed(t, func(egret.ObservedState) bool { return true }); state.Statement != nil {
@@ -141,7 +141,7 @@ func TestComposeProductionGoLive(t *testing.T) {
 
 	p.mode(t, "good")
 	state := p.observed(t, func(o egret.ObservedState) bool { return o.Statement != nil })
-	if state.Statement.Sequence == 0 || servingOf(t, gate.Production) != digest {
+	if state.Statement.Sequence == 0 || servedRelease(t, gate.Production) != digest {
 		t.Fatalf("the statement was not recorded or changed what runs: %+v", state.Statement)
 	}
 }
@@ -190,8 +190,8 @@ func roadCall(t *testing.T, method, path, contentType string, body []byte) reply
 	return got
 }
 
-// servingOf is the release digest the approved list marks serving for an environment, empty for none.
-func servingOf(t *testing.T, environment string) string {
+// servedRelease is the release digest the approved list marks serving for an environment, empty for none.
+func servedRelease(t *testing.T, environment string) string {
 	t.Helper()
 	got := roadCall(t, http.MethodGet, "/_baori/v1/environments/"+environment+"/approved", "", nil)
 	var list struct {
@@ -227,7 +227,7 @@ func untilServing(t *testing.T, environment, digest string) string {
 	t.Helper()
 	deadline := time.Now().Add(waitWithin)
 	for {
-		serving := servingOf(t, environment)
+		serving := servedRelease(t, environment)
 		if serving == digest || time.Now().After(deadline) {
 			return serving
 		}

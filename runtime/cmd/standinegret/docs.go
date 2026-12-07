@@ -56,10 +56,13 @@ type documents struct {
 	stranger    dsse.Signer
 	retired     dsse.Signer
 	environment string
-	issued      int64
-	lastGood    egret.Freshness
-	goods       int
-	now         func() time.Time
+	// server is the server the statements are addressed to, the one the stand-in sets from the enrolled connector;
+	// empty, before any connector enrolled, addresses them to the environment.
+	server   string
+	issued   int64
+	lastGood egret.Freshness
+	goods    int
+	now      func() time.Time
 }
 
 func newDocuments(key *ecdsa.PrivateKey, environment string, now func() time.Time) (*documents, error) {
@@ -145,11 +148,11 @@ func (d *documents) fresh(sequence int64) egret.Freshness {
 	return egret.NewFreshness(d.now(), egret.MaxLifetime, sequence)
 }
 
-// statement is the Egret statement the stand-in serves: the one project and environment it is for, an active company
-// and an audit checkpoint at its own sequence. It names no release, desired state or calls.
+// statement is the Egret statement the stand-in serves: the one project and server it is for, an active company and
+// an audit checkpoint at its own sequence. It names no release, desired state or calls.
 func (d *documents) statement(fresh egret.Freshness) egret.EgretStatement {
 	return egret.EgretStatement{
-		Audience:     egret.StatementAudience{Project: standInProject, Server: d.environment},
+		Audience:     egret.StatementAudience{Project: standInProject, Server: or(d.server, d.environment)},
 		CompanyState: "active",
 		AuditCheckpoint: egret.AuditCheckpoint{
 			Sequence: fresh.Sequence, Digest: digestOf([]byte(d.environment)), IssuedAt: fresh.IssuedAt,

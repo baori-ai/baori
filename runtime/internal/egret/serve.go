@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"os/signal"
@@ -17,6 +18,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/egret/serverid"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
@@ -38,6 +40,10 @@ type serveConfig struct {
 	http             *http.Client
 	parts            Parts
 	proofKey         []byte
+	// env is read again on every sync, so a changed origin or name shows on the next one; notes is where the server
+	// says how to set its origin (stderr when nil).
+	env   func(string) string
+	notes io.Writer
 }
 
 // Parts are what the connector command wires into the loop, since they live in sub-packages that build on this one:
@@ -175,35 +181,6 @@ func confirmTrust(prior State, enrol *Enrolment, key *ecdsa.PrivateKey, cfg serv
 	return prior, nil
 }
 
-// installFirst stores the first trust policy the install command carries before the enrol request leaves, so a first
-// policy the chain verifier refuses stops enrolment. A connector already enrolled installs nothing.
-func installFirst(ctx context.Context, state State, cfg serveConfig) error {
-	if state.Enrolled || cfg.parts.FirstPolicy == nil {
-		return nil
-	}
-	return cfg.parts.FirstPolicy(ctx)
-}
-
-// enrolOnce sends the production enrol request the first time, with the code from the secret store, the server public
-// key and, when the install command carries its secret, the enrolment proof, and records that Egret accepted it under
-// a new enrolment id, so a restart never spends the single-use code again. Enrolling again starts a new enrolment id
-// and deletes the old enrolment's sequence counters.
-func enrolOnce(ctx context.Context, state State, enrol *Enrolment, cfg serveConfig) (State, error) {
-	if state.Enrolled || cfg.parts.Enrol == nil {
-		return state, nil
-	}
-	request, err := requestOf(enrol, cfg.proofKey)
-	if err != nil {
-		return state, err
-	}
-	if err := cfg.parts.Enrol(ctx, cfg.http, request); err != nil {
-		return state, err
-	}
-	state = state.ReEnrolled(NewEnrolmentID())
-	state.Enrolled = true
-	return state, nil
-}
-
 func loadOrMakeKey(prior State) (*ecdsa.PrivateKey, error) {
 	if prior.ServerKey != "" {
 		return ParseKey(prior.ServerKey)
@@ -253,6 +230,10 @@ func syncOnce(ctx context.Context, conn *Connector, cfg serveConfig, clock seams
 		Environment: cfg.environment, Release: cfg.release, Health: conn.Health().Code,
 		At: clock.Now().Unix(), ContractVersion: ContractVersion,
 	}
+	if cfg.env != nil {
+		identity := serverid.Of(cfg.env)
+		report.ServerOrigin, report.ServerName = identity.Origin, identity.Name
+	}
 	if cfg.parts.Observe != nil {
 		report = cfg.parts.Observe(ctx, report, conn.LastSeen())
 	}
@@ -293,6 +274,7 @@ func readConfig(env func(string) string) (serveConfig, error) {
 		environment:      env("BAORI_ENVIRONMENT"),
 		release:          env("BAORI_RELEASE"),
 		proofKey:         []byte(Secret(env, "BAORI_ENROL_PROOF_KEY")),
+		env:              env,
 	}
 	if cfg.address == "" || cfg.code == "" || cfg.statePath == "" {
 		return serveConfig{}, fmt.Errorf("the connector needs BAORI_EGRET_ADDR, BAORI_ENROL_CODE and BAORI_CONNECTOR_STATE")

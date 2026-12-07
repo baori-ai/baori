@@ -47,6 +47,12 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9._:-]{0,64}$"
     },
+    "server_origin": {
+      "$ref": "#/$defs/serverOrigin"
+    },
+    "server_name": {
+      "$ref": "#/$defs/serverName"
+    },
     "cpu_millis": {
       "type": "integer",
       "minimum": 0
@@ -160,6 +166,12 @@
       "description": "The connector-link contract version every document and call names."
     }
   },
+  "if": {
+    "required": ["server_name"]
+  },
+  "then": {
+    "required": ["server_origin"]
+  },
   "$defs": {
     "refusals": {
       "type": "object",
@@ -261,7 +273,8 @@
             },
             "people": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "description": "Distinct persons holding at least one strict presence key, by the gate's presence-key rule. A person with two strict keys counts once; a person holding only non-strict keys is not counted."
             },
             "ci_identities": {
               "type": "integer",
@@ -278,6 +291,11 @@
             "reach_systems": {
               "type": "integer",
               "minimum": 0
+            },
+            "environments": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many environments the policy in force holds, production included. Reported even when the policy has no limits block."
             }
           }
         }
@@ -527,9 +545,33 @@
           "type": "string",
           "enum": ["received", "building", "installing", "starting", "testing", "live", "failed"],
           "x-open": false
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{1,64}$",
+          "description": "Why the release failed: the refusal or failure code, such as a road refusal before the runner. Present when stage is failed, and only then."
         }
       },
-      "description": "How far a release that came on the runtime road has got."
+      "if": {
+        "required": ["stage"],
+        "properties": {
+          "stage": {
+            "const": "failed"
+          }
+        }
+      },
+      "then": {
+        "required": ["code"]
+      },
+      "else": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 0
+          }
+        }
+      },
+      "description": "How far a release that came on the runtime road has got. A failed release names its code."
     },
     "statement": {
       "type": "object",
@@ -574,6 +616,17 @@
         }
       },
       "description": "C9 documents refused since the connector started."
+    },
+    "serverOrigin": {
+      "type": "string",
+      "maxLength": 255,
+      "pattern": "^(https://[A-Za-z0-9][A-Za-z0-9.-]{0,252}|http://localhost)(:[0-9]{1,5})?$",
+      "description": "This server's public origin from BAORI_CONNECTOR_ORIGIN: scheme and host, and a port only if one is used, with no path, query, userinfo or trailing slash. https, or http for localhost only. Left out when the server has no public origin."
+    },
+    "serverName": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+      "description": "The name this server reports and checks viewing links and statements against: BAORI_SERVER_NAME, else the host of server_origin with its port. Sent only beside server_origin."
     }
   }
 }

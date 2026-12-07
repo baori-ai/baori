@@ -118,7 +118,8 @@ func sentence(status int, text string) (int, http.Header, []byte) {
 	return status, http.Header{"Content-Type": {"application/json"}}, body
 }
 
-// reply signs the answer with this runtime's key over its status, the call's target and nonce, and its body.
+// reply signs the answer with this runtime's key over its status, the call's target and nonce, and its body. It sends
+// the answer with nosniff and as JSON when the front door named no type, so a body is never read as a page.
 func (in *Inbound) reply(w http.ResponseWriter, sig egret.Signature, status int, header http.Header, body []byte) {
 	for _, name := range []string{"Content-Type", "Location", "Retry-After", door.Replayed} {
 		if value := header.Get(name); value != "" {
@@ -130,8 +131,13 @@ func (in *Inbound) reply(w http.ResponseWriter, sig egret.Signature, status int,
 		writeSignature(w.Header(), signed)
 	}
 	w.Header().Set(EnvironmentHeader, in.Environment)
-	w.WriteHeader(status)
-	_, _ = w.Write(body)
+	out := w
+	out.Header().Set("X-Content-Type-Options", "nosniff")
+	if out.Header().Get("Content-Type") == "" {
+		out.Header().Set("Content-Type", "application/json")
+	}
+	out.WriteHeader(status)
+	_, _ = out.Write(body)
 }
 
 // audit records who called which entry and what came of it, never a key or a body.

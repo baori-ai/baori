@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -125,7 +126,8 @@ func SummaryWith(ctx context.Context, signed chain.Signed, people seams.PeopleSt
 		return nil, err
 	}
 	counts := egret.PolicyCounts{
-		Keys: len(policy.Keys), People: len(peopleOf(policy.Keys)), CIIdentities: len(policy.CIIdentities),
+		Keys: len(policy.Keys), People: StrictPeopleOf(policy), CIIdentities: len(policy.CIIdentities),
+		Environments: len(policy.Environments),
 	}
 	for _, environment := range policy.Environments {
 		reach := environment.Reach
@@ -134,6 +136,19 @@ func SummaryWith(ctx context.Context, signed chain.Signed, people seams.PeopleSt
 		counts.ReachSystems += len(reach.Systems)
 	}
 	return &egret.PolicySummary{Digest: signed.Digest, Sequence: policy.Sequence, Counts: counts}, nil
+}
+
+// StrictPeopleOf counts the distinct people who hold a strict presence key of a policy, the keys that can approve a
+// release. A key with no presence, or one of test scope alone, counts no one, and a person with several such keys
+// counts once. Person ids that differ only by case are one person.
+func StrictPeopleOf(policy contract.TrustPolicy) int {
+	people := map[string]bool{}
+	for _, key := range policy.Keys {
+		if key.Presence && slices.Contains(key.Scope, chain.ScopeStrict) {
+			people[strings.ToUpper(key.Person)] = true
+		}
+	}
+	return len(people)
 }
 
 // ReachPeopleOf counts the people of the people document a reach names, as the people store holds it. No store, a

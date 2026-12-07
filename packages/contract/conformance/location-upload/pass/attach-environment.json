@@ -1,0 +1,6 @@
+{
+  "location": "eu-main",
+  "environment": "production",
+  "content_type": "application/vnd.dev.sigstore.bundle.v0.3+json",
+  "content_length": 65536
+}

@@ -22,6 +22,8 @@ const (
 	commandBreakGlass = "break-glass"
 	commandProxy      = "builder-proxy"
 	commandPasskey    = "passkey:code"
+	// personFlag names the person passkey:code issues a code for.
+	personFlag = "--person"
 )
 
 // errPasskeyUsage is the sentence a passkey:code run with the wrong arguments prints.
@@ -54,7 +56,11 @@ func breakGlass(ctx context.Context, run local) error {
 	if err != nil {
 		return err
 	}
-	store, err := policy.OpenStore(dirOf(run.env))
+	dir, err := folderOf(run.env)
+	if err != nil {
+		return err
+	}
+	store, err := policy.OpenStore(dir)
 	if err != nil {
 		return err
 	}
@@ -102,10 +108,14 @@ func builderProxyOn(ctx context.Context, run local, port string) error {
 // the server only, so a person proves they hold the server before their passkey is registered; only the code's sha256
 // is kept on the state volume.
 func passkeyCode(_ context.Context, run local) error {
-	if len(run.args) != 2 || run.args[0] != "--person" {
+	if len(run.args) != 2 || run.args[0] != personFlag {
 		return errPasskeyUsage
 	}
-	code, err := passkey.IssueCode(dirOf(run.env), run.args[1], run.clock.Now())
+	dir, err := folderOf(run.env)
+	if err != nil {
+		return err
+	}
+	code, err := passkey.IssueCode(dir, run.args[1], run.clock.Now())
 	if err != nil {
 		return err
 	}

@@ -151,7 +151,7 @@ func TestPasskeyCodeCommandPrintsASingleUseCodeForAPolicyPerson(t *testing.T) {
 	dir := t.TempDir()
 	env := envFrom(map[string]string{dirSetting: dir})
 	var out bytes.Buffer
-	if runMain([]string{commandPasskey, "--person", personOne}, env, &out, nil) != 0 {
+	if runMain([]string{commandPasskey, personFlag, personOne}, env, &out, nil) != 0 {
 		t.Fatalf("passkey:code failed: %s", out.String())
 	}
 	printed := out.String()
@@ -163,7 +163,7 @@ func TestPasskeyCodeCommandPrintsASingleUseCodeForAPolicyPerson(t *testing.T) {
 	if err != nil || len(codes) != 1 || strings.Contains(codes[0].Name(), code) {
 		t.Fatalf("the code was not kept by its hash alone: %v %v", codes, err)
 	}
-	for _, args := range [][]string{{commandPasskey}, {commandPasskey, "--person", "not-a-person"}} {
+	for _, args := range [][]string{{commandPasskey}, {commandPasskey, personFlag, "not-a-person"}} {
 		out.Reset()
 		if runMain(args, env, &out, nil) != 1 || !strings.Contains(out.String(), "person id") {
 			t.Fatalf("passkey:code %v answered %q", args[1:], out.String())

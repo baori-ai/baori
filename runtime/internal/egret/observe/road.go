@@ -8,6 +8,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/egret"
+	"github.com/baori-ai/baori/runtime/internal/egret/apply"
 	"github.com/baori-ai/baori/runtime/internal/egret/policyfeed"
 	roadseams "github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
@@ -134,4 +135,15 @@ func (r Road) C9Refused(ctx context.Context) *egret.ObservedC9Refused {
 		return nil
 	}
 	return r.Refused(ctx)
+}
+
+// RoadRefused counts and logs a refusal the runtime road answered, so a refusal before the runner, such as an old
+// sequence or a wrong media type, reaches the next observed state with its code like any other. It matches
+// road.OnRefuse: the connector wiring plugs it into road.WithOnRefuse for each road handler. The environment is not
+// kept, since observed state names no environment beside its own refusals. It is safe for many requests at once.
+func (o *Observer) RoadRefused(code, _ string) {
+	if o == nil || o.Refusals == nil {
+		return
+	}
+	o.Refusals.Refused(apply.ClassOf(code), code)
 }

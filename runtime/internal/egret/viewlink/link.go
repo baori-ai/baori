@@ -24,8 +24,14 @@ const (
 	Skew    = 5 * time.Second
 )
 
-// PurposeNames is the one purpose a link is minted for: the people of the environment's reach.
-const PurposeNames = "names"
+// The purposes a link is minted for: the people of the environment's reach, the comparison of an environment with
+// production, and the shadow sample runs. A link opens only the page of its own purpose, so a names link never opens
+// the comparison and the other way round.
+const (
+	PurposeNames   = "names"
+	PurposeCompare = "compare"
+	PurposeSamples = "samples"
+)
 
 // purposeRetired is the purpose of the retired "changed by the AI" diff (EF-08): a link minted for it is refused with
 // view-link-purpose-retired.
@@ -58,7 +64,7 @@ type Link struct {
 // readLink decodes the header value, verifies the envelope under the statement keys and reads the closed payload.
 // Nothing reads the payload before the signature passes. Any failure is view-link-bad, except an error reading the
 // keys, which is a server failure.
-func readLink(ctx context.Context, keys StatementKeys, server, header string) (Link, error) {
+func readLink(ctx context.Context, keys StatementKeys, server, purpose, header string) (Link, error) {
 	raw, err := dsse.BundleFromHeader(header, headerLimit())
 	if err != nil {
 		return Link{}, chain.Refuse(chain.CodeViewLinkBad)
@@ -81,7 +87,7 @@ func readLink(ctx context.Context, keys StatementKeys, server, header string) (L
 	if decoder.Decode(&link.ViewLink) != nil {
 		return Link{}, chain.Refuse(chain.CodeViewLinkBad)
 	}
-	if err := checkShape(link.ViewLink, server); err != nil {
+	if err := checkShape(link.ViewLink, server, purpose); err != nil {
 		return Link{}, err
 	}
 	issued, issuedErr := time.Parse(time.RFC3339, string(link.IssuedAt))
@@ -94,23 +100,23 @@ func readLink(ctx context.Context, keys StatementKeys, server, header string) (L
 }
 
 // checkShape refuses a link for the retired changes purpose with view-link-purpose-retired, and any other link out
-// of shape with view-link-bad.
-func checkShape(link contract.ViewLink, server string) error {
+// of shape, or minted for another purpose than the page's, with view-link-bad.
+func checkShape(link contract.ViewLink, server, purpose string) error {
 	if link.Purpose == purposeRetired {
 		return chain.Refuse(chain.CodeViewLinkPurposeRetired)
 	}
-	if !shaped(link, server) {
+	if !shaped(link, server, purpose) {
 		return chain.Refuse(chain.CodeViewLinkBad)
 	}
 	return nil
 }
 
 // shaped checks the view-link.json fields a schema names: the nonce, the person id, the environment, the purpose and
-// the audience server, which must be this server.
-func shaped(link contract.ViewLink, server string) bool {
+// the audience server, which must be this server. The purpose must be the one the page serves.
+func shaped(link contract.ViewLink, server, purpose string) bool {
 	return noncePattern.MatchString(link.Nonce) && personPattern.MatchString(link.Person) &&
 		environmentPattern.MatchString(link.Environment) &&
-		link.Purpose == PurposeNames &&
+		link.Purpose == purpose &&
 		serverPattern.MatchString(link.Audience.Server) && link.Audience.Server == server && link.Audience.Project != ""
 }
 

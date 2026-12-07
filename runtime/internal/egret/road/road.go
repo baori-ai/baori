@@ -69,9 +69,11 @@ func (b base) header(w http.ResponseWriter) {
 	}
 }
 
-// refuse answers a route refusal for a code with the policy header.
+// refuse answers a route refusal for a code with the policy header, and hands the code to the OnRefuse hook when the
+// handler was wrapped with one.
 func (b base) refuse(w http.ResponseWriter, route chain.Route, code string) {
 	b.header(w)
+	reportRefusal(w, code)
 	chain.WriteRefusal(w, route.Refuse(code))
 }
 
@@ -83,6 +85,7 @@ func (b base) refuseErr(w http.ResponseWriter, route chain.Route, err error) {
 	switch {
 	case errors.As(err, &own) && errors.As(err, &refusal):
 		b.header(w)
+		reportRefusal(w, refusal.Code)
 		refused := route.Refuse(refusal.Code)
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
@@ -92,6 +95,128 @@ func (b base) refuseErr(w http.ResponseWriter, route chain.Route, err error) {
 		b.refuse(w, route, refusal.Code)
 	default:
 		b.refuse(w, route, chain.CodeStateNotWritable)
+	}
+}
+
+// OnRefuse receives the code of every refusal a road route answers, and the path environment it was for, or nothing
+// when the route's path names none. It is called on the request's goroutine before the refusal is written, so it must
+// be safe for use by many requests at once and return quickly. It never receives the body, a key or a person.
+type OnRefuse func(code, environment string)
+
+// WithOnRefuse wraps a road handler so onRefuse receives every refusal it answers: each code base.refuse and
+// base.refuseErr answer, and a refusal the route's limiter or body limit wrote first, read from its JSON code. A nil
+// onRefuse returns the handler unchanged, so an unset hook changes nothing.
+func WithOnRefuse(handler http.Handler, onRefuse OnRefuse) http.Handler {
+	if onRefuse == nil {
+		return handler
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hooked := &refusalWriter{ResponseWriter: w, onRefuse: onRefuse, environment: r.PathValue(keyEnvironment)}
+		handler.ServeHTTP(hooked, r)
+		hooked.finish()
+	})
+}
+
+// maxRefusalBody is the most of a refusal body the hook reads to find the code a wrapper wrote.
+const maxRefusalBody = 4 << 10
+
+// refusalWriter carries the OnRefuse hook down to base.refuse, and keeps the start of a refusal body no road handler
+// reported, so a refusal the limiter or body limit wrote still reaches the hook.
+type refusalWriter struct {
+	http.ResponseWriter
+	onRefuse    OnRefuse
+	environment string
+	reported    bool
+	typed       bool
+	status      int
+	body        []byte
+}
+
+func (h *refusalWriter) report(code string) {
+	h.reported = true
+	h.onRefuse(code, h.environment)
+}
+
+// plainType is the media type a reply the hook passes on goes out as when the handler named none. It is never HTML, so
+// a body the hook passes on is never read as a page; a handler that serves a page names text/html itself.
+const plainType = "text/plain; charset=utf-8"
+
+// typeOnce sets the reply's type headers once, before the first header goes out: nosniff always, and plain text when
+// the handler named no type. Headers set after the status is written are never sent, so WriteHeader and the first
+// Write call it before anything goes out.
+func (h *refusalWriter) typeOnce() {
+	if h.typed {
+		return
+	}
+	h.typed = true
+	typeHeader(h.Header())
+}
+
+// typeHeader sets nosniff, and plain text when the header names no type.
+func typeHeader(header http.Header) {
+	header.Set("X-Content-Type-Options", "nosniff")
+	if header.Get("Content-Type") == "" {
+		header.Set("Content-Type", plainType)
+	}
+}
+
+// WriteHeader types the reply and keeps the status, so finish knows whether a refusal was written.
+func (h *refusalWriter) WriteHeader(status int) {
+	h.typeOnce()
+	if h.status == 0 {
+		h.status = status
+	}
+	h.ResponseWriter.WriteHeader(status)
+}
+
+// Write keeps the start of a refusal body no road handler reported, and passes the body on never typed as HTML. It
+// types the reply through typeOnce when no status was written yet. It then sets the same headers again on out, the
+// writer it writes to: that set changes nothing once the headers are sent, but it puts a non-HTML type on the very
+// writer the body goes to, so a static check such as CodeQL's reflected-XSS query sees the body is not served as HTML.
+func (h *refusalWriter) Write(raw []byte) (int, error) {
+	if h.status == 0 {
+		h.typeOnce()
+		h.status = http.StatusOK
+	}
+	if h.status >= http.StatusBadRequest && !h.reported && len(h.body) < maxRefusalBody {
+		h.body = append(h.body, raw[:min(len(raw), maxRefusalBody-len(h.body))]...)
+	}
+	out := h.ResponseWriter
+	out.Header().Set("X-Content-Type-Options", "nosniff")
+	if out.Header().Get("Content-Type") == "" {
+		out.Header().Set("Content-Type", plainType)
+	}
+	return out.Write(raw)
+}
+
+// Unwrap gives the writer below, for http.ResponseController.
+func (h *refusalWriter) Unwrap() http.ResponseWriter { return h.ResponseWriter }
+
+// finish hands the hook the code of a refusal a wrapper wrote before any road handler ran.
+func (h *refusalWriter) finish() {
+	if h.reported || h.status < http.StatusBadRequest {
+		return
+	}
+	var refusal struct {
+		Code string `json:"code"`
+	}
+	if json.Unmarshal(h.body, &refusal) == nil && refusal.Code != "" {
+		h.report(refusal.Code)
+	}
+}
+
+// reportRefusal hands a refusal code to the OnRefuse hook of the writer, looking through any writer that wraps it.
+func reportRefusal(w http.ResponseWriter, code string) {
+	for w != nil {
+		if hooked, ok := w.(*refusalWriter); ok {
+			hooked.report(code)
+			return
+		}
+		inner, ok := w.(interface{ Unwrap() http.ResponseWriter })
+		if !ok {
+			return
+		}
+		w = inner.Unwrap()
 	}
 }
 

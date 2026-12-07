@@ -28,6 +28,22 @@ type StatementAudience struct {
 	Server  string `json:"server"`
 }
 
+// Set says whether the audience names a server. An audience with no server is no audience to check against, so a
+// check against it fails closed. The project is optional: a server has one only once a trust policy in force names it.
+func (a StatementAudience) Set() bool {
+	return a.Server != ""
+}
+
+// Names says whether the audience a statement carries is for this one. The server must always match. The project
+// must match too once this audience has one; before that, a statement for this server is accepted whatever project it
+// names. An unset audience names nothing, so it never matches, not even an unset statement audience.
+func (a StatementAudience) Names(got StatementAudience) bool {
+	if !a.Set() || got.Server != a.Server {
+		return false
+	}
+	return a.Project == "" || got.Project == a.Project
+}
+
 // AuditCheckpoint is where Egret's audit log stood when it signed a statement: a sequence that rises with every
 // checkpoint, the digest of the log up to it and when it was issued.
 type AuditCheckpoint struct {

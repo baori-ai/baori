@@ -18,6 +18,7 @@ import (
 	"github.com/baori-ai/baori/runtime/cmd/guard/deliverywire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/unblockwire"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/learning/licence"
 	"github.com/baori-ai/baori/runtime/internal/tickets"
@@ -209,6 +210,9 @@ type serving struct {
 	// left is given the store and what finishes the drives a stop signal left running; nil in production, where the
 	// process ends.
 	left func(held store.Store, finish func())
+	// licenceClock is the one licence clock; a caller that runs the connector's licence feed in this process hands the
+	// clock it gave the feed. Nil builds one over the guard's clock, kept in the licence folder.
+	licenceClock *licence.Clock
 }
 
 // wire builds the guard: the store, the hub, the worker client, the engine and the API over them.
@@ -225,13 +229,13 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	delivered, sendErr := deliverywire.Build(deliveriesOf(s, memoryStore, routes.Table))
 	cards, people := channelsOf(s, table, memoryStore), approvers.File{Path: s.options.approvers}
 	folders := finishedErasures(ctx, s, runFolderOf(s, memoryStore, book), memoryStore)
-	e := engine.New(phase.Replays(withSignIns(engine.Options{
+	e := engine.New(phase.Replays(withSignIns(unblocked(engine.Options{
 		Store: delivered.Store, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes, Slices: s.slices,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: book, Admit: p.testEnv.AdmitRun,
 		RunFolders: folders, Lanes: lanesOf(s.options), PageSize: s.options.pageSize, BranchWakes: branchWakesOf(s),
-	}, s, table)))
+	}, s), s, table)))
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	p.controls.Effect(e.Effects())
 	front, trusted := frontOf(s, memoryStore, hintFetcher(live, tools))
@@ -267,18 +271,23 @@ func withSignIns(o engine.Options, s serving, table *connections.Table) engine.O
 	return o
 }
 
-// withLicences passes the --licences folder to the licence check as BAORI_LICENCE_DIR, over the setting; with no
-// flag the settings are left as they are.
-func withLicences(env func(string) string, folder string) func(string) string {
-	if folder == "" {
-		return env
+// unblocked sets what Egret's applied settings and the store agents' licences do to runs (AC-91), over the one licence
+// clock and the environment this guard serves (see unblockwire).
+func unblocked(o engine.Options, s serving) engine.Options {
+	env := envOf(s)
+	return unblockwire.Apply(o, unblockwire.Inputs{
+		Env: env, Environment: env(framewire.PeersEnvironment), Dev: s.options.dev, Logger: s.logger,
+		Clock: licenceClockOf(s, env),
+	})
+}
+
+// licenceClockOf is the one licence clock: the one the caller handed, or one over the guard's clock kept in the
+// licence folder, so a restart with the server clock set back never revives an expired licence.
+func licenceClockOf(s serving, env func(string) string) *licence.Clock {
+	if s.licenceClock != nil {
+		return s.licenceClock
 	}
-	return func(name string) string {
-		if name == licence.LicenceDir {
-			return folder
-		}
-		return env(name)
-	}
+	return licence.NewClock(s.clockNow(), licence.FolderFrom(env).Dir)
 }
 
 // testEnvOf reads the guard's test environment (ruling 9): with BAORI_HELD_DIR set, mail leaves only inside the reach

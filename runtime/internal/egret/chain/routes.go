@@ -43,6 +43,28 @@ const (
 	ViewLinkHeader      = "Baori-View-Link"
 )
 
+// The routes the egret unblock change adds (FR-3): a signed config version of one environment (config-upload.json),
+// a signed location request that creates a location and attaches an environment to it (location-upload.json), and
+// the comparison and shadow samples pages, each opened only through a viewing link of its own purpose
+// (view-link.json). LocationParam is the path value naming the location.
+const (
+	ConfigPattern              = "PUT /_baori/v1/environments/{environment}/config"
+	LocationPattern            = "PUT /_baori/v1/locations/{location}"
+	LocationEnvironmentPattern = "PUT /_baori/v1/locations/{location}/environments/{environment}"
+	ComparePagePattern         = "GET /_baori/v1/compare"
+	ComparePattern             = "POST /_baori/v1/compare"
+	SamplesPagePattern         = "GET /_baori/v1/samples"
+	SamplesPattern             = "POST /_baori/v1/samples"
+	LocationParam              = "location"
+)
+
+// The body limits of config-upload.json and location-upload.json (x-baori-max-body-bytes): 256 KiB for a config
+// version and 64 KiB for a location request.
+const (
+	ConfigMaxBody   int64 = 256 << 10
+	LocationMaxBody int64 = 64 << 10
+)
+
 // The body limits of the road schemas (x-baori-max-body-bytes): 1 MiB for a desired upload and a trusted root, 64 KiB
 // for a people document and a rollback request, and 16 KiB for anything a server page posts.
 const (

@@ -1,0 +1,20 @@
+{
+  "location": "eu-main",
+  "account": "123456789012",
+  "region": "eu-west-1",
+  "environments": [
+    {
+      "name": "staging",
+      "production": false
+    },
+    {
+      "name": "production",
+      "production": true,
+      "log_retention_days": 10
+    }
+  ],
+  "nonce": "Zx8q2v7mF0xYp3LkT9wZbN",
+  "issued_at": "2026-12-07T09:00:00Z",
+  "expires_at": "2026-12-07T09:05:00Z",
+  "contract_version": "1"
+}

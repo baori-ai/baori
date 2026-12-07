@@ -1,0 +1,210 @@
+{
+  "$id": "https://baori.ai/schema/config-upload/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "openapi": "3.1.0",
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "info": {
+    "title": "Baori runtime config version upload",
+    "version": "v1",
+    "description": "Served by the connector on the customer's own server, on the same HTTPS address as the guard and path-routed, never through the guard and never by Egret or Eliyce (OQ-1). There is no token or password: the signatures are the authentication, and a version signed outside the current trust policy is refused before anything is applied. A config version never travels on the sync call (AF-D164)."
+  },
+  "paths": {
+    "/_baori/v1/environments/{environment}/config": {
+      "put": {
+        "operationId": "uploadConfig",
+        "summary": "Send the next config version of one agent in one environment",
+        "description": "The body is a Sigstore bundle v0.3 whose DSSE envelope carries a config version with payload type application/vnd.baori.config-version.v1+json, signed by a key of the current trust policy. Before anything applies, the server checks the media type, the signature, a strict decode, that the version names the path environment, the config-version rules again on the verified payload (people and secrets included), the fit with the release it is made for, and the chain: its sequence is strictly above the last applied for that agent and environment and its previous names the applied version's digest. A widening or a change of unknown class also needs the owner: a strict presence key whose person approvers.json marks as owner. An applied version reaches new runs only. The body is at most 256 KiB.",
+        "parameters": [
+          {
+            "name": "environment",
+            "in": "path",
+            "required": true,
+            "description": "The environment the config version is for; it must equal the environment inside the signed version.",
+            "schema": {
+              "$ref": "#/components/schemas/Environment"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "x-baori-max-body-bytes": 262144,
+          "content": {
+            "application/vnd.dev.sigstore.bundle.v0.3+json": {
+              "schema": {
+                "type": "object",
+                "description": "A Sigstore bundle v0.3 whose DSSE envelope carries the config version with payload type application/vnd.baori.config-version.v1+json."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Applied for new runs, or already applied (the same digest again, even sent twice at once); either way nothing is applied twice.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad bundle, wrong media type, or a version the config-version rules refuse; detail_code names the rule.",
+            "x-baori-refusals": ["bad-bundle", "wrong-media-type", "config-invalid"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not signed by a key of the current trust policy, a key paused for removal, or a widening or unknown change not signed by the owner.",
+            "x-baori-refusals": ["signer-not-trusted", "key-paused-removal", "config-not-owner"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another environment, an environment the policy does not hold, a sequence at or below the last applied, a previous digest that does not name the applied version, or a version that does not fit the release; detail_code names the fit rule.",
+            "x-baori-refusals": [
+              "config-other-environment",
+              "config-unknown-environment",
+              "config-sequence-stale",
+              "config-chain-broken",
+              "config-unfit"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than the route allows.",
+            "x-baori-refusals": ["body-too-large"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many uploads.",
+            "x-baori-refusals": ["too-many-uploads"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Environment": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^[a-z0-9][a-z0-9-]*$",
+        "description": "An environment of the current trust policy, or production."
+      },
+      "ConfigAnswer": {
+        "type": "object",
+        "description": "The answer to an applied version: applied the first time, already-applied when the same digest comes again.",
+        "required": ["state", "agent", "environment", "sequence", "digest"],
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["applied", "already-applied"],
+            "x-open": false
+          },
+          "agent": {
+            "$ref": "https://baori.ai/schema/common/v1.json#/$defs/name",
+            "description": "The agent the version configures."
+          },
+          "environment": {
+            "$ref": "#/components/schemas/Environment"
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "The sequence of the applied version."
+          },
+          "digest": {
+            "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
+            "description": "SHA-256 of the exact signed payload bytes of the applied version."
+          }
+        }
+      },
+      "UploadRequest": {
+        "type": "object",
+        "description": "The parts of the request the connector checks before it reads the body.",
+        "required": ["environment", "content_type"],
+        "additionalProperties": false,
+        "properties": {
+          "environment": {
+            "$ref": "#/components/schemas/Environment"
+          },
+          "content_type": {
+            "const": "application/vnd.dev.sigstore.bundle.v0.3+json"
+          },
+          "content_length": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 262144
+          }
+        }
+      },
+      "Refusal": {
+        "type": "object",
+        "description": "The body of every refusal: the route code, one sentence that says the fix, never echoing the body, and for config-invalid or config-unfit the rule behind it in detail_code.",
+        "required": ["code", "sentence"],
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "bad-bundle",
+              "wrong-media-type",
+              "config-invalid",
+              "signer-not-trusted",
+              "key-paused-removal",
+              "config-not-owner",
+              "config-other-environment",
+              "config-unknown-environment",
+              "config-sequence-stale",
+              "config-chain-broken",
+              "config-unfit",
+              "body-too-large",
+              "too-many-uploads"
+            ]
+          },
+          "sentence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "detail_code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,63}$",
+            "description": "The config-version rule or fit rule that refused the version, such as settings-secret or host-not-candidate."
+          }
+        }
+      }
+    }
+  }
+}

@@ -37,6 +37,7 @@ void test('UE-04 AC-5: C9 carries down only the Egret statement and key_rotation
     'fast',
     'interval_seconds',
     'key_rotation',
+    'licences',
     'reconcile',
     'statement',
   ])

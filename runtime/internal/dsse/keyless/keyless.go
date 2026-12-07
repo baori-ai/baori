@@ -3,7 +3,8 @@
 // (malformed-envelope, jws-refused), the payload type, the trusted root expiry on the injected clock, the Sigstore
 // checks (changed-bytes when the envelope signature does not cover the bytes, else wrong-key), then the identity:
 // issuer, subject URI, every pinned claim other than Fulcio 1.15 and 1.17 and every one-of claim (identity-mismatch),
-// then a pin without 1.15 and 1.17 or a differing 1.15 or 1.17 (identity-name-only). Nothing matches by prefix or
+// then a pin without 1.15 and 1.17 or a differing 1.15 or 1.17 (identity-name-only). A CircleCI or Buildkite pin
+// may set SubjectPinsIDs instead, as Fulcio writes neither 1.15 nor 1.17 for them. Nothing matches by prefix or
 // pattern, and no check makes a network call.
 package keyless
 
@@ -43,12 +44,29 @@ const fulcioPrefix = "1.3.6.1.4.1.57264.1."
 // Fulcio OID, including 1.3.6.1.4.1.57264.1.15 and 1.3.6.1.4.1.57264.1.17, and one-of claims keyed by Fulcio OID,
 // such as OIDBuildTrigger: [push, workflow_dispatch]. A one-of claim matches when the certificate carries the
 // extension and its value equals one listed value exactly; a missing extension or an empty list never matches.
+//
+// SubjectPinsIDs lets the exact issuer and subject stand in for 1.15 and 1.17. Fulcio's circleci-job and
+// buildkite-job templates write neither: their subject is built from the stable ids (CircleCI's project and pipeline
+// definition ids, Buildkite's organisation and pipeline slugs) and the issuer names the one CircleCI organisation or
+// Buildkite. It counts only for the issuer https://agent.buildkite.com or https://oidc.circleci.com/org/<id>, a subject
+// and issuer with no *, and, for CircleCI, a pinned Build Signer URI (1.9) equal to the subject. Any other pin that
+// sets it is still identity-name-only without 1.15 and 1.17. Ids the pin names are still compared.
 type Identity struct {
-	Issuer     string
-	SubjectURI string
-	Claims     map[string]string
-	AnyOf      map[string][]string
+	Issuer         string
+	SubjectURI     string
+	Claims         map[string]string
+	AnyOf          map[string][]string
+	SubjectPinsIDs bool
 }
+
+// The keyless CI providers whose subject carries their stable ids, and the Fulcio Build Signer URI (1.9).
+const (
+	issuerBuildkite       = "https://agent.buildkite.com"
+	issuerCircleCIOrgs    = "https://oidc.circleci.com/org/"
+	oidBuildSignerURI     = "1.3.6.1.4.1.57264.1.9"
+	subjectBuildkiteFirst = "https://buildkite.com/"
+	subjectCircleCIFirst  = "https://circleci.com/api/v2/projects/"
+)
 
 // Verifier checks keyless bundles against one trusted root and one pinned identity.
 type Verifier struct {
@@ -186,10 +204,29 @@ func matchIdentity(pin Identity, signer signerOf) dsse.Code {
 	return ""
 }
 
+// subjectPinsIDs reports whether the pin's exact issuer and subject stand in for 1.15 and 1.17: only when it sets
+// SubjectPinsIDs and is a CircleCI or Buildkite pin with no * in its issuer or subject.
+func subjectPinsIDs(pin Identity) bool {
+	if !pin.SubjectPinsIDs || strings.Contains(pin.Issuer, "*") || strings.Contains(pin.SubjectURI, "*") {
+		return false
+	}
+	if pin.Issuer == issuerBuildkite {
+		return subjectUnder(pin.SubjectURI, subjectBuildkiteFirst)
+	}
+	org, ok := strings.CutPrefix(pin.Issuer, issuerCircleCIOrgs)
+	return ok && org != "" && !strings.ContainsAny(org, "/?#") && subjectUnder(pin.SubjectURI, subjectCircleCIFirst) &&
+		pin.Claims[oidBuildSignerURI] == pin.SubjectURI
+}
+
+// subjectUnder reports whether the subject is the provider's subject root followed by at least one more character.
+func subjectUnder(subject, root string) bool {
+	return len(subject) > len(root) && strings.HasPrefix(subject, root)
+}
+
 // claimsMatch compares the pinned claims to the signer's, exactly: with ids false every claim other than 1.15 and
-// 1.17, with ids true only 1.15 and 1.17, which the pin must name.
+// 1.17, with ids true only 1.15 and 1.17, which the pin must name unless its subject pins the ids.
 func claimsMatch(pin Identity, signer signerOf, ids bool) bool {
-	if ids {
+	if ids && !subjectPinsIDs(pin) {
 		for _, oid := range []string{SourceRepositoryIdentifier, SourceRepositoryOwnerIdentifier} {
 			if _, pinned := pin.Claims[oid]; !pinned {
 				return false

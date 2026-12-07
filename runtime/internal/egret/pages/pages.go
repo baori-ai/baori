@@ -27,6 +27,15 @@ const (
 	StaticPrefix = Prefix + "static/"
 )
 
+// CompareScript is the script of the comparison and the samples pages under pages/static: the one view-link script
+// the names page runs too, which draws by the page's data-kind. CompareStylePath is the stylesheet those two pages link
+// on top of the shell's. The shell names the script by its sha256 in the page's Content-Security-Policy, as it does for
+// every page script, and the pages carry no inline script and no inline style.
+const (
+	CompareScript    = "view.js"
+	CompareStylePath = Prefix + "style/compare.css"
+)
+
 // Footer is the line every server page carries.
 const Footer = "Baori by Eliyce"
 
@@ -134,6 +143,9 @@ func Assets(tokens fs.FS) http.Handler {
 		raw, _ := files.ReadFile("page.css")
 		serve(w, "text/css; charset=utf-8", raw)
 	})
+	mux.HandleFunc("GET "+CompareStylePath, func(w http.ResponseWriter, _ *http.Request) {
+		serve(w, "text/css; charset=utf-8", []byte(compareCSS))
+	})
 	mux.HandleFunc("GET "+TokensPath, func(w http.ResponseWriter, r *http.Request) {
 		if tokens == nil {
 			NotFound(w, r)
@@ -164,3 +176,124 @@ func serve(w http.ResponseWriter, contentType string, body []byte) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	_, _ = w.Write(body) //nolint:gosec // an embedded file of this package or the operator's tokens stylesheet
 }
+
+// compareCSS is the stylesheet of the comparison and the samples pages, laid over page.css. A change is told in words
+// in its own cell and by a coloured edge, never by colour alone. The table keeps its column headers; below 40rem each
+// row becomes a block of its own, with the column name shown before each value, so nothing scrolls sideways at 320
+// CSS px. Every colour has a fallback and sits on the surface colour at AA contrast.
+const compareCSS = `.compare,
+.samples {
+  margin: 0 0 var(--space-4, 1rem);
+}
+
+.compare table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.compare caption {
+  padding: var(--space-3, 0.75rem) 0;
+  text-align: left;
+  font-weight: var(--weight-ui-strong, 600);
+}
+
+.compare th,
+.compare td {
+  padding: var(--space-3, 0.75rem);
+  border-bottom: 1px solid var(--color-line, #c9d1d6);
+  text-align: left;
+  vertical-align: top;
+}
+
+.compare thead th {
+  color: var(--color-muted, #55606a);
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.compare .name {
+  display: block;
+  color: var(--color-muted, #55606a);
+  font-family: var(--font-data, ui-monospace, monospace);
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: normal;
+}
+
+.compare .word {
+  font-weight: var(--weight-ui-strong, 600);
+}
+
+.compare .change-added {
+  border-left: var(--border-thick, 2px) solid var(--color-accent, #127370);
+}
+
+.compare .change-changed {
+  border-left: var(--border-thick, 2px) solid var(--color-attention, #8a5a00);
+}
+
+.compare .change-removed {
+  border-left: var(--border-thick, 2px) solid var(--color-danger, #b3261e);
+}
+
+.compare .group {
+  margin: var(--space-4, 1rem) 0 0;
+  font-size: var(--text-base, 1rem);
+}
+
+.samples article {
+  margin: 0 0 var(--space-4, 1rem);
+  padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
+  border: 1px solid var(--color-line, #c9d1d6);
+  border-radius: var(--radius-md, 0.5rem);
+  background: var(--color-surface, #ffffff);
+}
+
+.samples h2 {
+  margin: 0 0 var(--space-2, 0.5rem);
+  font-size: var(--text-base, 1rem);
+}
+
+.samples pre {
+  margin: 0 0 var(--space-3, 0.75rem);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-data, ui-monospace, monospace);
+  font-size: var(--text-sm, 0.875rem);
+}
+
+@media (max-width: 40rem) {
+  .compare table,
+  .compare tbody,
+  .compare tr,
+  .compare td {
+    display: block;
+    width: 100%;
+  }
+
+  .compare thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .compare tr {
+    margin: 0 0 var(--space-3, 0.75rem);
+    border: 1px solid var(--color-line, #c9d1d6);
+    background: var(--color-surface, #ffffff);
+  }
+
+  .compare td {
+    border-bottom: 0;
+    padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
+  }
+
+  .compare td::before {
+    content: attr(data-column);
+    display: block;
+    color: var(--color-muted, #55606a);
+    font-size: var(--text-sm, 0.875rem);
+  }
+}
+`

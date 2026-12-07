@@ -1,0 +1,53 @@
+{
+  "id": "D-01M98DRAGCVFF2J1K1J6WZRZSR",
+  "category": "architecture-path",
+  "title": "What the guard may see of the connector's folder",
+  "context": "The guard needs the applied config version and a place for the daily run count. Mounting the whole connector folder read-write exposes the server key, trust-policy chain, passkeys and replay marks to the guard container, where third-party agent code runs.",
+  "options": [
+    {
+      "option_key": "split-volumes",
+      "label": "The connector writes config-applied.json to its own applied-settings volume, mounted read-only in the guard; the daily count and its lock live in the guard's own state folder",
+      "one_line_preview": "The connector writes config-applied.json to its own applied-settings volume, mounted read-only in the guard; the daily count and its lock live in the guard's own state folder",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "one-shared-folder",
+      "label": "One shared settings folder read-write in both, holding config-applied.json and the daily count",
+      "one_line_preview": "One shared settings folder read-write in both, holding config-applied.json and the daily count",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "split-volumes",
+  "created_at": "2026-12-07T14:15:35.692Z",
+  "status": "resolved",
+  "change": "01M985KK65DZ04KQKHY6E2M1X5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 159,
+    "none_reason": "New question about mount scope"
+  },
+  "chosen": "split-volumes",
+  "rationale": "High Table chief (owner mandate). Security, ours and customers': agent code in the guard container can never read the server key or rewrite the applied version, because the guard sees only that one file, read-only, so the owner rule and the chain stay intact. Maintenance: each process writes only its own folder. Scalability: several guards share the daily count in their own state folder under the existing cross-process lock. Cost: one more small volume, no new service. Usability: the reference compose wires it, and a guard with no folder warns as today.",
+  "resolved_at": "2026-12-07T14:15:36.599Z",
+  "decision_id": "D-01M98DRAGCVFF2J1K1J6WZRZSR",
+  "fingerprint": "sha256:3ca220be2d00baef3fbb7c1c982446b1776f3b3bd2a36c0db15ef7739842097e",
+  "question": "What the guard may see of the connector's folder",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M985KK65DZ04KQKHY6E2M1X5",
+  "ttl_until": "2027-03-07T14:15:35.692Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "split-volumes",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-07T14:15:36.599Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "High Table chief (owner mandate). Security, ours and customers': agent code in the guard container can never read the server key or rewrite the applied version, because the guard sees only that one file, read-only, so the owner rule and the chain stay intact. Maintenance: each process writes only its own folder. Scalability: several guards share the daily count in their own state folder under the existing cross-process lock. Cost: one more small volume, no new service. Usability: the reference compose wires it, and a guard with no folder warns as today."
+  }
+}

@@ -157,6 +157,12 @@ func researchExamples() [][2]string {
 		{"licence", "thirty-days"},
 		{"erase-receipt", "subject-everywhere"},
 		{"draft", "refund-helper"},
+		{"code-settings", "refund-agent"},
+		{"config-version", "first-version"},
+		{"enrol-request", "origin-and-name"},
+		{configUpload, "signed-config"},
+		{"location-request", "staging-and-production"},
+		{locationUpload, "attach-environment"},
 	}
 }
 

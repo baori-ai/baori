@@ -3,7 +3,7 @@
   "$id": "https://baori.ai/schema/reader/view-link/v1.json",
   "x-baori-contract-version": "1.0.0",
   "title": "Baori viewing link",
-  "description": "A single-use link Egret mints so one person of the current trust policy can see names on their own server (I27). Signed as a DSSE envelope with payload type application/vnd.baori.c9.view-link.v1+json by Egret's statement key. The page sends it only in the Baori-View-Link header with a passkey assertion bound to its nonce; a link in the query string is refused. expires_at is at most 60 seconds after issued_at, and the server allows 5 seconds of clock skew.",
+  "description": "A single-use link Egret mints so one person of the current trust policy can see names, the production side of a comparison or shadow samples on their own server (I27). Signed as a DSSE envelope with payload type application/vnd.baori.c9.view-link.v1+json by Egret's statement key. The page sends it only in the Baori-View-Link header with a passkey assertion bound to its nonce; a link in the query string is refused. expires_at is at most 60 seconds after issued_at, and the server allows 5 seconds of clock skew.",
   "x-baori-route": "POST /_baori/v1/view",
   "x-baori-max-body-bytes": 16384,
   "x-baori-refusals": [
@@ -40,8 +40,8 @@
     },
     "purpose": {
       "type": "string",
-      "enum": ["names"],
-      "description": "names: the people of the reach. Any other purpose, such as the retired changes, is refused with view-link-purpose-retired."
+      "enum": ["names", "compare", "samples"],
+      "description": "names: the people of the reach. compare: the production column of the comparison of two environments' settings. samples: the shadow sample runs. Each page opens only through a link of its own purpose. Any other purpose, such as the retired changes, is refused with view-link-purpose-retired."
     },
     "audience": {
       "type": "object",

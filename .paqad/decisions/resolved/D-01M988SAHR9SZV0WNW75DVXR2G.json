@@ -1,0 +1,61 @@
+{
+  "id": "D-01M988SAHR9SZV0WNW75DVXR2G",
+  "category": "spec.contradiction",
+  "title": "OQ-2: how approvers.json names the trust-policy person who signs as owner",
+  "context": "OQ-2 rules the owner is the approvers.json operator mark on the signing person, plus a strict presence key. Trust-policy keys[].person is a ULID; approvers.json people are keyed by a lowercase identity name with channels and users (issuer->subject). Nothing maps one to the other today, and the identity pattern ^[a-z] cannot hold a ULID. W1 isolates the mapping in runtime/internal/egret/settings/owner.go.",
+  "options": [
+    {
+      "option_key": "users-baori",
+      "label": "Match the person through approvers.json users under the fixed issuer 'baori-key', whose subject is the trust-policy person id; operator true is the owner mark. No schema change.",
+      "one_line_preview": "Match the person through approvers.json users under the fixed issuer 'baori-key', whose subject is the trust-policy person id; operator true is the owner mark. No schema change.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "person-field",
+      "label": "Add an optional person (ULID) field to approvers.json people entries (contract change, schema-versions row, docs).",
+      "one_line_preview": "Add an optional person (ULID) field to approvers.json people entries (contract change, schema-versions row, docs).",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "operator-any",
+      "label": "Treat any operator-marked approvers entry plus any strict presence key as owner (no person match). Weaker.",
+      "one_line_preview": "Treat any operator-marked approvers entry plus any strict presence key as owner (no person match). Weaker.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "users-baori",
+  "created_at": "2026-12-07T12:48:45.625Z",
+  "status": "resolved",
+  "change": "01M985KK65DZ04KQKHY6E2M1X5",
+  "workstream": "W1",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 154,
+    "none_reason": "No earlier packet maps trust-policy person ids to approvers.json entries; the closest titles are about operator keys and sign-in, a different question."
+  },
+  "chosen": "users-baori",
+  "rationale": "High Table chief (owner mandate). Security: exact person match by id, never by name or email, and no operator-any widening. Maintenance: no contract change; the mapping lives in settings/owner.go only. Scalability: one map lookup per signer. Cost: nothing new to host or migrate. Usability: the owner adds one users entry (baori-key -> their person id) beside the operator mark they already set.",
+  "resolved_at": "2026-12-07T12:52:36.472Z",
+  "decision_id": "D-01M988SAHR9SZV0WNW75DVXR2G",
+  "fingerprint": "sha256:c659769dcc27e42c3dc770b1dc61c8eb13a26d502211b8c432ca93a2795a0802",
+  "question": "OQ-2: how approvers.json names the trust-policy person who signs as owner",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M985KK65DZ04KQKHY6E2M1X5",
+  "ttl_until": "2026-12-14T12:48:45.625Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "users-baori",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-07T12:52:36.472Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "High Table chief (owner mandate). Security: exact person match by id, never by name or email, and no operator-any widening. Maintenance: no contract change; the mapping lives in settings/owner.go only. Scalability: one map lookup per signer. Cost: nothing new to host or migrate. Usability: the owner adds one users entry (baori-key -> their person id) beside the operator mark they already set."
+  }
+}

@@ -131,7 +131,7 @@ func (h rollbackHandler) run(w http.ResponseWriter, r *http.Request, route chain
 		return
 	}
 	audited(h.o.Audit, h.now, eventRollbackAccepted, verified.signed, verified.digest)
-	h.o.Progress.Set(environment, target, outcome.Stage)
+	h.o.Progress.Record(environment, target, outcome)
 	body["stage"] = outcome.Stage
 	if outcome.Code != "" {
 		body["code"] = outcome.Code
@@ -164,7 +164,7 @@ func (h rollbackHandler) request(r *http.Request, environment string) (rollback,
 		return rollback{}, chain.CodeBadBundle
 	}
 	switch {
-	case !inWindow(request.IssuedAt, request.ExpiresAt, h.now()):
+	case !InWindow(request.IssuedAt, request.ExpiresAt, h.now()):
 		return rollback{}, chain.CodeRollbackExpired
 	case string(request.PolicyDigest) != signed.PolicyDigest:
 		return rollback{}, chain.CodeRollbackPolicyChanged

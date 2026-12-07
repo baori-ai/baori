@@ -24,7 +24,8 @@ func contractNames() []string {
 		commonName, "release", "trust-policy", "state", "case", "receipt", "source-upload",
 		"approval-statement", "policy-upload", "case-test", "attack-library", "signer-helper", "project", "people-map",
 		"erase-request", "people-document", "desired-upload", "rollback-request", "view-link", "pull-request",
-		"run-log-read", "run-log", "environments", "licence", "erase-receipt", "draft",
+		"run-log-read", "run-log", "environments", "licence", "erase-receipt", "draft", "code-settings",
+		"config-version", "enrol-request", "config-upload", "location-request", "location-upload",
 	}
 }
 

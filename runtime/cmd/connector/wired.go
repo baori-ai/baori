@@ -1,10 +1,34 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"os"
 	"reflect"
+	"regexp"
+	"slices"
 	"strings"
+
+	"github.com/baori-ai/baori/runtime/internal/approvers"
+	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/drivers"
+	awsdriver "github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
+	"github.com/baori-ai/baori/runtime/internal/egret"
+	"github.com/baori-ai/baori/runtime/internal/egret/apply"
+	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/compare"
+	"github.com/baori-ai/baori/runtime/internal/egret/erase"
+	"github.com/baori-ai/baori/runtime/internal/egret/licencefeed"
+	"github.com/baori-ai/baori/runtime/internal/egret/location"
+	"github.com/baori-ai/baori/runtime/internal/egret/road"
+	"github.com/baori-ai/baori/runtime/internal/egret/samples"
+	roadseams "github.com/baori-ai/baori/runtime/internal/egret/seams"
+	"github.com/baori-ai/baori/runtime/internal/egret/settings"
+	"github.com/baori-ai/baori/runtime/internal/egret/viewlink"
+	"github.com/baori-ai/baori/runtime/internal/learning/licence"
+	"github.com/baori-ai/baori/runtime/internal/shadow"
 )
 
 // errNotWired is a public address about to serve with a seam left nil or a stand-in fake: the connector stops.
@@ -15,11 +39,12 @@ const fakesPackage = "/internal/egret/seams"
 
 // optionalSeam names the fields that may be nil at serve time, each with why: the server passkey with no origin set
 // (production releases and widenings then wait), the statement log, whose nil records into the connector state, and
-// the pipeline's trusted root, whose nil reads the root this build ships, and the run log with its nonces, nil with no
-// run log folder set (the run log read is then not served).
+// the pipeline's trusted root, whose nil reads the root this build ships, the run log with its nonces, nil with no
+// run log folder set (the run log read is then not served), the owner mark with no approvers.json set (only a
+// narrowing config version applies), and the location driver with none set (every location call is refused).
 func optionalSeam(name string) bool {
 	switch name {
-	case "passkeys", "Statements", "Root", "runLogs", "nonces":
+	case "passkeys", "Statements", "Root", "runLogs", "nonces", "owners", "driver":
 		return true
 	}
 	return false
@@ -35,6 +60,7 @@ func checkWired(on public) error {
 		return fmt.Errorf("%w: the runtime road or the apply pipeline is missing", errNotWired)
 	}
 	problems = append(problems, nilOrFake("road", reflect.ValueOf(on.road).Elem())...)
+	problems = append(problems, nilOrFake("road", reflect.ValueOf(on.road.unblockParts))...)
 	problems = append(problems, nilOrFake("pipeline", reflect.ValueOf(on.pipe).Elem())...)
 	if on.road.passkeys == nil && on.road.origin != "" {
 		problems = append(problems, "road.passkeys")
@@ -88,4 +114,186 @@ func isFake(field reflect.Value) bool {
 		held = held.Elem()
 	}
 	return strings.HasSuffix(held.PkgPath(), fakesPackage) && strings.HasPrefix(held.Name(), "Fake")
+}
+
+// The settings of the config versions and the location gate on this server.
+const (
+	// approversSetting is the guard's approvers.json, on a volume both share: the owner mark a widening config
+	// version needs is read from it on every call. Unset, nobody is the owner, so only a narrowing applies.
+	approversSetting = "BAORI_APPROVERS_FILE"
+	// locationDriverSetting names the driver the location gate creates locations with: aws, or unset for none, when
+	// every location call is refused location-driver-failed once its signature and policy are checked.
+	locationDriverSetting = "BAORI_LOCATION_DRIVER"
+	// locationCompanySetting is the company the environments the location gate attaches belong to.
+	locationCompanySetting = "BAORI_LOCATION_COMPANY"
+)
+
+// unblockParts are the parts of the config versions, the location gate and the licence feed: the applied config
+// versions, the owner mark (nil with no approvers.json set), the location requests used, the location driver (nil
+// with none set) with its company, and the feed that hands each licence a sync reply relays to the licence renewer.
+type unblockParts struct {
+	applied  *settings.Store
+	owners   settings.Owners
+	places   *location.NonceFiles
+	driver   drivers.Driver
+	company  string
+	licences *licencefeed.Feed
+}
+
+// partsOf opens the run log, the config, location and licence parts, and the erase parts of the road.
+func (w wiring) partsOf(env func(string) string, dir string, r *roadParts) error {
+	w.runLogOf(env, dir, r)
+	var err error
+	if r.unblockParts, err = w.unblockOf(env, dir); err != nil {
+		return err
+	}
+	return w.eraseOf(env, dir, r)
+}
+
+// noAppliedDir is the warning the connector gives once as it starts when BAORI_APPLIED_DIR is not set.
+const noAppliedDir = "connector: " + settings.AppliedDirSetting + " is not set, so the config versions this server " +
+	"applies are kept in the connector's own folder, where the guard does not read them. Set " +
+	settings.AppliedDirSetting + " to the same folder on the connector and the guard."
+
+// unblockOf opens the config, location and licence parts under the connector's folder, with the applied config
+// versions in the applied settings folder the guard reads (settings.AppliedDir). A location driver it does not know,
+// or an applied settings folder it cannot make, stops the connector with a sentence naming the setting. With no
+// BAORI_APPLIED_DIR it warns once that the guard does not see the applied settings.
+func (w wiring) unblockOf(env func(string) string, dir string) (unblockParts, error) {
+	applied := settings.AppliedDir(env, dir)
+	if env(settings.AppliedDirSetting) == "" {
+		_, _ = fmt.Fprintln(w.log, noAppliedDir)
+	}
+	if err := os.MkdirAll(applied, 0o700); err != nil {
+		return unblockParts{}, fmt.Errorf("the applied settings folder (%s) could not be made: %w",
+			settings.AppliedDirSetting, err)
+	}
+	u := unblockParts{
+		applied: &settings.Store{Dir: applied}, places: &location.NonceFiles{Dir: dir},
+		company: env(locationCompanySetting),
+	}
+	if path := env(approversSetting); path != "" {
+		u.owners = settings.ApproversOwners(approvers.File{Path: path})
+	}
+	switch target := env(locationDriverSetting); target {
+	case "":
+	case awsdriver.Target:
+		aws, err := awsdriver.ForDeploy(env, nil, "env")
+		if err != nil {
+			return unblockParts{}, fmt.Errorf("the location driver could not start: %w", err)
+		}
+		u.driver = aws
+	default:
+		return unblockParts{}, fmt.Errorf("set %s to %s or leave it unset; %q is not a location driver",
+			locationDriverSetting, awsdriver.Target, target)
+	}
+	clock := licence.NewClock(w.clock.Now, licence.FolderFrom(env).Dir)
+	u.licences = licencefeed.New(licence.RenewerFrom(env, clock), func(format string, args ...any) {
+		_, _ = fmt.Fprintf(w.log, "connector: "+format+"\n", args...)
+	})
+	return u, nil
+}
+
+// roadPatterns is the one list of the runtime road's routes. mountRoad mounts each one the road serves on this
+// server behind the refusal hook; a route the road mounts and this list leaves out is never served, and the wired
+// route test fails on it.
+func roadPatterns() []string {
+	return slices.Concat([]string{
+		chain.DesiredPattern, chain.TrustedRootPattern, chain.PeoplePattern, chain.RollbackPattern,
+		chain.ApprovedPattern, chain.PullPattern, chain.RunLogPattern, chain.FixItPattern, chain.ConfigPattern,
+		chain.LocationPattern, chain.LocationEnvironmentPattern, chain.PasskeyEnrolPage, chain.PasskeyEnrolPattern,
+		chain.ChallengePattern, chain.GoLivePagePattern, chain.GoLivePattern, chain.WideningPagePattern,
+		chain.WideningShowPattern, chain.WideningPattern, chain.ViewPagePattern, chain.ViewPattern,
+		chain.ComparePagePattern, chain.ComparePattern, chain.SamplesPagePattern, chain.SamplesPattern,
+	}, erase.Patterns())
+}
+
+// wildcard is one {name} of a route pattern.
+var wildcard = regexp.MustCompile(`\{[^}]+\}`)
+
+// served says whether mux routes a request for the pattern to the pattern itself.
+func served(mux *http.ServeMux, pattern string) bool {
+	method, path, _ := strings.Cut(pattern, " ")
+	request, err := http.NewRequestWithContext(context.Background(), method, wildcard.ReplaceAllString(path, "x"),
+		http.NoBody)
+	if err != nil {
+		return false
+	}
+	_, got := mux.Handler(request)
+	return got == pattern
+}
+
+// mountConfig mounts the config version route: a version is fitted to the code settings of the release serving its
+// environment, a widening needs the owner's key, and its sequence is kept with the desired state's sequences, apart.
+func (w wiring) mountConfig(mux *http.ServeMux, on public, signers roadseams.PolicySigners) {
+	r := on.road
+	mux.Handle(chain.ConfigPattern, road.NewConfigHandler(road.ConfigOptions{
+		Policies: on.chain.policies, Signers: signers, Code: servingCode(releasesOf(on)), Owners: r.owners,
+		Sequences: r.sequences, Applied: r.applied, Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
+	}))
+}
+
+// mountLocations mounts the location gate on both its routes, over the location driver and, for AWS, its names.
+func (w wiring) mountLocations(mux *http.ServeMux, on public, signers roadseams.PolicySigners) {
+	r := on.road
+	o := location.Options{
+		Signers: signers, Driver: r.driver, Nonces: r.places, Audit: &location.AuditLog{W: on.chain.audit.W},
+		Company: r.company, Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
+	}
+	if r.driver != nil {
+		o.Names = awsNames
+	}
+	mux.Handle(chain.LocationPattern, location.NewCreateHandler(o))
+	mux.Handle(chain.LocationEnvironmentPattern, location.NewAttachHandler(o))
+}
+
+// mountCompare mounts the comparison and samples pages over the viewing link's own options.
+func mountCompare(mux *http.ServeMux, views viewlink.Options, s egret.Settings) {
+	diff := compare.NewHandler(compare.Options{
+		View: views, Releases: compare.DirReleases{Dir: dirOf(s.Env), Serving: servingOf(s.Store)},
+		SettingsOf: settings.CodeSettingsOf,
+	})
+	mux.Handle(chain.ComparePagePattern, diff)
+	mux.Handle(chain.ComparePattern, diff)
+	runs := samples.NewHandler(samples.Options{View: views, Dir: s.Env(shadow.DirSetting)})
+	mux.Handle(chain.SamplesPagePattern, runs)
+	mux.Handle(chain.SamplesPattern, runs)
+}
+
+// releasesOf is the releases the road kept, the one serving this server's environment first.
+func releasesOf(on public) compare.DirReleases {
+	return compare.DirReleases{Dir: on.pipe.Dir, Serving: servingOf(on.settings.Store)}
+}
+
+// servingOf gives the release digest serving an environment, from the desired state this server applied.
+func servingOf(store egret.Store) func(environment string) string {
+	return func(environment string) string {
+		if current := apply.Current(store); current.Environment == environment {
+			return current.ReleaseDigest
+		}
+		return ""
+	}
+}
+
+// servingCode gives the code settings an agent's code declares in the release serving the environment, read from the
+// verified release the road kept. No release, or an agent the release does not hold, is not found.
+func servingCode(releases compare.Releases) road.CodeSettings {
+	return func(ctx context.Context, agent, environment string) (contract.CodeSettings, bool, error) {
+		kept, err := releases.List(ctx, environment)
+		if err != nil || len(kept) == 0 {
+			return contract.CodeSettings{}, false, err
+		}
+		code, refusal := settings.CodeSettingsOf(kept[0].Payload, agent)
+		return code, refusal == nil, nil
+	}
+}
+
+// awsNames gives the names of what the AWS driver makes for an attached environment, as the location answer names them.
+func awsNames(place drivers.LocationRef, environment drivers.EnvironmentRef) []location.Resource {
+	made := awsdriver.Names(place, environment)
+	names := make([]location.Resource, 0, len(made))
+	for _, one := range made {
+		names = append(names, location.Resource{Kind: one.Kind, Name: one.Name})
+	}
+	return names
 }

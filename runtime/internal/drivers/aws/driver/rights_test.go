@@ -44,7 +44,7 @@ func TestAC1NeededHoldsEveryRightTheDriverCallsAndNoOther(t *testing.T) {
 		{"no schedule is read", "scheduler:GetSchedule", false},
 		{"no schedules are listed", "scheduler:ListSchedules", false},
 		{"no bucket tags are read", "s3:GetBucketTagging", false},
-		{"the function writes its own log group", "logs:CreateLogGroup", false},
+		{"the gate makes each log group with its retention", "logs:CreateLogGroup", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := slices.Contains(needed, tc.action); got != tc.want {

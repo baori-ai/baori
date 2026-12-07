@@ -4,6 +4,7 @@ import { randomBytes as systemRandomBytes } from 'node:crypto'
 import { checkTrustPolicy, type TrustPolicy } from '@baori/contract'
 import { digestOf } from '@baori/contract/signing'
 
+import { ciIdentitiesOf } from './ci-identity.ts'
 import { environmentInputsOf } from './from-file.ts'
 import { keysOf } from './keys.ts'
 import { peopleDocumentsOf } from './people.ts'
@@ -123,6 +124,7 @@ export function buildPolicy(
     ...carriedFrom(previous),
     environments: environmentsOf(input, peopleDocuments),
     keys: keysOf(input, randomBytes, now),
+    ...ciIdentitiesOf(input),
     ...optionalBlocks(input),
   }
   const checked = checkTrustPolicy(policy)

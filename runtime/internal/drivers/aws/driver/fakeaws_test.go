@@ -162,6 +162,7 @@ func (f *fakeAWS) answer(operation string, r *http.Request, body []byte) (int, a
 	}
 	for _, handler := range []func(string, *http.Request, map[string]any, []byte) (int, any, bool){
 		f.identity, f.lambda, f.lambdaVersions, f.eventConfig, f.functionAddress, f.gateway, f.data, f.schedule,
+		f.database,
 	} {
 		if status, answer, done := handler(operation, r, in, body); done {
 			return status, answer

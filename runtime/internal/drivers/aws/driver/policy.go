@@ -7,6 +7,10 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/logs"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/rds"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/sqs"
 )
 
 // ErrPolicy refuses a scoped policy the driver cannot build: an input that is not the account's own repository or
@@ -24,6 +28,18 @@ const (
 	everyResource = "*"
 	policyVersion = "2012-10-17"
 	allow         = "Allow"
+	stringEquals  = "StringEquals"
+)
+
+// The rights and services an environment's role policy names that other policies of the driver name too.
+const (
+	getSecret        = "secretsmanager:GetSecretValue"
+	invokeFunction   = "lambda:InvokeFunction"
+	createSchedule   = "scheduler:CreateSchedule"
+	updateSchedule   = "scheduler:UpdateSchedule"
+	deleteSchedule   = "scheduler:DeleteSchedule"
+	lambdaService    = "lambda.amazonaws.com"
+	schedulerService = "scheduler.amazonaws.com"
 )
 
 var (
@@ -177,3 +193,81 @@ func checkScope(account, repositoryARN, deployerARN string) error {
 	}
 	return nil
 }
+
+// scopedStatement is one statement of an environment's execution role policy: a list of resources and a condition.
+type scopedStatement struct {
+	Sid       string                         `json:"Sid"`
+	Effect    string                         `json:"Effect"`
+	Action    []string                       `json:"Action"`
+	Resource  []string                       `json:"Resource"`
+	Condition map[string]map[string][]string `json:"Condition,omitempty"`
+}
+
+// environmentPolicy is the inline policy of an environment's own execution role: every right names that environment's
+// resources alone, its table, objects, secrets path, run database and the secret RDS keeps its password in, its
+// queues, schedules, log group and its own function, so a staging role can never read production. The RDS secret is
+// named by RDS, so it is matched by the cluster ARN RDS tags it with.
+// https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/rds-secrets-manager.html
+func environmentPolicy(n names) (string, error) {
+	scope := n.region + ":" + n.account
+	statements := append(dataStatements(n, scope), workStatements(n, scope)...)
+	for at := range statements {
+		statements[at].Effect = allow
+	}
+	out, err := json.Marshal(map[string]any{"Version": policyVersion, "Statement": statements})
+	return string(out), err
+}
+
+// dataStatements reach the environment's data: its front desk, objects, secrets path and run database.
+func dataStatements(n names, scope string) []scopedStatement {
+	cluster := rds.ClusterARN(n.region, n.account, n.cluster())
+	return []scopedStatement{
+		{Sid: "FrontDesk", Action: []string{
+			"dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem",
+		}, Resource: []string{"arn:aws:dynamodb:" + scope + ":table/" + n.table()}},
+		{Sid: "Objects", Action: []string{"s3:GetObject", "s3:PutObject"}, Resource: []string{
+			"arn:aws:s3:::" + n.bucket() + "/*",
+		}},
+		{Sid: "Secrets", Action: []string{getSecret}, Resource: []string{
+			"arn:aws:secretsmanager:" + scope + ":secret:" + n.secrets() + "/*",
+		}},
+		{Sid: "RunDatabase", Action: []string{
+			"rds-data:ExecuteStatement", "rds-data:BatchExecuteStatement", "rds-data:BeginTransaction",
+			"rds-data:CommitTransaction", "rds-data:RollbackTransaction",
+		}, Resource: []string{cluster}},
+		{
+			Sid: "RunDatabaseSecret", Action: []string{getSecret},
+			Resource:  []string{"arn:aws:secretsmanager:" + scope + ":secret:rds!cluster-*"},
+			Condition: map[string]map[string][]string{stringEquals: {rdsSecretTag: {cluster}}},
+		},
+	}
+}
+
+// workStatements reach the environment's work: its queues, schedules, log group and its own function.
+func workStatements(n names, scope string) []scopedStatement {
+	group := "arn:aws:logs:" + scope + ":log-group:" + logs.FunctionGroup(n.function())
+	return []scopedStatement{
+		{Sid: "Queues", Action: []string{
+			"sqs:SendMessage", "sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility",
+			"sqs:GetQueueAttributes",
+		}, Resource: []string{sqs.ARN(n.region, n.account, n.queue()), sqs.ARN(n.region, n.account, n.deadQueue())}},
+		{Sid: "Schedules", Action: []string{
+			createSchedule, updateSchedule, deleteSchedule,
+		}, Resource: []string{"arn:aws:scheduler:" + scope + ":schedule/" + n.group() + "/*"}},
+		{
+			Sid: "PassSchedulerRole", Action: []string{passRole}, Resource: []string{n.roleARN(RoleScheduler)},
+			Condition: map[string]map[string][]string{stringEquals: {passedService: {schedulerService}}},
+		},
+		{
+			Sid: "Logs", Action: []string{"logs:CreateLogStream", "logs:PutLogEvents"},
+			Resource: []string{group, group + ":*"},
+		},
+		{
+			Sid: "SelfInvoke", Action: []string{invokeFunction},
+			Resource: []string{n.functionARN(), n.functionARN() + ":*"},
+		},
+	}
+}
+
+// rdsSecretTag is the tag RDS puts on the secret it keeps a cluster's master password in, naming the cluster.
+const rdsSecretTag = "secretsmanager:ResourceTag/aws:rds:primaryDBClusterArn"

@@ -42,6 +42,9 @@ packages/view/test-results/
 # A plain `go build ./cmd/connector` in runtime/ leaves this binary; never committed.
 /runtime/connector
 
+# A plain `go build ./cmd/standinegret` in runtime/ leaves this binary; never committed.
+/runtime/standinegret
+
 # paqad session files written when a tool runs from inside a package
 packages/*/.paqad/
 runtime/.paqad/

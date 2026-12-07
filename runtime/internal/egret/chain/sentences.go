@@ -9,6 +9,9 @@ func Sentence(code string) string {
 	if sentence, ok := fr5Sentences()[code]; ok {
 		return sentence
 	}
+	if sentence, ok := unblockSentences()[code]; ok {
+		return sentence
+	}
 	return "This server refused the request with code " + code + "; look the code up in the Baori docs and fix what " +
 		"it names."
 }
@@ -39,7 +42,8 @@ func policySentences() map[string]string {
 		"policy-strict-without-presence": "Give every strict key presence true, or scope it to test only.",
 		"policy-presence-keys-short": "Keep at least the minimum number of presence keys production needs in the " +
 			"policy.",
-		"policy-ci-name-only":   "Bind the CI identity to its stable ids (repository and owner ids), not to names alone.",
+		"policy-ci-name-only": "Bind the CI identity exactly to its provider's stable ids (GitHub repository and " +
+			"owner, CircleCI project, Buildkite pipeline) and a keyless one to its exact issuer, not to names alone.",
 		"policy-ci-not-staging": "Scope the CI identity to test environments only; CI never signs for production.",
 		"policy-test-key-change": "Sign this change with a presence key; the test key may only add people inside an " +
 			"approved domain.",
@@ -187,5 +191,31 @@ func fr5Sentences() map[string]string {
 		CodeReleaseCIPrompt:        "Run baori release --ci with every answer given as a flag, or run it on your laptop.",
 		CodeDesiredReleasePulled:   "This release was pulled and never serves again. Release another one.",
 		CodePullNotServing:         "Run baori pull again; the serving release changed after the request was signed.",
+	}
+}
+
+// unblockSentences are the sentences of the codes the egret unblock change adds, kept apart so the frozen counts stay.
+func unblockSentences() map[string]string {
+	return map[string]string{
+		CodeConfigInvalid: "Fix what the detail code names in the config version, then sign it and send it again.",
+		CodeConfigNotOwner: "Have the owner sign this config version with a strict presence key. It widens the " +
+			"settings, or its kind of change is unknown.",
+		CodeConfigOtherEnvironment: "Send the config version to the environment it names.",
+		CodeConfigUnknownEnvironment: "Add the environment to the trust policy first, or send the config version to " +
+			"an environment the policy holds.",
+		CodeConfigSequenceStale: "Sign a new config version with a sequence above the last one this environment " +
+			"applied.",
+		CodeConfigChainBroken: "Set previous to the digest of the config version this environment applied, then " +
+			"sign it again.",
+		CodeConfigUnfit:              "Change the setting the detail code names so it fits the release, then sign it again.",
+		CodeLocationNeedsPerson:      "Sign the location request yourself with your presence key. Production needs a person.",
+		CodeLocationOtherLocation:    "Send the location request to the location it names.",
+		CodeLocationOtherEnvironment: "Attach only an environment the location request names.",
+		CodeLocationRequestExpired:   "Sign a new location request. This one expired.",
+		CodeLocationRequestReplayed:  "Sign a new location request. Each request works once.",
+		CodeLocationDriverFailed: "A cloud step failed. Check the deploy target's access, then send the request " +
+			"again. Nothing is made twice.",
+		CodeStatementAudienceMismatch: "Let Egret send a statement for this server and project. This one names " +
+			"another.",
 	}
 }

@@ -1,0 +1,79 @@
+[
+  {
+    "status": 400,
+    "body": {
+      "code": "bad-bundle",
+      "sentence": "Send a signed Sigstore bundle v0.3 as the body or header the route names."
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "code": "wrong-media-type",
+      "sentence": "Send the body with the media type the route names."
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "code": "signer-not-trusted",
+      "sentence": "Sign with a key the trust policy on this server lists."
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "code": "location-needs-person",
+      "sentence": "Sign the location request yourself with your presence key. Production needs a person."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "location-other-location",
+      "sentence": "Send the location request to the location it names."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "location-other-environment",
+      "sentence": "Attach only an environment the location request names."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "location-request-expired",
+      "sentence": "Sign a new location request. This one expired."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "location-request-replayed",
+      "sentence": "Sign a new location request. Each request works once."
+    }
+  },
+  {
+    "status": 413,
+    "body": {
+      "code": "body-too-large",
+      "sentence": "Send a body within the route's size limit."
+    }
+  },
+  {
+    "status": 429,
+    "body": {
+      "code": "too-many-uploads",
+      "sentence": "Wait a minute, then send it again."
+    }
+  },
+  {
+    "status": 502,
+    "body": {
+      "code": "location-driver-failed",
+      "sentence": "A cloud step failed. Check the deploy target's access, then send the request again. Nothing is made twice."
+    }
+  }
+]

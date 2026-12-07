@@ -1,0 +1,57 @@
+[
+  {
+    "location": "eu-main",
+    "resources": [
+      {
+        "kind": "location",
+        "name": "eu-main"
+      }
+    ]
+  },
+  {
+    "location": "eu-main",
+    "environment": "staging",
+    "resources": [
+      {
+        "kind": "execution-role",
+        "name": "baori-staging-run"
+      },
+      {
+        "kind": "run-database",
+        "name": "baori-staging-run"
+      },
+      {
+        "kind": "front-desk",
+        "name": "baori-staging-front-desk"
+      },
+      {
+        "kind": "bucket",
+        "name": "baori-staging-files"
+      },
+      {
+        "kind": "secrets-path",
+        "name": "baori/staging"
+      },
+      {
+        "kind": "front-door",
+        "name": "baori-staging-front-door"
+      },
+      {
+        "kind": "queue",
+        "name": "baori-staging-runs"
+      },
+      {
+        "kind": "dead-letter-queue",
+        "name": "baori-staging-runs-dlq"
+      },
+      {
+        "kind": "scheduler-group",
+        "name": "baori-staging-schedules"
+      },
+      {
+        "kind": "log-group",
+        "name": "/baori/staging/run"
+      }
+    ]
+  }
+]

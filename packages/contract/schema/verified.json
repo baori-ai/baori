@@ -89,6 +89,10 @@
         },
         "mcp": {
           "$ref": "#/$defs/verifiedMcp"
+        },
+        "test_key_help": {
+          "$ref": "connector.json#/properties/test_key_help",
+          "description": "The connector's test_key_help, carried through unchanged so Egret can show where a person gets a test key. The same definition as in connector.json: plain text, at most 500 characters."
         }
       }
     },

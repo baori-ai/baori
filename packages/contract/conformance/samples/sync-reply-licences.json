@@ -1,0 +1,39 @@
+{
+  "interval_seconds": 60,
+  "fast": false,
+  "reconcile": false,
+  "dropped": false,
+  "statement": {
+    "payloadType": "application/vnd.baori.c9.egret-statement.v1+json",
+    "payload": "eyJleGFtcGxlIjp0cnVlfQ==",
+    "signatures": [
+      {
+        "keyid": "egret-document-1",
+        "sig": "MEUCIQDm8D7u0zFGvIHtE8m1r1vC0n4mGbY5k0r9i4c9w2e1aAIgJ6b0rXK8m2F3c5f1q7z9y2a4b6d8e0g2i4k6m8o0q2s="
+      }
+    ]
+  },
+  "key_rotation": {
+    "payloadType": "application/vnd.baori.c9.key-rotation.v1+json",
+    "payload": "eyJleGFtcGxlIjp0cnVlfQ==",
+    "signatures": [
+      {
+        "keyid": "egret-document-1",
+        "sig": "MEUCIQDm8D7u0zFGvIHtE8m1r1vC0n4mGbY5k0r9i4c9w2e1aAIgJ6b0rXK8m2F3c5f1q7z9y2a4b6d8e0g2i4k6m8o0q2s="
+      }
+    ]
+  },
+  "licences": [
+    {
+      "payloadType": "application/vnd.baori.licence.v1+json",
+      "payload": "eyJleGFtcGxlIjp0cnVlfQ==",
+      "signatures": [
+        {
+          "keyid": "eliyce-licence-momo-1",
+          "sig": "MEUCIQDm8D7u0zFGvIHtE8m1r1vC0n4mGbY5k0r9i4c9w2e1aAIgJ6b0rXK8m2F3c5f1q7z9y2a4b6d8e0g2i4k6m8o0q2s="
+        }
+      ]
+    }
+  ],
+  "contract_version": "1"
+}

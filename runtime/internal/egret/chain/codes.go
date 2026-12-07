@@ -115,6 +115,36 @@ const (
 	CodePullNotServing       = "pull-not-serving"
 )
 
+// The codes the egret unblock change adds: the refusals of the config version road (config-upload.json), of the
+// location routes (location-upload.json), and of an Egret statement meant for another server or project. Each has
+// one sentence in sentences.go.
+const (
+	CodeConfigInvalid             = "config-invalid"
+	CodeConfigNotOwner            = "config-not-owner"
+	CodeConfigOtherEnvironment    = "config-other-environment"
+	CodeConfigUnknownEnvironment  = "config-unknown-environment"
+	CodeConfigSequenceStale       = "config-sequence-stale"
+	CodeConfigChainBroken         = "config-chain-broken"
+	CodeConfigUnfit               = "config-unfit"
+	CodeLocationNeedsPerson       = "location-needs-person"
+	CodeLocationOtherLocation     = "location-other-location"
+	CodeLocationOtherEnvironment  = "location-other-environment"
+	CodeLocationRequestExpired    = "location-request-expired"
+	CodeLocationRequestReplayed   = "location-request-replayed"
+	CodeLocationDriverFailed      = "location-driver-failed"
+	CodeStatementAudienceMismatch = "statement-audience-mismatch"
+)
+
+// UnblockCodes are the codes the egret unblock change adds, kept apart from the frozen FR-11 and FR-5 lists.
+func UnblockCodes() []string {
+	return []string{
+		CodeConfigInvalid, CodeConfigNotOwner, CodeConfigOtherEnvironment, CodeConfigUnknownEnvironment,
+		CodeConfigSequenceStale, CodeConfigChainBroken, CodeConfigUnfit, CodeLocationNeedsPerson,
+		CodeLocationOtherLocation, CodeLocationOtherEnvironment, CodeLocationRequestExpired,
+		CodeLocationRequestReplayed, CodeLocationDriverFailed, CodeStatementAudienceMismatch,
+	}
+}
+
 // FR5Codes are the codes of FR-5, in the frozen spec's order, then the two review added. The TS side mirrors each one
 // in codes.ts.
 func FR5Codes() []string {

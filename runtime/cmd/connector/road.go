@@ -6,7 +6,6 @@ import (
 	"io"
 	"maps"
 	"net/http"
-	"net/url"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -25,6 +24,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/policyapi"
 	"github.com/baori-ai/baori/runtime/internal/egret/road"
 	"github.com/baori-ai/baori/runtime/internal/egret/seams"
+	"github.com/baori-ai/baori/runtime/internal/egret/serverid"
 	"github.com/baori-ai/baori/runtime/internal/egret/viewlink"
 	"github.com/baori-ai/baori/runtime/internal/egret/widening"
 	"github.com/baori-ai/baori/runtime/internal/runlog"
@@ -35,8 +35,6 @@ const (
 	// originSetting is this server's own HTTPS origin, the relying party of its passkeys. Unset, no passkey page is
 	// served: a production release and a widening policy then wait, since nobody can confirm them.
 	originSetting = "BAORI_CONNECTOR_ORIGIN"
-	// serverSetting is this server's name as a viewing link's audience.server names it; unset, the origin's host.
-	serverSetting = "BAORI_SERVER_NAME"
 	// egretOriginSetting is the Egret origin the viewing link page takes a link from.
 	egretOriginSetting = "BAORI_EGRET_ORIGIN"
 	// feedSetting is the policy feed file the connector writes and the guard reads, on a volume both share.
@@ -61,7 +59,8 @@ const (
 // roadParts are the runtime road's parts on this server's state volume: the people documents, the road's sequences
 // and progress, the failed-try counter, the Go live confirmations, the widenings held, the server passkey (nil with no
 // origin set), the spent viewing links, what the trimmed C9 refused, the policy feed, the pulled releases, the run log
-// with its spent read nonces (both nil with no run log folder set) and the first policy digest setting.
+// with its spent read nonces (both nil with no run log folder set), the first policy digest setting, and the parts of
+// the config versions, the location gate and the licence feed (see unblockParts).
 type roadParts struct {
 	people    *feedingPeople
 	sequences *road.Sequences
@@ -81,6 +80,7 @@ type roadParts struct {
 	erase     *eraseParts
 	origin    string
 	first     string
+	unblockParts
 }
 
 // roadOf opens every road store under the connector's folder. A folder that cannot be written stops the connector.
@@ -115,8 +115,7 @@ func (w wiring) roadOf(env func(string) string, dir string, parts chainParts) (*
 		waiting: &waitingUploads{held: map[string]seams.DesiredUpload{}}, origin: env(originSetting),
 		pulled: &road.Pulled{Dir: dir}, first: first,
 	}
-	w.runLogOf(env, dir, r)
-	if err := w.eraseOf(env, dir, r); err != nil {
+	if err := w.partsOf(env, dir, r); err != nil {
 		return nil, err
 	}
 	if err := w.passkeysOf(dir, parts, r); err != nil {
@@ -160,21 +159,34 @@ func personsOf(parts chainParts) passkey.Persons {
 	}
 }
 
-// mountRoad mounts the runtime road on the public mux: desired state, trusted roots, people documents, rollback, the
-// approved releases, the pull, the signed run log read, the signed erase, the fix-it count, the shell's assets,
-// and, with a server passkey, the enrol, Go live, widening and viewing link pages. Every road reply names the policy
-// in force.
-func (w wiring) mountRoad(mux *http.ServeMux, p chainParts, r *roadParts, pipe *apply.Pipeline, s egret.Settings,
-	pinned egret.Pinned,
-) {
+// mountRoad mounts the runtime road on the public mux. The road's routes are built on the road's own mux, then each
+// route of the one list roadPatterns that the road serves on this server is mounted on the public mux behind the
+// refusal hook, so a refusal before the runner reaches observed state. The shell's assets are mounted as they are.
+func (w wiring) mountRoad(mux *http.ServeMux, on public) {
+	inner := http.NewServeMux()
+	w.mountRoutes(inner, on)
+	for _, pattern := range roadPatterns() {
+		if served(inner, pattern) {
+			mux.Handle(pattern, road.WithOnRefuse(inner, on.refused))
+		}
+	}
+	mux.Handle("GET "+pages.Prefix, pages.Assets(nil))
+}
+
+// mountRoutes mounts desired state, trusted roots, people documents, rollback, the approved releases, the pull, the
+// signed run log read, the signed erase, the fix-it count, the config versions and the location gate, and, with a
+// server passkey, the enrol, Go live, widening, viewing link, comparison and samples pages. Every road reply names
+// the policy in force. The desired route alone also takes a desired state a stored CI key of the policy signed.
+func (w wiring) mountRoutes(mux *http.ServeMux, on public) {
+	p, r, pipe, s := on.chain, on.road, on.pipe, on.settings
 	signers := policyapi.Signers(p.policies)
 	runner := r.runner(pipe)
 	name := func(handler http.Handler) http.Handler { return chain.NamingPolicy(p.policies, handler) }
 	mux.Handle(chain.DesiredPattern, road.NewDesiredHandler(road.DesiredOptions{
-		Policies: p.policies, Signers: signers, Runner: runner, Sequences: r.sequences, Progress: r.progress,
-		Pulled: r.pulled, Environment: s.Environment, Server: serverIDOf(s.Store), Now: w.clock.Now,
-		Limiter: chain.NewLimiter(w.clock), Walls: &gate.Walls{Now: w.clock.Now},
-		Keyless: road.Keyless(pipe, w.clock.Now),
+		Policies: p.policies, Signers: policyapi.WithCIKeys(p.policies, signers), Runner: runner,
+		Sequences: r.sequences, Progress: r.progress, Pulled: r.pulled, Environment: s.Environment,
+		Server: serverIDOf(s.Store), Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
+		Walls: &gate.Walls{Now: w.clock.Now}, Keyless: road.Keyless(pipe, w.clock.Now),
 	}))
 	mux.Handle(chain.TrustedRootPattern, road.NewTrustedRootHandler(road.RootOptions{
 		Policies: p.policies, Roots: pipe, Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
@@ -198,14 +210,16 @@ func (w wiring) mountRoad(mux *http.ServeMux, p chainParts, r *roadParts, pipe *
 	w.mountRunLog(mux, p, r, s.Environment)
 	w.mountErase(mux, p, r, approved, s.Environment)
 	mux.Handle(chain.FixItPattern, name(fixit.Handler(r.tries, chain.NewLimiter(w.clock))))
-	mux.Handle("GET "+pages.Prefix, pages.Assets(nil))
+	w.mountConfig(mux, on, signers)
+	w.mountLocations(mux, on, signers)
 	if r.passkeys == nil {
 		return
 	}
-	w.mountPages(mux, p, r, runner, s, pinned)
+	w.mountPages(mux, p, r, runner, s, on.pinned)
 }
 
-// mountPages mounts the pages confirmed with the server passkey: enrolment, Go live, widening and the viewing link.
+// mountPages mounts the pages confirmed with the server passkey: enrolment, Go live, widening, and the viewing link
+// with its comparison and samples pages, which share one spent-link store, one limiter and one view count.
 func (w wiring) mountPages(mux *http.ServeMux, p chainParts, r *roadParts, runner *goLiveRunner, s egret.Settings,
 	pinned egret.Pinned,
 ) {
@@ -227,13 +241,15 @@ func (w wiring) mountPages(mux *http.ServeMux, p chainParts, r *roadParts, runne
 	for _, pattern := range []string{chain.WideningPagePattern, chain.WideningShowPattern, chain.WideningPattern} {
 		mux.Handle(pattern, wide)
 	}
-	view := viewlink.NewHandler(viewlink.Options{
+	views := viewlink.Options{
 		Now: w.clock.Now, Keys: statementKeys(s.Store, pinned), Policies: p.policies, People: r.people,
 		Passkeys: r.passkeys, Spent: r.spent, Limiter: chain.NewLimiter(w.clock), Log: w.logger(),
-		EgretOrigin: s.Env(egretOriginSetting), Server: serverName(s.Env), Counts: r.views,
-	})
+		EgretOrigin: s.Env(egretOriginSetting), Server: serverid.Name(s.Env), Counts: r.views,
+	}
+	view := viewlink.NewHandler(views)
 	mux.Handle(chain.ViewPagePattern, view)
 	mux.Handle(chain.ViewPattern, view)
+	mountCompare(mux, views, s)
 }
 
 // policyOptions are the policy route's options: the store, the chain verifier, the audit log, the widenings held for
@@ -285,18 +301,6 @@ func serverIDOf(store egret.Store) func() string {
 		}
 		return id
 	}
-}
-
-// serverName is this server's name in a viewing link's audience: BAORI_SERVER_NAME, else the host of its origin.
-func serverName(env func(string) string) string {
-	if name := env(serverSetting); name != "" {
-		return name
-	}
-	origin, err := url.Parse(env(originSetting))
-	if err != nil {
-		return ""
-	}
-	return origin.Host
 }
 
 // statementKeys gives the Egret statement keys in force: the pinned set with the rotations this server took.

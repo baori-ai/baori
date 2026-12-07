@@ -3895,3 +3895,35 @@ The redesign removes the rail and its run search, moves run choice to Run histor
 - **Security:** Neutral.
 - **Usability:** Neutral; the restored tests guard keyboard reach and paging of Run history.
 - **Edits to earlier suites.** Renamed in place: `bundle-size.test.ts`, `page-credits.test.ts`, `page-danger.test.ts`, `page-dot.test.ts`, `page-frames.test.ts`, `page-journey.test.ts`, `page-player.test.ts`, `page-story-file.test.ts`, `page-story-keys.test.ts`, `plan-graph.test.ts`, `story-frames.test.ts` and `brand-tokens.test.ts`. Removed with the rail: `draw-shell.test.ts` loses its rail row test, and `page-run-search.test.ts` and `run-search-bar.test.ts` are deleted. The other earlier suites this change edits keep every title: `contrast.test.ts`, `brain-board-state.test.ts`, `brain-board.test.tsx`, `console-pane.test.ts`, `controls-console.test.ts`, `draw-kinds.test.ts`, `draw-notebook.test.ts`, `e4-stepup-a11y.test.ts`, `e4-stepup-firefox.test.ts`, `e4-stepup-prompt.test.ts`, `journey-spot.test.ts`, `journey-words.test.ts`, `learned-state.test.ts`, `learning.test.tsx`, `page-approval-stage.test.ts`, `page-controls.test.ts`, `page-ending.test.ts`, `page-live-story.test.ts`, `page-play.test.ts`, `page-presenter.test.ts`, `page-reconfirm.test.ts`, `page-run-link.test.ts`, `page-story.test.ts`, `page-stream.test.ts`, `page-two-plays.test.ts`, `replay.test.ts`, `run-rows.test.ts`, `run-search.test.ts`, `walk-story.test.ts`, `walk.test.ts` and `l7-branch-acceptance.test.ts`.
+
+## 2026-12-07: the Egret framework pieces (change 01M985KK65DZ04KQKHY6E2M1X5)
+
+Status: accepted. The High Table chief ruled OQ-1 to OQ-9 in the change's spec, and the owner chose three open points on 7 December 2026 (rulings D-01M988SAHR9SZV0WNW75DVXR2G, D-01M989R02DKF13MRFAH2M3FK5S and D-01M98ATPAJXDM0DQQVDJ3YXTVS).
+
+- **Issue:** Egret's build waited on framework pieces only Baori can build: the config version road, the location gate, the licence clock, the comparison surface, CI signing beyond GitHub and GitLab, and the server identity.
+- **Chosen (the chief's rulings):**
+  - OQ-1: the config version travels on the runtime road, `PUT /_baori/v1/environments/{environment}/config`, built like the desired-state handler. AF-D164's trimmed sync link stays.
+  - OQ-2: the owner comes from the guard's `approvers.json` mark on the signing person, and the key must also be a strict presence key. Never from a token, the document or Egret.
+  - OQ-3: no ACME code. The second certificate authority is External: Egret (Egret 14.5).
+  - OQ-4: both keyless CircleCI and Buildkite signing and stored-key CI signing.
+  - OQ-5: only the licence check and the embedded Eliyce key slot. No store-listing pointer and no Momo shell here (AF-D151).
+  - OQ-6: the run database is Aurora PostgreSQL 16.3 Serverless v2 with the Data API. Each environment gets one queue, one dead-letter queue and one role. The memory key is made inside the gate and never returned. F7 refuses a delete while the database exists.
+  - OQ-7: `contract-v1.0.0-rc.4` is cut from main after merge, and Egret re-pins it. No gating for rc.3 Egrets before launch.
+  - OQ-8: `licences[]` travels on the sync reply. A licence not signed by Eliyce is refused.
+  - OQ-9: viewing-link purposes become `names`, `compare` and `samples`. `changes` stays retired (AF-D134).
+- **Chosen (the gap rulings):**
+  - Log retention: the `baori.log-retention-days` tag, or 7 days in staging and 30 in production when it is absent.
+  - Labels: every setting on the compare page shows its plain label from the settings table, then its exact name.
+  - Enrol without an origin: a server with no origin still enrols, without an identity. A name is never sent without its origin.
+  - A skipped sequence: a config sequence may skip numbers. Only one at or below the last applied one is refused.
+- **Chosen (the owner's rulings):**
+  - D-01M988SAHR9SZV0WNW75DVXR2G (`users-baori`): `approvers.json` names the owner as `"users": {"baori-key": "<person id>"}` with `operator: true`. No schema change. Rejected: a new `person` field, and any operator with any presence key.
+  - D-01M989R02DKF13MRFAH2M3FK5S (`first-starts`): when nothing is applied yet, the first version a server sees starts the chain. The owner rule still applies. Rejected: only sequence 1 may start it, which would lock out a new server or one that lost its folder.
+  - D-01M98ATPAJXDM0DQQVDJ3YXTVS (`server-always`): every statement must name this server; the project is checked too once a trust policy names one. Rejected: refusing every statement until a trust policy exists.
+  - D-01M98BYHNY6EFPA0SYZHBGE1Y3 (`enrolled-id`): a server with no origin takes a statement addressed to its enrolled id. With an origin, a statement to its name or to its id is taken. Rejected: refusing statements until an origin is set.
+- **Supersedes or amends:** Supersedes nothing. Completes the config version road follow-up of 3 December 2026.
+- **Scalability:** One database, two queues and one role per environment; the database pauses when idle.
+- **Maintenance:** The owner convention needs no schema change, and the CI pins are table rows.
+- **Cost:** An idle environment costs storage only, since its database pauses.
+- **Security:** The owner needs both the approvers mark and a strict presence key; the memory key never leaves the gate; keyless CircleCI and Buildkite bind the pipeline, not the branch.
+- **Usability:** A new server takes Egret's next config version without a manual reset.

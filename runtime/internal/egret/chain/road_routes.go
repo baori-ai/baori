@@ -53,3 +53,57 @@ func PolicyUploadRoute() Route {
 		[]string{CodeFirstPolicyAlreadyEnrolled})
 	return route
 }
+
+// ConfigRoute is PUT /_baori/v1/environments/{environment}/config, the route of config-upload.json.
+func ConfigRoute() Route {
+	codes := bodyCodes()
+	codes[http.StatusBadRequest] = append(codes[http.StatusBadRequest], CodeConfigInvalid)
+	codes[http.StatusForbidden] = []string{CodeSignerNotTrusted, CodeKeyPausedRemoval, CodeConfigNotOwner}
+	codes[http.StatusConflict] = []string{
+		CodeConfigOtherEnvironment, CodeConfigUnknownEnvironment, CodeConfigSequenceStale, CodeConfigChainBroken,
+		CodeConfigUnfit,
+	}
+	return Route{Pattern: ConfigPattern, Param: paramEnvironment, MaxBody: ConfigMaxBody, Codes: codes}
+}
+
+// LocationRoute is PUT /_baori/v1/locations/{location}, the create route of location-upload.json.
+func LocationRoute() Route {
+	return Route{Pattern: LocationPattern, Param: LocationParam, MaxBody: LocationMaxBody, Codes: locationCodes()}
+}
+
+// LocationEnvironmentRoute is PUT /_baori/v1/locations/{location}/environments/{environment}, the attach route of
+// location-upload.json. Its Param is the environment; the location is the LocationParam path value.
+func LocationEnvironmentRoute() Route {
+	return Route{
+		Pattern: LocationEnvironmentPattern, Param: paramEnvironment, MaxBody: LocationMaxBody,
+		Codes: locationCodes(),
+	}
+}
+
+// CompareRoute is POST /_baori/v1/compare: the production column of the comparison, opened only through a viewing
+// link of purpose compare. It answers the refusals of view-link.json.
+func CompareRoute() Route {
+	route := ViewRoute()
+	route.Pattern = ComparePattern
+	return route
+}
+
+// SamplesRoute is POST /_baori/v1/samples: the shadow sample runs, opened only through a viewing link of purpose
+// samples. It answers the refusals of view-link.json.
+func SamplesRoute() Route {
+	route := ViewRoute()
+	route.Pattern = SamplesPattern
+	return route
+}
+
+// locationCodes are the refusals of both location routes; a cloud step that failed is 502.
+func locationCodes() map[int][]string {
+	codes := bodyCodes()
+	codes[http.StatusForbidden] = []string{CodeSignerNotTrusted, CodeLocationNeedsPerson}
+	codes[http.StatusConflict] = []string{
+		CodeLocationOtherLocation, CodeLocationOtherEnvironment, CodeLocationRequestExpired,
+		CodeLocationRequestReplayed,
+	}
+	codes[http.StatusBadGateway] = []string{CodeLocationDriverFailed}
+	return codes
+}

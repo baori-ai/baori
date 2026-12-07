@@ -87,6 +87,7 @@ export function entryOf(folder: string, source: VerifiedSource): VerifiedEntry {
     hosts: sorted(block.hosts),
     scopes: sorted(block.scopes),
     tools,
+    ...(block.test_key_help === undefined ? {} : { test_key_help: block.test_key_help }),
     ...mcpParts(folder, block),
   }
 }

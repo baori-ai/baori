@@ -145,7 +145,7 @@ func (p PeopleFiles) Put(ctx context.Context, doc seams.PeopleDocument) error {
 	if err != nil {
 		return fmt.Errorf("writing a people document: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil { //nolint:gosec // a digest-named path, checked
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return fmt.Errorf("making the people folder: %w", err)
 	}
 	if err := linkOnce(path, raw); !errors.Is(err, seams.ErrExists) {
@@ -169,7 +169,7 @@ func linkOnce(path string, raw []byte) error {
 	if err != nil {
 		return fmt.Errorf("writing a people document: %w", err)
 	}
-	defer func() { _ = os.Remove(temp.Name()) }() //nolint:gosec // the temporary file this function made
+	defer func() { _ = os.Remove(temp.Name()) }()
 	_, writeErr := temp.Write(raw)
 	if err := errors.Join(writeErr, temp.Close()); err != nil {
 		return fmt.Errorf("writing a people document: %w", err)

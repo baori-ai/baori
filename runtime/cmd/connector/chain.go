@@ -98,7 +98,8 @@ func (w wiring) releaseGate(p chainParts, r *roadParts, roots road.Roots, enviro
 }
 
 // public is what the public address serves: the chain, the runtime road, the apply pipeline, the settings, the
-// pinned Egret keys the viewing link is verified under and the set-up page (nil with no set-up digest).
+// pinned Egret keys the viewing link is verified under, the set-up page (nil with no set-up digest) and the hook every
+// road refusal reaches, the observer's, so a refusal before the runner shows in the next observed state.
 type public struct {
 	chain    chainParts
 	road     *roadParts
@@ -106,6 +107,7 @@ type public struct {
 	settings egret.Settings
 	pinned   egret.Pinned
 	setup    *setup.Page
+	refused  road.OnRefuse
 }
 
 // servePublic serves the policy and source uploads and the runtime road on the public address, behind the server's
@@ -139,7 +141,7 @@ func (w wiring) publicMux(on public) *http.ServeMux {
 	handler := sources.NewHandler(p.policies, p.sources, on.settings.Environment, w.clock)
 	mux.Handle(chain.SourcePattern, chain.NamingPolicy(p.policies,
 		chain.Limit(upload, chain.NewLimiter(w.clock), chain.BodyLimit(upload, handler))))
-	w.mountRoad(mux, p, on.road, on.pipe, on.settings, on.pinned)
+	w.mountRoad(mux, on)
 	if on.setup != nil {
 		limited := chain.BodyLimit(chain.Route{MaxBody: setup.MaxBody, Codes: map[int][]string{
 			http.StatusRequestEntityTooLarge: {chain.CodeBodyTooLarge},

@@ -178,11 +178,7 @@ func (e *Engine) Close() {
 
 // Workers lists every worker with its live runs. Running, waiting and parked runs all hold their worker.
 func (e *Engine) Workers() ([]WorkerStatus, error) {
-	runs, err := e.options.Store.Runs("")
-	if err != nil {
-		return nil, fmt.Errorf("listing the runs: %w", err)
-	}
-	return e.options.Workers.StatusesOf(runs, stepplan.Final), nil
+	return e.options.WorkerStatuses(stepplan.Final)
 }
 
 // AddWorker makes a new worker current for every run started from now on.
@@ -231,14 +227,22 @@ type StartRequest struct {
 	Deliver string
 }
 
-// admission is what a new run is checked against before it is recorded.
-func (e *Engine) admission() admitted.Admission {
-	return admitted.Admission{Gate: e.control, Check: e.Check, Input: e.checkCompiled, Admit: e.options.Admit}
+// admission is what a new run is checked against before it is recorded; what AdmitPlan spent on it goes in spent.
+func (e *Engine) admission(spent *options.Spent) admitted.Admission {
+	a := admitted.Admission{Gate: e.control, Check: e.Check, Input: e.checkCompiled, Admit: e.options.Admit}
+	a.AdmitPlan = e.options.Spending(spent)
+	return a
 }
 
-// Start checks the plan and the input, records the run and starts driving it. It returns the run id at once.
+// Start settles the plan, checks it and the input, records the run and starts driving it. It returns the run id at
+// once.
 func (e *Engine) Start(req StartRequest) (string, error) {
-	queued, data, err := e.admission().Run(req.Plan, req.Input)
+	var err error
+	if req.Plan, err = e.options.Settled(req.Plan); err != nil {
+		return "", err
+	}
+	var spent options.Spent
+	queued, data, err := e.admission(&spent).Run(req.Plan, req.Input)
 	if err != nil {
 		return "", err
 	}
@@ -252,6 +256,7 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 		defer e.runs.Lock(run.ID)()
 	}
 	if err := e.options.Store.CreateRun(run); err != nil {
+		e.options.Unadmitted(spent)
 		return "", fmt.Errorf("recording the run: %w", err)
 	}
 	e.callers.Hold(run.ID, req.Waiting)

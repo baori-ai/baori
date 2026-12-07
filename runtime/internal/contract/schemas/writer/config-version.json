@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/config-version/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori config version",
+  "description": "The configuration of one agent in one environment, set in Egret and signed like a release as a DSSE envelope with payload type application/vnd.baori.config-version.v1+json. It carries every value in full, never a difference from an earlier version; a key left out takes the code version's starting value. It never names a person and never holds an address, a phone number or a secret: roles and channels only. It never carries a change class, a fits flag or a confirmation: class and fit are always computed by code. A signed config version is never changed; a rollback is a new version with the older values. Verifying its signature is not acceptance: the road checks agent, environment, sequence and previous before it applies one.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "doc_type",
+    "config_id",
+    "agent",
+    "environment",
+    "made_for",
+    "sequence",
+    "created_at",
+    "values"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "doc_type": {
+      "const": "baori.config-version"
+    },
+    "config_id": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/ulid",
+      "description": "The id of this config version. Opaque; readers never parse it."
+    },
+    "agent": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/name",
+      "description": "The agent these values are for."
+    },
+    "environment": {
+      "type": "string",
+      "maxLength": 63,
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "description": "The environment these values are for, as environments.json names it."
+    },
+    "made_for": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
+      "description": "The code version these values were made for: the SHA-256 of the signed release payload bytes, never its release_id label. A config version made for another code version still fits when its values fit."
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Rises by one per agent and environment, starting at 1."
+    },
+    "previous": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
+      "description": "The SHA-256 of the previous config version's signed payload bytes: the exact bytes inside its envelope, not the envelope and not a re-serialised object. Absent at sequence 1 and required after it."
+    },
+    "created_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime"
+    },
+    "values": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "https://baori.ai/schema/common/v1.json#/$defs/settingValue"
+      },
+      "description": "Every value set for this agent in this environment, in full. A key appears at most once per target, and only keys of the settings table are written."
+    }
+  },
+  "if": {
+    "required": ["sequence"],
+    "properties": {
+      "sequence": {
+        "const": 1
+      }
+    }
+  },
+  "then": {
+    "not": {
+      "required": ["previous"]
+    }
+  },
+  "else": {
+    "required": ["previous"]
+  }
+}

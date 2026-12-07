@@ -254,6 +254,10 @@
     "value": "application/vnd.baori.config-version.v1+json"
   },
   {
+    "def": "payloadType",
+    "value": "application/vnd.baori.location-request.v1+json"
+  },
+  {
     "def": "settingValue",
     "value": {
       "key": "step.model",

@@ -11,6 +11,37 @@ const (
 	CodeNotSetUp         = "view-not-set-up"
 )
 
+// The codes the comparison and samples pages show on top of the view codes: what the comparison found, and the empty
+// states. They are page states, not refusals, so no route lists them.
+const (
+	CodeCompareSame         = "compare-same"
+	CodeCompareNoProduction = "compare-no-production"
+	CodeCompareNoOther      = "compare-no-other"
+	CodeCompareWaiting      = "compare-waiting"
+	CodeSamplesNone         = "samples-none"
+)
+
+// CompareSentences are the plain sentences of the comparison page: the view sentences, and one for each state it can
+// end on. A setting still marked waiting is shown, and the page says it does not change a run yet.
+func CompareSentences() map[string]string {
+	out := Sentences()
+	out[CodeOpenedAlone] = "Open this from Egret. This page shows the comparison only when Egret opens it."
+	out[CodeCompareSame] = "Both environments are the same. Nothing differs in the flows or the settings."
+	out[CodeCompareNoProduction] = "Nothing is live in production yet, so there is no production column."
+	out[CodeCompareNoOther] = "There is no second release to compare with yet."
+	out[CodeCompareWaiting] = "This setting is still marked waiting. It is shown here, but it does not change a " +
+		"run yet."
+	return out
+}
+
+// SamplesSentences are the plain sentences of the samples page: the view sentences, and the one for no samples.
+func SamplesSentences() map[string]string {
+	out := Sentences()
+	out[CodeOpenedAlone] = "Open this from Egret. This page shows sample runs only when Egret opens it."
+	out[CodeSamplesNone] = "No sample runs are ready yet. They show here once a shadow run has kept some."
+	return out
+}
+
 // Sentences are the plain sentences the view page shows, one per code it can meet. A used or an expired link reads
 // the same, so the page never says which.
 func Sentences() map[string]string {

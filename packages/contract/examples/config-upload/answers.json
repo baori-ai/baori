@@ -1,0 +1,16 @@
+[
+  {
+    "state": "applied",
+    "agent": "refunds",
+    "environment": "staging",
+    "sequence": 3,
+    "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+  },
+  {
+    "state": "already-applied",
+    "agent": "refunds",
+    "environment": "staging",
+    "sequence": 3,
+    "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
+  }
+]

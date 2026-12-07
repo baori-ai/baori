@@ -1,0 +1,53 @@
+{
+  "id": "D-01M98ATPAJXDM0DQQVDJ3YXTVS",
+  "category": "architecture-path",
+  "title": "Statement audience on a server with no trust policy yet",
+  "context": "W7 refuses every Egret statement when the expected audience is unset; WIE takes the project from the trust policy in force, so a server with no trust policy yet refuses every statement. The server name is always known (serverid).",
+  "options": [
+    {
+      "option_key": "server-always",
+      "label": "Always check the server name; check the project too once a trust policy names one",
+      "one_line_preview": "Always check the server name; check the project too once a trust policy names one",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "fail-closed",
+      "label": "Refuse every statement until a trust policy exists",
+      "one_line_preview": "Refuse every statement until a trust policy exists",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "server-always",
+  "created_at": "2026-12-07T13:24:27.602Z",
+  "status": "resolved",
+  "change": "01M985KK65DZ04KQKHY6E2M1X5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 157,
+    "none_reason": "No earlier answer on statement audience"
+  },
+  "chosen": "server-always",
+  "rationale": "High Table chief (owner mandate). Security: the server name alone already stops a statement meant for another server from being replayed here, and the project is added as soon as it is known. Usability: a newly enrolled server still takes Egret's statements, so enrolment is not broken. Scalability and cost: no extra round trip. Maintenance: one rule in apply/statement.go; an empty server name still fails closed.",
+  "resolved_at": "2026-12-07T13:24:28.848Z",
+  "decision_id": "D-01M98ATPAJXDM0DQQVDJ3YXTVS",
+  "fingerprint": "sha256:6f54db97b7cee467711c6cd3123534e0c65ffddd5eebfc45d378cc36887e1937",
+  "question": "Statement audience on a server with no trust policy yet",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M985KK65DZ04KQKHY6E2M1X5",
+  "ttl_until": "2027-03-07T13:24:27.602Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "server-always",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-07T13:24:28.848Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "High Table chief (owner mandate). Security: the server name alone already stops a statement meant for another server from being replayed here, and the project is added as soon as it is known. Usability: a newly enrolled server still takes Egret's statements, so enrolment is not broken. Scalability and cost: no extra round trip. Maintenance: one rule in apply/statement.go; an empty server name still fails closed."
+  }
+}

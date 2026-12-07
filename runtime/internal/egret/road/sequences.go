@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+
+	"github.com/baori-ai/baori/runtime/internal/egret/settings"
 )
 
 // sequencesFile is the file under the connector folder the road's last accepted sequences live in.
@@ -72,17 +74,5 @@ func (s *Sequences) save() error {
 
 // writeAtomic writes a 0600 file by a temporary file in the same folder and a rename, so a reader never sees half.
 func writeAtomic(path string, raw []byte) error {
-	temp, err := os.CreateTemp(filepath.Dir(path), ".road-*")
-	if err != nil {
-		return err
-	}
-	defer func() { _ = os.Remove(temp.Name()) }()
-	if _, err := temp.Write(raw); err != nil {
-		_ = temp.Close()
-		return err
-	}
-	if err := temp.Close(); err != nil {
-		return err
-	}
-	return os.Rename(temp.Name(), path)
+	return settings.WriteAtomic(path, ".road-*", raw)
 }

@@ -1,0 +1,95 @@
+[
+  {
+    "status": 400,
+    "body": {
+      "code": "bad-bundle",
+      "sentence": "Send a signed Sigstore bundle v0.3 as the body or header the route names."
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "code": "wrong-media-type",
+      "sentence": "Send the body with the media type the route names."
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "code": "config-invalid",
+      "sentence": "Fix what the detail code names in the config version, then sign it and send it again.",
+      "detail_code": "settings-secret"
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "code": "signer-not-trusted",
+      "sentence": "Sign with a key the trust policy on this server lists."
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "code": "key-paused-removal",
+      "sentence": "Use another key; this key is being removed and cannot release to production."
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "code": "config-not-owner",
+      "sentence": "Have the owner sign this config version with a strict presence key. It widens the settings, or its kind of change is unknown."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "config-other-environment",
+      "sentence": "Send the config version to the environment it names."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "config-unknown-environment",
+      "sentence": "Add the environment to the trust policy first, or send the config version to an environment the policy holds."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "config-sequence-stale",
+      "sentence": "Sign a new config version with a sequence above the last one this environment applied."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "config-chain-broken",
+      "sentence": "Set previous to the digest of the config version this environment applied, then sign it again."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "config-unfit",
+      "sentence": "Change the setting the detail code names so it fits the release, then sign it again.",
+      "detail_code": "host-not-candidate"
+    }
+  },
+  {
+    "status": 413,
+    "body": {
+      "code": "body-too-large",
+      "sentence": "Send a body within the route's size limit."
+    }
+  },
+  {
+    "status": 429,
+    "body": {
+      "code": "too-many-uploads",
+      "sentence": "Wait a minute, then send it again."
+    }
+  }
+]

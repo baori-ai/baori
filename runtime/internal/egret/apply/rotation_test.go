@@ -26,7 +26,10 @@ func TestUE14ALostRotationIsRecoveredAndOldStatementsStillVerify(t *testing.T) {
 	if !slices.Equal(got, []string{"key_rotation:applied", "statement:applied"}) {
 		t.Fatalf("got %v, want the rotation then the new statement applied", got)
 	}
-	restarted := &Pipeline{Pinned: f.pipeline.Pinned, Store: f.store, Clock: f.clock, Environment: env}
+	restarted := &Pipeline{
+		Pinned: f.pipeline.Pinned, Store: f.store, Clock: f.clock, Environment: env,
+		Audience: f.pipeline.Audience,
+	}
 	_ = f.store.MemoryStore.Save(func() egret.State { s := f.state(); s.Statement = nil; return s }())
 	outcomes := restarted.Apply(context.Background(), egret.Reply{Statement: before})
 	if len(outcomes) != 1 || outcomes[0].Code != CodeApplied {

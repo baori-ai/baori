@@ -3311,6 +3311,10 @@ export interface VerifiedEntry {
     [k: string]: VerifiedTool
   }
   mcp?: VerifiedMcp
+  /**
+   * The connector's test_key_help, carried through unchanged so Egret can show where a person gets a test key. The same definition as in connector.json: plain text, at most 500 characters.
+   */
+  test_key_help?: string
 }
 export interface VerifiedTool {
   access: 'read' | 'write'
@@ -5669,6 +5673,7 @@ export interface SignerHelperRequest {
     | 'application/vnd.baori.run-log-read.v1+json'
     | 'application/vnd.baori.licence.v1+json'
     | 'application/vnd.baori.config-version.v1+json'
+    | 'application/vnd.baori.location-request.v1+json'
   /**
    * The standard base64 of the exact PAE bytes to sign.
    */
@@ -5886,7 +5891,7 @@ export interface RollbackRequest {
 }
 
 /**
- * A single-use link Egret mints so one person of the current trust policy can see names on their own server (I27). Signed as a DSSE envelope with payload type application/vnd.baori.c9.view-link.v1+json by Egret's statement key. The page sends it only in the Baori-View-Link header with a passkey assertion bound to its nonce; a link in the query string is refused. expires_at is at most 60 seconds after issued_at, and the server allows 5 seconds of clock skew.
+ * A single-use link Egret mints so one person of the current trust policy can see names, the production side of a comparison or shadow samples on their own server (I27). Signed as a DSSE envelope with payload type application/vnd.baori.c9.view-link.v1+json by Egret's statement key. The page sends it only in the Baori-View-Link header with a passkey assertion bound to its nonce; a link in the query string is refused. expires_at is at most 60 seconds after issued_at, and the server allows 5 seconds of clock skew.
  */
 export interface ViewLink {
   /**
@@ -5902,9 +5907,9 @@ export interface ViewLink {
    */
   environment: string
   /**
-   * names: the people of the reach. Any other purpose, such as the retired changes, is refused with view-link-purpose-retired.
+   * names: the people of the reach. compare: the production column of the comparison of two environments' settings. samples: the shadow sample runs. Each page opens only through a link of its own purpose. Any other purpose, such as the retired changes, is refused with view-link-purpose-retired.
    */
-  purpose: 'names'
+  purpose: 'names' | 'compare' | 'samples'
   /**
    * The one project and server the link opens on.
    */
@@ -6486,6 +6491,133 @@ export interface ConfigVersion {
  * One setting value, in full: its key, the step or host it is for, its type and the value in the shape its type names. A code version settings document lists the starting values in this shape and a config version lists the values set in Egret. Whether the type and the value fit the key's declaration (its type and inclusive bounds) is checked by code against the settings table.
  */
 /**
+ * What a fresh connector sends Egret to enrol (POST /connector/enrol): the enrolment code from the install command, the server public key, and, when known, this server's public origin and name. The origin and name are the same pair observed state carries, so Egret shows the server by the name its viewing links and statements are checked against. Both are optional: a server with no public origin still enrols. Never a secret, a private key or a person.
+ */
+export interface EnrolRequest {
+  /**
+   * The single-use enrolment code from the install command.
+   */
+  code: string
+  /**
+   * The server public key as the standard base64 of its PKIX DER.
+   */
+  public_key: string
+  /**
+   * The environment the code was issued for, which Egret's attempt limit counts by.
+   */
+  environment?: string
+  /**
+   * The enrolment proof: HMAC-SHA256 under the install command's enrolment proof secret, over the server public key as PKIX DER, as standard base64. Never the secret itself.
+   */
+  proof?: string
+  /**
+   * This server's public origin from BAORI_CONNECTOR_ORIGIN: scheme and host, and a port only if one is used, with no path, query, userinfo or trailing slash. https, or http for localhost only. Left out when the server has no public origin.
+   */
+  server_origin?: string
+  /**
+   * The name this server reports and checks viewing links and statements against: BAORI_SERVER_NAME, else the host of server_origin with its port. Sent only beside server_origin.
+   */
+  server_name?: string
+}
+
+/**
+ * An environment of the current trust policy, or production.
+ */
+export interface ConfigUploadRequest {
+  environment: Environment
+  content_type: 'application/vnd.dev.sigstore.bundle.v0.3+json'
+  content_length?: number
+}
+
+/**
+ * A request to create one location in the customer's own cloud account and attach its environments (OQ-6). Signed by a key of the current trust policy and sent as a Sigstore bundle v0.3 whose DSSE envelope has payload type application/vnd.baori.location-request.v1+json, to PUT /_baori/v1/locations/{location} and PUT /_baori/v1/locations/{location}/environments/{environment}. It names places only and never carries key material: no memory key, secret, password, token or credential is accepted, by any field name. The memory key of each environment is made inside the gate and never leaves it. It works once and expires at most 300 seconds after issued_at; the server allows 5 seconds of clock skew.
+ */
+export interface LocationRequest {
+  /**
+   * The location to create; it equals the path location.
+   */
+  location: string
+  /**
+   * The customer's cloud account the location lives in, such as a 12-digit AWS account id.
+   */
+  account: string
+  /**
+   * The cloud region of the location, such as eu-west-1.
+   */
+  region: string
+  /**
+   * The environments to attach, each by name. An attach call names one of them in its path.
+   */
+  environments: LocationEnvironment[]
+  /**
+   * At least 128 random bits in base64url without padding; a nonce seen again before expires_at is refused with location-request-replayed.
+   */
+  nonce: string
+  /**
+   * When the request was signed.
+   */
+  issued_at: string
+  /**
+   * At most 300 seconds after issued_at; else location-request-expired.
+   */
+  expires_at: string
+  contract_version: '1'
+}
+/**
+ * One environment to attach to the location.
+ */
+export interface LocationEnvironment {
+  /**
+   * The environment name, as the trust policy names it.
+   */
+  name: string
+  /**
+   * True for production: its run database has deletion protection, and the call needs a present person.
+   */
+  production: boolean
+  /**
+   * How many days its log groups keep events, from the list AWS allows. Left out, it is 7 in staging and 30 in production.
+   */
+  log_retention_days?:
+    | 1
+    | 3
+    | 5
+    | 7
+    | 14
+    | 30
+    | 60
+    | 90
+    | 120
+    | 150
+    | 180
+    | 365
+    | 400
+    | 545
+    | 731
+    | 1096
+    | 1827
+    | 2192
+    | 2557
+    | 2922
+    | 3288
+    | 3653
+}
+
+/**
+ * A location name.
+ */
+export type Location = string
+/**
+ * An environment of the current trust policy, or production.
+ */
+export interface LocationUploadRequest {
+  location: Location
+  environment?: Environment
+  content_type: 'application/vnd.dev.sigstore.bundle.v0.3+json'
+  content_length?: number
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [
@@ -6826,6 +6958,7 @@ export const payloadTypes = [
   'application/vnd.baori.run-log-read.v1+json',
   'application/vnd.baori.licence.v1+json',
   'application/vnd.baori.config-version.v1+json',
+  'application/vnd.baori.location-request.v1+json',
 ] as const
 
 /** $defs.signatureRefusal of schema/common.json, in its order. */

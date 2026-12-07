@@ -46,16 +46,16 @@ func auditLines(t *testing.T, raw *bytes.Buffer) []chain.AuditRecord {
 // it was issued and one issued more than 5 s ahead are refused with rollback-expired.
 func TestEF15RollbackExpiresAtTheEdges(t *testing.T) {
 	issued := now.Add(-requestLife)
-	for _, at := range []time.Duration{-time.Second, 0, time.Second, requestSkew} {
+	for _, at := range []time.Duration{-time.Second, 0, time.Second, RequestSkew} {
 		rig := newRollbackRig(t)
 		rig.options.Now = func() time.Time { return now.Add(at) }
 		rig.put(t, rollbackDoc(release(4), 10, issued, policyDigest)).is(t, http.StatusOK, "")
 	}
 	refused := map[string]map[string]any{
-		"past the skew": rollbackDoc(release(4), 10, issued.Add(-requestSkew-time.Second), policyDigest),
+		"past the skew": rollbackDoc(release(4), 10, issued.Add(-RequestSkew-time.Second), policyDigest),
 		"over 300 s":    expiringDoc(rollbackDoc(release(4), 10, now, policyDigest), now.Add(requestLife+time.Second)),
 		"before issued": expiringDoc(rollbackDoc(release(4), 10, now, policyDigest), now),
-		"issued ahead":  rollbackDoc(release(4), 10, now.Add(requestSkew+time.Second), policyDigest),
+		"issued ahead":  rollbackDoc(release(4), 10, now.Add(RequestSkew+time.Second), policyDigest),
 	}
 	for name, doc := range refused {
 		t.Run(name, func(t *testing.T) {

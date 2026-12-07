@@ -47,7 +47,7 @@ func TestAttachEnvironmentCreatesTaggedResources(t *testing.T) {
 		t.Fatalf("the bucket's lifecycle is %q", fake.lifecycle[envID()+"-"+account])
 	}
 	if fake.secrets["baori/"+envID()+"/BAORI_MEMORY_KEY"] != memoryKey || len(fake.apis) != 2 ||
-		fake.groups[envID()] != 2 || len(fake.roles) != 2 {
+		fake.groups[envID()] != 2 || len(fake.roles) != 3 {
 		t.Fatalf("the attach made %d secrets, %d APIs, the group %d times and %d roles", len(fake.secrets),
 			len(fake.apis), fake.groups[envID()], len(fake.roles))
 	}

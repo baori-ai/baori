@@ -12,6 +12,11 @@ export type {
   PullRequest,
   RunLogRead,
   RunLog,
+  EnrolRequest,
+  ConfigUploadRequest,
+  LocationRequest,
+  LocationEnvironment,
+  LocationUploadRequest,
 } from '../types.js'
 
 /** The people document and the runtime road (C11): the routes that carry desired state, roots, people, rollback, pull and the run log. */
@@ -89,4 +94,34 @@ export function checkRunLog(value: unknown): Checked<T.RunLog> {
 /** Reads a run log answer as a consumer. */
 export function readRunLog(value: unknown): Checked<T.RunLog> {
   return checked<T.RunLog>('run-log', 'reader', value)
+}
+
+/** Checks an enrol request, with its optional server origin and name, as a writer. */
+export function checkEnrolRequest(value: unknown): Checked<T.EnrolRequest> {
+  return checked<T.EnrolRequest>('enrol-request', 'writer', value)
+}
+
+/** Reads an enrol request as a consumer. */
+export function readEnrolRequest(value: unknown): Checked<T.EnrolRequest> {
+  return checked<T.EnrolRequest>('enrol-request', 'reader', value)
+}
+
+/** Checks the parts of a config version upload the connector reads before the body, as a writer. */
+export function checkConfigUpload(value: unknown): Checked<T.ConfigUploadRequest> {
+  return checked<T.ConfigUploadRequest>('config-upload', 'writer', value)
+}
+
+/** Checks a signed location request as a writer: places only, never key material. */
+export function checkLocationRequest(value: unknown): Checked<T.LocationRequest> {
+  return checked<T.LocationRequest>('location-request', 'writer', value)
+}
+
+/** Reads a signed location request as a consumer; a field named like key material is still refused. */
+export function readLocationRequest(value: unknown): Checked<T.LocationRequest> {
+  return checked<T.LocationRequest>('location-request', 'reader', value)
+}
+
+/** Checks the parts of a location gate call the connector reads before the body, as a writer. */
+export function checkLocationUpload(value: unknown): Checked<T.LocationUploadRequest> {
+  return checked<T.LocationUploadRequest>('location-upload', 'writer', value)
 }

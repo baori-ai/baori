@@ -127,9 +127,11 @@ func TestUE07RunnerAndSignerFakes(t *testing.T) {
 		seams.StageLive, seams.StageFailed,
 	}
 	for _, stage := range stages {
-		state := egret.ObservedState{RoadBlocks: egret.RoadBlocks{Progress: []egret.ObservedProgress{
-			{Environment: "qa", ReleaseDigest: digest, Stage: string(stage)},
-		}}}
+		row := egret.ObservedProgress{Environment: "qa", ReleaseDigest: digest, Stage: string(stage)}
+		if stage == seams.StageFailed {
+			row.Code = "release-failed"
+		}
+		state := egret.ObservedState{RoadBlocks: egret.RoadBlocks{Progress: []egret.ObservedProgress{row}}}
 		if err := state.Valid(); err != nil {
 			t.Fatalf("got stage %s refused by observed state, want the two lists equal", stage)
 		}
