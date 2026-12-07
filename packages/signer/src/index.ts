@@ -18,6 +18,7 @@ export {
   type PolicyCall,
   type BuiltPolicy,
   type BuiltPeopleDocument,
+  type CiIdentityInput,
 } from './policy/build.ts'
 export { removePlanLimits, type RemoveLimitsOptions } from './policy/remove-limits.ts'
 export {

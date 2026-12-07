@@ -18,7 +18,7 @@ import type { CiReleased, CiSigner } from './release-ci.js'
 type Env = (name: string) => string | undefined
 
 /** The environment variable that holds the stored key: a PKCS#8 PEM, or the base64 of that PEM or of its DER. */
-export const storedKeyVariable = 'BAORI_CI_SIGNING_KEY'
+const storedKeyVariable = 'BAORI_CI_SIGNING_KEY'
 
 /** The stored key's signer and its public side, for the trust policy and the post-write check. */
 export interface StoredKey {
