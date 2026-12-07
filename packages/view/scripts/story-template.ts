@@ -12,9 +12,9 @@ import { STORY_SLOT } from '../src/data/story-file.js'
 const staticDir = fileURLToPath(new URL('../static', import.meta.url))
 const fromAssets = (path: string): string => join(staticDir, path.replace(/^\//, ''))
 
-const SCRIPT = /<script type="module" crossorigin src="([^"]+)"><\/script>/g
+const SCRIPT = /<script type="module" crossorigin src="([^"]+)"><\/script[^>]*>/g
 const STYLE = /<link rel="stylesheet" crossorigin href="([^"]+)">/g
-const CLASSIC = /<script src="([^"]+)"><\/script>/g
+const CLASSIC = /<script src="([^"]+)"><\/script[^>]*>/g
 const FONT = /url\((\/assets\/[^)]+\.(woff2|ttf))\)/g
 const FONT_TYPES: Readonly<Record<string, string>> = { woff2: 'font/woff2', ttf: 'font/ttf' }
 
