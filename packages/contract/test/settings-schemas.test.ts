@@ -53,8 +53,8 @@ void test('AC-1: the code settings and config version schemas are draft 2020-12,
   assert.equal(common.settingValue?.additionalProperties, false)
 })
 
-void test('AC-1: both schemas are published rows with their sha256, and the guard counts 64 schemas', () => {
-  assert.equal(versionedSchemas.length, 64)
+void test('AC-1: both schemas are published rows with their sha256, and the guard counts 68 schemas', () => {
+  assert.equal(versionedSchemas.length, 68)
   for (const name of [...names, 'common.json']) {
     assert.deepEqual(schemaVersions[name], {
       version: '1.0.0',

@@ -44,6 +44,11 @@
     "sha256": "d2ca8eea34fc1cdb5653ab95ee7459c700d26d6360d5d611ef2cb70f60b6ad05",
     "mark": "published"
   },
+  "config-upload.json": {
+    "version": "1.0.0",
+    "sha256": "e844c0ae34814d6dbe52ea15fce8574dc56f6860152ceeb5a11143eef3b3888f",
+    "mark": "published"
+  },
   "config-version.json": {
     "version": "1.0.0",
     "sha256": "ece576c6620c44904b511f06740f576bd4a7c6b107575ed747c3dc0cafbad238",
@@ -73,6 +78,11 @@
     "version": "1.0.0",
     "sha256": "2fe0b10a36b6ff8ba5f33fcee44a09226345bd49ee9b8033e10fbaefb5d4c65b",
     "mark": "internal"
+  },
+  "enrol-request.json": {
+    "version": "1.0.0",
+    "sha256": "14f2bc4e983c6bf69095f08050f185f805f1f18282f9fd6482f1c8a483a35afa",
+    "mark": "published"
   },
   "entries.json": {
     "version": "1.0.0",
@@ -122,6 +132,16 @@
   "licence.json": {
     "version": "1.0.0",
     "sha256": "c209e9dd460efc5080148e873ea164eb2ce0c827255dc709751ce29d00950094",
+    "mark": "published"
+  },
+  "location-request.json": {
+    "version": "1.0.0",
+    "sha256": "e6e26cea64a20cdd4e4beae5325ea17f320c5903fa448bfc8222174e79ce56a0",
+    "mark": "published"
+  },
+  "location-upload.json": {
+    "version": "1.0.0",
+    "sha256": "7bbfed946577b4413d1519be20d4e48aa788841b3f696db83c18d1faaafe15ba",
     "mark": "published"
   },
   "memory-driver.json": {
@@ -206,7 +226,7 @@
   },
   "protocol/observed-state.json": {
     "version": "1.0.0",
-    "sha256": "efe287d647acadb2a4e760be6f09b888558272693b4fd3392183fa84f29a87eb",
+    "sha256": "561c0f57c40dcae6cebfd5b3e27033c6b0d3e3e523e23a173f357f4cd8b96426",
     "mark": "published"
   },
   "protocol/permission-snapshot.json": {
@@ -221,7 +241,7 @@
   },
   "protocol/sync-reply.json": {
     "version": "1.0.0",
-    "sha256": "a944bb85c6eb8cc564626ce819866d0c8b0a2e2caadac1b0e2c6cbef60c57616",
+    "sha256": "8c2188a847e422e95b81d699edd5b2a7f564e1168d7c8fbff200464517cc5717",
     "mark": "published"
   },
   "protocol/trusted-root.json": {
@@ -311,12 +331,12 @@
   },
   "verified.json": {
     "version": "1.0.0",
-    "sha256": "f74fd7fc578dcca96f4d1c77519eeff6dcbade35118479a4e114f3c81a8151cd",
+    "sha256": "3498565e22e5fb05dee350a4cef91a1f970c83b7fe5986d0cdc88950f32ace44",
     "mark": "internal"
   },
   "view-link.json": {
     "version": "1.0.0",
-    "sha256": "c82cfa1eae819b646bf8e77ed6ae7716df03c86dfa56ea58c6bb7904ecdb74ee",
+    "sha256": "c80a2cb2fa2d80c575d16d35d26259c13bdbd8cacbb1a534a0004cd6437b9b8b",
     "mark": "published"
   }
 }

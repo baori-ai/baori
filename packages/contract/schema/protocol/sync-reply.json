@@ -3,7 +3,7 @@
   "$id": "https://baori.ai/schema/protocol/sync-reply.json",
   "x-baori-contract-version": "1.0.0",
   "title": "Sync reply",
-  "description": "What Egret answers a sync with (C9, AF-D164): status goes up in the sync call, and only the Egret statement and a rotation of the statement key come down. Nothing in a reply can start, stop or change a release: desired state, the trusted root and the release and approval bundles travel only on the runtime road. The reply itself is not signed; each document it carries is a DSSE envelope verified with its own payload type before it is parsed.",
+  "description": "What Egret answers a sync with (C9, AF-D164): status goes up in the sync call, and only the Egret statement, a rotation of the statement key and renewed store agent licences come down. Nothing in a reply can start, stop or change a release or a configuration: desired state, config versions, the trusted root and the release and approval bundles travel only on the runtime road. The reply itself is not signed; each document it carries is a DSSE envelope verified with its own payload type before it is parsed.",
   "type": "object",
   "required": ["interval_seconds", "fast", "reconcile", "dropped", "contract_version"],
   "additionalProperties": false,
@@ -28,6 +28,15 @@
     "key_rotation": {
       "$ref": "https://baori.ai/schema/common/v1.json#/$defs/dsseEnvelope",
       "description": "A signed rotation of Egret's statement key, a DSSE envelope with payload type application/vnd.baori.c9.key-rotation.v1+json. It rotates no other key."
+    },
+    "licences": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "$ref": "https://baori.ai/schema/common/v1.json#/$defs/dsseEnvelope"
+      },
+      "description": "Renewed store agent licences Egret relays, at most one per installed store agent: each a DSSE envelope with payload type application/vnd.baori.licence.v1+json. Egret only carries them. The runtime verifies each against the embedded Eliyce key and refuses one signed by any other key, even though Egret sent it. Left out when there is none."
     },
     "contract_version": {
       "const": "1",

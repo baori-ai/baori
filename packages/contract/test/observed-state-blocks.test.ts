@@ -49,7 +49,8 @@ void test('UE-04 AC-6: observed state holds the new blocks with counts, fixed en
     'live',
     'failed',
   ]) {
-    const progress = [{ environment: 'staging', release_digest: digest, stage }]
+    const code = stage === 'failed' ? { code: 'desired-old-sequence' } : {}
+    const progress = [{ environment: 'staging', release_digest: digest, stage, ...code }]
     assert.equal(observed({ ...sample, progress }), true, stage)
   }
   for (const state of ['ok', 'warning', 'paused']) {

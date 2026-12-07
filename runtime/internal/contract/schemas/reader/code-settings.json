@@ -1,0 +1,443 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/reader/code-settings/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori code version settings",
+  "description": "The settings of one agent in one code version: which settings it declares, each with its starting value, and the hosts it declares as candidates. Its $defs hold the settings table, each setting defined once as data (key, type, unit, inclusive enforced bounds, owning layer and change rule), which TypeScript, Egret and a later Go copy read alike. A setting without a change rule and bounds cannot be declared. Configuration only sets declared settings within their bounds and switches declared candidate hosts on or off; it never adds a tool, a host or a data class.",
+  "type": "object",
+  "required": ["schema_version", "doc_type", "agent", "code_version", "candidates", "settings"],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "doc_type": {
+      "const": "baori.code-settings"
+    },
+    "agent": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/name",
+      "description": "The agent these settings belong to, as the release projection names it."
+    },
+    "code_version": {
+      "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest",
+      "description": "The signed release this code version is: the SHA-256 of the release's signed payload bytes, never its release_id label."
+    },
+    "candidates": {
+      "type": "object",
+      "required": ["hosts"],
+      "description": "What the code declares that configuration may switch on or off.",
+      "properties": {
+        "hosts": {
+          "type": "array",
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/host"
+          },
+          "description": "The candidate hosts, from the release projection. A config version may only switch one of these on, by an exact lower case match."
+        }
+      }
+    },
+    "settings": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/settingValue"
+      },
+      "description": "Every setting this code version declares, each with its starting value. A config version that leaves a key out takes this starting value; a key not listed here is not declared by this code version."
+    }
+  },
+  "$defs": {
+    "declaration": {
+      "title": "SettingDeclaration",
+      "type": "object",
+      "description": "One setting, defined once: its key, the name people see, its type and unit, the inclusive bounds a value must stay within, the layer that owns it, what a value is set for, how a change is classed and where its starting value comes from.",
+      "required": [
+        "key",
+        "name",
+        "type",
+        "unit",
+        "bounds",
+        "layer",
+        "target",
+        "change",
+        "starts_from",
+        "status"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/settingKey"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "The name people see, as in 'Budget per month: 50 to 80 (wider)'."
+        },
+        "type": {
+          "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/settingType"
+        },
+        "unit": {
+          "type": "string",
+          "description": "What the bounds count. on-off: a switch, 0 off and 1 on. minor-units: the amount_minor of money in the code version's currency. approvers and runs-per-day: a whole number. seconds: a duration after normalising. roles: how many roles are listed. characters: the length of the text.",
+          "x-known-values": [
+            "on-off",
+            "minor-units",
+            "approvers",
+            "runs-per-day",
+            "seconds",
+            "roles",
+            "characters"
+          ]
+        },
+        "bounds": {
+          "type": "object",
+          "required": ["min", "max"],
+          "description": "The inclusive bounds every value is checked against, in the unit. A value at min or max is accepted; one step past either is refused.",
+          "properties": {
+            "min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "layer": {
+          "type": "string",
+          "description": "Who owns the value. code: agent.yaml and TypeScript, changed by a code version. environment: Egret, per environment, changed by a config version. permission-snapshot: who holds which role. runtime-secret: secret values, set from the browser on the runtime and never in a document.",
+          "x-known-values": ["code", "environment", "permission-snapshot", "runtime-secret"]
+        },
+        "target": {
+          "type": "string",
+          "enum": ["agent", "step", "host"],
+          "description": "What one value is set for: the whole agent (no target), one approval or AI step (the target is the step), or one candidate host (the target is the host)."
+        },
+        "change": {
+          "type": "string",
+          "enum": [
+            "higher-is-wider",
+            "higher-is-narrower",
+            "on-is-wider",
+            "on-is-narrower",
+            "more-is-wider",
+            "label",
+            "unknown"
+          ],
+          "description": "How a change of the value is classed, computed by code and never judged by a person or an AI. Equal values are equivalent under every rule. higher-is-wider: a higher number, amount or longer duration is widening, a lower one narrowing. higher-is-narrower: the other way round. on-is-wider: switching on is widening, off narrowing. on-is-narrower: switching on is narrowing, off widening. more-is-wider: a set that only gains roles is widening, one that only loses roles narrowing, any other change unknown. label: any change is equivalent. unknown: any change is unknown, which is treated as widening."
+        },
+        "starts_from": {
+          "type": "string",
+          "enum": ["code", "framework"],
+          "description": "Where the starting value comes from: the code version, or the framework when the code states none (framework_start)."
+        },
+        "framework_start": {
+          "description": "The framework's starting value, present exactly when starts_from is framework.",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ready", "waiting"],
+          "description": "ready: a code version can declare the setting today. waiting: the release cannot carry its starting value yet, so no code version declares it and a value for it does not fit until the release-carried settings follow-up."
+        }
+      },
+      "if": {
+        "required": ["starts_from"],
+        "properties": {
+          "starts_from": {
+            "const": "framework"
+          }
+        }
+      },
+      "then": {
+        "required": ["framework_start"]
+      },
+      "else": {
+        "not": {
+          "required": ["framework_start"]
+        }
+      }
+    },
+    "settingTable": {
+      "title": "SettingTable",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/declaration"
+      },
+      "description": "The settings table: every setting Baori declares today, each once. Rows Egret alone needs are added later; settingKey is an open enum so an older reader reads them.",
+      "const": [
+        {
+          "key": "host.on",
+          "name": "Host",
+          "type": "switch",
+          "unit": "on-off",
+          "bounds": {
+            "min": 0,
+            "max": 1
+          },
+          "layer": "environment",
+          "target": "host",
+          "change": "on-is-wider",
+          "starts_from": "code",
+          "status": "ready"
+        },
+        {
+          "key": "budget.run.money",
+          "name": "Budget per run",
+          "type": "money",
+          "unit": "minor-units",
+          "bounds": {
+            "min": 0,
+            "max": 100000000000
+          },
+          "layer": "environment",
+          "target": "agent",
+          "change": "higher-is-wider",
+          "starts_from": "code",
+          "status": "ready"
+        },
+        {
+          "key": "budget.month.money",
+          "name": "Budget per month",
+          "type": "money",
+          "unit": "minor-units",
+          "bounds": {
+            "min": 0,
+            "max": 100000000000
+          },
+          "layer": "environment",
+          "target": "agent",
+          "change": "higher-is-wider",
+          "starts_from": "code",
+          "status": "ready"
+        },
+        {
+          "key": "budget.park.most",
+          "name": "Highest raise while parked",
+          "type": "money",
+          "unit": "minor-units",
+          "bounds": {
+            "min": 0,
+            "max": 100000000000
+          },
+          "layer": "environment",
+          "target": "agent",
+          "change": "higher-is-wider",
+          "starts_from": "code",
+          "status": "waiting"
+        },
+        {
+          "key": "budget.park.wait",
+          "name": "Parked run waits",
+          "type": "duration",
+          "unit": "seconds",
+          "bounds": {
+            "min": 60,
+            "max": 2592000
+          },
+          "layer": "environment",
+          "target": "agent",
+          "change": "unknown",
+          "starts_from": "code",
+          "status": "waiting"
+        },
+        {
+          "key": "approval.count",
+          "name": "Approvers needed",
+          "type": "integer",
+          "unit": "approvers",
+          "bounds": {
+            "min": 0,
+            "max": 10
+          },
+          "layer": "environment",
+          "target": "step",
+          "change": "higher-is-narrower",
+          "starts_from": "code",
+          "status": "ready"
+        },
+        {
+          "key": "approval.roles",
+          "name": "Approver roles",
+          "type": "roles",
+          "unit": "roles",
+          "bounds": {
+            "min": 1,
+            "max": 10
+          },
+          "layer": "environment",
+          "target": "step",
+          "change": "more-is-wider",
+          "starts_from": "code",
+          "status": "ready"
+        },
+        {
+          "key": "approval.remind_after",
+          "name": "First reminder after",
+          "type": "duration",
+          "unit": "seconds",
+          "bounds": {
+            "min": 60,
+            "max": 2592000
+          },
+          "layer": "environment",
+          "target": "step",
+          "change": "higher-is-wider",
+          "starts_from": "code",
+          "status": "waiting"
+        },
+        {
+          "key": "approval.escalate_after",
+          "name": "Escalate after",
+          "type": "duration",
+          "unit": "seconds",
+          "bounds": {
+            "min": 60,
+            "max": 2592000
+          },
+          "layer": "environment",
+          "target": "step",
+          "change": "higher-is-wider",
+          "starts_from": "code",
+          "status": "waiting"
+        },
+        {
+          "key": "approval.escalate_to",
+          "name": "Escalate to",
+          "type": "roles",
+          "unit": "roles",
+          "bounds": {
+            "min": 0,
+            "max": 10
+          },
+          "layer": "environment",
+          "target": "step",
+          "change": "more-is-wider",
+          "starts_from": "code",
+          "status": "waiting"
+        },
+        {
+          "key": "approval.channel",
+          "name": "Approval channel",
+          "type": "channel",
+          "unit": "characters",
+          "bounds": {
+            "min": 1,
+            "max": 32
+          },
+          "layer": "environment",
+          "target": "step",
+          "change": "unknown",
+          "starts_from": "code",
+          "status": "ready"
+        },
+        {
+          "key": "pause",
+          "name": "Pause",
+          "type": "switch",
+          "unit": "on-off",
+          "bounds": {
+            "min": 0,
+            "max": 1
+          },
+          "layer": "environment",
+          "target": "agent",
+          "change": "on-is-narrower",
+          "starts_from": "framework",
+          "framework_start": false,
+          "status": "ready"
+        },
+        {
+          "key": "runs.max_per_day",
+          "name": "Most runs per day",
+          "type": "integer",
+          "unit": "runs-per-day",
+          "bounds": {
+            "min": 1,
+            "max": 10000000
+          },
+          "layer": "environment",
+          "target": "agent",
+          "change": "higher-is-wider",
+          "starts_from": "framework",
+          "framework_start": 10000000,
+          "status": "ready"
+        },
+        {
+          "key": "step.model",
+          "name": "Model",
+          "type": "model",
+          "unit": "characters",
+          "bounds": {
+            "min": 1,
+            "max": 128
+          },
+          "layer": "environment",
+          "target": "step",
+          "change": "unknown",
+          "starts_from": "code",
+          "status": "waiting"
+        },
+        {
+          "key": "schedule.when",
+          "name": "Schedule",
+          "type": "schedule",
+          "unit": "characters",
+          "bounds": {
+            "min": 9,
+            "max": 100
+          },
+          "layer": "environment",
+          "target": "agent",
+          "change": "unknown",
+          "starts_from": "code",
+          "status": "waiting"
+        },
+        {
+          "key": "schedule.label",
+          "name": "Schedule label",
+          "type": "label",
+          "unit": "characters",
+          "bounds": {
+            "min": 1,
+            "max": 80
+          },
+          "layer": "environment",
+          "target": "agent",
+          "change": "label",
+          "starts_from": "code",
+          "status": "waiting"
+        },
+        {
+          "key": "alert.route",
+          "name": "Alert route",
+          "type": "route",
+          "unit": "characters",
+          "bounds": {
+            "min": 6,
+            "max": 70
+          },
+          "layer": "environment",
+          "target": "agent",
+          "change": "unknown",
+          "starts_from": "code",
+          "status": "waiting"
+        }
+      ]
+    }
+  }
+}

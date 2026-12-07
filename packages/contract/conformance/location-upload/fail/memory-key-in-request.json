@@ -1,0 +1,6 @@
+{
+  "location": "eu-main",
+  "environment": "staging",
+  "content_type": "application/vnd.dev.sigstore.bundle.v0.3+json",
+  "memory_key": "bm90LWEtcmVhbC1rZXk="
+}

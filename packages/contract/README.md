@@ -54,7 +54,10 @@ The published set is the contract other products depend on:
 - `common`, `release`, `trust-policy`, `people-document`, `source-upload`
 - the store agent `licence` (I34, AF-D169), signed by each store agent's own Eliyce licence key
 - `approval-statement`, `policy-upload`
-- the settings of an agent: `code-settings` (the settings table and a code version's settings) and `config-version`
+- the settings of an agent: `code-settings` (the settings table and a code version's settings) and `config-version`,
+  with its road `config-upload`
+- enrolment: `enrol-request`, with the server's origin and name
+- the location gate: `location-request` and its route `location-upload`
 - the runtime road: `desired-upload`, `trusted-root-upload`, `people-upload`, `rollback-request`, `view-link`,
   `pull-request`, `run-log-read` and its answer `run-log`
 

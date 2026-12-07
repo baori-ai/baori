@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/reader/enrol-request/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori enrol request",
+  "description": "What a fresh connector sends Egret to enrol (POST /connector/enrol): the enrolment code from the install command, the server public key, and, when known, this server's public origin and name. The origin and name are the same pair observed state carries, so Egret shows the server by the name its viewing links and statements are checked against. Both are optional: a server with no public origin still enrols. Never a secret, a private key or a person.",
+  "type": "object",
+  "required": ["code", "public_key"],
+  "properties": {
+    "code": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "description": "The single-use enrolment code from the install command."
+    },
+    "public_key": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 4096,
+      "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+      "description": "The server public key as the standard base64 of its PKIX DER."
+    },
+    "environment": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "The environment the code was issued for, which Egret's attempt limit counts by."
+    },
+    "proof": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+      "description": "The enrolment proof: HMAC-SHA256 under the install command's enrolment proof secret, over the server public key as PKIX DER, as standard base64. Never the secret itself."
+    },
+    "server_origin": {
+      "type": "string",
+      "maxLength": 255,
+      "pattern": "^(https://[A-Za-z0-9][A-Za-z0-9.-]{0,252}|http://localhost)(:[0-9]{1,5})?$",
+      "description": "This server's public origin from BAORI_CONNECTOR_ORIGIN: scheme and host, and a port only if one is used, with no path, query, userinfo or trailing slash. https, or http for localhost only. Left out when the server has no public origin."
+    },
+    "server_name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+      "description": "The name this server reports and checks viewing links and statements against: BAORI_SERVER_NAME, else the host of server_origin with its port. Sent only beside server_origin."
+    }
+  },
+  "if": {
+    "required": ["server_name"]
+  },
+  "then": {
+    "required": ["server_origin"]
+  }
+}

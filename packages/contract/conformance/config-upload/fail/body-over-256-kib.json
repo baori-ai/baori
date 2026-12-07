@@ -1,0 +1,5 @@
+{
+  "environment": "staging",
+  "content_type": "application/vnd.dev.sigstore.bundle.v0.3+json",
+  "content_length": 262145
+}

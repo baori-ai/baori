@@ -48,16 +48,19 @@ export const contractNames = [
   'draft',
   'code-settings',
   'config-version',
+  'enrol-request',
+  'config-upload',
+  'location-request',
+  'location-upload',
 ] as const
 
-/** The contracts that are OpenAPI documents: a fixture is the UploadRequest the runtime checks before the body. */
-const routeContracts: ReadonlySet<string> = new Set([
-  'source-upload',
-  'policy-upload',
-  'desired-upload',
-  'trusted-root-upload',
-  'people-upload',
-])
+/**
+ * The contracts that are OpenAPI documents, every one named <route>-upload: a fixture is the UploadRequest the runtime
+ * checks before the body.
+ */
+const routeContracts: ReadonlySet<string> = new Set(
+  contractNames.filter((name) => name.endsWith('-upload')),
+)
 
 /** One of the contracts with conformance fixtures. */
 export type ContractName = (typeof contractNames)[number]

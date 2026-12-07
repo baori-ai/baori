@@ -39,6 +39,10 @@ export const addedContracts: Readonly<Record<string, string>> = {
   'draft.json': 'DraftDescription',
   'code-settings.json': 'CodeSettings',
   'config-version.json': 'ConfigVersion',
+  'enrol-request.json': 'EnrolRequest',
+  'config-upload.json': 'ConfigUploadRequest',
+  'location-request.json': 'LocationRequest',
+  'location-upload.json': 'LocationUploadRequest',
 }
 
 /** The route contracts: OpenAPI documents whose type is the UploadRequest the connector checks before the body. */
@@ -48,11 +52,13 @@ export const routeContractFiles: ReadonlySet<string> = new Set([
   'desired-upload.json',
   'trusted-root-upload.json',
   'people-upload.json',
+  'config-upload.json',
+  'location-upload.json',
 ])
 
 /** The schemas that refer to common.json by its address. */
 export const newContractFiles =
-  /^(release|trust-policy|state|case|receipt|approval-statement|case-test|attack-library|signer-helper|project|people-map|erase-request|people-document|rollback-request|view-link|pull-request|run-log-read|run-log|environments|licence|erase-receipt|draft|code-settings|config-version)\.json$/
+  /^(release|trust-policy|state|case|receipt|approval-statement|case-test|attack-library|signer-helper|project|people-map|erase-request|people-document|rollback-request|view-link|pull-request|run-log-read|run-log|environments|licence|erase-receipt|draft|code-settings|config-version|enrol-request|location-request)\.json$/
 
 const read = (dir: string, file: string): unknown =>
   JSON.parse(readFileSync(join(dir, file), 'utf8'))
