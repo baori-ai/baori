@@ -65,6 +65,15 @@ func TestAC3AnIAMRequestThroughTheSeamKeepsTheClientsRegion(t *testing.T) {
 	}
 }
 
+// Guard refuses nothing outside a test run, so an unreadable endpoint reaches build there; build refuses it by name.
+func TestAnUnreadableAddressIsRefusedBeforeAnythingIsSigned(t *testing.T) {
+	client := &Client{Settings: aws.Settings{Endpoint: "http://127.0.0.1:1/%zz"}, Host: "s3", Service: "s3"}
+	built, err := client.build(context.Background(), Request{Method: http.MethodGet, Path: "/"})
+	if built != nil || err == nil || !strings.Contains(err.Error(), "the s3 address cannot be read") {
+		t.Fatalf("an unreadable address gave %v %v", built, err)
+	}
+}
+
 // Today every global host is signed for us-east-1, so the aws-cn and aws-us-gov partitions, whose global IAM hosts
 // sign for other regions, are a known limit (docs/drivers/aws.md). This pins that behaviour until it is solved.
 func TestAGlobalRequestFromAnotherPartitionIsStillSignedForUSEast1Today(t *testing.T) {

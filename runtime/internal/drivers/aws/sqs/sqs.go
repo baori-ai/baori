@@ -10,7 +10,6 @@ package sqs
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"strconv"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
@@ -54,25 +53,20 @@ func (c Client) do(ctx context.Context, operation string, in, out any) error {
 
 // Attributes are the dead-letter queue's and the queue's attributes: both SSE-SQS, the dead-letter queue keeping a
 // message 14 days and the queue moving one there after MaxReceives receives.
-func Attributes(q Queues) (dead, queue map[string]string, err error) {
-	redrive, err := json.Marshal(map[string]string{
+func Attributes(q Queues) (dead, queue map[string]string) {
+	// Marshalling a map of strings to strings cannot fail, so the error is not read.
+	redrive, _ := json.Marshal(map[string]string{
 		"deadLetterTargetArn": ARN(q.Region, q.Account, q.Dead), "maxReceiveCount": strconv.Itoa(MaxReceives),
 	})
-	if err != nil {
-		return nil, nil, fmt.Errorf("writing the redrive policy of %s: %w", q.Queue, err)
-	}
 	dead = map[string]string{"SqsManagedSseEnabled": "true", "MessageRetentionPeriod": strconv.Itoa(deadRetention)}
 	queue = map[string]string{"SqsManagedSseEnabled": "true", "RedrivePolicy": string(redrive)}
-	return dead, queue, nil
+	return dead, queue
 }
 
 // Ensure makes the dead-letter queue first, then the queue that sends to it, each tagged; a queue already there is
 // kept and set to these attributes.
 func (c Client) Ensure(ctx context.Context, q Queues) error {
-	dead, queue, err := Attributes(q)
-	if err != nil {
-		return err
-	}
+	dead, queue := Attributes(q)
 	if err := c.one(ctx, q.Dead, dead, q.Tags); err != nil {
 		return err
 	}

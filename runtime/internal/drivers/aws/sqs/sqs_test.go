@@ -124,7 +124,7 @@ func TestAC34AQueueThereWithOtherAttributesIsBroughtToTheseNotMadeAgain(t *testi
 	if err := client.Ensure(t.Context(), q); err != nil {
 		t.Fatalf("AC-34 converging the queue: %v", err)
 	}
-	_, want, _ := sqs.Attributes(q)
+	_, want := sqs.Attributes(q)
 	if !maps.Equal(fake.queues[q.Queue], want) || len(fake.queues) != 2 {
 		t.Fatalf("AC-34 the queue holds %v, want %v", fake.queues[q.Queue], want)
 	}
