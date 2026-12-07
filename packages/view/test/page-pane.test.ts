@@ -48,6 +48,9 @@ const streamOpened = (page: Page): Promise<unknown> => readSent(page, '/run_fake
 /** Waits for the next step test poll, sent once a second, which the watcher misses when it fires before the watch. */
 const stepTestsPolled = (page: Page): Promise<unknown> => readSent(page, '/api/step-tests')
 
+/** Waits for the next controls read, sent every five seconds, which the watcher misses when the first fires before the watch. */
+const controlsPolled = (page: Page): Promise<unknown> => readSent(page, '/api/controls')
+
 void test('AC-24: the pane page picks a run through the same guard reads and key, frames nothing, and offers no control action', async () => {
   const standalone = await openShell(browser, { guard })
   const full = watchReads(standalone.page)
@@ -55,6 +58,7 @@ void test('AC-24: the pane page picks a run through the same guard reads and key
     await Promise.all([
       streamOpened(standalone.page),
       stepTestsPolled(standalone.page),
+      controlsPolled(standalone.page),
       pickRun(standalone.page, 'run_fake'),
     ])
     await standalone.page.locator('[data-step="largeRefund"]').waitFor()
