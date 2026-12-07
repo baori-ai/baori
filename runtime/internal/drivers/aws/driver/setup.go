@@ -221,7 +221,8 @@ func productionOf(environment drivers.Environment) bool {
 
 // AttachEnvironment creates the environment's own execution role under the boundary, its object store with its
 // lifecycle, its front desk table, its secrets path with a memory key made here and never given back, its run
-// database, its queue and dead-letter queue, its log group with its retention, then its function outside any VPC, its
+// database, read back for its ARN and the ARN of the secret RDS keeps its password in, its queue and dead-letter
+// queue, its log group with its retention, then its function outside any VPC with those two ARNs in its settings, its
 // front door and WebSocket API and its schedule group, all tagged. The log group is made before the function, so no
 // log is ever kept without a retention. Running it again makes nothing twice and never replaces the memory key. When
 // a step fails it gives the environment's reference with the error and undoes nothing, since a re-run attach may be
@@ -243,13 +244,14 @@ func (d *Driver) AttachEnvironment(
 	if err != nil {
 		return ref, err
 	}
+	var reached rds.Found
 	compute := func(ctx context.Context, n names, tags map[string]string) error {
-		return d.compute(ctx, n, tags, environment.Settings)
+		return d.compute(ctx, n, tags, withRunDatabase(reached, environment.Settings))
 	}
 	database := func(ctx context.Context, n names, tags map[string]string) error {
-		return d.runDatabase(n).Ensure(ctx, rds.Cluster{
-			ID: n.cluster(), Writer: n.writer(), Production: production, Tags: tags,
-		})
+		found, err := d.ensureRunDatabase(ctx, n, tags, production)
+		reached = found
+		return err
 	}
 	groups := func(ctx context.Context, n names, tags map[string]string) error {
 		return logs.Client{Call: d.client(n.region, logs.Service, logs.Service)}.Ensure(ctx,
@@ -294,6 +296,20 @@ func isHyphen(r rune) bool { return r == '-' }
 
 func (d *Driver) runDatabase(n names) rds.Client {
 	return rds.Client{Call: d.client(n.region, rds.Service, rds.Service)}
+}
+
+// ensureRunDatabase makes the run database and its writer, then reads back its ARN and the ARN of the secret RDS keeps
+// its password in, never the secret's value.
+func (d *Driver) ensureRunDatabase(ctx context.Context, n names, tags map[string]string, production bool) (
+	rds.Found, error,
+) {
+	database := d.runDatabase(n)
+	if err := database.Ensure(ctx, rds.Cluster{
+		ID: n.cluster(), Writer: n.writer(), Production: production, Tags: tags,
+	}); err != nil {
+		return rds.Found{}, err
+	}
+	return database.Reach(ctx, n.cluster())
 }
 
 func (d *Driver) queues(ctx context.Context, n names, tags map[string]string) error {
@@ -374,6 +390,28 @@ func Settings(n names) map[string]string {
 		"BAORI_WAKES_GROUP": n.group(), "BAORI_WAKES_TARGET_ARN": n.liveARN(),
 		"BAORI_WAKES_ROLE_ARN": n.roleARN(RoleScheduler), "BAORI_TARGET": "aws",
 	}
+}
+
+// The settings the function reaches its own run database through the Data API with: the cluster ARN, the ARN of the
+// secret RDS keeps its master password in, and the database name. They are ARNs and a name, never a secret value.
+const (
+	SettingRunDatabaseARN       = "BAORI_RUN_DATABASE_ARN"
+	SettingRunDatabaseSecretARN = "BAORI_RUN_DATABASE_SECRET_ARN" //nolint:gosec // a setting's name, not a credential
+	SettingRunDatabaseName      = "BAORI_RUN_DATABASE_NAME"
+)
+
+// withRunDatabase gives the environment's settings with its own run database's ARNs and name set over any given.
+func withRunDatabase(reached rds.Found, given map[string]string) map[string]string {
+	out := map[string]string{
+		SettingRunDatabaseARN: reached.ARN, SettingRunDatabaseSecretARN: reached.SecretARN,
+		SettingRunDatabaseName: rds.Database,
+	}
+	for key, value := range given {
+		if _, set := out[key]; !set {
+			out[key] = value
+		}
+	}
+	return out
 }
 
 // withSettings adds the environment's own settings to the driver's, never over one of the driver's.

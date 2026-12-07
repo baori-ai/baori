@@ -72,10 +72,13 @@ type Cluster struct {
 	Tags       map[string]string
 }
 
-// Found is a cluster read back: never its password or secret value.
+// Found is a cluster read back: never its password or secret value. SecretARN is the ARN of the secret RDS keeps the
+// master password in, which RDS names itself, so it is only known by reading the cluster back.
+// https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_MasterUserSecret.html
 type Found struct {
 	ID            string `xml:"DBClusterIdentifier"`
 	ARN           string `xml:"DBClusterArn"`
+	SecretARN     string `xml:"MasterUserSecret>SecretArn"`
 	Status        string `xml:"Status"`
 	Engine        string `xml:"Engine"`
 	EngineVersion string `xml:"EngineVersion"`
@@ -179,6 +182,24 @@ func (c Client) Describe(ctx context.Context, id string) (Found, bool, error) {
 		}
 	}
 	return Found{}, false, nil
+}
+
+// ErrNoSecret says a run database has no ARN or no secret RDS keeps its password in, so the Data API cannot reach it.
+var ErrNoSecret = errors.New("the run database has no password secret from RDS yet")
+
+// Reach reads back the cluster's ARN and the ARN of the secret RDS keeps its master password in, the two ARNs the Data
+// API is called with. It never reads the secret's value.
+func (c Client) Reach(ctx context.Context, id string) (Found, error) {
+	found, there, err := c.Describe(ctx, id)
+	switch {
+	case err != nil:
+		return Found{}, err
+	case !there:
+		return Found{}, fmt.Errorf("%w: %s", ErrMissing, id)
+	case found.ARN == "" || found.SecretARN == "":
+		return Found{}, fmt.Errorf("%w: %s, attach again in a few minutes", ErrNoSecret, id)
+	}
+	return found, nil
 }
 
 // Exists says whether the cluster exists in any state, deleting among them. It is the question the memory key's

@@ -35,6 +35,8 @@ type fakeRDS struct {
 	writers  map[string]url.Values
 	calls    []string
 	lostOnce string
+	// secrets maps a cluster to the ARN of the secret RDS keeps its password in; a cluster not here has none yet.
+	secrets map[string]string
 }
 
 func fault(w http.ResponseWriter, status int, code string) {
@@ -77,11 +79,20 @@ func (f *fakeRDS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			`<DescribeDBClustersResult><DBClusters><DBCluster><DBClusterIdentifier>` + id + `</DBClusterIdentifier>` +
 			`<DBClusterArn>` + rds.ClusterARN(region, account, id) + `</DBClusterArn><Status>` + f.status[id] +
 			`</Status><Engine>` + held.Get("Engine") + `</Engine><EngineVersion>` + held.Get("EngineVersion") +
-			`</EngineVersion><HttpEndpointEnabled>true</HttpEndpointEnabled></DBCluster></DBClusters>` +
+			`</EngineVersion><HttpEndpointEnabled>true</HttpEndpointEnabled>` + f.secretOf(id) + `</DBCluster></DBClusters>` +
 			`</DescribeDBClustersResult></DescribeDBClustersResponse>`))
 		return
 	}
 	_, _ = w.Write([]byte(`<` + action + `Response/>`))
+}
+
+// secretOf is the MasterUserSecret element of a cluster, empty when RDS has not named one.
+func (f *fakeRDS) secretOf(id string) string {
+	if f.secrets[id] == "" {
+		return ""
+	}
+	return `<MasterUserSecret><SecretArn>` + f.secrets[id] + `</SecretArn><SecretStatus>active</SecretStatus>` +
+		`</MasterUserSecret>`
 }
 
 func newRDS(t *testing.T) (*fakeRDS, rds.Client) {
@@ -252,5 +263,36 @@ func TestAC36APausedRunDatabaseIsRetriedLongEnoughForAResumeAfterADay(t *testing
 	}
 	if waited := at.Now().Sub(start); waited < dataapi.DefaultResumeBudget || waited > 2*dataapi.DefaultResumeBudget {
 		t.Fatalf("AC-36 the store gave up after %v, not its bound", waited)
+	}
+}
+
+// @obligation AC-30
+// TestAC30ReachReadsTheClusterARNAndTheRDSSecretARNAndNoValue proves Reach gives the cluster's own ARN and the ARN of
+// the secret RDS named for it, refuses a cluster with no such secret yet and one that is not there, and never asks
+// Secrets Manager for the secret's value.
+func TestAC30ReachReadsTheClusterARNAndTheRDSSecretARNAndNoValue(t *testing.T) {
+	fake, client := newRDS(t)
+	made := cluster(false)
+	if err := client.Ensure(t.Context(), made); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Reach(t.Context(), made.ID); !errors.Is(err, rds.ErrNoSecret) {
+		t.Fatalf("AC-30 a cluster with no RDS secret yet was reached: %v", err)
+	}
+	secret := "arn:aws:secretsmanager:" + region + ":" + account + ":secret:rds!cluster-0a1b-c2d3"
+	fake.mu.Lock()
+	fake.secrets = map[string]string{made.ID: secret}
+	fake.mu.Unlock()
+	found, err := client.Reach(t.Context(), made.ID)
+	if err != nil || found.ARN != rds.ClusterARN(region, account, made.ID) || found.SecretARN != secret {
+		t.Fatalf("AC-30 Reach gave %+v (%v)", found, err)
+	}
+	if _, err := client.Reach(t.Context(), "baori-other-run"); !errors.Is(err, rds.ErrMissing) {
+		t.Fatalf("AC-30 a cluster not there was reached: %v", err)
+	}
+	for _, sent := range fake.calls {
+		if strings.Contains(sent, "Secret") {
+			t.Fatalf("AC-30 Reach asked for a secret: %v", fake.calls)
+		}
 	}
 }

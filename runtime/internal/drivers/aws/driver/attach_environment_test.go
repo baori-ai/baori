@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -29,12 +30,35 @@ const (
 	yes           = "true"
 )
 
-// databases answers DescribeDBClusters in front of the fake: a cluster named in status is there in that status, any
-// other is DBClusterNotFoundFault. Every other call goes on to the fake.
+// databases answers DescribeDBClusters in front of the fake: a cluster named in status is there in that status, with
+// its ARN and the ARN of the secret RDS named for it, any other is DBClusterNotFoundFault. A cluster the fake made is
+// there as creating. Every other call goes on to the fake.
 type databases struct {
-	mu     sync.Mutex
-	status map[string]string
-	next   http.RoundTripper
+	mu      sync.Mutex
+	status  map[string]string
+	secrets map[string]string
+	next    http.RoundTripper
+}
+
+// rdsSecretOf is the secret RDS names for a cluster: rds!cluster- and an id of its own, never the cluster's name.
+func (d *databases) rdsSecretOf(id string) string {
+	if d.secrets == nil {
+		d.secrets = map[string]string{}
+	}
+	if _, named := d.secrets[id]; !named {
+		d.secrets[id] = "arn:aws:secretsmanager:" + region + ":" + account + ":secret:rds!cluster-" +
+			strconv.Itoa(1000+len(d.secrets)) + "-a1b2c3"
+	}
+	return d.secrets[id]
+}
+
+// made keeps a cluster the fake made as creating, unless a test set its status.
+func (d *databases) made(id string) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if _, there := d.status[id]; !there {
+		d.status[id] = "creating"
+	}
 }
 
 func (d *databases) RoundTrip(request *http.Request) (*http.Response, error) {
@@ -44,22 +68,46 @@ func (d *databases) RoundTrip(request *http.Request) (*http.Response, error) {
 		request.Body = io.NopCloser(bytes.NewReader(body))
 	}
 	form, _ := url.ParseQuery(string(body))
+	id := form.Get("DBClusterIdentifier")
 	if form.Get("Action") != "DescribeDBClusters" {
-		return d.next.RoundTrip(request)
+		answer, err := d.next.RoundTrip(request)
+		if err == nil && answer.StatusCode == http.StatusOK && form.Get("Action") == opCluster {
+			d.made(id)
+		}
+		return answer, err
 	}
 	d.mu.Lock()
-	status, there := d.status[form.Get("DBClusterIdentifier")]
+	status, there := d.status[id]
+	secret := d.rdsSecretOf(id)
 	d.mu.Unlock()
 	answer := &http.Response{StatusCode: http.StatusOK, Header: http.Header{}, Request: request}
-	text := `<DescribeDBClustersResponse><DescribeDBClustersResult><DBClusters><DBCluster><DBClusterIdentifier>` +
-		form.Get("DBClusterIdentifier") + `</DBClusterIdentifier><Status>` + status + `</Status></DBCluster>` +
-		`</DBClusters></DescribeDBClustersResult></DescribeDBClustersResponse>`
+	text := describedCluster(id, status, secret)
 	if !there {
 		answer.StatusCode = http.StatusNotFound
 		text = `<ErrorResponse><Error><Code>DBClusterNotFoundFault</Code></Error></ErrorResponse>`
 	}
 	answer.Body = io.NopCloser(strings.NewReader(text))
 	return answer, nil
+}
+
+// database answers DescribeDBClusters for the fake: every cluster is there, available, with its ARN and a secret RDS
+// named for it, rds!cluster- and an id of its own.
+func (f *fakeAWS) database(operation string, _ *http.Request, _ map[string]any, body []byte) (int, any, bool) {
+	if operation != "DescribeDBClusters" {
+		return 0, nil, false
+	}
+	form, _ := url.ParseQuery(string(body))
+	return http.StatusOK, describedCluster(form.Get("DBClusterIdentifier"), "available",
+		"arn:aws:secretsmanager:"+region+":"+account+":secret:rds!cluster-"+f.id()+"-a1b2c3"), true
+}
+
+// describedCluster is the DescribeDBClusters answer for one cluster in one status with its RDS-named secret.
+func describedCluster(id, status, secret string) string {
+	return `<DescribeDBClustersResponse><DescribeDBClustersResult><DBClusters><DBCluster><DBClusterIdentifier>` +
+		id + `</DBClusterIdentifier><DBClusterArn>arn:aws:rds:` + region + `:` + account + `:cluster:` + id +
+		`</DBClusterArn><Status>` + status + `</Status><MasterUserSecret><SecretArn>` + secret +
+		`</SecretArn><SecretStatus>creating</SecretStatus></MasterUserSecret></DBCluster>` +
+		`</DBClusters></DescribeDBClustersResult></DescribeDBClustersResponse>`
 }
 
 // attachedPair creates one location and attaches staging and production to it, as a location request does.
@@ -229,6 +277,46 @@ func TestAC30AStagingRoleCanNeverReadProduction(t *testing.T) {
 			!strings.Contains(document, "cluster:"+clusterOf(ref)) {
 			t.Fatalf("AC-30 %s's role reads an RDS secret not its own: %s", name, document)
 		}
+	}
+}
+
+// @obligation AC-30
+// TestAC30EachFunctionReachesItsOwnRunDatabaseAndNoOther attaches staging and production and reads each function's
+// settings: its own cluster ARN and the ARN of the secret RDS named for that cluster, read back from
+// DescribeDBClusters, and the database name, never the other environment's ARNs and never a secret value.
+//
+//nolint:gocyclo // one scenario, read top to bottom
+func TestAC30EachFunctionReachesItsOwnRunDatabaseAndNoOther(t *testing.T) {
+	fake := newFakeAWS(t)
+	h, refs, err := attachedPair(t, fake, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	held := h.recorder.base.(*databases)
+	settingsOf := func(ref drivers.EnvironmentRef) map[string]any {
+		environment, _ := fake.functions[ref.ID].config["Environment"].(map[string]any)
+		variables, _ := environment["Variables"].(map[string]any)
+		return variables
+	}
+	for name, ref := range refs {
+		other := refs[map[string]string{staging: envName, envName: staging}[name]]
+		settings := settingsOf(ref)
+		held.mu.Lock()
+		own, others := held.secrets[clusterOf(ref)], held.secrets[clusterOf(other)]
+		held.mu.Unlock()
+		if settings[driver.SettingRunDatabaseARN] != "arn:aws:rds:"+region+":"+account+":cluster:"+clusterOf(ref) ||
+			settings[driver.SettingRunDatabaseSecretARN] != own || own == "" || own == others ||
+			settings[driver.SettingRunDatabaseName] != "baori" {
+			t.Fatalf("AC-30 %s's function settings are %v, want its cluster and the secret %s", name, settings, own)
+		}
+		text, _ := json.Marshal(settings)
+		if strings.Contains(string(text), clusterOf(other)) || strings.Contains(string(text), others) ||
+			strings.Contains(string(text), memoryKey) {
+			t.Fatalf("AC-30 %s's function settings reach beyond itself or hold a secret value: %s", name, text)
+		}
+	}
+	if sent := order(h); slices.Index(sent, "DescribeDBClusters") > slices.Index(sent, "CreateFunction") {
+		t.Fatalf("AC-30 the run database was read back after the function was made: %v", sent)
 	}
 }
 

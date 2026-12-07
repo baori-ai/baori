@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -301,4 +302,111 @@ func callerChecked(t *testing.T, fake *fakeAWS, name string, refused bool) {
 	if fake.boundaries[runtimeRole] != boundary || fake.boundaries[schedRole] != boundary {
 		t.Fatalf("AC-11 %s left a role without the boundary: %v", name, fake.boundaries)
 	}
+}
+
+// @obligation AC-30
+// TestAC30TheBoundaryLetsAnEnvironmentRoleUseItsQueuesAndRunDatabase attaches staging and production and reads each
+// environment role's policy against the boundary: every action it holds is allowed by a boundary statement whose
+// resource covers it, the queues only on baori- queues of this account, and the RDS-kept secret only on the
+// rds!cluster- secrets of this account tagged with a baori- cluster. The boundary names no environment, so a staging
+// role is still held to its own resources by its own policy.
+func TestAC30TheBoundaryLetsAnEnvironmentRoleUseItsQueuesAndRunDatabase(t *testing.T) {
+	text, err := driver.BoundaryPolicy(account)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var held capDocument
+	if err := json.Unmarshal([]byte(text), &held); err != nil {
+		t.Fatal(err)
+	}
+	fake := newFakeAWS(t)
+	_, refs, err := attachedPair(t, fake, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, ref := range refs {
+		roleWithinBoundary(t, held, name, fake.policies[ref.ID+"-role"])
+		if strings.Contains(text, ref.ID) {
+			t.Fatalf("AC-30 the boundary names the environment %s", ref.ID)
+		}
+	}
+	environmentUseIsNarrow(t, held)
+}
+
+// roleWithinBoundary proves the boundary allows every action an environment role's policy holds on every resource it
+// names.
+func roleWithinBoundary(t *testing.T, held capDocument, name, text string) {
+	t.Helper()
+	var policy capDocument
+	if err := json.Unmarshal([]byte(text), &policy); err != nil {
+		t.Fatal(err)
+	}
+	for _, statement := range policy.Statement {
+		for _, action := range statement.Action {
+			for _, resource := range statement.Resource {
+				if !held.allows(action, resource) {
+					t.Fatalf("AC-30 the boundary does not let %s's role %s on %s", name, action, resource)
+				}
+			}
+		}
+	}
+}
+
+// capDocument is a policy whose statements hold lists of actions and resources and a condition.
+type capDocument struct {
+	Statement []struct {
+		Sid       string                         `json:"Sid"`
+		Effect    string                         `json:"Effect"`
+		Action    []string                       `json:"Action"`
+		Resource  []string                       `json:"Resource"`
+		Condition map[string]map[string][]string `json:"Condition"`
+	} `json:"Statement"`
+}
+
+// allows says whether an Allow statement names the action and covers the resource, either by a pattern.
+func (d capDocument) allows(action, resource string) bool {
+	for _, statement := range d.Statement {
+		if statement.Effect == effectAllow && slices.ContainsFunc(statement.Action, func(held string) bool {
+			return globMatches(held, action)
+		}) && slices.ContainsFunc(statement.Resource, func(held string) bool {
+			return globMatches(held, resource)
+		}) {
+			return true
+		}
+	}
+	return false
+}
+
+// environmentUseIsNarrow proves the queues sit only on this account's baori- queues and the RDS-kept secret only on
+// this account's rds!cluster- secrets tagged with a baori- cluster.
+func environmentUseIsNarrow(t *testing.T, held capDocument) {
+	t.Helper()
+	seen := 0
+	for _, statement := range held.Statement {
+		switch statement.Sid {
+		case "Queues":
+			seen++
+			if !slices.Equal(statement.Resource, []string{"arn:aws:sqs:*:" + account + ":baori-*"}) {
+				t.Fatalf("AC-30 the boundary's queues are %v", statement.Resource)
+			}
+		case "RunDatabaseSecrets":
+			seen++
+			tagged := statement.Condition["StringLike"]["secretsmanager:ResourceTag/aws:rds:primaryDBClusterArn"]
+			if !slices.Equal(statement.Action, []string{"secretsmanager:GetSecretValue"}) ||
+				!slices.Equal(statement.Resource, []string{
+					"arn:aws:secretsmanager:*:" + account + ":secret:rds!cluster-*",
+				}) || !slices.Equal(tagged, []string{"arn:aws:rds:*:" + account + ":cluster:baori-*"}) {
+				t.Fatalf("AC-30 the boundary's RDS secret statement is %+v", statement)
+			}
+		}
+	}
+	if seen != 2 {
+		t.Fatalf("AC-30 the boundary holds %d of the queue and RDS secret statements, want 2", seen)
+	}
+}
+
+// globMatches says whether an IAM pattern, where * stands for any run of characters, matches an action or resource.
+func globMatches(pattern, value string) bool {
+	quoted := strings.ReplaceAll(regexp.QuoteMeta(pattern), `\*`, ".*")
+	return regexp.MustCompile("^" + quoted + "$").MatchString(value)
 }

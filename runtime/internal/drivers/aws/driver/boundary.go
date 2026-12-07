@@ -3,6 +3,9 @@ package driver
 import (
 	"encoding/json"
 	"errors"
+
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/rds"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/sqs"
 )
 
 // BoundaryName is the managed policy the customer creates as the permissions boundary of every baori- role. The
@@ -20,6 +23,7 @@ const (
 	attachRolePolicy  = "iam:AttachRolePolicy"
 	deleteBoundary    = "iam:DeleteRolePermissionsBoundary"
 	deny              = "Deny"
+	stringLike        = "StringLike"
 	boundaryDocsPlace = "docs/drivers/aws.md, section Permissions boundary"
 )
 
@@ -54,25 +58,27 @@ type boundaryStatement struct {
 	Action      []string `json:"Action"`
 	Resource    []string `json:"Resource,omitempty"`
 	NotResource string   `json:"NotResource,omitempty"`
+	// Condition narrows a statement the resource alone cannot, as the secret RDS names itself.
+	Condition map[string]map[string][]string `json:"Condition,omitempty"`
 }
 
 // BoundaryPolicy is the policy the customer creates as baori-boundary: the most a baori- role may ever do, which is
-// what the runtime and scheduler roles hold in any region, and a deny on every IAM action outside the baori- roles.
+// what the runtime, scheduler and environment roles hold in any region, and a deny on every IAM action outside the
+// baori- roles. An environment role uses its baori- queues and reads the secret RDS keeps a baori- run database's
+// password in, matched by the cluster ARN RDS tags that secret with, since RDS names the secret itself.
 func BoundaryPolicy(account string) (string, error) {
 	if !accountShape.MatchString(account) {
 		return "", errors.Join(ErrPolicy, errors.New("the account is not 12 digits"))
 	}
 	scope := "*:" + account
 	logs := "arn:aws:logs:" + scope + ":log-group:/aws/lambda/baori-*"
+	secret := "arn:aws:secretsmanager:" + scope + ":secret:"
 	statements := []boundaryStatement{
 		{Sid: "Items", Action: []string{
 			"dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem",
 		}, Resource: []string{"arn:aws:dynamodb:" + scope + ":table/baori-*"}},
 		{Sid: "Objects", Action: []string{"s3:GetObject", "s3:PutObject"}, Resource: []string{"arn:aws:s3:::baori-*/*"}},
-		{
-			Sid: "Secrets", Action: []string{"secretsmanager:GetSecretValue"},
-			Resource: []string{"arn:aws:secretsmanager:" + scope + ":secret:baori/*"},
-		},
+		{Sid: "Secrets", Action: []string{getSecret}, Resource: []string{secret + "baori/*"}},
 		{Sid: "DataAPI", Action: []string{"rds-data:*"}, Resource: []string{everyResource}},
 		{Sid: "Schedules", Action: []string{
 			"scheduler:CreateSchedule", "scheduler:UpdateSchedule", "scheduler:DeleteSchedule",
@@ -90,6 +96,7 @@ func BoundaryPolicy(account string) (string, error) {
 			Resource: []string{"arn:aws:lambda:" + scope + ":function:baori-*"},
 		},
 	}
+	statements = append(statements, environmentUse(account, scope)...)
 	for at := range statements {
 		statements[at].Effect = allow
 	}
@@ -99,4 +106,22 @@ func BoundaryPolicy(account string) (string, error) {
 	})
 	out, err := json.Marshal(map[string]any{"Version": policyVersion, "Statement": statements})
 	return string(out), err
+}
+
+// environmentUse is what an environment role uses of what attach made: its baori- queues, and the secret RDS keeps a
+// baori- run database's password in, matched by the cluster ARN RDS tags that secret with, as RDS names it itself.
+func environmentUse(account, scope string) []boundaryStatement {
+	return []boundaryStatement{
+		{
+			Sid: "RunDatabaseSecrets", Action: []string{getSecret},
+			Resource: []string{"arn:aws:secretsmanager:" + scope + ":secret:rds!cluster-*"},
+			Condition: map[string]map[string][]string{stringLike: {
+				rdsSecretTag: {rds.ClusterARN("*", account, rolesPrefix+"*")},
+			}},
+		},
+		{Sid: "Queues", Action: []string{
+			"sqs:SendMessage", "sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility",
+			"sqs:GetQueueAttributes",
+		}, Resource: []string{sqs.ARN("*", account, rolesPrefix+"*")}},
+	}
 }
