@@ -70,3 +70,32 @@ func TestAC70WithNoPolicyAStatementForThisServerAppliesAndAPolicyAddsTheProject(
 		t.Fatal("a statement for another project was recorded")
 	}
 }
+
+// @obligation AC-70
+// AC-70: a server with no name takes a statement addressed to its enrolled id, under the same project check; a
+// statement for another id is refused, and an empty id adds nothing, so the audience still fails closed.
+func TestAC70AStatementForTheEnrolledIDAppliesAndAnotherIDIsRefused(t *testing.T) {
+	f := newFixture(t)
+	here := f.pipeline.Audience
+	want := []string{"statement:" + chain.CodeStatementAudienceMismatch}
+	f.pipeline.Audience = egret.StatementAudience{Project: here.Project}
+	if got := f.apply(egret.Reply{Statement: f.statement(f.doc, kid, 4)}); !slices.Equal(got, want) {
+		t.Fatalf("no name and no id: got %v, want the audience refusal", got)
+	}
+	f.pipeline.ServerID = "server-2"
+	if got := f.apply(egret.Reply{Statement: f.statement(f.doc, kid, 5)}); !slices.Equal(got, want) {
+		t.Fatalf("another id: got %v, want the audience refusal", got)
+	}
+	f.pipeline.Audience = egret.StatementAudience{Project: "P-OTHER"}
+	f.pipeline.ServerID = here.Server
+	if got := f.apply(egret.Reply{Statement: f.statement(f.doc, kid, 6)}); !slices.Equal(got, want) {
+		t.Fatalf("this id, another project: got %v, want the audience refusal", got)
+	}
+	if f.state().Statement != nil {
+		t.Fatal("a refused statement was recorded")
+	}
+	f.pipeline.Audience = egret.StatementAudience{Project: here.Project, Server: "named.example"}
+	if got := f.apply(egret.Reply{Statement: f.statement(f.doc, kid, 7)}); !slices.Equal(got, applied) {
+		t.Fatalf("this id beside a name: got %v, want the statement applied", got)
+	}
+}

@@ -57,8 +57,33 @@ func TestAC20TheNameIsTheSettingElseTheHostWithItsPort(t *testing.T) {
 			t.Errorf("%v gave an identity the contract mirror refuses: %+v", c.env, got)
 		}
 	}
-	if got := serverid.Name(envOf(map[string]string{serverid.NameSetting: frontName})); got != frontName {
-		t.Errorf("the name setting alone gave %q, want it for the viewing link audience", got)
+	if got := serverid.Name(envOf(map[string]string{serverid.NameSetting: frontName})); got != "" {
+		t.Errorf("the name setting with no origin gave %q, want no name", got)
+	}
+}
+
+// @obligation AC-20
+// TestAC20AnInvalidNameFallsBackToTheHostAndNoOriginGivesNoName proves the name checked is the name reported: a
+// BAORI_SERVER_NAME out of the contract's shape gives the origin's host in both Name and Of, and a name set with no
+// usable origin gives no name in either.
+func TestAC20AnInvalidNameFallsBackToTheHostAndNoOriginGivesNoName(t *testing.T) {
+	for _, bad := range []string{"has space", strings.Repeat("n", 129), "front/back", "naïve"} {
+		env := envOf(map[string]string{serverid.OriginSetting: okOrigin, serverid.NameSetting: bad})
+		if got := serverid.Name(env); got != "ok.example" {
+			t.Errorf("the name %q gave %q, want the origin's host", bad, got)
+		}
+		if got := serverid.Of(env); got.Origin != okOrigin || got.Name != serverid.Name(env) {
+			t.Errorf("the name %q reported %+v, want the name checked", bad, got)
+		}
+	}
+	for _, origin := range []string{"", "http://srv.example", "https://srv.example/a"} {
+		env := envOf(map[string]string{serverid.OriginSetting: origin, serverid.NameSetting: frontName})
+		if got := serverid.Name(env); got != "" {
+			t.Errorf("a name with the origin %q gave %q, want none", origin, got)
+		}
+		if got := serverid.Of(env); got != (serverid.Identity{}) {
+			t.Errorf("a name with the origin %q reported %+v", origin, got)
+		}
 	}
 }
 
@@ -87,7 +112,7 @@ func TestAC26AHostileOriginIsNeverGiven(t *testing.T) {
 		t.Errorf("a good origin gave %q", note)
 	}
 	badName := envOf(map[string]string{serverid.OriginSetting: okOrigin, serverid.NameSetting: "has space"})
-	if got := serverid.Of(badName); got.Origin != okOrigin || got.Name != "" {
-		t.Errorf("a name out of shape gave %+v, want the origin alone", got)
+	if got := serverid.Of(badName); got.Origin != okOrigin || got.Name != "ok.example" {
+		t.Errorf("a name out of shape gave %+v, want the origin with its host", got)
 	}
 }

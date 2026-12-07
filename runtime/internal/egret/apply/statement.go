@@ -14,8 +14,8 @@ import (
 )
 
 // statement takes the Egret statement of a reply: unchanged when it is the one recorded, not counted again when it was
-// refused before, otherwise verified under the statement key and for this server, and its project once it has one
-// (egret.VerifyStatementFor: statement-audience-mismatch for another, or when Audience has no server), refused with
+// refused before, otherwise verified under the statement key and for this server, by its name or its enrolled id, and
+// its project once it has one (statement-audience-mismatch for another, or when it has neither), refused with
 // statement-old when its audit checkpoint sequence is not above the last recorded, and recorded. Recording changes
 // nothing that runs: no release, policy or reach reads it.
 func (p *Pipeline) statement(ctx context.Context, state egret.State, pinned egret.Pinned, token string) (egret.State,
@@ -29,7 +29,7 @@ func (p *Pipeline) statement(ctx context.Context, state egret.State, pinned egre
 		return state, CodeSeen
 	}
 	now := p.Clock.Now()
-	verified, statement, err := egret.VerifyStatementFor(pinned, p.Audience, token, now)
+	verified, statement, err := p.verifyStatement(pinned, token, now)
 	if err != nil {
 		class, code := classOf(err)
 		p.C9.statement()
@@ -50,6 +50,20 @@ func (p *Pipeline) statement(ctx context.Context, state egret.State, pinned egre
 	}
 	state.Statement = &held
 	return state, CodeApplied
+}
+
+// verifyStatement verifies a statement for this server: for the name Audience holds, else for the enrolled ServerID
+// under the same project. With neither, the audience is unset and the statement is refused statement-audience-mismatch.
+func (p *Pipeline) verifyStatement(pinned egret.Pinned, token string, now time.Time) (egret.Verified,
+	egret.EgretStatement, error,
+) {
+	verified, statement, err := egret.VerifyStatementFor(pinned, p.Audience, token, now)
+	if !errors.Is(err, egret.ErrStatementAudience) || p.ServerID == "" || p.ServerID == p.Audience.Server {
+		return verified, statement, err
+	}
+	byID := p.Audience
+	byID.Server = p.ServerID
+	return egret.VerifyStatementFor(pinned, byID, token, now)
 }
 
 // logged records a statement in the statement log, when there is one: statement-old when the log holds a newer one,

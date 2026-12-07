@@ -89,9 +89,13 @@ type Pipeline struct {
 	// Audience is who a statement must be for: this server's name, the one serverid.Name gives, which is also the
 	// name Egret is told and the viewing link is checked against, and this server's project once a trust policy in
 	// force names one. A statement for another server, or another project once there is one, is refused with
-	// statement-audience-mismatch before it is recorded. The connector wiring sets it; with no server it fails closed
-	// and every statement is refused.
+	// statement-audience-mismatch before it is recorded. The connector wiring sets it; with no server here and no
+	// ServerID it fails closed and every statement is refused.
 	Audience egret.StatementAudience
+	// ServerID is this server's enrolled id, the server fingerprint Egret knows it by. A statement addressed to it is
+	// taken like one addressed to Audience's server, under the same project check, so a server with no reported name
+	// still takes Egret's statements. Empty adds nothing.
+	ServerID string
 	// Root is the trusted root this build ships; nil reads the shipped one. A root the trusted-root road installed and
 	// persisted stays in force over a shipped root with a lower or equal serial.
 	Root *TrustedRoot

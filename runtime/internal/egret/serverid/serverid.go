@@ -37,17 +37,14 @@ type Identity struct {
 }
 
 // Of reads the identity from the settings. With no usable origin it is empty, whatever BAORI_SERVER_NAME says,
-// because a name is never reported without its origin.
+// because a name is never reported without its origin. The name is the one Name gives, so the name Egret is told and
+// the name a viewing link or a statement is checked against are one value.
 func Of(env func(string) string) Identity {
 	origin := Origin(env(OriginSetting))
 	if origin == "" {
 		return Identity{}
 	}
-	identity := Identity{Origin: origin}
-	if name := Name(env); namePattern.MatchString(name) {
-		identity.Name = name
-	}
-	return identity
+	return Identity{Origin: origin, Name: Name(env)}
 }
 
 // Origin is the origin as it is reported: the text with one trailing slash dropped, or "" when it is not a plain
@@ -65,15 +62,16 @@ func Origin(raw string) string {
 	return text
 }
 
-// Name is this server's name in a viewing link's audience: BAORI_SERVER_NAME, else the host of its origin with the
-// port when there is one. It is "" when neither gives one.
+// Name is this server's name in a viewing link's and a statement's audience: BAORI_SERVER_NAME when it has the
+// contract's shape, else the host of its origin with the port when there is one. It is "" when there is no usable
+// origin, whatever BAORI_SERVER_NAME says, because a name is never used without the origin it is reported with.
 func Name(env func(string) string) string {
-	if name := env(NameSetting); name != "" {
-		return name
-	}
 	origin := Origin(env(OriginSetting))
 	if origin == "" {
 		return ""
+	}
+	if name := env(NameSetting); namePattern.MatchString(name) {
+		return name
 	}
 	parsed, err := url.Parse(origin)
 	if err != nil {
