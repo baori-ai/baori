@@ -12,7 +12,7 @@ The install command carries a single-use enrolment code. Egret keeps the code on
 
 ## The managed secret store, per environment
 
-The enrolment code, the pinned Egret document key, the customer's cosign image key and the guard key come from a managed secret store, mounted as files and read through the `_FILE` form of each configuration key (`BAORI_ENROL_CODE_FILE`, `BAORI_EGRET_DOCUMENT_KEY_FILE`, `BAORI_IMAGE_KEY_FILE`, `BAORI_GUARD_API_KEY_FILE`). A deployment that pins Egret's CA names it in `BAORI_EGRET_CA`. Each environment documents its own value. The last applied sequence numbers and hashes and the signed documents the connector holds live on a durable volume (`BAORI_CONNECTOR_STATE` on `/var/lib/connector`), not on a tmpfs, so a restart never re-accepts an older document.
+The enrolment code, the pinned Egret document key, the customer's cosign image key and the guard key come from a managed secret store, mounted as files and read through the `_FILE` form of each configuration key (`BAORI_ENROL_CODE_FILE`, `BAORI_EGRET_DOCUMENT_KEY_FILE`, `BAORI_IMAGE_KEY_FILE`, `BAORI_GUARD_API_KEY_FILE`). A deployment that pins Egret's CA names it in `BAORI_EGRET_CA`. Each environment documents its own value. The last applied sequence numbers and hashes and the signed documents the connector holds live on a durable volume (`BAORI_CONNECTOR_STATE` on `/var/lib/connector`), not on a tmpfs, so a restart never re-accepts an older document. With neither `BAORI_CONNECTOR_DIR` nor `BAORI_CONNECTOR_STATE` set, the connector, `break-glass` and `passkey:code` refuse to start. With no origin, a statement addressed to the enrolled id is taken; with an origin, one addressed to the server's name or id.
 
 ## Signed sync, never older, the closed action list
 

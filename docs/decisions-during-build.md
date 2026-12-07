@@ -3904,6 +3904,7 @@ Status: accepted. The High Table chief ruled OQ-1 to OQ-9 in the change's spec, 
   - D-01M988SAHR9SZV0WNW75DVXR2G (`users-baori`): `approvers.json` names the owner as `"users": {"baori-key": "<person id>"}` with `operator: true`. No schema change. Rejected: a new `person` field, and any operator with any presence key.
   - D-01M989R02DKF13MRFAH2M3FK5S (`first-starts`): when nothing is applied yet, the first version a server sees starts the chain. The owner rule still applies. Rejected: only sequence 1 may start it, which would lock out a new server or one that lost its folder.
   - D-01M98ATPAJXDM0DQQVDJ3YXTVS (`server-always`): every statement must name this server; the project is checked too once a trust policy names one. Rejected: refusing every statement until a trust policy exists.
+  - D-01M98BYHNY6EFPA0SYZHBGE1Y3 (`enrolled-id`): a server with no origin takes a statement addressed to its enrolled id. With an origin, a statement to its name or to its id is taken. Rejected: refusing statements until an origin is set.
 - **Supersedes or amends:** Supersedes nothing. Completes the config version road follow-up of 3 December 2026.
 - **Scalability:** One database, two queues and one role per environment; the database pauses when idle.
 - **Maintenance:** The owner convention needs no schema change, and the CI pins are table rows.
