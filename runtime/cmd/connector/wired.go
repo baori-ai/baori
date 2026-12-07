@@ -150,11 +150,20 @@ func (w wiring) partsOf(env func(string) string, dir string, r *roadParts) error
 	return w.eraseOf(env, dir, r)
 }
 
+// noAppliedDir is the warning the connector gives once as it starts when BAORI_APPLIED_DIR is not set.
+const noAppliedDir = "connector: " + settings.AppliedDirSetting + " is not set, so the config versions this server " +
+	"applies are kept in the connector's own folder, where the guard does not read them. Set " +
+	settings.AppliedDirSetting + " to the same folder on the connector and the guard."
+
 // unblockOf opens the config, location and licence parts under the connector's folder, with the applied config
 // versions in the applied settings folder the guard reads (settings.AppliedDir). A location driver it does not know,
-// or an applied settings folder it cannot make, stops the connector with a sentence naming the setting.
+// or an applied settings folder it cannot make, stops the connector with a sentence naming the setting. With no
+// BAORI_APPLIED_DIR it warns once that the guard does not see the applied settings.
 func (w wiring) unblockOf(env func(string) string, dir string) (unblockParts, error) {
 	applied := settings.AppliedDir(env, dir)
+	if env(settings.AppliedDirSetting) == "" {
+		_, _ = fmt.Fprintln(w.log, noAppliedDir)
+	}
 	if err := os.MkdirAll(applied, 0o700); err != nil {
 		return unblockParts{}, fmt.Errorf("the applied settings folder (%s) could not be made: %w",
 			settings.AppliedDirSetting, err)
