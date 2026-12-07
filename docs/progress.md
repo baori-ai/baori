@@ -517,3 +517,7 @@ The first automatic chain release (PR 101, Paqad 1.136.1, Baori 0.1.1) bumped ev
 - AC-2003 Docker rerun on `node:25-bookworm` with Go 1.27, one container at a time: B-01-H passed (create, build, dev, a run on fakes that completed, clean stop, and the P2-04 kill check with the guard gone in 109 ms) and B-35-S passed (all eight steps, plus the P3-06 clean stop that resumes the same run to `completed` with one refund).
 - The scenario text in the research repo is out of date in two places: `create` now writes 22 files (the Paqad bundle config and `entries/agents.ts` are new), and step-test ids are camel-case (`readRequest`, `findOrder`, `approve`).
 - Every ruled item has its 2026-12-04 entry in [`decisions-during-build.md`](decisions-during-build.md); the non-goals are in [tech debt](instructions/tech-debt/overview.md).
+
+### 2026-12-07, Egret 14.5, the second certificate authority (change 01M985KK65DZ04KQKHY6E2M1X5)
+
+- **Egret 14.5 (second certificate authority):** External: Egret. Egret 14.5 is Egret's own certificate queue. Baori builds no ACME code: the TLS front (nginx or the cloud front door) carries a certificate from any authority by configuration, as `docs/drivers/server.md` says. The High Table chief's ruling is OQ-3 in the change's spec.

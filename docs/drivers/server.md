@@ -146,6 +146,8 @@ The install command carries every setting the connector reads, and this table is
 A setting with a file form also reads `<NAME>_FILE`, a file holding the value; the two forms are the same setting.
 A test (`test/connector-settings-contract.test.ts`) keeps this table equal to the settings the connector's code reads.
 
+The TLS front (nginx or the cloud front door) can carry a certificate from any certificate authority, Google Trust Services included, by configuration. Baori builds no certificate ordering code; issuing the certificate is Egret's step 14.5, not Baori's.
+
 | Setting                             | Install command             | File form (`_FILE`) | What it does                                                                                                                                                                                                                             |
 | ----------------------------------- | --------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `BAORI_CONNECTOR_ORIGIN`            | Required                    | no                  | This server's own https origin, the relying party of its passkeys. Unset, no passkey page is served and a production release or a widening policy waits                                                                                  |
