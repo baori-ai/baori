@@ -40,3 +40,13 @@ void test(
   'AC-43: desired and config on the sync reply stay refused',
   goProof(egret('TestAC43DesiredAndConfigOnTheSyncReplyStayRefused')),
 )
+
+void test(
+  'AC-43: the feed hands the renewer no more licences than the contract carries',
+  goProof(feed('TestAC43AFeedHandsTheRenewerNoMoreThanTheContractCarries')),
+)
+
+void test(
+  'AC-43: a feed with no renewer or no log takes nothing and never panics',
+  goProof(feed('TestAC43AFeedWithNoRenewerOrNoLogTakesNothingAndNeverPanics')),
+)

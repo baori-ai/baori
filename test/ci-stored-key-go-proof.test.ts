@@ -32,6 +32,16 @@ void test(
 )
 
 void test(
+  'AC-61: a CI key check that cannot read the policy fails and names no key',
+  goProof(egret('policyapi/TestAC61ACIKeyCheckThatCannotReadThePolicyFailsAndNamesNoKey')),
+)
+
+void test(
+  'AC-61: a CI key signs nothing with no policy, a broken policy or a broken key set',
+  goProof(egret('policyapi/TestAC61ACIKeySignsNothingWithNoPolicyABrokenPolicyOrABrokenKeySet')),
+)
+
+void test(
   'AC-62: CircleCI and Buildkite tokens with audience sigstore each get a stable id',
   goProof(egret('policy/ciidentity/TestAC62CircleCIAndBuildkiteTokensGetAStableID')),
 )
