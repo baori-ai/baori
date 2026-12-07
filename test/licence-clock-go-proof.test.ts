@@ -29,6 +29,21 @@ void test(
 )
 
 void test(
+  'AC-40: a wrong future time moves the kept time a day past the longest licence at most',
+  goProof(licence('TestAC40AWrongFutureTimeMovesTheKeptTimeADayPastTheLongestLicenceAtMost')),
+)
+
+void test(
+  'AC-40: a newer signed licence brings back a clock set by a wrong future time',
+  goProof(licence('TestAC40ANewerSignedLicenceBringsBackAClockSetByAWrongFutureTime')),
+)
+
+void test(
+  'AC-40: a clock set back is not brought back without a newer signed licence',
+  goProof(licence('TestAC40AClockSetBackIsNotBroughtBackWithoutANewerSignedLicence')),
+)
+
+void test(
   'AC-40: the run check reads the guard settings and allows dev only',
   goProof(licence('TestAC40RunsFromReadsTheSettingsAndAllowsDevOnly')),
 )

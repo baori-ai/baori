@@ -52,7 +52,8 @@ type Renewed struct {
 // Egret relays but that no store agent's Eliyce key signed, one that is past its end, not yet issued or not a licence,
 // and one not newer than the licence held are refused and the folder is left as it was. A closed licence is taken, so
 // the store agent stops; a newer open one taken after it lets the agent run again at once, as each check reads the
-// folder.
+// folder. A newer licence vouches its issue time to the clock before it is judged, so a clock that read a wrong future
+// time comes back (Clock.Vouch).
 func (r Renewer) Renew(envelope []byte) (Renewed, error) {
 	switch {
 	case r.Dir == "":
@@ -64,15 +65,17 @@ func (r Renewer) Renew(envelope []byte) (Renewed, error) {
 	if !ok {
 		return Renewed{}, notTaken(errUnsigned)
 	}
-	now := r.now()
-	verdict := Judge(doc, agent, now)
-	if !verdict.Run && verdict.Reason != ReasonClosed {
-		return Renewed{}, notTaken(errNotUsable)
-	}
 	renewing.Lock()
 	defer renewing.Unlock()
 	if !r.newer(agent, doc) {
 		return Renewed{}, notTaken(errNotNewer)
+	}
+	if at, ok := timesOf(doc); ok && r.Clock != nil {
+		r.Clock.Vouch(at.issued)
+	}
+	verdict := Judge(doc, agent, r.now())
+	if !verdict.Run && verdict.Reason != ReasonClosed {
+		return Renewed{}, notTaken(errNotUsable)
 	}
 	if err := writeIn(r.Dir, agent+".json", envelope); err != nil {
 		return Renewed{}, notTaken(err)
