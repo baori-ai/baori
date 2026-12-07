@@ -6,7 +6,8 @@ import type { Browser, Page, Route } from 'playwright'
 import { requireFreshBundle } from './bundle-support.js'
 import { custom } from './events-support.js'
 import { answerPosts, asked, holdOpen, opened, pendingRow, started } from './page-support.js'
-import { axeViolations, focusedText, openBrowser } from './walk-support.js'
+import { focusedText } from './console-support.js'
+import { axeViolations, openBrowser } from './walk-support.js'
 
 let browser: Browser
 

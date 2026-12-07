@@ -7,7 +7,16 @@ import { buildStory } from '../src/state/story/story.js'
 import { PACES } from '../src/state/story/timing.js'
 import { requireFreshBundle } from './bundle-support.js'
 import { custom, made, stepRef } from './events-support.js'
-import { answerPosts, asked, clocked, heldRow, pendingRow, plan, started } from './page-support.js'
+import {
+  answerPosts,
+  asked,
+  clocked,
+  heldRow,
+  pendingRow,
+  plan,
+  started,
+  pickRun,
+} from './page-support.js'
 import { captionIs } from './story-page-support.js'
 import { openBrowser } from './walk-support.js'
 
@@ -48,7 +57,7 @@ const openHeld = (mode: string): ReturnType<typeof clocked> =>
 
 /** The held run's events may land after a stretch of story time, so the clock moves until the card holds. */
 const toTheHold = async (page: Page): Promise<void> => {
-  await page.locator('[data-run="run_fake"]').click()
+  await pickRun(page, 'run_fake')
   const approve = page
     .locator('[data-stage-card]')
     .getByRole('button', { name: 'Approve', exact: true, disabled: false })
@@ -110,7 +119,7 @@ void test('AC-6: answering on the stage card sends one answer, and the story pla
 void test('AC-7: a live run off fakes opens the side panel on the hold and tells no story', async () => {
   const { page, done } = await openHeld('live')
   try {
-    await page.locator('[data-run="run_fake"]').click()
+    await pickRun(page, 'run_fake')
     await page
       .getByRole('complementary', { name: 'Step detail' })
       .locator('[data-card="approval"]')
@@ -127,7 +136,7 @@ void test('AC-7: a live run off fakes opens the side panel on the hold and tells
 })
 
 // @obligation AC-1303
-void test('AC-1303: a live story that has ended opens its replay when its row is pressed, no reload', async () => {
+void test('AC-1303: a live story that has ended opens its replay when it is picked again, no reload', async () => {
   const { page, guard, done } = await openHeld('fakes')
   try {
     await toTheHold(page)
@@ -139,7 +148,7 @@ void test('AC-1303: a live story that has ended opens its replay when its row is
     guard.set({ runs: [{ ...heldRow, state: 'completed', pendingApprovals: 0 }], approvals: [] })
     for (const event of answered) guard.push(event)
     await page.clock.runFor(60_000)
-    await page.locator('[data-run="run_fake"]').click()
+    await pickRun(page, 'run_fake')
     await page.clock.runFor(2000)
     await page.getByRole('button', { name: 'Play the story', exact: true }).waitFor()
   } finally {

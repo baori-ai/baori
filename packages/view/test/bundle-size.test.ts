@@ -22,13 +22,22 @@ import {
 
 const scratch = (): string => mkdtempSync(join(tmpdir(), 'baori-bundle-'))
 
-void test('AC-11: the built JS and CSS stay under 300KB gzipped with fonts counted apart', () => {
+void test('AC-11 AC-30 AC-83: the built JS and CSS stay under 300KB gzipped with the two Jakarta fonts counted apart', () => {
   const assets = requireFreshBundle()
   const size = gzippedSize(assets)
   assert.ok(size > 0)
   assert.ok(withinBudget(size), `the bundle is ${String(size)} bytes gzipped`)
-  const fonts = readdirSync(assets).filter((name) => name.endsWith('.woff2'))
-  assert.equal(fonts.length, 3)
+  const fonts = readdirSync(assets).filter((name) => /\.(woff2?|ttf|otf)$/.test(name))
+  assert.deepEqual(fonts.map((name) => name.replace(/-[\w-]{8}\.ttf$/, '.ttf')).sort(), [
+    'jakarta-body.ttf',
+    'jakarta-semibold.ttf',
+  ])
+  const css = readdirSync(assets)
+    .filter((name) => name.endsWith('.css'))
+    .map((name) => readFileSync(join(assets, name), 'utf8'))
+    .join('')
+  assert.doesNotMatch(css, /Space Grotesk|font-family:\s*['"]?Inter|JetBrains Mono/)
+  assert.equal(css.split('@font-face').length - 1, 2)
 })
 
 void test('AC-11: a bundle of exactly 300KB fails, one byte less passes, and zero bytes fails', () => {

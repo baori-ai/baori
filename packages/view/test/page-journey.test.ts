@@ -4,11 +4,13 @@ import { after, before, test } from 'node:test'
 import type { Browser, Page } from 'playwright'
 
 import { buildStory } from '../src/state/story/story.js'
-import { PACES } from '../src/state/story/timing.js'
+import { planParts } from '../src/state/parts/plan-parts.js'
+import { PACES, totalOf } from '../src/state/story/timing.js'
 import { requireFreshBundle } from './bundle-support.js'
 import { made, refundEvents, stepRef } from './events-support.js'
-import { clocked, heldRow, plan, started } from './page-support.js'
+import { clocked, heldRow, plan, started, pickRun } from './page-support.js'
 import { captionIs, playStory } from './story-page-support.js'
+import { emulateMotion } from './console-support.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -30,12 +32,12 @@ const GATE = 3
 const openReplay = async (size: { width: number; height: number }): ReturnType<typeof clocked> => {
   const opened = await clocked(browser, { runs: [finishedRow], events: refundEvents() })
   await opened.page.setViewportSize(size)
-  await opened.page.emulateMedia({ reducedMotion: 'reduce' })
+  await emulateMotion(opened.page, 'reduce')
   return opened
 }
 
 const replayTo = async (page: Page, index: number): Promise<void> => {
-  await page.locator('[data-run="run_done"]').click()
+  await pickRun(page, 'run_done')
   await captionIs(page, story.beats[0]?.caption ?? '')
   await playStory(page)
   await page.evaluate(() => {
@@ -82,7 +84,7 @@ void test('AC-6: the story frames the current step in the middle and dims the re
       )
     for (const [name, opacity] of others) {
       assert.match(name ?? '', /is-dim/)
-      assert.equal(opacity, '0.33')
+      assert.equal(opacity, '0.6', 'dimmed, yet still readable')
     }
     assert.equal(await page.locator('[data-end="tool"], [data-end="channel"]').count(), 0)
   } finally {
@@ -105,12 +107,12 @@ void test('AC-7: a larger stage frames the step larger, up to 2.25 at 1920 wide'
   }
 })
 
-void test('AC-8: the story speaks plain words, with Passed on the gate and Next after it', async () => {
+void test('AC-8: AC-52: the story speaks plain words, with a yes chip and the No exit on the gate, Next after it', async () => {
   const { page, done } = await openReplay({ width: 1280, height: 720 })
   try {
     await replayTo(page, GATE)
     const gate = await textOf(page, 'unlessType')
-    for (const word of ['Check', 'type is refund', 'Passed', 'else to support']) {
+    for (const word of ['Check', 'type is refund', 'yes', 'No: to support']) {
       assert.ok(gate.includes(word), `${word} in ${gate}`)
     }
     const step = await textOf(page, 'type')
@@ -137,7 +139,7 @@ void test('AC-9: the camera glides on the camera tokens, and cuts under reduced 
     assert.deepEqual((await transitionOf(page, '[data-scale]'))[1], '0s')
     assert.deepEqual((await transitionOf(page, '[data-node="type"]'))[1], '0s')
     assert.deepEqual((await transitionOf(page, '[data-step="type"]'))[1], '0s')
-    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await emulateMotion(page, 'no-preference')
     assert.deepEqual(await transitionOf(page, '[data-scale]'), [
       'transform',
       '0.9s',
@@ -177,6 +179,133 @@ void test('AC-10: a live run keeps the technical drawing with no spotlight', asy
     )
     assert.match(await textOf(page, 'type'), /running/)
     assert.equal(await page.locator('[data-node]').count(), 0)
+  } finally {
+    await done()
+  }
+})
+
+const diagramClass = async (page: Page): Promise<string> =>
+  (await page.getByRole('region', { name: 'Diagram', exact: true }).getAttribute('class')) ?? ''
+
+const parts = planParts(plan)
+const CREDITS = story.beats.length - 1
+
+const opensWhole = async (page: Page): Promise<void> => {
+  await pickRun(page, 'run_done')
+  await captionIs(page, story.beats[0]?.caption ?? '')
+  assert.match(await diagramClass(page), /is-whole/)
+  assert.deepEqual(
+    await page.locator('[data-part]').allTextContents(),
+    parts.map(({ number, name }) => `Part ${String(number)} · ${name}`),
+  )
+  const total = parts.reduce((sum, part) => sum + part.steps.length, 0)
+  assert.equal(await page.locator('[data-step-number]').count(), total)
+}
+
+const endsTicked = async (page: Page): Promise<void> => {
+  assert.match(await diagramClass(page), /is-whole/)
+  const statuses = await page
+    .locator('[data-step][data-status]:not([data-status="idle"])')
+    .evaluateAll((steps) => steps.map((step) => step.getAttribute('data-status') ?? ''))
+  assert.ok(statuses.length > 10)
+  assert.ok(
+    statuses.every((status) => status === 'done' || status === 'skipped'),
+    statuses.join(),
+  )
+}
+
+void test('AC-51: the story opens on the whole plan in rows, moves in to step 1, and ends on the plan ticked', async () => {
+  const { page, done } = await openReplay({ width: 1280, height: 720 })
+  try {
+    await opensWhole(page)
+    await playStory(page)
+    const enter = story.beats[1]
+    await page.clock.runFor((enter?.start ?? 0) + (enter?.travel ?? 0))
+    await captionIs(page, enter?.caption ?? '')
+    assert.doesNotMatch(await diagramClass(page), /is-whole/)
+    assert.match(
+      (await page.locator('[data-node="customerNotes"]').getAttribute('class')) ?? '',
+      /is-spot/,
+    )
+    await page.clock.runFor(totalOf(story.beats))
+    await captionIs(page, story.beats[CREDITS]?.caption ?? '')
+    await endsTicked(page)
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-52: AC-58: AC-59: under reduced motion every step keeps its words, not needed stays, rows are still', async () => {
+  const { page, done } = await openReplay({ width: 1280, height: 720 })
+  try {
+    await replayTo(page, CREDITS - 1)
+    const skipped = page.locator('[data-step="fourEyes"]')
+    assert.equal(await skipped.getAttribute('data-status'), 'skipped')
+    assert.match((await skipped.textContent()) ?? '', /not needed/i)
+    assert.equal(await skipped.isVisible(), true)
+    assert.equal(await page.locator('[data-rule-word="10 min"]').count(), 1)
+    assert.equal(await page.locator('[data-rule-word="2 days"]').count(), 2)
+    assert.equal(await page.locator('[data-rule-word="guarded"]').count(), 1)
+    assert.equal(await page.locator('[data-rule-word="optional"]').count(), 2)
+    const gate = await textOf(page, 'unlessType')
+    assert.ok(gate.includes('yes') && gate.includes('No: to support'), gate)
+    const animations = await page
+      .locator('[data-part]')
+      .evaluateAll((rows) => rows.map((row) => getComputedStyle(row).animationName))
+    assert.ok(animations.every((name) => name === 'none'))
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-72: the Technical switch keeps the technical drawing with no rows, rule words or step rail', async () => {
+  const { page, done } = await openReplay({ width: 1280, height: 720 })
+  try {
+    await replayTo(page, TYPE)
+    assert.ok((await page.locator('[data-part]').count()) > 0)
+    assert.equal(await page.getByRole('complementary', { name: 'This step' }).count(), 1)
+    await page.getByRole('button', { name: 'Technical', exact: true }).click()
+    assert.doesNotMatch(await diagramClass(page), /is-journey/)
+    assert.ok((await page.locator('[data-end="tool"]').count()) > 0)
+    assert.equal(await page.locator('[data-part], [data-rule-word], [data-step-number]').count(), 0)
+    assert.equal(await page.getByRole('complementary', { name: 'This step' }).count(), 0)
+  } finally {
+    await done()
+  }
+})
+
+void test('AC-71: the step icon reacts once when Bao reaches it, and stays still with its word under reduced motion', async () => {
+  const { page, done } = await openReplay({ width: 1280, height: 720 })
+  try {
+    await replayTo(page, TYPE)
+    const icon = page.locator('[data-step="type"] [data-react]')
+    assert.equal(await icon.getAttribute('data-react'), 'pulse')
+    assert.equal(await icon.getAttribute('data-icon'), 'spark')
+    const motion = (): Promise<string> =>
+      icon.locator('svg').evaluate((svg) => getComputedStyle(svg).animationName)
+    assert.equal(await motion(), 'none')
+    assert.match(await textOf(page, 'type'), /AI/)
+    await emulateMotion(page, 'no-preference')
+    await page.waitForFunction(
+      () => document.documentElement.getAttribute('data-motion') !== 'reduced',
+    )
+    assert.equal(await motion(), 'react-pulse')
+    const kinds = await page
+      .locator('[data-react]')
+      .evaluateAll((icons) => icons.map((each) => each.getAttribute('data-react')))
+    for (const reaction of [
+      'bounce',
+      'pages',
+      'scan',
+      'pulse',
+      'tick',
+      'hop',
+      'ring',
+      'dial',
+      'flip',
+    ]) {
+      assert.ok(kinds.includes(reaction), reaction)
+    }
   } finally {
     await done()
   }

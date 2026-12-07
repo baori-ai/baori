@@ -2,7 +2,7 @@ import type { Plan, Step } from '@baori/contract'
 
 import { grouped } from '../../plan-lookup.js'
 import { innerPlan } from '../caption-flow.js'
-import { capitalise, lowerFirst } from '../words.js'
+import { lowerFirst } from '../words.js'
 
 const NUMBER_WORDS = ['one', 'two', 'three', 'four', 'five', 'six'] as const
 
@@ -60,13 +60,8 @@ export const titleCaption = (plan: Plan): string => {
   return job === undefined ? `${planTitle(plan)}.` : `${planTitle(plan)}. ${job}`
 }
 
-const builtBy = (team: string | undefined, designed: string): string | undefined => {
-  if (team === undefined) return designed === '' ? undefined : capitalise(designed)
-  return designed === '' ? `Built by the ${team} team` : `Built by the ${team} team: ${designed}`
-}
-
-/** The credits caption: who built it and what they designed in, leaving out what is missing. */
+/** The credits caption: the closing card's own words, only who built it, the team else the agent. */
 export const creditsCaption = (plan: Plan): string => {
-  const said = builtBy(teamOf(plan), designedIn(plan).join(', '))
-  return said === undefined ? 'Built with Baori.' : `${said}. Built with Baori.`
+  const team = teamOf(plan)
+  return team === undefined ? `Built by ${planTitle(plan)}.` : `Built by the ${team} team.`
 }

@@ -1,7 +1,12 @@
 # @baori/tokens
 
-Every visual value of a Baori UI: the five palette colours, the semantic colours, type, space, radius, motion and
-shadows, as CSS custom properties on `:root`.
+Every visual value of a Baori UI, from Baori developer kit 1.0 (the Teal architecture): the semantic colours,
+type, space, radius, motion and shadows, as CSS custom properties on `:root`.
+
+Since 0.2 the kit roles replace the old palette: `--color-well`, `--color-sandstone`, `--color-water`,
+`--color-marigold`, `--color-sindoor` and the `-deep` shades are removed. Use the semantic names; the kit adds
+`--color-surface-2`, `--color-control`, `--color-on-accent`, `--color-selected`, `--color-success`, the three status
+tints and `--color-logo`. The type is Plus Jakarta Sans with the system monospace.
 
 ```css
 @import '@baori/tokens/tokens.css';
@@ -33,7 +38,7 @@ The package is not on the public npm registry. It ships as a versioned tarball b
 (`npm run contract:pack`). Install the tarball of the pinned version:
 
 ```sh
-npm install ./baori-tokens-0.1.0.tgz
+npm install ./baori-tokens-0.2.0.tgz
 ```
 
 The brand values are recorded in [the brand page](../../docs/brand/baori.md).

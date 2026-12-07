@@ -38,14 +38,44 @@ export function forBrowser(args: readonly string[]): readonly string[] {
     .filter((arg) => firefox === FIREFOX_FILE.test(arg) || arg.startsWith('-'))
 }
 
+const UNREAD_COVERAGE = 'Could not report code coverage'
+const NONE_FAILED = /^(?:ℹ|#) fail 0$/mu
+
+/**
+ * True when every test passed and only the coverage report failed, because Node found a coverage file one of its own
+ * test processes left half written. Node's runner does this now and then; the run says nothing about the code.
+ */
+export function coverageUnread(status: number | null, output: string): boolean {
+  return status !== 0 && output.includes(UNREAD_COVERAGE) && NONE_FAILED.test(output)
+}
+
+/** One run of the suite, its output shown once it ends and kept to judge. */
+const runOnce = (
+  args: readonly string[],
+  nodeOptions: string,
+): { status: number | null; output: string } => {
+  const run = spawnSync('tsx', args, {
+    stdio: ['inherit', 'pipe', 'pipe'],
+    encoding: 'utf8',
+    maxBuffer: 512 * 1024 * 1024,
+    env: { ...process.env, NODE_OPTIONS: nodeOptions },
+  })
+  process.stdout.write(run.stdout)
+  process.stderr.write(run.stderr)
+  return { status: run.status, output: `${run.stdout}\n${run.stderr}` }
+}
+
 if (process.argv[1]?.endsWith('run-tests.ts') === true) {
   const { args, nodeOptions } = forReporter(
     forBrowser(process.argv.slice(2)),
     process.env.NODE_OPTIONS ?? '',
   )
-  const { status } = spawnSync('tsx', args, {
-    stdio: 'inherit',
-    env: { ...process.env, NODE_OPTIONS: nodeOptions },
-  })
-  process.exitCode = status ?? 1
+  let run = runOnce(args, nodeOptions)
+  if (coverageUnread(run.status, run.output)) {
+    process.stderr.write(
+      'Every test passed but Node could not read its own coverage file, so the suite runs once more.\n',
+    )
+    run = runOnce(args, nodeOptions)
+  }
+  process.exitCode = run.status ?? 1
 }

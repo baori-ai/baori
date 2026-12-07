@@ -12,7 +12,8 @@ import {
   type Room,
 } from '../diagram/stage/frame.js'
 import type { Spotlit } from '../diagram/journey/spot.js'
-import { spotFrame } from '../diagram/journey/spot-frame.js'
+import { rowsFrame, spotFrame } from '../diagram/journey/spot-frame.js'
+import { isRows } from '../diagram/journey/rows.js'
 import type { PlanGraph } from '../diagram/plan-graph.js'
 import { useRoom } from './use-room.js'
 import { useStageMoves, type StageMoves } from './use-stage-moves.js'
@@ -38,10 +39,13 @@ export interface Camera {
   readonly moves: StageMoves
 }
 
-const storyFrame = (graph: PlanGraph, room: Room, aiming: Aiming & { spotlit: Spotlit }): Frame =>
-  aiming.spotlit.rect === undefined
+const storyFrame = (graph: PlanGraph, room: Room, aiming: Aiming & { spotlit: Spotlit }): Frame => {
+  if (isRows(graph))
+    return rowsFrame(graph, room, { rect: aiming.spotlit.rect, across: aiming.across })
+  return aiming.spotlit.rect === undefined
     ? fittedFrame(graph, room)
     : spotFrame(aiming.spotlit.rect, room, aiming.across)
+}
 
 /** The frame: a story's spot; else fitted with the panel closed, or the aim centred and movable. */
 export function useCamera(

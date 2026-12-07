@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-import type { Buttons, ControlPartProps, Opener } from './ControlButtons.js'
+import type { Buttons, ControlPartProps, Opener } from './buttons.js'
 import { ControlConfirm } from './ControlConfirm.js'
 import { ReleaseScreen } from './ReleaseScreen.js'
 

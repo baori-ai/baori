@@ -146,13 +146,15 @@ func TestInputsQueueWithoutARun(t *testing.T) {
 	}
 }
 
+// holdsOnlyTheDigest checks the queued key no longer holds the email's own text. The digest is hex, so it can hold
+// "ada" by chance; an at sign or "example" it never can.
 func (r *rig) holdsOnlyTheDigest(t *testing.T) {
 	t.Helper()
 	page, _, err := r.picture.Take(context.Background(), tenant, "", 10)
 	if err != nil || len(page) != 1 || page[0].Tool != toolStripe {
 		t.Fatalf("the queue holds %+v %v", page, err)
 	}
-	if strings.Contains(page[0].Touches[0].Keys[0].Value, "ada") {
+	if value := page[0].Touches[0].Keys[0].Value; strings.Contains(value, "@") || strings.Contains(value, "example") {
 		t.Fatalf("the queue holds the email: %+v", page[0])
 	}
 }

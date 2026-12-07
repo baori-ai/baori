@@ -26,8 +26,14 @@ interface Up {
   readonly scratch: string
 }
 
-const commandOf = (pid: number): string =>
-  execFileSync('ps', ['-o', 'command=', '-p', String(pid)], { encoding: 'utf8' })
+/** The command a pid runs, or nothing when it ended after it was listed, as a short-lived child does. */
+const commandOf = (pid: number): string => {
+  try {
+    return execFileSync('ps', ['-o', 'command=', '-p', String(pid)], { encoding: 'utf8' })
+  } catch {
+    return ''
+  }
+}
 
 async function up(start: DevStart = {}): Promise<Up> {
   const dev = startDev(start)

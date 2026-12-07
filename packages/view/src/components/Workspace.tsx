@@ -1,12 +1,15 @@
-import type { Dispatch, ReactElement, ReactNode } from 'react'
+import { useMemo, type Dispatch, type ReactElement, type ReactNode } from 'react'
 
 import { realClock } from '../data/clock.js'
 import { nextPath } from '../diagram/journey/next-step.js'
-import { controlsApi, type AppModel } from '../hooks/use-app.js'
+import type { ControlsModel } from '../hooks/controls/use-controls.js'
+import type { AppModel } from '../hooks/use-app.js'
+import { planParts, type Part } from '../state/parts/plan-parts.js'
 import { canPlay, isEmptyState, type ViewAction } from '../state/reduce-view.js'
 import { EmptyState } from './EmptyState.js'
 import { DraftContext } from '../hooks/draft/use-draft.js'
 import { Header } from './Header.js'
+import { RunPicker } from './shell/RunPicker.js'
 import { Notices } from './Notices.js'
 import { Controls } from './controls/Controls.js'
 import { PlayerBar } from './player/PlayerBar.js'
@@ -15,10 +18,15 @@ import { Stage } from './Stage.js'
 import { StageApproval } from './story/StageApproval.js'
 import { FRAMES, StageFrame } from './story/StageFrame.js'
 import { StoryHud } from './story/StoryHud.js'
+import { StepRail } from './story/StepRail.js'
+import { stepRail } from '../diagram/journey/step-rail.js'
 import { StoryReceipt } from './story/StoryReceipt.js'
 
 export interface WorkspaceProps {
   readonly model: AppModel
+  readonly controls: ControlsModel
+  /** The view shown alone, where the title bar picker names Baori. */
+  readonly named?: boolean | undefined
 }
 
 const opener =
@@ -36,7 +44,13 @@ const expander =
 const nextOf = ({ spot, plan, state }: AppModel): string | undefined =>
   spot === undefined || plan === undefined ? undefined : nextPath(plan, state.run)
 
-/** What a story adds over the stage: the ticket and the honest pill, the card, the receipt. */
+/** The right column of a story: the step the story is on, or the plan's parts while it shows the whole plan. */
+const railOf = (model: AppModel, parts: readonly Part[] | undefined): ReactNode => {
+  const { spot, reel, technical, state } = model
+  if (technical.on || spot === undefined || reel === undefined || parts === undefined) return null
+  return <StepRail rail={stepRail(parts, spot.focus, state.run)} parts={parts} />
+}
+
 const overlaysOf = (model: AppModel): ReactNode => {
   const { spot, reel, technical, state } = model
   if (technical.on || spot === undefined || reel === undefined) return null
@@ -66,37 +80,44 @@ const playerOf = ({ story, presenter, save }: AppModel): ReactNode =>
     />
   )
 
-const stageOf = (model: AppModel): ReactNode => {
+const stageOf = (model: AppModel, parts: readonly Part[] | undefined): ReactNode => {
   const { state, dispatch, graph, sentences, spot } = model
   if (graph === undefined) return null
+  const rail = railOf(model, parts)
   return (
-    <div className="stage-wrap">
-      <Stage
-        graph={graph}
-        run={state.run}
-        live={!state.streamGone && !state.guardGone}
-        onOpen={opener(dispatch)}
-        onExpand={expander(dispatch)}
-        panel={state.panel}
-        sentences={sentences}
-        spot={model.technical.on ? undefined : spot}
-        next={nextOf(model)}
-        reel={model.reel}
-      />
-      {state.panel === undefined ? (
-        <Shelves
+    <div className={rail === null ? 'stage-wrap' : 'stage-wrap has-rail'}>
+      <div className="stage-room">
+        <Stage
+          graph={graph}
           run={state.run}
-          rehearsal={model.reel !== undefined || state.run.mode !== 'live'}
+          live={!state.streamGone && !state.guardGone}
+          onOpen={opener(dispatch)}
+          onExpand={expander(dispatch)}
+          panel={state.panel}
+          sentences={sentences}
+          spot={model.technical.on ? undefined : spot}
+          next={nextOf(model)}
+          reel={model.reel}
+          playing={model.story.playing}
+          parts={parts}
         />
-      ) : null}
-      {overlaysOf(model)}
+        {state.panel === undefined ? (
+          <Shelves
+            run={state.run}
+            rehearsal={model.reel !== undefined || state.run.mode !== 'live'}
+          />
+        ) : null}
+        {overlaysOf(model)}
+      </div>
+      {rail}
     </div>
   )
 }
 
-export const Workspace = ({ model }: WorkspaceProps): ReactElement => {
+export const Workspace = ({ model, controls, named = false }: WorkspaceProps): ReactElement => {
   const { state, dispatch, plan, play, caption } = model
   const empty = isEmptyState(state)
+  const parts = useMemo(() => (plan === undefined ? undefined : planParts(plan)), [plan])
   return (
     <DraftContext.Provider value={model.draft}>
       <main className="main">
@@ -111,12 +132,14 @@ export const Workspace = ({ model }: WorkspaceProps): ReactElement => {
           }}
           technical={model.technical}
           plan={plan}
+          picker={<RunPicker model={model} named={named} />}
+          story={state.replay || state.mode === 'story'}
         />
         {model.presenter.on ? <h1 className="sr-only">{plan?.title ?? 'Baori'}</h1> : null}
         {empty ? <EmptyState onPlay={play} /> : null}
         <Notices state={state} />
-        {state.replay || state.mode === 'story' ? null : <Controls api={controlsApi} />}
-        {stageOf(model)}
+        {state.replay || state.mode === 'story' ? null : <Controls model={controls} />}
+        {stageOf(model, parts)}
         <p className="caption" aria-live="polite" data-caption="yes">
           {caption}
         </p>

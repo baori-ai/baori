@@ -6,20 +6,23 @@ export type PlainStatus = StatusWord | 'next'
 
 const KINDS: Readonly<Record<string, string>> = {
   code: 'Rule',
+  knowledge: 'Reads',
   gate: 'Check',
   approval: 'A person decides',
   wait: 'Waits',
   waitFor: 'Waits',
   notify: 'Tells',
   agent: 'Small agent',
-  parallel: 'At the same time',
+  parallel: 'Both at once',
   sequence: 'In order',
   each: 'For each',
   memory: 'Remembers',
-  knowledge: 'Looks it up',
   reduce: 'Combines',
   research: 'Researches',
 }
+
+/** A memory step's verb in plain words; a memory step with no verb this view knows says it remembers. */
+const MEMORY_VERBS: Readonly<Record<string, string>> = { recall: 'Recalls', remember: 'Notes down' }
 
 const MODELS: Readonly<Record<string, string>> = {
   cheap: 'AI · quick model',
@@ -46,6 +49,10 @@ const fieldOf = (step: Step, name: string): unknown =>
 export const plainKind = (step: Step): string => {
   if (step.kind === 'ai') return MODELS[String(fieldOf(step, 'model'))] ?? 'AI'
   if (step.kind === 'tool') return fieldOf(step, 'access') === 'write' ? 'Changes data' : 'Looks up'
+  if (step.kind === 'memory') {
+    const word = MEMORY_VERBS[String(fieldOf(step, 'verb'))]
+    if (word !== undefined) return word
+  }
   return KINDS[step.kind] ?? UNKNOWN_KIND
 }
 
@@ -61,7 +68,7 @@ export const gateQuestion = (step: Step): string => {
 /** Where a gate hands the ticket when it stops, in words, when the plan names it. */
 export const gateElse = (step: Step): string | undefined => {
   const to = (fieldOf(step, 'otherwise') as { readonly to?: string } | undefined)?.to
-  return to === undefined ? undefined : `else to ${to.replace(/-/g, ' ')}`
+  return to === undefined ? undefined : `No: to ${to.replace(/-/g, ' ')}`
 }
 
 /** A sub-agent's own name from its plan, or the step's title when it has none. */

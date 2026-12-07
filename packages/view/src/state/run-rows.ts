@@ -18,6 +18,8 @@ export interface PendingRow {
   readonly runId: string
   readonly path: string
   readonly revision: number
+  /** The people slots the approval asks, as GET /api/approvals lists them. */
+  readonly approvers?: readonly string[]
   readonly status?: string
   readonly canChange?: readonly string[]
   readonly proposed?: Readonly<Record<string, unknown>>

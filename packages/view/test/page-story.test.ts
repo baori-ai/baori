@@ -7,7 +7,17 @@ import { buildStory } from '../src/state/story/story.js'
 import { PACES, totalOf } from '../src/state/story/timing.js'
 import { requireFreshBundle } from './bundle-support.js'
 import { made, refundEvents, stepRef } from './events-support.js'
-import { asked, clocked, heldRow, pendingRow, plan, started, startedRuns } from './page-support.js'
+import {
+  asked,
+  clocked,
+  heldRow,
+  pendingRow,
+  plan,
+  started,
+  startedRuns,
+  runOption,
+  pickRun,
+} from './page-support.js'
 import {
   captionIs,
   captionOf,
@@ -37,7 +47,7 @@ const FINISH = captions.at(-1) ?? ''
 const finishedRow = { ...heldRow, id: 'run_done', state: 'completed', pendingApprovals: 0 }
 
 const replaying = async (page: Page): Promise<void> => {
-  await page.locator('[data-run="run_done"]').click()
+  await pickRun(page, 'run_done')
   await captionIs(page, TITLE)
   await playStory(page)
   await page.evaluate(() => {
@@ -108,8 +118,8 @@ void test('AC-18: choosing a live run mid-replay clears the caption and stops ev
       approvals: [pendingRow],
     })
     await page.clock.runFor(2000)
-    await page.locator('[data-run="run_fake"]').waitFor()
-    await page.locator('[data-run="run_fake"]').click()
+    await runOption(page, 'run_fake').waitFor({ state: 'attached' })
+    await pickRun(page, 'run_fake')
     await captionIs(page, '')
     await page.locator('[data-card="approval"]').waitFor()
     await page.clock.runFor(TOTAL)
@@ -132,7 +142,7 @@ void test('AC-18: choosing another finished run mid-replay leaves no timer or ca
     await page.clock.runFor(story.beats[5]?.start ?? 0)
     await captionIs(page, captions[5] ?? '')
     const streams = guard.streams.length
-    await page.locator('[data-run="run_other"]').click()
+    await pickRun(page, 'run_other')
     await captionIs(page, TITLE)
     assert.equal(guard.streams.length, streams + 1)
     await playStory(page)
@@ -164,7 +174,7 @@ void test('AC-19: choosing the same run again restarts the story at its start wi
     await page.clock.runFor(story.beats[5]?.start ?? 0)
     await captionIs(page, captions[5] ?? '')
     const streams = guard.streams.length
-    await page.locator('[data-run="run_done"]').click()
+    await pickRun(page, 'run_done')
     await captionIs(page, TITLE)
     assert.equal(guard.streams.length, streams + 1)
     await page.clock.runFor(1000)
@@ -248,7 +258,7 @@ void test('AC-21: Space in a text field types, Space on a button only presses it
     await captionIs(page, captions[1] ?? '')
     guard.script([started(), asked(2)], { runs: [heldRow], approvals: [pendingRow] })
     await page.clock.runFor(2000)
-    await page.locator('[data-run="run_fake"]').click()
+    await pickRun(page, 'run_fake')
     await page.locator('[data-card="approval"]').waitFor()
     await page.evaluate(() => {
       ;(document.activeElement as HTMLElement | null)?.blur()
@@ -281,7 +291,7 @@ void test('AC-24: a replay whose events are empty or fail to load starts no cloc
   try {
     await Promise.all([
       page.waitForResponse((response) => response.url().includes('/events')),
-      page.locator('[data-run="run_done"]').click(),
+      pickRun(page, 'run_done'),
     ])
     await page.clock.runFor(TOTAL)
     assert.equal(await captionOf(page), '')

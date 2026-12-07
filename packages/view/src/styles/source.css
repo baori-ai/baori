@@ -1,0 +1,177 @@
+/* Source: the plan read as steps in their parts, or as the compiled plan file with step numbers in the margin. */
+
+.source-head {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  justify-content: space-between;
+}
+
+.source-pick {
+  border: var(--border-thin) solid var(--color-control);
+  border-radius: var(--radius-md);
+  display: flex;
+  overflow: hidden;
+}
+
+.source-pick button {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  padding: var(--space-2) var(--space-4);
+}
+
+.source-pick button[aria-pressed='true'] {
+  background: var(--color-selected);
+  color: var(--color-accent);
+  font-weight: var(--weight-ui-strong);
+}
+
+.read-steps {
+  display: grid;
+  gap: var(--space-6);
+  max-inline-size: calc(var(--space-8) * 18);
+}
+
+.read-part h2 {
+  align-items: center;
+  display: flex;
+  font-size: var(--text-lg);
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+}
+
+.part-number {
+  background: var(--color-accent);
+  border-radius: var(--radius-full);
+  color: var(--color-on-accent);
+  display: grid;
+  font-size: var(--text-sm);
+  block-size: var(--space-6);
+  inline-size: var(--space-6);
+  place-items: center;
+}
+
+.read-part ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.read-part li {
+  border-block-end: var(--border-thin) solid var(--color-line);
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: var(--space-6) minmax(0, 1fr);
+  padding-block: var(--space-3);
+}
+
+.read-part li:last-child {
+  border-block-end: 0;
+}
+
+.read-part .step-number {
+  align-self: start;
+  background: none;
+  block-size: var(--space-5);
+  border: var(--border-thick) solid var(--color-control);
+  color: var(--color-muted);
+  display: grid;
+  inline-size: var(--space-5);
+  min-inline-size: 0;
+  place-items: center;
+}
+
+.read-part li p {
+  margin: 0 0 var(--space-2);
+}
+
+.read-part li small {
+  color: var(--color-muted);
+  display: block;
+  font-size: var(--text-xs);
+  margin-block-end: var(--space-2);
+}
+
+.read-part li code {
+  background: var(--color-surface-2);
+  border-radius: var(--radius-md);
+  display: inline-block;
+  font-family: var(--font-data);
+  font-size: var(--text-sm);
+  max-inline-size: 100%;
+  overflow-x: auto;
+  padding: var(--space-1) var(--space-3);
+  white-space: pre;
+}
+
+.plan-file {
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.plan-file-head {
+  align-items: center;
+  border-block-end: var(--border-thin) solid var(--color-line);
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.plan-file-head > span:first-child {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.read-only {
+  border: var(--border-thin) solid var(--color-control);
+  border-radius: var(--radius-full);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  padding: 0 var(--space-2);
+}
+
+.plan-file pre {
+  font-family: var(--font-data);
+  font-size: var(--text-sm);
+  margin: 0;
+  max-block-size: calc(var(--space-8) * 14);
+  overflow: auto;
+  padding: var(--space-3) 0;
+}
+
+.plan-file pre:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+}
+
+.file-line {
+  display: grid;
+  grid-template-columns: var(--space-8) minmax(0, 1fr);
+  padding-inline-end: var(--space-4);
+}
+
+.file-margin {
+  text-align: center;
+  user-select: none;
+}
+
+.file-line[data-line-step] .file-margin {
+  background: var(--color-selected);
+  border-radius: var(--radius-full);
+  color: var(--color-accent);
+  font-weight: var(--weight-ui-strong);
+  justify-self: center;
+  min-inline-size: var(--space-5);
+}
+
+.plan-file-note {
+  border-block-start: var(--border-thin) solid var(--color-line);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+}

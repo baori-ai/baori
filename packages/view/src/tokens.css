@@ -1,25 +1,19 @@
 @import '@baori/tokens/tokens.css';
+@import '@baori/tokens/themes/light.css';
+@import '@baori/tokens/themes/dark.css';
 
 @font-face {
-  font-family: 'Space Grotesk';
+  font-family: 'Plus Jakarta Sans';
   font-style: normal;
   font-display: swap;
-  font-weight: 300 700;
-  src: url('../public/fonts/space-grotesk-latin-wght-normal.woff2') format('woff2');
+  font-weight: 400;
+  src: url('../public/fonts/jakarta-body.ttf') format('truetype');
 }
 
 @font-face {
-  font-family: 'Inter';
+  font-family: 'Plus Jakarta Sans';
   font-style: normal;
   font-display: swap;
-  font-weight: 100 900;
-  src: url('../public/fonts/inter-latin-wght-normal.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'JetBrains Mono';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 800;
-  src: url('../public/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+  font-weight: 600;
+  src: url('../public/fonts/jakarta-semibold.ttf') format('truetype');
 }

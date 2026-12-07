@@ -7,7 +7,7 @@ import {
   NOT_A_BOARD,
   type Board,
 } from '../src/data/brain/board-api.js'
-import { NO_ANSWER } from '../src/data/api.js'
+import { GuardRefusal, NO_ANSWER } from '../src/data/api.js'
 import {
   ageWords,
   failureSentence,
@@ -20,6 +20,7 @@ import {
   problemRows,
   queuedWords,
   reduceBoard,
+  servesNoBoard,
   stuckLeftOut,
 } from '../src/state/brain/board-state.js'
 
@@ -137,4 +138,13 @@ void test('AC-105: the guard board API reads through fetch with the held key', a
   } finally {
     globalThis.fetch = real
   }
+})
+
+void test('AC-34: a guard with no board route or an answer that is no board leaves Stuck or unhandled out', () => {
+  assert.equal(servesNoBoard(new GuardRefusal('no route', 404)), true)
+  assert.equal(servesNoBoard(new Error(NOT_A_BOARD)), true)
+  assert.equal(servesNoBoard(new GuardRefusal('down', 500)), false)
+  assert.equal(servesNoBoard(new Error(NO_ANSWER)), false)
+  assert.equal(servesNoBoard('nothing'), false)
+  assert.deepEqual(reduceBoard(firstBoard, { type: 'absent' }), { phase: 'absent' })
 })

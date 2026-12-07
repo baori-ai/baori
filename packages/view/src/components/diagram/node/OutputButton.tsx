@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react'
 
+import { OUTPUT_ICON } from '../../../diagram/journey/step-icons.js'
 import { OUTPUT } from '../../../diagram/plan-graph.js'
+import { StepGlyph } from '../journey/StepGlyph.js'
 
 export interface OutputButtonProps {
   readonly done: boolean
@@ -31,9 +33,12 @@ export const OutputButton = (props: OutputButtonProps): ReactElement => (
     }}
   >
     {props.plain === true ? (
-      <span className="well-ring" aria-hidden="true">
-        <span className="well-water" data-well-water="yes" />
-      </span>
+      <>
+        <StepGlyph icon={OUTPUT_ICON} />
+        <span className="well-ring" aria-hidden="true">
+          <span className="well-water" data-well-water="yes" />
+        </span>
+      </>
     ) : null}
     <span className="end-word">{wordOf(props)}</span>
     <span className="end-label">{props.plain === true ? 'What changed' : 'output'}</span>
