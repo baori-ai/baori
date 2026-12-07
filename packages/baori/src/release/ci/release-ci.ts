@@ -53,7 +53,7 @@ export function ciReleasingOf(seams: CiSeams, shipped: () => LoadedRoot): CiRele
   }
 }
 
-/** Who signed a CI release: a keyless CI identity, or a test key (the CI's stored key, or the fallback) and why. */
+/** Who signed a CI release: a keyless CI identity, the CI's own stored key, or a test key (the fallback) and why. */
 export type CiSigner =
   | { readonly kind: 'keyless'; readonly identity: string }
   | {
@@ -62,6 +62,7 @@ export type CiSigner =
       readonly reason: string
       readonly fallback: boolean
     }
+  | { readonly kind: 'stored-key'; readonly keyid: string; readonly reason: string }
 
 /** A CI release, who signed it and, when keyless or stored-key, the signer choice of its desired state: the same signer. */
 export interface CiReleased {

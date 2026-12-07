@@ -139,10 +139,9 @@ export async function storedKeyRelease(
     say,
   } as ReleaseRun)
   const signer: CiSigner = {
-    kind: 'test-key',
+    kind: 'stored-key',
     keyid: stored.signer.keyid,
     reason: `signed with the stored key of this ${origin.ci.provider} job`,
-    fallback: false,
   }
   return { released, signer, desiredSigner }
 }

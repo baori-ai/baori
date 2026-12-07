@@ -96,7 +96,7 @@ void test('AC-60: a CircleCI job with a stored key signs a release that verifies
   try {
     assert.equal(run.code, 0, run.out)
     assert.equal(run.files, true)
-    assert.equal(run.line.signer, 'test-key')
+    assert.equal(run.line.signer, 'stored-key')
     assert.equal(run.line.keyid, key.keyid)
     assert.equal(run.line.fallback, undefined)
     for (const secret of leaks(key)) assert.equal(run.out.includes(secret), false)
@@ -107,6 +107,22 @@ void test('AC-60: a CircleCI job with a stored key signs a release that verifies
       [release.source.ci.provider, release.source.ci.run, release.source.ci.pipeline],
       ['circleci', 'wf-1', 'build'],
     )
+  } finally {
+    run.scratch.drop()
+  }
+})
+
+// @obligation AC-60
+void test('AC-60: a stored-key release prints signer stored-key with its keyid and never the private key', async () => {
+  const key = stored()
+  const run = await ciRun(circleEnv(key.pem))
+  try {
+    assert.equal(run.code, 0, run.out)
+    assert.equal(run.line.signer, 'stored-key')
+    assert.equal(run.line.keyid, key.keyid)
+    assert.notEqual(run.line.signer, 'test-key')
+    assert.equal(run.line.fallback, undefined)
+    for (const secret of leaks(key)) assert.equal(run.out.includes(secret), false)
   } finally {
     run.scratch.drop()
   }
