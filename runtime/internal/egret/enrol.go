@@ -12,6 +12,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"regexp"
 	"strings"
 )
 
@@ -103,12 +104,53 @@ type Enrolment struct {
 
 // EnrolRequest is what the connector sends to Egret: the enrolment code, the server public key as PKIX DER base64, the
 // environment the code was issued for, which Egret's attempt limit counts by, and, when the install command carries
-// an enrolment proof secret, the proof that ties this server key to that install command.
+// an enrolment proof secret, the proof that ties this server key to that install command. When the server has a public
+// origin it also carries that origin and the server's name, the same pair observed state reports, so Egret shows the
+// server by the name its viewing links and statements are checked against. It is the enrol-request.json shape.
 type EnrolRequest struct {
-	Code        string `json:"code"`
-	PublicKey   string `json:"public_key"`
-	Environment string `json:"environment,omitempty"`
-	Proof       string `json:"proof,omitempty"`
+	Code         string `json:"code"`
+	PublicKey    string `json:"public_key"`
+	Environment  string `json:"environment,omitempty"`
+	Proof        string `json:"proof,omitempty"`
+	ServerOrigin string `json:"server_origin,omitempty"`
+	ServerName   string `json:"server_name,omitempty"`
+}
+
+// enrolCodePattern is the enrolment code enrol-request.json takes, and base64Pattern the standard base64 its public
+// key and proof travel in.
+var (
+	enrolCodePattern = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,128}$`)
+	base64Pattern    = regexp.MustCompile(`^[A-Za-z0-9+/]*={0,2}$`)
+)
+
+// The lengths enrol-request.json allows for the public key and the proof.
+const (
+	minEnrolBase64 = 4
+	maxEnrolKey    = 4096
+	maxEnrolProof  = 256
+)
+
+// Valid refuses an enrol request out of its contract shape: a code or public key that is missing or not its shape, an
+// environment that is not a name, a proof that is not base64, an origin with a path, query, userinfo, trailing slash or
+// a scheme other than https (http for localhost alone), or a name without its origin. A hostile origin is never sent.
+func (r EnrolRequest) Valid() error {
+	if !enrolCodePattern.MatchString(r.Code) || !validBase64(r.PublicKey, maxEnrolKey) {
+		return ErrShape
+	}
+	if r.Proof != "" && !validBase64(r.Proof, maxEnrolProof) {
+		return ErrShape
+	}
+	if r.Environment != "" && !environmentPattern.MatchString(r.Environment) {
+		return ErrShape
+	}
+	if !ValidServerIdentity(r.ServerOrigin, r.ServerName) {
+		return ErrShape
+	}
+	return nil
+}
+
+func validBase64(value string, longest int) bool {
+	return len(value) >= minEnrolBase64 && len(value) <= longest && base64Pattern.MatchString(value)
 }
 
 // NewEnrolment makes an ECDSA P-256 key pair on the server and computes the two fingerprints: the server key and

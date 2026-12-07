@@ -16,6 +16,16 @@ var digestPattern = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 // environmentPattern is an environment name of the observed-state blocks, at most 64 characters.
 var environmentPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 
+// originPattern is a server's public origin as observed-state $defs.serverOrigin and enrol-request take it: https and
+// a host, or http for localhost alone, with a port only if one is used, and no path, query, userinfo or trailing slash.
+var originPattern = regexp.MustCompile(`^(https://[A-Za-z0-9][A-Za-z0-9.-]{0,252}|http://localhost)(:[0-9]{1,5})?$`)
+
+// serverNamePattern is the name a server reports, observed-state $defs.serverName, the same shape viewing links name.
+var serverNamePattern = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,128}$`)
+
+// maxOriginLength is the longest server origin the contract takes.
+const maxOriginLength = 255
+
 // maxSequence is the largest trust policy sequence observed-state 1.1.0 allows, the largest integer JSON keeps exact.
 const maxSequence = 1<<53 - 1
 
@@ -31,13 +41,17 @@ const MaxBody = 1 << 16
 // a code, never text. No name of content and no payload leaves the server. Its freshness is set when the connector
 // signs the sync call that carries it. Since observed-state 1.1.0 it also carries the trust policy in force as counts
 // alone, the last source build, the builder counters and the result of the checks re-run from the built image, each
-// optional and left out when the connector has none. It is the observed-state.json shape.
+// optional and left out when the connector has none. It also carries this server's public origin and the name its
+// viewing links and statements are checked against, each left out when the server has none; a name never travels
+// without its origin. It is the observed-state.json shape.
 type ObservedState struct {
 	Environment       string       `json:"environment"`
 	Release           string       `json:"release"`
 	Health            string       `json:"health"`
 	ConfigVersion     string       `json:"config_version"`
 	PolicyVersion     string       `json:"policy_version"`
+	ServerOrigin      string       `json:"server_origin,omitempty"`
+	ServerName        string       `json:"server_name,omitempty"`
 	CPUMillis         int          `json:"cpu_millis"`
 	MemoryMegabytes   int          `json:"memory_megabytes"`
 	Runs              int          `json:"runs"`
@@ -128,11 +142,26 @@ type ObservedFirstContact struct {
 	Code       string `json:"code"`
 }
 
-// ObservedProgress is the stage of one release on the runtime road.
+// StageFailed is the progress stage of a release that failed; only a failed release carries a code.
+const StageFailed = "failed"
+
+// ObservedProgress is the stage of one release on the runtime road. A failed release names why with a code, such as a
+// road refusal before the runner; any other stage carries none.
 type ObservedProgress struct {
 	Environment   string `json:"environment"`
 	ReleaseDigest string `json:"release_digest"`
 	Stage         string `json:"stage"`
+	Code          string `json:"code,omitempty"`
+}
+
+// valid refuses a progress row out of its shape: an environment that is not a name, a digest a writer would not write,
+// a stage off the closed set, a code that is not a code, or a code on a stage other than failed.
+func (p ObservedProgress) valid() bool {
+	if !environmentPattern.MatchString(p.Environment) || !digestPattern.MatchString(p.ReleaseDigest) ||
+		!isStage(p.Stage) || !isOptionalCode(p.Code) {
+		return false
+	}
+	return p.Code == "" || p.Stage == StageFailed
 }
 
 // ObservedStatement is the last Egret statement the server recorded: its audit checkpoint sequence, its digest and
@@ -190,7 +219,9 @@ type BreakGlassWarning struct {
 	Warned       int    `json:"warned"`
 }
 
-// PolicyCounts are how many keys, people, CI identities and reach entries of each kind the trust policy holds.
+// PolicyCounts are how many keys, people, CI identities and reach entries of each kind the trust policy holds, and how
+// many environments it holds, production included. People are the distinct persons holding at least one strict
+// presence key. Environments is left out when zero, as a policy with none reports it.
 type PolicyCounts struct {
 	Keys         int `json:"keys"`
 	People       int `json:"people"`
@@ -198,6 +229,7 @@ type PolicyCounts struct {
 	ReachPeople  int `json:"reach_people"`
 	ReachDomains int `json:"reach_domains"`
 	ReachSystems int `json:"reach_systems"`
+	Environments int `json:"environments,omitempty"`
 }
 
 // The states of the last source build on this server, $defs/build.state of observed-state 1.1.0.
@@ -282,6 +314,25 @@ func (o ObservedState) Valid() error {
 	return o.validChain()
 }
 
+// validIdentity refuses a server origin or name out of its shape and a negative count of environments.
+func (o ObservedState) validIdentity() bool {
+	return ValidServerIdentity(o.ServerOrigin, o.ServerName) &&
+		(o.TrustPolicy == nil || o.TrustPolicy.Counts.Environments >= 0)
+}
+
+// ValidServerIdentity reports whether a server origin and name have the contract's shape: each is optional, the
+// origin is https and a host (or http for localhost) with a port only if one is used and no path, query, userinfo or
+// trailing slash, the name is a code of at most 128 characters, and a name never comes without its origin.
+func ValidServerIdentity(origin, name string) bool {
+	if origin != "" && (len(origin) > maxOriginLength || !originPattern.MatchString(origin)) {
+		return false
+	}
+	if name == "" {
+		return true
+	}
+	return origin != "" && serverNamePattern.MatchString(name)
+}
+
 func (o ObservedState) negativeNumber() bool {
 	numbers := []int{
 		o.CPUMillis, o.MemoryMegabytes, o.Runs, o.ApprovalsAsked, o.ApprovalsAnswered, o.GuardBlocks,
@@ -297,10 +348,10 @@ func (o ObservedState) negativeNumber() bool {
 }
 
 // validChain refuses an observed-state 1.1.0 part out of its shape: a digest a writer would not write, a policy
-// sequence outside 1 to 2^53-1, a build state off the closed set, a build code that is not a code, or a negative
-// count or time.
+// sequence outside 1 to 2^53-1, a build state off the closed set, a build code that is not a code, a server origin or
+// name off its shape, or a negative count or time.
 func (o ObservedState) validChain() error {
-	if !o.TrustPolicy.valid() || !o.Build.valid() {
+	if !o.TrustPolicy.valid() || !o.Build.valid() || !o.validIdentity() {
 		return ErrRefused
 	}
 	if l := o.VerifiedWhenLive; l != nil && !digestPattern.MatchString(l.ReleaseDigest) {
@@ -318,8 +369,9 @@ func (o ObservedState) validChain() error {
 }
 
 // validRoad refuses a runtime road block out of its shape: a negative count or time, an environment that is not a name,
-// a digest a writer would not write, a stage or ceiling state off its closed set, a ceiling over 1000, a statement
-// sequence outside 1 to 2^53-1, a first contact that is not an opaque id with its code, or a list over its limit.
+// a digest a writer would not write, a stage or ceiling state off its closed set, a progress code off a failed stage,
+// a ceiling over 1000, a statement sequence outside 1 to 2^53-1, a first contact that is not an opaque id with its
+// code, or a list over its limit.
 func (r RoadBlocks) validRoad() bool {
 	rows := []int{len(r.FixIt), len(r.TestEnvs), len(r.Progress)}
 	if slices.Max(rows) > maxEnvironmentRows {
@@ -334,10 +386,7 @@ func (r RoadBlocks) validRoad() bool {
 
 // validRows refuses a progress row or a test environment out of its shape.
 func (r RoadBlocks) validRows() bool {
-	badProgress := slices.ContainsFunc(r.Progress, func(p ObservedProgress) bool {
-		return !environmentPattern.MatchString(p.Environment) || !digestPattern.MatchString(p.ReleaseDigest) ||
-			!isStage(p.Stage)
-	})
+	badProgress := slices.ContainsFunc(r.Progress, func(p ObservedProgress) bool { return !p.valid() })
 	return !badProgress && !slices.ContainsFunc(r.TestEnvs, func(t ObservedTestEnv) bool { return !t.valid() })
 }
 

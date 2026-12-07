@@ -75,7 +75,7 @@ func TestPayloadTypesEqualCommonJSON(t *testing.T) {
 		dsse.PayloadTypeApprovalStatement, dsse.PayloadTypeEraseRequest, dsse.PayloadTypeC9EgretStatement,
 		dsse.PayloadTypePeopleDocument, dsse.PayloadTypeRollbackRequest, dsse.PayloadTypeC9ViewLink,
 		dsse.PayloadTypePullRequest, dsse.PayloadTypeRunLogRead, dsse.PayloadTypeLicence,
-		dsse.PayloadTypeConfigVersion)
+		dsse.PayloadTypeConfigVersion, dsse.PayloadTypeLocationRequest)
 	if want := commonEnum(t, "payloadType"); !slices.Equal(got, want) {
 		t.Errorf("payload types:\n got  %q\n want %q (common.json order)", got, want)
 	}

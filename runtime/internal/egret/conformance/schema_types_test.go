@@ -44,7 +44,13 @@ func decodeAny(t *testing.T, data []byte) any {
 
 func roundTrip(t *testing.T, name string, into any) {
 	t.Helper()
-	sample := contractFile(t, "conformance/samples/"+name+".json")
+	roundTripAs(t, name, name, into)
+}
+
+// roundTripAs round-trips the named sample through a Go value against the named protocol schema.
+func roundTripAs(t *testing.T, sampleName, name string, into any) {
+	t.Helper()
+	sample := contractFile(t, "conformance/samples/"+sampleName+".json")
 	decoder := json.NewDecoder(bytes.NewReader(sample))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(into); err != nil {
@@ -58,9 +64,22 @@ func roundTrip(t *testing.T, name string, into any) {
 	if problems := compileProtocol(t, name).Validate(decodeAny(t, marshalled)); len(problems) > 0 {
 		t.Errorf("%s: the marshalled Go value breaks the schema: %v", name, problems)
 	}
-	if got, want := decodeAny(t, marshalled), decodeAny(t, sample); !reflect.DeepEqual(got, want) {
+	if got, want := decodeAny(t, marshalled), withoutZeroRefusals(decodeAny(t, sample)); !reflect.DeepEqual(got, want) {
 		t.Errorf("%s: got %s after a round trip, want %s", name, marshalled, sample)
 	}
+}
+
+// withoutZeroRefusals drops a zero release, policy or approval refusal count from an observed-state sample, since
+// the Go type leaves those three out when zero, as observed-state 1.1.0 allows.
+func withoutZeroRefusals(value any) any {
+	object, _ := value.(map[string]any)
+	refusals, _ := object["refusals"].(map[string]any)
+	for _, class := range []string{"release", "policy", "approval"} {
+		if n, ok := refusals[class].(float64); ok && n == 0 {
+			delete(refusals, class)
+		}
+	}
+	return value
 }
 
 func goTypeDirs() map[string][]string {
@@ -115,6 +134,32 @@ func TestGoTypesMatchProtocolSchemas(t *testing.T) {
 		roundTrip(t, "observed-state", &egret.ObservedState{})
 		roundTrip(t, "key-rotation", &egret.KeyRotation{})
 	})
+}
+
+// @obligation AC-04
+// AC-04: the new samples (an observed state with the server origin and name, environments counted and a failed
+// release's code, and a sync reply carrying licences) round-trip through the Go types, and the Go values are valid.
+func TestAC04TheNewSamplesRoundTripThroughTheGoTypes(t *testing.T) {
+	var observed egret.ObservedState
+	roundTripAs(t, "observed-state-server-identity", "observed-state", &observed)
+	if err := observed.Valid(); err != nil {
+		t.Errorf("got the server identity sample refused, %v, want it valid", err)
+	}
+	if observed.ServerOrigin == "" || observed.ServerName == "" || observed.TrustPolicy.Counts.Environments != 3 {
+		t.Errorf("got %+v, want the origin, the name and three environments", observed)
+	}
+	var reply egret.Reply
+	roundTripAs(t, "sync-reply-licences", "sync-reply", &reply)
+	if len(reply.Licences) == 0 {
+		t.Error("got no licences, want the sample's licences held")
+	}
+	bad, err := egret.ReadObserved(contractFile(t, "conformance/samples/fail/observed-state-origin-with-path.json"))
+	if err == nil {
+		err = bad.Valid()
+	}
+	if err == nil {
+		t.Error("got an origin with a path accepted, want it refused")
+	}
 }
 
 type refusalCase struct {

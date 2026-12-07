@@ -80,28 +80,35 @@ func removedFields() []string {
 // reply can start, stop or change a release. The reply itself is not signed: each document is a DSSE envelope, held
 // as its exact JSON text and verified with its own payload type before anything reads it. A document sent as a JSON
 // string, such as a compact JWS, is held as that string, so its verification refuses it with jws-refused. A reply
-// carrying a removed field is refused whole with ErrFieldRefused. It is the sync-reply.json shape.
+// carrying a removed field is refused whole with ErrFieldRefused. Renewed store agent licences Egret relays ride as
+// DSSE envelopes too, each held as its exact JSON text, at most MaxLicences of them; Egret only carries them and the
+// runtime verifies each against its own key. It is the sync-reply.json shape.
 type Reply struct {
-	IntervalSeconds int    `json:"interval_seconds"`
-	Fast            bool   `json:"fast"`
-	Reconcile       bool   `json:"reconcile"`
-	Dropped         bool   `json:"dropped"`
-	Statement       string `json:"statement,omitempty"`
-	KeyRotation     string `json:"key_rotation,omitempty"`
-	ContractVersion string `json:"contract_version"`
-	RetryAfter      int    `json:"-"`
+	IntervalSeconds int      `json:"interval_seconds"`
+	Fast            bool     `json:"fast"`
+	Reconcile       bool     `json:"reconcile"`
+	Dropped         bool     `json:"dropped"`
+	Statement       string   `json:"statement,omitempty"`
+	KeyRotation     string   `json:"key_rotation,omitempty"`
+	Licences        []string `json:"licences,omitempty"`
+	ContractVersion string   `json:"contract_version"`
+	RetryAfter      int      `json:"-"`
 	status          int
 }
 
+// MaxLicences is the most licence envelopes one sync reply carries, sync-reply.json licences.maxItems.
+const MaxLicences = 64
+
 // replyWire is the reply as it travels, each document as raw JSON.
 type replyWire struct {
-	IntervalSeconds int             `json:"interval_seconds"`
-	Fast            bool            `json:"fast"`
-	Reconcile       bool            `json:"reconcile"`
-	Dropped         bool            `json:"dropped"`
-	Statement       json.RawMessage `json:"statement,omitempty"`
-	KeyRotation     json.RawMessage `json:"key_rotation,omitempty"`
-	ContractVersion string          `json:"contract_version"`
+	IntervalSeconds int               `json:"interval_seconds"`
+	Fast            bool              `json:"fast"`
+	Reconcile       bool              `json:"reconcile"`
+	Dropped         bool              `json:"dropped"`
+	Statement       json.RawMessage   `json:"statement,omitempty"`
+	KeyRotation     json.RawMessage   `json:"key_rotation,omitempty"`
+	Licences        []json.RawMessage `json:"licences,omitempty"`
+	ContractVersion string            `json:"contract_version"`
 }
 
 // MarshalJSON writes each document as the envelope object it holds, or as a string when it holds no JSON object.
@@ -109,8 +116,38 @@ func (r Reply) MarshalJSON() ([]byte, error) {
 	return json.Marshal(replyWire{
 		IntervalSeconds: r.IntervalSeconds, Fast: r.Fast, Reconcile: r.Reconcile, Dropped: r.Dropped,
 		Statement: documentWire(r.Statement), KeyRotation: documentWire(r.KeyRotation),
-		ContractVersion: r.ContractVersion,
+		Licences: licencesWire(r.Licences), ContractVersion: r.ContractVersion,
 	})
+}
+
+func licencesWire(licences []string) []json.RawMessage {
+	if len(licences) == 0 {
+		return nil
+	}
+	out := make([]json.RawMessage, 0, len(licences))
+	for _, licence := range licences {
+		out = append(out, documentWire(licence))
+	}
+	return out
+}
+
+// licencesText gives each licence envelope's exact JSON text. A licence that is not an envelope object, an empty
+// list or more than MaxLicences does not read.
+func licencesText(raw []json.RawMessage, present bool) ([]string, bool) {
+	if !present {
+		return nil, true
+	}
+	if len(raw) == 0 || len(raw) > MaxLicences {
+		return nil, false
+	}
+	out := make([]string, 0, len(raw))
+	for _, one := range raw {
+		if len(one) == 0 || one[0] != '{' {
+			return nil, false
+		}
+		out = append(out, string(one))
+	}
+	return out, true
 }
 
 // UnmarshalJSON reads each document as its exact JSON text, or the text of a JSON string. A reply naming a removed
@@ -131,12 +168,14 @@ func (r *Reply) UnmarshalJSON(data []byte) error {
 	}
 	statement, ok := documentText(wire.Statement)
 	rotation, rotationOK := documentText(wire.KeyRotation)
-	if !ok || !rotationOK {
+	_, hasLicences := fields["licences"]
+	licences, licencesOK := licencesText(wire.Licences, hasLicences)
+	if !ok || !rotationOK || !licencesOK {
 		return ErrShape
 	}
 	*r = Reply{
 		IntervalSeconds: wire.IntervalSeconds, Fast: wire.Fast, Reconcile: wire.Reconcile, Dropped: wire.Dropped,
-		Statement: statement, KeyRotation: rotation, ContractVersion: wire.ContractVersion,
+		Statement: statement, KeyRotation: rotation, Licences: licences, ContractVersion: wire.ContractVersion,
 		RetryAfter: r.RetryAfter, status: r.status,
 	}
 	return nil
