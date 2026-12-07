@@ -19,9 +19,11 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
 	"github.com/baori-ai/baori/runtime/internal/egret/engine"
+	"github.com/baori-ai/baori/runtime/internal/egret/licencefeed"
 	"github.com/baori-ai/baori/runtime/internal/egret/observe"
 	"github.com/baori-ai/baori/runtime/internal/egret/policyapi"
 	roadseams "github.com/baori-ai/baori/runtime/internal/egret/seams"
+	"github.com/baori-ai/baori/runtime/internal/egret/serverid"
 	"github.com/baori-ai/baori/runtime/internal/egret/setup"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
@@ -83,8 +85,8 @@ func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
 	w.sweep(parts)
 	w.settle(parts)
 	return egret.Parts{
-		Enrol: page.Enrol(enroller(s.Address, s.Environment)), Observe: observer.Observe, Apply: pipeline.Run,
-		Refused: func(err error) {
+		Enrol: page.Enrol(enroller(s.Address, s.Environment)), Observe: observer.Observe,
+		Apply: applyOf(s.Env, parts, pipeline, roads.licences), Refused: func(err error) {
 			refusals.RefusedReply(err)
 			roads.c9.Reply(err)
 		},
@@ -92,8 +94,32 @@ func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
 	}, nil
 }
 
-// serveBoth serves the loopback health endpoint and the public address.
+// applyOf takes each delivered sync reply: the statement audience is read again first, as the policy in force may
+// have come since the last reply, then the pipeline applies the reply and the licences it relays go to the licence
+// feed, which verifies each against the store agents' own Eliyce key. The loop calls it on one goroutine.
+func applyOf(env func(string) string, parts chainParts, pipeline *apply.Pipeline, licences *licencefeed.Feed,
+) func(context.Context, egret.Reply) {
+	return func(ctx context.Context, reply egret.Reply) {
+		pipeline.Audience = audienceOf(env, parts)
+		pipeline.Run(ctx, reply)
+		licences.Take(reply.Licences)
+	}
+}
+
+// audienceOf is who an Egret statement must be for: this server's name, the one serverid.Name gives, which the enrol
+// request, observed state and the viewing link carry too, and the project of the policy in force. Before the first
+// policy the project is empty, so a statement is refused until one is installed.
+func audienceOf(env func(string) string, parts chainParts) egret.StatementAudience {
+	audience := egret.StatementAudience{Server: serverid.Name(env)}
+	if current, found, err := parts.current(); err == nil && found {
+		audience.Project = string(current.Policy.Project)
+	}
+	return audience
+}
+
+// serveBoth serves the loopback health endpoint and the public address, whose road refusals reach the observer.
 func (w wiring) serveBoth(env func(string) string, observer *observe.Observer, on public) error {
+	on.refused = observer.RoadRefused
 	if err := w.serveHealth(or(env("BAORI_CONNECTOR_HEALTH_ADDR"), defaultHealthAddr), observer); err != nil {
 		return err
 	}
@@ -134,7 +160,7 @@ func (w wiring) pipeline(s egret.Settings, pinned egret.Pinned, parts chainParts
 		Pinned: pinned, Store: s.Store, Clock: w.clock, Record: refusals, Environment: s.Environment,
 		Executor:    chainExecutor{legacy: legacy, chained: chained, parts: parts},
 		PolicyCheck: heldCheckOf(parts, s.Env), Tries: roads.tries, C9: roads.c9, Dir: dirOf(s.Env),
-		Stage: roads.progress.Set,
+		Stage: roads.progress.Set, Audience: audienceOf(s.Env, parts),
 	}
 	pipeline.ReleaseGate = w.releaseGate(parts, roads, pipeline, s.Environment)
 	return pipeline, refusals, nil
