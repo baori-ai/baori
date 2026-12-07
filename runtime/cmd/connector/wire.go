@@ -107,8 +107,9 @@ func applyOf(env func(string) string, parts chainParts, pipeline *apply.Pipeline
 }
 
 // audienceOf is who an Egret statement must be for: this server's name, the one serverid.Name gives, which the enrol
-// request, observed state and the viewing link carry too, and the project of the policy in force. Before the first
-// policy the project is empty, so a statement is refused until one is installed.
+// request, observed state and the viewing link carry too, always; and the project of the policy in force when there
+// is one. Before the first policy the project is empty, so a statement for this server is accepted for any project;
+// applyOf reads this again before each reply, so a policy that arrives later adds the project check.
 func audienceOf(env func(string) string, parts chainParts) egret.StatementAudience {
 	audience := egret.StatementAudience{Server: serverid.Name(env)}
 	if current, found, err := parts.current(); err == nil && found {

@@ -37,8 +37,8 @@ func TestAC70AStatementForAnotherServerIsRefusedAndShown(t *testing.T) {
 }
 
 // @obligation AC-70
-// AC-70: a pipeline with no audience set refuses every statement, so a connector that forgot to name its server
-// accepts none.
+// AC-70: a pipeline with no server in its audience refuses every statement, so a connector that forgot to name its
+// server accepts none.
 func TestAC70APipelineWithNoAudienceRefusesEveryStatement(t *testing.T) {
 	f := newFixture(t)
 	f.pipeline.Audience = egret.StatementAudience{}
@@ -48,5 +48,25 @@ func TestAC70APipelineWithNoAudienceRefusesEveryStatement(t *testing.T) {
 	}
 	if f.state().Statement != nil {
 		t.Fatal("a statement was recorded with no audience set")
+	}
+}
+
+// @obligation AC-70
+// AC-70: before a trust policy names a project, the pipeline's audience is this server alone, so a statement for this
+// server applies; once a project is named, a statement for another project is refused and nothing is recorded.
+func TestAC70WithNoPolicyAStatementForThisServerAppliesAndAPolicyAddsTheProject(t *testing.T) {
+	f := newFixture(t)
+	here := f.pipeline.Audience
+	f.pipeline.Audience = egret.StatementAudience{Server: here.Server}
+	if got := f.apply(egret.Reply{Statement: f.statement(f.doc, kid, 4)}); !slices.Equal(got, applied) {
+		t.Fatalf("no policy: got %v, want the statement for this server applied", got)
+	}
+	f.pipeline.Audience = egret.StatementAudience{Project: "P-OTHER", Server: here.Server}
+	want := []string{"statement:" + chain.CodeStatementAudienceMismatch}
+	if got := f.apply(egret.Reply{Statement: f.statement(f.doc, kid, 5)}); !slices.Equal(got, want) {
+		t.Fatalf("another project: got %v, want the audience refusal", got)
+	}
+	if f.state().Statement == nil || f.state().Statement.Sequence != 4 {
+		t.Fatal("a statement for another project was recorded")
 	}
 }

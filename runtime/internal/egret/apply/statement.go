@@ -14,10 +14,10 @@ import (
 )
 
 // statement takes the Egret statement of a reply: unchanged when it is the one recorded, not counted again when it was
-// refused before, otherwise verified under the statement key and for this server and project (egret.VerifyStatementFor:
-// statement-audience-mismatch for another, or when Audience is not set), refused with statement-old
-// when its audit checkpoint sequence is not above the last recorded, and recorded. Recording changes nothing that
-// runs: no release, policy or reach reads it.
+// refused before, otherwise verified under the statement key and for this server, and its project once it has one
+// (egret.VerifyStatementFor: statement-audience-mismatch for another, or when Audience has no server), refused with
+// statement-old when its audit checkpoint sequence is not above the last recorded, and recorded. Recording changes
+// nothing that runs: no release, policy or reach reads it.
 func (p *Pipeline) statement(ctx context.Context, state egret.State, pinned egret.Pinned, token string) (egret.State,
 	string,
 ) {

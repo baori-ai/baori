@@ -35,7 +35,7 @@ func TestAC70AStatementForAnotherServerOrProjectIsRefused(t *testing.T) {
 }
 
 // @obligation AC-70
-// AC-70: an expected audience missing its server or its project fails closed: nothing verifies against it.
+// AC-70: an expected audience with no server fails closed: nothing verifies against it, whatever project it names.
 func TestAC70AnUnsetExpectedAudienceFailsClosed(t *testing.T) {
 	doc := newKey(t)
 	now := time.Unix(1_800_000_000, 0)
@@ -44,10 +44,36 @@ func TestAC70AnUnsetExpectedAudienceFailsClosed(t *testing.T) {
 	for name, expected := range map[string]StatementAudience{
 		"nothing set": {},
 		"no server":   {Project: audienceHere().Project},
-		"no project":  {Server: audienceHere().Server},
 	} {
 		if _, _, err := VerifyStatementFor(pinned, expected, raw, now); !errors.Is(err, ErrStatementAudience) {
 			t.Fatalf("%s: got %v, want statement-audience-mismatch", name, err)
 		}
+	}
+}
+
+// @obligation AC-70
+// AC-70: the server is always compared, the project only once the server has one. With no trust policy (no expected
+// project) a statement for this server verifies whatever project it names, and one for another server is still
+// refused; once a policy names a project, a statement for another project is refused.
+func TestAC70TheServerIsAlwaysComparedAndTheProjectOnlyOnceAPolicyNamesOne(t *testing.T) {
+	doc := newKey(t)
+	now := time.Unix(1_800_000_000, 0)
+	pinned := NewPinned(nil, map[string]crypto.PublicKey{kidEgret1: doc.Public()})
+	raw := statementAt(t, doc, kidEgret1, now.Add(-time.Minute), 1)
+	noPolicy := StatementAudience{Server: audienceHere().Server}
+	if _, _, err := VerifyStatementFor(pinned, noPolicy, raw, now); err != nil {
+		t.Fatalf("no policy: got %v, want the statement for this server to verify", err)
+	}
+	for name, expected := range map[string]StatementAudience{
+		"no policy, another server": {Server: "server-2"},
+		"policy, another project":   {Project: "P-OTHER", Server: audienceHere().Server},
+	} {
+		if _, _, err := VerifyStatementFor(pinned, expected, raw, now); !errors.Is(err, ErrStatementAudience) {
+			t.Fatalf("%s: got %v, want statement-audience-mismatch", name, err)
+		}
+	}
+	if !noPolicy.Names(StatementAudience{Server: audienceHere().Server}) ||
+		noPolicy.Names(StatementAudience{Project: audienceHere().Project}) {
+		t.Fatal("Names must match on the server alone when no project is expected")
 	}
 }

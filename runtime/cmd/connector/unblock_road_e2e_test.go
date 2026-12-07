@@ -58,6 +58,16 @@ type unblockRig struct {
 // newUnblockRig wires the connector over a first policy that change may edit, and installs that policy.
 func newUnblockRig(t *testing.T, change func(*contract.TrustPolicy, signingKey)) *unblockRig {
 	t.Helper()
+	r := newUnblockRigWithNoPolicy(t, change)
+	if err := r.parts.FirstPolicy(t.Context()); err != nil {
+		t.Fatalf("the first policy was not installed: %v", err)
+	}
+	return r
+}
+
+// newUnblockRigWithNoPolicy wires the connector over a first policy that change may edit, and does not install it yet.
+func newUnblockRigWithNoPolicy(t *testing.T, change func(*contract.TrustPolicy, signingKey)) *unblockRig {
+	t.Helper()
 	one, two, ci := newSigningKey(t), newSigningKey(t), newSigningKey(t)
 	trust := policyWith(1, "", one, two)
 	if change != nil {
@@ -80,9 +90,6 @@ func newUnblockRig(t *testing.T, change func(*contract.TrustPolicy, signingKey))
 		countsSetting: filepath.Join(t.TempDir(), "counts.json"), docSetting: base64.StdEncoding.EncodeToString(der),
 		guardSetting: closedGuard,
 	}, store)
-	if err := c.parts.FirstPolicy(t.Context()); err != nil {
-		t.Fatalf("the first policy was not installed: %v", err)
-	}
 	road := &roadRig{
 		wiredChain: c, first: first, one: one, two: two, feed: feed, store: store,
 		server: egret.ServerID(egret.State{ServerKey: key}),
@@ -222,8 +229,10 @@ func (r *unblockRig) statementFor(t *testing.T, audience egret.StatementAudience
 
 // @obligation AC-90
 // TestAC90AStatementForAnotherServerIsRefusedAndOneForThisServerApplies proves the wired pipeline's audience: the
-// server is the serverid name the enrol request and observed state carry, the project is the policy's, a statement
-// for another server is refused statement-audience-mismatch into observed state, and one for this server applies.
+// server is the serverid name the enrol request and observed state carry and is always compared, the project is the
+// policy's and is compared once that policy is in force (the rig installs one), a statement for another server is
+// refused statement-audience-mismatch into observed state, one for this server applies, and one for this server but
+// another project is refused while the policy is in force.
 func TestAC90AStatementForAnotherServerIsRefusedAndOneForThisServerApplies(t *testing.T) {
 	r := newUnblockRig(t, nil)
 	here := serverid.Name(envFrom(r.env))
@@ -244,6 +253,53 @@ func TestAC90AStatementForAnotherServerIsRefusedAndOneForThisServerApplies(t *te
 	if state, _ := r.store.Load(); state.Statement == nil || state.Statement.Sequence != 2 {
 		t.Fatalf("the statement for this server was not kept: %+v", state.Statement)
 	}
+	r.parts.Apply(t.Context(), egret.Reply{
+		Statement: r.statementFor(t, egret.StatementAudience{Project: "P-01M89HTRXP29V1Q0SWGP814FR9", Server: here}, 3),
+	})
+	if state, _ := r.store.Load(); state.Statement == nil || state.Statement.Sequence != 2 {
+		t.Fatalf("a statement for another project was kept: %+v", state.Statement)
+	}
+}
+
+// @obligation AC-70
+// TestAC70WithNoTrustPolicyAStatementForThisServerAppliesAndAPolicyArrivingLaterAddsTheProject proves the wired
+// audience is read per statement: before any trust policy the server alone is compared, so a statement for this server
+// applies whatever project it names and one for another server is refused; once the first policy is installed its
+// project is compared too, so a statement for another project is refused and one for the policy's project applies.
+func TestAC70WithNoTrustPolicyAStatementForThisServerAppliesAndAPolicyArrivingLaterAddsTheProject(t *testing.T) {
+	r := newUnblockRigWithNoPolicy(t, nil)
+	here := serverid.Name(envFrom(r.env))
+	otherProject := "P-01M89HTRXP29V1Q0SWGP814FR9"
+	kept := func(want int64) {
+		t.Helper()
+		if state, _ := r.store.Load(); state.Statement == nil || state.Statement.Sequence != want {
+			t.Fatalf("got statement %+v, want sequence %d kept", state.Statement, want)
+		}
+	}
+	r.parts.Apply(t.Context(), egret.Reply{
+		Statement: r.statementFor(t, egret.StatementAudience{Project: otherProject, Server: "another.example.test"}, 1),
+	})
+	if state, _ := r.store.Load(); state.Statement != nil {
+		t.Fatal("a statement for another server was kept with no policy")
+	}
+	r.parts.Apply(t.Context(), egret.Reply{
+		Statement: r.statementFor(t, egret.StatementAudience{Project: otherProject, Server: here}, 2),
+	})
+	kept(2)
+	if err := r.parts.FirstPolicy(t.Context()); err != nil {
+		t.Fatalf("the first policy was not installed: %v", err)
+	}
+	r.parts.Apply(t.Context(), egret.Reply{
+		Statement: r.statementFor(t, egret.StatementAudience{Project: otherProject, Server: here}, 3),
+	})
+	kept(2)
+	if got := r.lastRefusal(t); got != chain.CodeStatementAudienceMismatch {
+		t.Fatalf("the next observed state carries %q", got)
+	}
+	r.parts.Apply(t.Context(), egret.Reply{
+		Statement: r.statementFor(t, egret.StatementAudience{Project: r.project, Server: here}, 4),
+	})
+	kept(4)
 }
 
 // locationRequest is a location request for staging in eu-main, living from now for 200 seconds.

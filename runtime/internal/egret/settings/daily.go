@@ -17,6 +17,20 @@ import (
 // DailyFile is the file under the connector folder the day's run counts live in, beside config-applied.json.
 const DailyFile = "runs-per-day.json"
 
+// DailyLockFile is the lock file beside DailyFile that every guard process sharing the folder holds while it reads
+// and writes the day's counts.
+const DailyLockFile = DailyFile + ".lock"
+
+// lockWait is the most a guard waits for another guard sharing the folder to let go of the day's counts; past it the
+// run is refused, as a count that cannot be kept is.
+const lockWait = 10 * time.Second
+
+// lockPoll is how often a waiting guard tries the lock again.
+const lockPoll = 2 * time.Millisecond
+
+// errLockBusy is the day's counts held by another guard for longer than lockWait.
+var errLockBusy = errors.New("another guard sharing this connector folder held the day's run count for too long")
+
 // CodeRunsPerDay is the plain code a run refused by its applied most runs per day carries.
 const CodeRunsPerDay = "runs-per-day-reached"
 
@@ -47,7 +61,9 @@ func (e *DailyRefusal) Is(target error) bool {
 // Daily counts the new runs of each agent per UTC day and refuses a run past the runs.max_per_day of the config version
 // applied for the agent in this environment. Only an agent with an applied version is counted. The counts are kept in
 // DailyFile in Dir, written whole by a temporary file and a rename, so a restart never resets the day; with no Dir they
-// live in memory. Its AdmitPlan fits engine.Options.AdmitPlan. It is safe for concurrent use.
+// live in memory. Each read and write of the counts is done under DailyLockFile, so several guard processes sharing one
+// connector folder never admit more than the most between them. Its AdmitPlan fits engine.Options.AdmitPlan. It is
+// safe for concurrent use.
 type Daily struct {
 	// Environment is the environment this guard serves.
 	Environment string
@@ -95,6 +111,13 @@ func (d *Daily) mostOf(agent string) (int64, bool, error) {
 func (d *Daily) count(agent string, most int64) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if d.Dir != "" {
+		unlock, err := lockDaily(d.Dir)
+		if err != nil {
+			return fmt.Errorf("the day's run count cannot be read, so the run does not start: %w", err)
+		}
+		defer unlock()
+	}
 	counts, err := d.load()
 	if err != nil {
 		return fmt.Errorf("the day's run count cannot be read: %w", err)
@@ -123,6 +146,11 @@ func (d *Daily) Count(agent string, at time.Time) (int64, error) {
 	defer d.mu.Unlock()
 	counts, err := d.load()
 	return counts[agent+"/"+at.UTC().Format(time.DateOnly)], err
+}
+
+// lockPath is where DailyLockFile lives in dir.
+func lockPath(dir string) string {
+	return filepath.Join(dir, DailyLockFile)
 }
 
 func (d *Daily) now() time.Time {

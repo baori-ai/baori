@@ -276,9 +276,10 @@ func VerifyStatement(pinned Pinned, raw string, now time.Time) (Verified, EgretS
 }
 
 // VerifyStatementFor is VerifyStatement that also checks who the statement is for: after its signature and shape, and
-// before its window, the audience it names must be exactly expected, this server's name and its project. A statement
-// for another server or project is refused with statement-audience-mismatch. An expected audience with no server or
-// no project is not set, so it fails closed: every statement is refused.
+// before its window, the audience it names must be for expected: always this server's name, and its project once
+// expected names one (a trust policy in force does). A statement for another server, or for another project once
+// there is one, is refused with statement-audience-mismatch. An expected audience with no server is not set, so it
+// fails closed: every statement is refused.
 func VerifyStatementFor(pinned Pinned, expected StatementAudience, raw string, now time.Time) (Verified,
 	EgretStatement, error,
 ) {
