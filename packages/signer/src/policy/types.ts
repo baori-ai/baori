@@ -35,6 +35,25 @@ export interface KeyInput {
   readonly samePersonAs?: string
 }
 
+/**
+ * One CI identity the policy trusts to sign test releases. keyless: a Sigstore certificate whose OIDC issuer and
+ * claims match exactly. key: a stored test key in the CI secret store, named by its public key; its key id is the
+ * digest of that key's bytes, never given.
+ */
+export interface CiIdentityInput {
+  readonly provider:
+    'github' | 'gitlab' | 'bitbucket' | 'circleci' | 'buildkite' | 'azure-devops' | 'other'
+  readonly issuer: string
+  readonly signing: 'keyless' | 'key'
+  /** Exact claims; for GitHub and GitLab they include the stable ids, for CircleCI the project and organization ids. */
+  readonly claims: Readonly<Record<string, string | readonly string[]>>
+  /** Only with signing key: SubjectPublicKeyInfo, DER, base64. */
+  readonly publicKey?: string
+  readonly label: string
+  /** When the identity joined; an identity kept from the previous policy keeps its own time. */
+  readonly addedAt?: Date
+}
+
 /** Everything the builder needs. */
 export interface PolicyInput {
   readonly project: string
@@ -49,6 +68,11 @@ export interface PolicyInput {
   readonly keys: readonly KeyInput[]
   readonly limits?: PolicyLimits
   readonly calls?: readonly PolicyCall[]
+  /**
+   * The CI identities of the new policy, exactly. Absent: the previous policy's identities carry over. Given: this
+   * list is the whole set, so leaving an identity out revokes it.
+   */
+  readonly ciIdentities?: readonly CiIdentityInput[]
   readonly issuedAt: Date
   readonly expiresAt: Date
 }

@@ -41,7 +41,8 @@
           "access": "read",
           "scopes": ["webhook:manage"]
         }
-      }
+      },
+      "test_key_help": "In Airtable open the personal access tokens page and click Create new token. Pick only the scopes you need, add only a test base, then create the token and copy it."
     },
     {
       "name": "@baori/connector-calendly",
@@ -84,7 +85,8 @@
           "access": "write",
           "scopes": ["scheduling_links:write"]
         }
-      }
+      },
+      "test_key_help": "In Calendly open the Profile menu, then Developer, then Personal access tokens, and click Create personal access token. Pick the scopes, enter the emailed code, and copy the token, which is shown once. If Developer is missing, use the Integrations page."
     },
     {
       "name": "@baori/connector-confluence",
@@ -119,6 +121,7 @@
           "scopes": ["write:confluence:agent-interface"]
         }
       },
+      "test_key_help": "As an organization admin open Atlassian Administration, then Directory, Service accounts. Make a service account, give it access to a test site, choose Create credentials, then API token. Pick read scopes only, set a short expiry, and copy the token.",
       "mcp": {
         "protocol": "2025-06-18",
         "tools": {
@@ -153,7 +156,8 @@
           "access": "read",
           "scopes": []
         }
-      }
+      },
+      "test_key_help": "Use a throwaway mailbox, not your real one. With Gmail, turn on 2-Step Verification, then create an app password in your Google Account. Other providers have a similar app password page. Use the provider's IMAP and SMTP host names."
     },
     {
       "name": "@baori/connector-github",
@@ -187,7 +191,8 @@
           "access": "write",
           "scopes": ["repo"]
         }
-      }
+      },
+      "test_key_help": "Use a test account or organization. In GitHub click your profile picture, then Settings, Developer settings. For a fine-grained token open Personal access tokens, Fine-grained tokens, Generate new token and pick only one test repository. For an OAuth app open OAuth Apps instead."
     },
     {
       "name": "@baori/connector-gohighlevel",
@@ -233,7 +238,8 @@
           "access": "write",
           "scopes": ["contacts.write"]
         }
-      }
+      },
+      "test_key_help": "In GoHighLevel open Settings, then Private Integrations, and click Create new Integration. Name it, choose only the scopes you need, and copy the token before you leave the screen. If the option is missing, turn it on under Labs. Use a test sub-account."
     },
     {
       "name": "@baori/connector-google-drive",
@@ -267,7 +273,8 @@
           "access": "write",
           "scopes": ["drive.file"]
         }
-      }
+      },
+      "test_key_help": "In a new test Google Cloud project open Google Auth platform. Under Branding set up the app, under Audience add your own account as a test user, under Data Access add only the drive.file scope, then under Clients click Create Client."
     },
     {
       "name": "@baori/connector-google-workspace",
@@ -301,7 +308,8 @@
           "access": "write",
           "scopes": ["calendar.events"]
         }
-      }
+      },
+      "test_key_help": "In a new test Google Cloud project open Google Auth platform. Under Branding set up the app, under Audience add your own account as a test user, under Data Access add only the scopes you need, then under Clients click Create Client."
     },
     {
       "name": "@baori/connector-hubspot",
@@ -357,7 +365,8 @@
           "access": "read",
           "scopes": ["crm.objects.contacts.read"]
         }
-      }
+      },
+      "test_key_help": "In HubSpot open Development, then Testing, Test Accounts, and click Create developer test account. Create a private app or token inside that test account, never in your real account."
     },
     {
       "name": "@baori/connector-intercom",
@@ -393,6 +402,7 @@
           "scopes": ["read_conversations"]
         }
       },
+      "test_key_help": "Sign up for a free Intercom development workspace. Then open the Developer Hub, click New App under Your apps, pick that workspace, create the app, and copy the Access Token from its Authentication page. Development workspaces cannot send email.",
       "mcp": {
         "protocol": "2025-06-18",
         "tools": {
@@ -440,6 +450,7 @@
           "scopes": ["write:jira:agent-interface"]
         }
       },
+      "test_key_help": "As an organization admin open Atlassian Administration, then Directory, Service accounts. Make a service account, give it access to a test site, choose Create credentials, then API token. Pick read scopes only, set a short expiry, and copy the token.",
       "mcp": {
         "protocol": "2025-06-18",
         "tools": {
@@ -488,6 +499,7 @@
           "scopes": ["issues:create"]
         }
       },
+      "test_key_help": "Use a separate test workspace in Linear. Open Settings, then Account, then Security and access, create a personal API key there, and copy it.",
       "mcp": {
         "protocol": "2025-06-18",
         "tools": {
@@ -532,7 +544,8 @@
           "access": "read",
           "scopes": ["read"]
         }
-      }
+      },
+      "test_key_help": "Use a free Mailchimp account with a test audience. Click your profile icon, then Profile, then the Extras menu, then API keys. Click Create A Key, name it, click Generate Key, and copy it. You need Manager or Admin rights."
     },
     {
       "name": "@baori/connector-microsoft-365",
@@ -566,7 +579,8 @@
           "access": "write",
           "scopes": ["calendars.readwrite"]
         }
-      }
+      },
+      "test_key_help": "You need a Microsoft 365 tenant that is safe to test in. The free developer sandbox is only for Visual Studio Professional or Enterprise holders, some Microsoft partners and Premier or Unified Support customers, so otherwise use a trial or existing test tenant. In the Entra admin center open Entra ID, App registrations, New registration."
     },
     {
       "name": "@baori/connector-mollie",
@@ -600,7 +614,8 @@
           "access": "read",
           "scopes": ["customers.read"]
         }
-      }
+      },
+      "test_key_help": "In the Mollie Dashboard open Developers, then API keys. Each website profile has its own Live and Test keys, so copy the Test key that starts with test_. Test mode makes no real payments."
     },
     {
       "name": "@baori/connector-mysql",
@@ -613,7 +628,8 @@
       "result": "pass",
       "hosts": [],
       "scopes": [],
-      "tools": {}
+      "tools": {},
+      "test_key_help": "Use a local MySQL server or a throwaway hosted database. Create a new user with a strong password and grant it only the privileges needed on one test database, such as SELECT for read-only use."
     },
     {
       "name": "@baori/connector-notion",
@@ -639,7 +655,8 @@
           "access": "read",
           "scopes": []
         }
-      }
+      },
+      "test_key_help": "Use a test workspace. Open the Notion developer portal, create an internal connection, and copy its token. Then give it access to one test page, either on the connection's Content access tab or with Add connections on the page."
     },
     {
       "name": "@baori/connector-perspective",
@@ -657,7 +674,8 @@
           "access": "read",
           "scopes": ["crm:read"]
         }
-      }
+      },
+      "test_key_help": "In Perspective sign in as an Admin, open Account Settings, find API Keys, create a key, and copy it right away. The key needs the crm:read permission to read contacts. Use a trial or test account if you have one."
     },
     {
       "name": "@baori/connector-postgres",
@@ -670,7 +688,8 @@
       "result": "pass",
       "hosts": [],
       "scopes": [],
-      "tools": {}
+      "tools": {},
+      "test_key_help": "Use a local Postgres server or a throwaway hosted database. Create a new login role with a strong password and grant it only what it needs on one test database, such as SELECT for read-only use."
     },
     {
       "name": "@baori/connector-s3",
@@ -700,7 +719,8 @@
           "access": "write",
           "scopes": ["write"]
         }
-      }
+      },
+      "test_key_help": "Use a separate AWS test account, or run a local S3 compatible server such as MinIO. In AWS open the IAM console, choose the user, then Security credentials, then Create access key. Limit the user to one test bucket."
     },
     {
       "name": "@baori/connector-sharepoint",
@@ -722,7 +742,8 @@
           "access": "read",
           "scopes": []
         }
-      }
+      },
+      "test_key_help": "Use an existing Microsoft 365 test tenant or a trial tenant, since the free developer sandbox needs Visual Studio or partner eligibility. In the Entra admin center register an app, consent to Sites.Selected, then have an admin grant it access to one test site only."
     },
     {
       "name": "@baori/connector-shopify",
@@ -756,7 +777,8 @@
           "access": "write",
           "scopes": ["write_orders"]
         }
-      }
+      },
+      "test_key_help": "Create a dev store from the Dev stores page in the Shopify Dev Dashboard. Create an app there, set its scopes, install it on that store, then copy the Client ID and Client secret from the app Settings and exchange them for an access token that lasts 24 hours."
     },
     {
       "name": "@baori/connector-slack",
@@ -786,7 +808,8 @@
           "access": "write",
           "scopes": ["chat:write"]
         }
-      }
+      },
+      "test_key_help": "Use a free workspace or developer sandbox. On the Slack apps page click Create New App, pick the workspace, open OAuth and Permissions, add only the Bot Token Scopes you need, click Install to Workspace, then copy the token under OAuth Tokens, which starts with xoxb."
     },
     {
       "name": "@baori/connector-stripe",
@@ -816,7 +839,8 @@
           "access": "read",
           "scopes": []
         }
-      }
+      },
+      "test_key_help": "In the Stripe Dashboard use a sandbox, then open Developers, API keys and copy the secret key starting with sk_test_, or create a restricted key starting with rk_test_. Never use live keys."
     },
     {
       "name": "@baori/connector-teams",
@@ -834,7 +858,8 @@
           "access": "write",
           "scopes": ["channelmessage.send.group"]
         }
-      }
+      },
+      "test_key_help": "Use an existing Microsoft 365 test tenant or a trial tenant, since the free developer sandbox needs Visual Studio or partner eligibility. In the Azure portal create an Azure Bot resource with the single tenant type, then open its Configuration page to copy the app ID and make a client secret."
     },
     {
       "name": "@baori/connector-telegram",
@@ -856,7 +881,8 @@
           "access": "read",
           "scopes": ["read"]
         }
-      }
+      },
+      "test_key_help": "In Telegram open the chat with BotFather, send the command /newbot, pick a name and a username ending in bot, and copy the token it replies with. Use a new bot just for testing."
     },
     {
       "name": "@baori/connector-twilio",
@@ -882,7 +908,8 @@
           "access": "read",
           "scopes": ["read"]
         }
-      }
+      },
+      "test_key_help": "Use a free Twilio trial account. In the Console open Admin, Account management, API keys and tokens, and create an API key. Copy its SID and secret. Test credentials from the same page do not send real messages."
     },
     {
       "name": "@baori/connector-whatsapp",
@@ -908,7 +935,8 @@
           "access": "write",
           "scopes": ["whatsapp_business_messaging"]
         }
-      }
+      },
+      "test_key_help": "In the Meta App Dashboard create an app with the WhatsApp product, then open WhatsApp, API Setup. Use the free test phone number and generate a temporary access token there."
     },
     {
       "name": "@baori/connector-woocommerce",
@@ -942,7 +970,8 @@
           "access": "write",
           "scopes": ["write"]
         }
-      }
+      },
+      "test_key_help": "Use a test store such as a local or staging site. In WordPress open WooCommerce, Settings, Advanced, REST API, click Add Key, choose Read access, click Generate API Key, and copy the consumer key and secret."
     },
     {
       "name": "@baori/connector-zendesk",
@@ -976,7 +1005,8 @@
           "access": "write",
           "scopes": ["tickets:write"]
         }
-      }
+      },
+      "test_key_help": "Use a Zendesk trial or sandbox account. In Admin Center open Apps and integrations, then APIs, then OAuth clients, and click Add OAuth client. Choose the client kind, set the redirect URL and scopes, then copy the secret, which is shown once."
     }
   ]
 }

@@ -30,6 +30,24 @@ void test(
   goProof(aws('sqs/TestAC30AnEnvironmentGetsOneQueueWithOneDeadLetterQueue')),
 )
 
+// @obligation AC-30
+void test(
+  'AC-30: each function reaches its own run database and no other',
+  goProof(aws('driver/TestAC30EachFunctionReachesItsOwnRunDatabaseAndNoOther')),
+)
+
+// @obligation AC-30
+void test(
+  'AC-30: the boundary lets an environment role use its queues and run database',
+  goProof(aws('driver/TestAC30TheBoundaryLetsAnEnvironmentRoleUseItsQueuesAndRunDatabase')),
+)
+
+// @obligation AC-30
+void test(
+  'AC-30: Reach reads the cluster ARN and the RDS secret ARN and no value',
+  goProof(aws('rds/TestAC30ReachReadsTheClusterARNAndTheRDSSecretARNAndNoValue')),
+)
+
 // @obligation AC-31
 void test(
   'AC-31: the memory key never leaves the gate but into its secret',
