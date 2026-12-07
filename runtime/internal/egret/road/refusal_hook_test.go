@@ -127,3 +127,45 @@ func answerOf(t *testing.T, h http.Handler, path string, body []byte) *httptest.
 	mux.ServeHTTP(w, r)
 	return w
 }
+
+// @obligation AC-04
+// AC-04: a body the hook passes on is never served as HTML. A refusal the limiter writes reaches the hook once and
+// keeps its JSON type, a body a handler writes with no type goes out as plain text, and every reply carries nosniff,
+// also when the handler writes the status before the body.
+func TestAC04ABodyTheHookPassesIsNeverServedAsHTML(t *testing.T) {
+	var ears heard
+	closed := &chain.Limiter{PerMinute: 1, Clock: clock{now: clockNow}}
+	limited := WithOnRefuse(NewPeopleHandler(PeopleOptions{
+		Policies: policies{digest: policyDigest}, Now: clockNow, Limiter: closed,
+	}), ears.hook)
+	got := putPeople(t, limited, "sha256:"+strings.Repeat("a", 64), nil)
+	got.is(t, http.StatusTooManyRequests, chain.CodeTooManyUploads)
+	servedAs(t, got.header, "application/json")
+	ears.want(t, []string{chain.CodeTooManyUploads}, []string{""})
+
+	page := []byte("<html><script>alert(1)</script></html>")
+	untyped := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(page) })
+	statusFirst := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusAccepted)
+		_, _ = w.Write(page)
+	})
+	for _, h := range []http.Handler{untyped, statusFirst} {
+		w := httptest.NewRecorder()
+		WithOnRefuse(h, ears.hook).ServeHTTP(w, httptest.NewRequestWithContext(context.Background(),
+			http.MethodGet, "/x", http.NoBody))
+		servedAs(t, w.Header(), plainType)
+		if w.Body.String() != string(page) {
+			t.Fatalf("the body changed: %q", w.Body)
+		}
+	}
+	ears.want(t, []string{chain.CodeTooManyUploads}, []string{""})
+}
+
+// servedAs fails unless a reply names a media type and nosniff.
+func servedAs(t *testing.T, header http.Header, media string) {
+	t.Helper()
+	if header.Get("Content-Type") != media || header.Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatalf("served as %q nosniff %q, want %q nosniff", header.Get("Content-Type"),
+			header.Get("X-Content-Type-Options"), media)
+	}
+}

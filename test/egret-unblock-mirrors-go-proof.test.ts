@@ -77,3 +77,8 @@ void test(
   'AC-04: an unset road OnRefuse hook changes nothing',
   goProof(road('TestAC04AnUnsetOnRefuseChangesNothing')),
 )
+
+void test(
+  'AC-04: a body the road OnRefuse hook passes on is never served as HTML',
+  goProof(road('TestAC04ABodyTheHookPassesIsNeverServedAsHTML')),
+)

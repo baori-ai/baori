@@ -127,6 +127,7 @@ type refusalWriter struct {
 	onRefuse    OnRefuse
 	environment string
 	reported    bool
+	typed       bool
 	status      int
 	body        []byte
 }
@@ -136,23 +137,56 @@ func (h *refusalWriter) report(code string) {
 	h.onRefuse(code, h.environment)
 }
 
-// WriteHeader keeps the status, so finish knows whether a refusal was written.
+// plainType is the media type a reply the hook passes on goes out as when the handler named none. It is never HTML, so
+// a body the hook passes on is never read as a page; a handler that serves a page names text/html itself.
+const plainType = "text/plain; charset=utf-8"
+
+// typeOnce sets the reply's type headers once, before the first header goes out: nosniff always, and plain text when
+// the handler named no type. Headers set after the status is written are never sent, so WriteHeader and the first
+// Write call it before anything goes out.
+func (h *refusalWriter) typeOnce() {
+	if h.typed {
+		return
+	}
+	h.typed = true
+	typeHeader(h.Header())
+}
+
+// typeHeader sets nosniff, and plain text when the header names no type.
+func typeHeader(header http.Header) {
+	header.Set("X-Content-Type-Options", "nosniff")
+	if header.Get("Content-Type") == "" {
+		header.Set("Content-Type", plainType)
+	}
+}
+
+// WriteHeader types the reply and keeps the status, so finish knows whether a refusal was written.
 func (h *refusalWriter) WriteHeader(status int) {
+	h.typeOnce()
 	if h.status == 0 {
 		h.status = status
 	}
 	h.ResponseWriter.WriteHeader(status)
 }
 
-// Write keeps the start of a refusal body no road handler reported.
+// Write keeps the start of a refusal body no road handler reported, and passes the body on never typed as HTML. It
+// types the reply through typeOnce when no status was written yet. It then sets the same headers again on out, the
+// writer it writes to: that set changes nothing once the headers are sent, but it puts a non-HTML type on the very
+// writer the body goes to, so a static check such as CodeQL's reflected-XSS query sees the body is not served as HTML.
 func (h *refusalWriter) Write(raw []byte) (int, error) {
 	if h.status == 0 {
+		h.typeOnce()
 		h.status = http.StatusOK
 	}
 	if h.status >= http.StatusBadRequest && !h.reported && len(h.body) < maxRefusalBody {
 		h.body = append(h.body, raw[:min(len(raw), maxRefusalBody-len(h.body))]...)
 	}
-	return h.ResponseWriter.Write(raw)
+	out := h.ResponseWriter
+	out.Header().Set("X-Content-Type-Options", "nosniff")
+	if out.Header().Get("Content-Type") == "" {
+		out.Header().Set("Content-Type", plainType)
+	}
+	return out.Write(raw)
 }
 
 // Unwrap gives the writer below, for http.ResponseController.
