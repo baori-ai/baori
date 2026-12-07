@@ -6,6 +6,7 @@ import (
 	"html/template"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
@@ -25,9 +26,6 @@ func ViewScript() []byte {
 
 // challengePath is where the view page asks for a passkey challenge bound to the link nonce.
 const challengePath = "/_baori/v1/passkeys/challenge"
-
-// viewPath is where the view page sends the link and the passkey answer.
-const viewPath = "/_baori/v1/view"
 
 // Options are what the viewing link needs. Every field but Log and Counts is required; a handler missing one, or with
 // an EgretOrigin that is not an https origin, answers every request with view-not-set-up.
@@ -58,6 +56,32 @@ type Options struct {
 	Counts *Counts
 }
 
+// Answerer reads what one purpose's link asks for, once the link, the person and the passkey have checked. Its answer
+// is sent to the page as JSON and read by the page inside its own origin alone. An error with no code is a failed
+// view: it names no detail.
+type Answerer func(ctx context.Context, link Link, policy contract.TrustPolicy) (any, error)
+
+// Spec is what makes the page and the route of one purpose: the names page is the first, the comparison and the
+// samples pages are the others. They all take the link, the person and the passkey the same way. A Spec with no
+// Answer is a page that is not set up.
+type Spec struct {
+	// Purpose is the one purpose of link this page opens.
+	Purpose string
+	// PagePattern is the GET pattern of the page, and Route the POST route that takes the link.
+	PagePattern string
+	Route       chain.Route
+	// Title is the page heading and Waiting the sentence it opens with.
+	Title   string
+	Waiting string
+	// Script is the page script under pages/static, Style an extra stylesheet the page links (empty for none) and
+	// Kind the value of the data-kind the script reads (empty for none).
+	Script, Style, Kind string
+	// Sentences are the plain sentences the page carries, one per code it can meet.
+	Sentences map[string]string
+	// Answer reads the answer of an opened link.
+	Answer Answerer
+}
+
 // Script is the script the view page names: ScriptName once the page shell carries it, and none before, so the page
 // still renders and says it waits for Egret.
 func Script() string {
@@ -67,9 +91,10 @@ func Script() string {
 	return ""
 }
 
-// pageRoute is GET /_baori/v1/view: the page Egret opens, refused when the address carries a query.
-func pageRoute() chain.Route {
-	return chain.Route{Pattern: chain.ViewPagePattern, Codes: map[int][]string{
+// pageRoute is a purpose's GET page, such as GET /_baori/v1/view: the page Egret opens, refused when the address
+// carries a query.
+func pageRoute(pattern string) chain.Route {
+	return chain.Route{Pattern: pattern, Codes: map[int][]string{
 		http.StatusBadRequest:      {chain.CodeViewLinkInQuery},
 		http.StatusTooManyRequests: {chain.CodeTooManyUploads},
 	}}
@@ -78,19 +103,31 @@ func pageRoute() chain.Route {
 // NewHandler serves the viewing link on GET and POST /_baori/v1/view, each behind the per-caller limiter. The
 // connector mounts it on chain.ViewPagePattern and chain.ViewPattern.
 func NewHandler(opts Options) http.Handler {
+	h := &handler{opts: opts}
+	return NewPurposeHandler(opts, Spec{
+		Purpose: PurposeNames, PagePattern: chain.ViewPagePattern, Route: chain.ViewRoute(), Title: "See names",
+		Waiting: "Waiting for the link from Egret.", Script: Script(), Sentences: Sentences(), Answer: h.namesAnswer,
+	})
+}
+
+// NewPurposeHandler serves one purpose's viewing link on its page and route, each behind the per-caller limiter, in
+// the way NewHandler serves the names page: the link travels only in the Baori-View-Link header with a passkey answer
+// bound to its nonce, a link opens only the page of its own purpose, works once, and every view is logged and
+// counted. Egret's origin alone may frame the page. The comparison and the samples pages are made through it.
+func NewPurposeHandler(opts Options, spec Spec) http.Handler {
 	if opts.Log == nil {
 		opts.Log = slog.Default()
 	}
 	if opts.Counts == nil {
 		opts.Counts = &Counts{}
 	}
-	h := &handler{opts: opts}
+	h := &handler{opts: opts, spec: spec}
 	_, framed := pages.FrameOrigin(opts.EgretOrigin, opts.Log)
-	if !opts.seamsSet() || !serverPattern.MatchString(opts.Server) || !framed {
+	if !opts.seamsSet() || !serverPattern.MatchString(opts.Server) || !framed || spec.Answer == nil {
 		opts.Log.Error("the viewing link is not set up: a seam is missing or the Egret origin is not an https origin")
 		return http.HandlerFunc(h.notSetUp)
 	}
-	page, view := pageRoute(), chain.ViewRoute()
+	page, view := pageRoute(spec.PagePattern), spec.Route
 	mux := http.NewServeMux()
 	mux.Handle(page.Pattern, chain.Limit(page, opts.Limiter, http.HandlerFunc(h.page)))
 	mux.Handle(view.Pattern, chain.Limit(view, opts.Limiter, chain.BodyLimit(view, http.HandlerFunc(h.view))))
@@ -105,6 +142,7 @@ func (o Options) seamsSet() bool {
 
 type handler struct {
 	opts Options
+	spec Spec
 }
 
 // notSetUp answers every request of a handler missing a seam.
@@ -120,14 +158,17 @@ type pageData struct {
 	View      string
 	Header    string
 	Waiting   string
+	Kind      string
+	Style     string
 	Sentences map[string]string
 }
 
 // pageTemplate is the view page body.
 func pageTemplate() *template.Template {
 	return template.Must(template.New("view").Parse(
-		`<section data-view data-egret-origin="{{.Origin}}" data-challenge="{{.Challenge}}" data-view-path="{{.View}}" ` +
-			`data-header="{{.Header}}">` +
+		`{{if .Style}}<link rel="stylesheet" href="{{.Style}}" />{{end}}` +
+			`<section data-view data-egret-origin="{{.Origin}}" data-challenge="{{.Challenge}}" ` +
+			`data-view-path="{{.View}}" data-header="{{.Header}}"{{if .Kind}} data-kind="{{.Kind}}"{{end}}>` +
 			`<p class="restates" role="status" aria-live="polite" data-view-status>{{.Waiting}}</p>` +
 			`<p class="answers" data-view-ask hidden><button type="button">Show</button></p>` +
 			`<div data-view-answer hidden></div>` +
@@ -136,9 +177,9 @@ func pageTemplate() *template.Template {
 			`</section>`))
 }
 
-// page is the names page: it waits for the link from Egret, and says to open it from Egret when it is alone. Egret's
-// origin alone may frame it, and it fills a narrow screen. An address with a query is refused: the link never travels
-// there.
+// page is the purpose's page, the names page first: it waits for the link from Egret, and says to open it from Egret
+// when it is alone. Egret's origin alone may frame it, and it fills a narrow screen. An address with a query is
+// refused: the link never travels there.
 func (h *handler) page(w http.ResponseWriter, r *http.Request) {
 	if r.URL.RawQuery != "" {
 		h.logRefused("", chain.CodeViewLinkInQuery)
@@ -146,13 +187,22 @@ func (h *handler) page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	pages.Render(w, http.StatusOK, pages.Page{
-		Title: "See names", FrameOrigin: h.opts.EgretOrigin, Full: true,
+		Title: h.spec.Title, FrameOrigin: h.opts.EgretOrigin, Full: true,
 		Body: render(pageTemplate(), pageData{
-			Origin: h.opts.EgretOrigin, Challenge: challengePath, View: viewPath, Header: chain.ViewLinkHeader,
-			Waiting: "Waiting for the link from Egret.", Sentences: Sentences(),
+			Origin: h.opts.EgretOrigin, Challenge: challengePath, View: pathOf(h.spec.Route.Pattern),
+			Header: chain.ViewLinkHeader, Waiting: h.spec.Waiting, Kind: h.spec.Kind, Style: h.spec.Style,
+			Sentences: h.spec.Sentences,
 		}),
-		Script: Script(),
+		Script: h.spec.Script,
 	})
+}
+
+// pathOf is the path of a route pattern: "POST /_baori/v1/view" is "/_baori/v1/view".
+func pathOf(pattern string) string {
+	if _, path, ok := strings.Cut(pattern, " "); ok {
+		return path
+	}
+	return pattern
 }
 
 // assertionBody is the passkey answer the page posts as JSON, each value base64url.
@@ -180,7 +230,7 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	link, err := readLink(ctx, h.opts.Keys, h.opts.Server, r.Header.Get(chain.ViewLinkHeader))
+	link, err := readLink(ctx, h.opts.Keys, h.opts.Server, h.spec.Purpose, r.Header.Get(chain.ViewLinkHeader))
 	if err == nil {
 		err = link.timely(h.opts.Now())
 	}
@@ -198,7 +248,7 @@ func (h *handler) view(w http.ResponseWriter, r *http.Request) {
 		h.refuse(w, link.Person, err)
 		return
 	}
-	answer, err := h.answer(ctx, link, policy)
+	answer, err := h.spec.Answer(ctx, link, policy)
 	if err != nil {
 		h.refuse(w, link.Person, err)
 		return

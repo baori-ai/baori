@@ -16,9 +16,9 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
 
-// answer reads what the link asks for: the people of the environment's people document, none when the policy names
-// none or the server does not hold it.
-func (h *handler) answer(ctx context.Context, link Link, policy contract.TrustPolicy) (Answer, error) {
+// namesAnswer reads what a names link asks for: the people of the environment's people document, none when the policy
+// names none or the server does not hold it.
+func (h *handler) namesAnswer(ctx context.Context, link Link, policy contract.TrustPolicy) (any, error) {
 	names, err := h.names(ctx, string(policy.Environments[link.Environment].Reach.PeopleDocument))
 	return Answer{Purpose: link.Purpose, Environment: link.Environment, Names: names}, err
 }
@@ -82,7 +82,7 @@ func (h *handler) refuse(w http.ResponseWriter, person string, err error) {
 	status := http.StatusInternalServerError
 	if errors.As(err, &refusal) {
 		code = refusal.Code
-		status = chain.ViewRoute().Refuse(code).Status
+		status = h.spec.Route.Refuse(code).Status
 	} else {
 		h.opts.Log.Error("a viewing link could not finish", "person", person, "error", err)
 	}
