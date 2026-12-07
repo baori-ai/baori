@@ -184,7 +184,7 @@ void test('AC-50: with the panel closed the whole drawing fits inside its paddin
     assert.equal((await stubsOnStage(page)).length, 0, 'AC-55: a stub with the panel closed')
   }
   await page.setViewportSize({ width: 1920, height: 1080 })
-  await page.locator('[data-step="largeRefund"]').click({ force: true })
+  await page.locator('[data-step="largeRefund"]').dispatchEvent('click')
   await page.locator('[data-card="approval"]').waitFor()
   await page.emulateMedia({ reducedMotion: 'no-preference' })
 })
