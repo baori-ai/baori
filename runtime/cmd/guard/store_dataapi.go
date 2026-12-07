@@ -22,9 +22,19 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
 
+// The function settings the AWS driver's attach gives each environment for its own run database
+// (driver.SettingRunDatabase*, kept equal by a test, so the guard binary does not take in the driver). They hold ARNs
+// and a name, never a secret.
+const (
+	runDatabaseARNSetting       = "BAORI_RUN_DATABASE_ARN"
+	runDatabaseSecretARNSetting = "BAORI_RUN_DATABASE_SECRET_ARN" //nolint:gosec // a setting's name, not a credential
+	runDatabaseNameSetting      = "BAORI_RUN_DATABASE_NAME"
+)
+
 // openDataAPI opens the store on the Aurora cluster the config/store.ts connection names, reached through the RDS Data
 // API. The endpoint comes from the one seam, empty in production; the cluster and secret ARNs, the database and the
-// region come from the connection's settings. A sentence names the connection, never the endpoint or a secret.
+// region come from the connection's settings, and each of the three left empty there falls back to the run database
+// setting the environment's attach gave the function. A sentence names the connection, never the endpoint or a secret.
 func openDataAPI(ctx context.Context, s serving, table *connections.Table, name string) (kept, error) {
 	connection, known := connectionOf(table, name)
 	if !known || connection.Driver != dataapi.Name {
@@ -34,12 +44,15 @@ func openDataAPI(ctx context.Context, s serving, table *connections.Table, name 
 	region := settingString(connection, "region")
 	cfg := dataapi.Config{
 		Endpoint: aws.From(s.env, region).EndpointFor(dataapi.Service), Region: region,
-		ResourceARN: settingString(connection, "resourceArn"), SecretARN: settingString(connection, "secretArn"),
-		Database: settingString(connection, "database"), Env: s.env, Clock: s.clock,
+		ResourceARN: orSetting(s, settingString(connection, "resourceArn"), runDatabaseARNSetting),
+		SecretARN:   orSetting(s, settingString(connection, "secretArn"), runDatabaseSecretARNSetting),
+		Database:    orSetting(s, settingString(connection, "database"), runDatabaseNameSetting),
+		Env:         s.env, Clock: s.clock,
 	}
 	if cfg.ResourceARN == "" || cfg.SecretARN == "" || cfg.Database == "" {
 		return kept{}, fmt.Errorf("guard serve: the dataapi store connection %s needs resourceArn, secretArn and "+
-			"database set in config/connections.ts; run baori build", name)
+			"database set in config/connections.ts, or %s, %s and %s set on the function; run baori build", name,
+			runDatabaseARNSetting, runDatabaseSecretARNSetting, runDatabaseNameSetting)
 	}
 	budget, err := resumeBudgetOf(connection, name)
 	if err != nil {
@@ -78,6 +91,14 @@ func resumeBudgetOf(connection connections.Connection, name string) (time.Durati
 			dataapi.DefaultResumeBudget)
 	}
 	return time.Duration(seconds) * time.Second, nil
+}
+
+// orSetting is the connection's value, or the named function setting when the connection leaves it empty.
+func orSetting(s serving, value, setting string) string {
+	if value != "" {
+		return value
+	}
+	return envOf(s)(setting)
 }
 
 // settingString reads a connection setting as a string, or empty when it is absent or another type.

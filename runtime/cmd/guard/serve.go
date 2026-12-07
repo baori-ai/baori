@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -18,8 +19,11 @@ import (
 	"github.com/baori-ai/baori/runtime/cmd/guard/deliverywire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
+	"github.com/baori-ai/baori/runtime/internal/egret/settings"
+	"github.com/baori-ai/baori/runtime/internal/engine/control"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/learning/licence"
+	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/tickets"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
@@ -209,6 +213,9 @@ type serving struct {
 	// left is given the store and what finishes the drives a stop signal left running; nil in production, where the
 	// process ends.
 	left func(held store.Store, finish func())
+	// licenceClock is the one licence clock; a caller that runs the connector's licence feed in this process hands the
+	// clock it gave the feed. Nil builds one over the guard's clock, kept in the licence folder.
+	licenceClock *licence.Clock
 }
 
 // wire builds the guard: the store, the hub, the worker client, the engine and the API over them.
@@ -225,13 +232,13 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	delivered, sendErr := deliverywire.Build(deliveriesOf(s, memoryStore, routes.Table))
 	cards, people := channelsOf(s, table, memoryStore), approvers.File{Path: s.options.approvers}
 	folders := finishedErasures(ctx, s, runFolderOf(s, memoryStore, book), memoryStore)
-	e := engine.New(phase.Replays(withSignIns(engine.Options{
+	e := engine.New(phase.Replays(withSignIns(unblocked(engine.Options{
 		Store: delivered.Store, Workers: engine.NewWorkers(s.options.worker, client), Hub: hub, Mode: s.options.mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes, Slices: s.slices,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: book, Admit: p.testEnv.AdmitRun,
 		RunFolders: folders, Lanes: lanesOf(s.options), PageSize: s.options.pageSize, BranchWakes: branchWakesOf(s),
-	}, s, table)))
+	}, s), s, table)))
 	plans := server.NewPlans(os.DirFS(s.options.plans), e.Check)
 	p.controls.Effect(e.Effects())
 	front, trusted := frontOf(s, memoryStore, hintFetcher(live, tools))
@@ -266,6 +273,88 @@ func withSignIns(o engine.Options, s serving, table *connections.Table) engine.O
 	}
 	return o
 }
+
+// The settings naming the connector's folder and the environment this guard serves, as the connector reads them.
+const (
+	connectorDirSetting   = "BAORI_CONNECTOR_DIR"
+	connectorStateSetting = "BAORI_CONNECTOR_STATE"
+)
+
+// unblocked sets what Egret's applied settings and the store agents' licences do to runs (AC-91): each new run takes
+// the config version the connector applied (Settle), a store agent runs only on a licence that runs now and stops at
+// its next checkpoint once it no longer does, and an agent with an applied version starts at most its runs.max_per_day
+// in a UTC day (AdmitPlan). A customer's own agent never reads a licence. With no connector folder set, no settings are
+// laid over and no runs are counted.
+func unblocked(o engine.Options, s serving) engine.Options {
+	env := envOf(s)
+	clock := licenceClockOf(s, env)
+	runs := licence.RunsFrom(env, s.options.dev, clock)
+	o.Controls = control.WithRunStops(o.Controls, runs)
+	admits := []func(*plan.Plan) error{runs.AdmitPlan}
+	if dir := connectorDirOf(env); dir != "" {
+		environment, applied := env(framewire.PeersEnvironment), &settings.Store{Dir: dir}
+		o.Settle = settledOf(settings.NewOverlay(environment, applied).Settle)
+		daily := &settings.Daily{Environment: environment, Applied: applied, Dir: dir, Now: clock.Now}
+		admits = append(admits, daily.AdmitPlan)
+	}
+	o.AdmitPlan = admitAll(admits...)
+	return o
+}
+
+// licenceClockOf is the one licence clock: the one the caller handed, or one over the guard's clock kept in the
+// licence folder, so a restart with the server clock set back never revives an expired licence.
+func licenceClockOf(s serving, env func(string) string) *licence.Clock {
+	if s.licenceClock != nil {
+		return s.licenceClock
+	}
+	return licence.NewClock(s.clockNow(), licence.FolderFrom(env).Dir)
+}
+
+// connectorDirOf is the connector's folder, where it writes the applied config versions: BAORI_CONNECTOR_DIR, else the
+// folder of BAORI_CONNECTOR_STATE, as the connector itself reads it; empty when neither is set.
+func connectorDirOf(env func(string) string) string {
+	if dir := env(connectorDirSetting); dir != "" {
+		return dir
+	}
+	if state := env(connectorStateSetting); state != "" {
+		return filepath.Dir(state)
+	}
+	return ""
+}
+
+// settledOf answers a paused agent's new run as a refusal, not a fault.
+func settledOf(settle func(*plan.Plan) (*plan.Plan, error)) func(*plan.Plan) (*plan.Plan, error) {
+	return func(p *plan.Plan) (*plan.Plan, error) {
+		settled, err := settle(p)
+		if errors.Is(err, settings.ErrPaused) {
+			return nil, refusal{err}
+		}
+		return settled, err
+	}
+}
+
+// admitAll admits a run only when every check admits it, asked in order; a licence or daily refusal is answered as a
+// refusal with its plain next step.
+func admitAll(admits ...func(*plan.Plan) error) func(*plan.Plan) error {
+	return func(p *plan.Plan) error {
+		for _, admit := range admits {
+			err := admit(p)
+			if errors.Is(err, licence.ErrRefused) || errors.Is(err, settings.ErrRunsPerDay) {
+				return refusal{err}
+			}
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+}
+
+// refusal is a run the settings or the licence refused: it reads as its plain next step and is answered 422, as
+// engine.ErrRefused is, never as a fault.
+type refusal struct{ error }
+
+func (r refusal) Unwrap() []error { return []error{r.error, engine.ErrRefused} }
 
 // withLicences passes the --licences folder to the licence check as BAORI_LICENCE_DIR, over the setting; with no
 // flag the settings are left as they are.

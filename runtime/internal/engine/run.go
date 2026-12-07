@@ -153,7 +153,7 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 		if r.e.runs.Lost(r.run.ID) {
 			return flow{kind: flowFail, message: runlock.ErrLost.Error(), cutOff: true}
 		}
-		if verdict, stop := r.e.control.Checkpoint(); stop {
+		if verdict, stop := r.e.control.CheckpointOf(r.run.Agent); stop {
 			return r.controlled(verdict)
 		}
 		if i > 0 && f.prefix == "" && r.handsOver() {

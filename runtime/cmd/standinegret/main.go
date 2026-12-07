@@ -96,9 +96,13 @@ type standIn struct {
 	captured    []byte
 	lastCall    []byte
 	observed    json.RawMessage
-	syncs       int
-	replays     int
-	now         func() time.Time
+	// licences are the store licence envelopes every sync reply carries from now on, as the test set them; identity is
+	// the server origin and name the connector enrolled with, when it sent them.
+	licences []json.RawMessage
+	identity serverIdentity
+	syncs    int
+	replays  int
+	now      func() time.Time
 }
 
 func newStandIn(env func(string) string, now func() time.Time) (*standIn, error) {
@@ -127,6 +131,7 @@ func (s *standIn) routes() http.Handler {
 	mux.HandleFunc("POST /stand-in/codes", s.issue)
 	mux.HandleFunc("POST /stand-in/confirm", s.confirm)
 	mux.HandleFunc("POST /stand-in/mode", s.mode)
+	mux.HandleFunc("POST /stand-in/licences", s.setLicences)
 	mux.HandleFunc("POST /stand-in/replay-request", s.replayRequest)
 	mux.HandleFunc("GET /stand-in/status", s.status)
 	return mux
@@ -138,11 +143,18 @@ func (s *standIn) enrol(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{keyCode: "enrol-refused"})
 		return
 	}
+	if !identityFits(request) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{keyCode: "enrol-refused"})
+		return
+	}
 	environment := or(request.Environment, s.environment)
 	if err := s.registry.Redeem(environment, request.Code, request.PublicKey, s.now()); err != nil {
 		writeJSON(w, http.StatusGone, map[string]string{keyCode: err.Error()})
 		return
 	}
+	s.mu.Lock()
+	s.identity = serverIdentity{Origin: request.ServerOrigin, Name: request.ServerName}
+	s.mu.Unlock()
 	writeJSON(w, http.StatusOK, map[string]string{"document_fingerprint": s.documentFP})
 }
 
@@ -184,7 +196,7 @@ func (s *standIn) accept(body []byte) ([]byte, error) {
 	s.observed, _ = json.Marshal(call.Observed)
 	s.syncs++
 	s.lastCall = body
-	return s.reply, nil
+	return s.withLicences(s.reply)
 }
 
 // refuse answers a refused sync call with its code and sentence: a signature code as 401, any other as 409.
