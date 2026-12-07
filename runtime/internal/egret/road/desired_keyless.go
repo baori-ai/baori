@@ -82,7 +82,9 @@ func (h desiredHandler) verifiedBy(identities []keyless.Identity, bundle, payloa
 	return "", false
 }
 
-// pinnedKeyless are the keyless pins of the policy's CI identities that sign for test environments.
+// pinnedKeyless are the keyless pins of the policy's CI identities that sign for test environments: GitHub and GitLab
+// on their repository ids, CircleCI on one organisation's issuer and its project and pipeline definition, Buildkite on
+// its issuer and its organisation and pipeline, as gate.KeylessIdentityOf reads them. A wildcard issuer pins nothing.
 func pinnedKeyless(policy contract.TrustPolicy) []keyless.Identity {
 	var pinned []keyless.Identity
 	for _, identity := range policy.CIIdentities {

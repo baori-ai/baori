@@ -17,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/policy"
+	"github.com/baori-ai/baori/runtime/internal/egret/policy/ciidentity"
 	"github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
 
@@ -32,6 +33,10 @@ const (
 	claimRef       = "ref"
 	claimEvent     = "event_name"
 )
+
+// oidBuildSignerURI is the Fulcio Build Signer URI (1.9). CircleCI's certificate writes it as its subject, from the
+// project and pipeline definition ids, so a CircleCI pin matches it too.
+const oidBuildSignerURI = "1.3.6.1.4.1.57264.1.9"
 
 // Keyless verifies a keyless Sigstore bundle for one pinned CI identity; keyless.Verifier is the production one.
 type Keyless interface {
@@ -145,6 +150,13 @@ func ciKeySet(pols policies) (*dsse.KeySet, error) {
 	return dsse.NewKeySet(keys...)
 }
 
+// CIKeySetOf is the key set of a trust policy's CI identities that sign with a key, for test environments, as the
+// gate verifies a stored-key CI release under it: an identity whose key_id is not the digest of its public key is
+// left out, so a key cannot be listed under another id. A CI identity the policy no longer lists is not in it.
+func CIKeySetOf(trust contract.TrustPolicy) (*dsse.KeySet, error) {
+	return ciKeySet(policies{current: policy.Current{Policy: trust}, named: trust})
+}
+
 func ciKey(identity contract.TrustPolicyCIIdentitiesItem) (dsse.Key, bool) {
 	if identity.Signing != signingKey || identity.KeyID == nil || identity.PublicKey == nil {
 		return dsse.Key{}, false
@@ -171,13 +183,23 @@ func ciKey(identity contract.TrustPolicyCIIdentitiesItem) (dsse.Key, bool) {
 
 // identityOf is the keyless pin of a CI identity, matched on the stable ids its git host gives out once: for GitHub
 // the repository and owner ids as Fulcio claims 1.15 and 1.17 and the workflow as the subject; for GitLab the project
-// and namespace ids and the CI config as the subject. Another provider has no keyless pin and signs with a key.
+// and namespace ids and the CI config as the subject. CircleCI and Buildkite pin as ciidentity.KeylessOf reads them:
+// the exact issuer, of one CircleCI organisation or Buildkite's, and the subject Fulcio writes from their stable ids.
+// Another provider has no keyless pin and signs with a key.
 //
 // A GitHub identity that names the run's ref and events pins them too: ref exactly against the Source Repository Ref
 // (1.14) and event_name, one value or a list, as a one-of against the Build Trigger (1.20). A certificate without
 // either extension is then identity-mismatch, so a pull request run cannot release. A ref with a * or an event list
 // that is empty or not strings gives no pin, as Fulcio's claims compare exactly.
 func identityOf(identity contract.TrustPolicyCIIdentitiesItem) (keyless.Identity, bool) {
+	if identity.Provider == ciidentity.ProviderCircleCI || identity.Provider == ciidentity.ProviderBuildkite {
+		return ciProviderPin(identity)
+	}
+	return gitHostPin(identity)
+}
+
+// gitHostPin is the keyless pin of a GitHub or GitLab identity.
+func gitHostPin(identity contract.TrustPolicyCIIdentitiesItem) (keyless.Identity, bool) {
 	pins := map[string][3]string{
 		providerGitHub: {"repository_id", "repository_owner_id", "job_workflow_ref"},
 		"gitlab":       {"project_id", "namespace_id", "ci_config_ref_uri"},
@@ -205,6 +227,20 @@ func identityOf(identity contract.TrustPolicyCIIdentitiesItem) (keyless.Identity
 		return keyless.Identity{}, false
 	}
 	return pin, true
+}
+
+// ciProviderPin is the keyless pin of a CircleCI or Buildkite identity. A CircleCI pin matches the Build Signer URI
+// too, which Fulcio writes as its subject.
+func ciProviderPin(identity contract.TrustPolicyCIIdentitiesItem) (keyless.Identity, bool) {
+	pin, err := ciidentity.KeylessOf(identity)
+	if err != nil {
+		return keyless.Identity{}, false
+	}
+	claims := map[string]string{}
+	if pin.Provider == ciidentity.ProviderCircleCI {
+		claims[oidBuildSignerURI] = pin.Subject
+	}
+	return keyless.Identity{Issuer: pin.Issuer, SubjectURI: pin.Subject, Claims: claims}, true
 }
 
 // runPinned adds a GitHub identity's ref and event_name claims to its pin, when it names them, and is false for a
