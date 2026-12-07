@@ -1,0 +1,55 @@
+{
+  "decision_id": "D-01M98CGJQBGT1E0GPKPN8A7M8J",
+  "fingerprint": "sha256:f2d3693bbf8cca268af687cc37be31f61bfde8b72119843f1750b0f596a80ac9",
+  "category": "architecture-path",
+  "question": "Which path should we take?",
+  "context": "This looks like a which-path choice that affects /Users/haiderlasani/Desktop/projects/baori/baori/runtime/cmd/connector/unblock_success_e2e_test.go. Pick the path before more is built on it.\n\nSimilar past decisions you already resolved:\n- [architecture-path] \"Where should the owner keep the list that says which Slack person is which approver?\" → In the project config files (config/approvers.ts compiled to approvers.json), checked in and reviewed with every release; the file history traces changes — Owner chose config files\n- [architecture-path] \"I15: which runtime image baori deploy installs once --image/--payload/--signature are gone, and how it is trusted\" → A runtime pin file (runtime and connector images by digest, with their cosign simple-signing payload and signature) embedded in runtime/cmd/deploy via go:embed and refreshed by Baori's release pipeline; checked with --key through the existing imagesig.CheckImage; a test-only setting points compose tests at a local pin file — Owner delegated to the High Table Chief (scalability, maintenance, cost, security both sides); recommended option accepted.: no new registry client, reuses imagesig.CheckImage, signed pins travel with each Baori release.\n- [architecture-path] \"L1: when baori build contacts an MCP server once a pinned tool list exists\" → When the connection is ready: baori build fetches and compares whenever the connection's key and address are set (doctor green) and stops on a changed hash or an unreachable server; with no key set it builds from the committed pin and prints one line saying the server was not checked. baori dev on fakes never contacts the server — owner chose the recommended option",
+  "options": [
+    {
+      "option_key": "keep-current-path",
+      "label": "Keep current path",
+      "one_line_preview": "If you pick this, we will update /Users/haiderlasani/Desktop/projects/baori/baori/runtime/cmd/connector/unblock_success_e2e_test.go.",
+      "trade_off": "You give up: a broader cleanup right now.",
+      "technical_detail": "This path keeps implementation close to the current slice boundary.",
+      "evidence": {
+        "file": "/Users/haiderlasani/Desktop/projects/baori/baori/runtime/cmd/connector/unblock_success_e2e_test.go",
+        "callers": 0,
+        "similarity": 0.74,
+        "rule_match": "RULE-5",
+        "evidence_partial": true
+      }
+    },
+    {
+      "option_key": "take-new-path",
+      "label": "Take new path",
+      "one_line_preview": "If you pick this, we will create /Users/haiderlasani/Desktop/projects/baori/baori/runtime/cmd/connector/new-unblock_success_e2e_test.go.",
+      "trade_off": "You give up: the smallest possible diff.",
+      "technical_detail": "This path opens a new implementation route and needs more follow-up.",
+      "evidence": {
+        "file": "/Users/haiderlasani/Desktop/projects/baori/baori/runtime/cmd/connector/new-unblock_success_e2e_test.go",
+        "callers": 0,
+        "similarity": 0.46,
+        "rule_match": "RULE-5",
+        "evidence_partial": true
+      }
+    }
+  ],
+  "confidence": 0.9,
+  "requested_by": "paqad",
+  "task_session_id": "ced491c8-dfac-443e-af77-bd4ea1f55dbe",
+  "created_at": "2026-12-07T13:53:53.387Z",
+  "status": "resolved",
+  "ttl_until": "2027-01-06T13:53:53.387Z",
+  "invalidation_watch": [
+    "/Users/haiderlasani/Desktop/projects/baori/baori/runtime/cmd/connector/unblock_success_e2e_test.go"
+  ],
+  "human_response": {
+    "chosen_option_key": "keep-current-path",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-07T13:58:23.425Z",
+    "responded_by": "paqad-decision-cli",
+    "carry_over_scope": "session",
+    "note": "High Table chief (owner mandate). A separate success-path test file keeps the refusal e2e file small (maintenance) and changes no product behaviour, cost or security."
+  }
+}
