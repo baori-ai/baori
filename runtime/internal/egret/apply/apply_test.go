@@ -100,7 +100,7 @@ func newFixture(t *testing.T) *fixture {
 	pinned := egret.NewPinned(newKey(t).Public(), map[string]crypto.PublicKey{kid: f.doc.Public()})
 	f.pipeline = &Pipeline{
 		Pinned: pinned, Store: f.store, Executor: f.exec, Clock: f.clock, Record: f.record, Environment: env,
-		C9: f.c9,
+		C9: f.c9, Audience: egret.StatementAudience{Project: "01J0000000000000000000000A", Server: "server-1"},
 	}
 	return f
 }

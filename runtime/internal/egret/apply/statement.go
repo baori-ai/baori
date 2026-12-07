@@ -14,7 +14,8 @@ import (
 )
 
 // statement takes the Egret statement of a reply: unchanged when it is the one recorded, not counted again when it was
-// refused before, otherwise verified under the statement key (egret.VerifyStatement), refused with statement-old
+// refused before, otherwise verified under the statement key and for this server and project (egret.VerifyStatementFor:
+// statement-audience-mismatch for another, or when Audience is not set), refused with statement-old
 // when its audit checkpoint sequence is not above the last recorded, and recorded. Recording changes nothing that
 // runs: no release, policy or reach reads it.
 func (p *Pipeline) statement(ctx context.Context, state egret.State, pinned egret.Pinned, token string) (egret.State,
@@ -28,7 +29,7 @@ func (p *Pipeline) statement(ctx context.Context, state egret.State, pinned egre
 		return state, CodeSeen
 	}
 	now := p.Clock.Now()
-	verified, statement, err := egret.VerifyStatement(pinned, token, now)
+	verified, statement, err := egret.VerifyStatementFor(pinned, p.Audience, token, now)
 	if err != nil {
 		class, code := classOf(err)
 		p.C9.statement()

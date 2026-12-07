@@ -28,6 +28,18 @@ type StatementAudience struct {
 	Server  string `json:"server"`
 }
 
+// Set says whether the audience names both a server and a project. An audience that does not is no audience to check
+// against, so a check against it fails closed.
+func (a StatementAudience) Set() bool {
+	return a.Server != "" && a.Project != ""
+}
+
+// Names says whether the audience a statement carries is exactly this one. An unset audience names nothing, so it
+// never matches, not even an unset statement audience.
+func (a StatementAudience) Names(got StatementAudience) bool {
+	return a.Set() && a == got
+}
+
 // AuditCheckpoint is where Egret's audit log stood when it signed a statement: a sequence that rises with every
 // checkpoint, the digest of the log up to it and when it was issued.
 type AuditCheckpoint struct {

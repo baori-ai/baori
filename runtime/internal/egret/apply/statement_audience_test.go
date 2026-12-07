@@ -1,0 +1,52 @@
+package apply
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/egret"
+	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+)
+
+// @obligation AC-70
+// AC-70: a statement for another server or project is refused statement-audience-mismatch before anything is
+// recorded, the refusal reaches observed state once, and a statement for this server then applies.
+func TestAC70AStatementForAnotherServerIsRefusedAndShown(t *testing.T) {
+	if egret.ErrStatementAudience.Code != chain.CodeStatementAudienceMismatch {
+		t.Fatalf("code %q differs from the chain code", egret.ErrStatementAudience.Code)
+	}
+	f := newFixture(t)
+	here := f.pipeline.Audience
+	f.pipeline.Audience = egret.StatementAudience{Project: here.Project, Server: "server-2"}
+	token := f.statement(f.doc, kid, 4)
+	want := []string{"statement:" + chain.CodeStatementAudienceMismatch}
+	if got := f.apply(egret.Reply{Statement: token}); !slices.Equal(got, want) {
+		t.Fatalf("got %v, want the audience refusal", got)
+	}
+	if f.state().Statement != nil || f.pipeline.Observed() != nil {
+		t.Fatal("a refused statement was recorded")
+	}
+	wantRefusal := ClassDocument + ":" + chain.CodeStatementAudienceMismatch
+	if !slices.Equal(f.record.refusals, []string{wantRefusal}) || f.c9.Block().Statements != 1 {
+		t.Fatalf("got refusals %v, want %q counted once", f.record.refusals, wantRefusal)
+	}
+	f.pipeline.Audience = here
+	if got := f.apply(egret.Reply{Statement: f.statement(f.doc, kid, 5)}); !slices.Equal(got, applied) {
+		t.Fatalf("got %v, want the statement for this server applied", got)
+	}
+}
+
+// @obligation AC-70
+// AC-70: a pipeline with no audience set refuses every statement, so a connector that forgot to name its server
+// accepts none.
+func TestAC70APipelineWithNoAudienceRefusesEveryStatement(t *testing.T) {
+	f := newFixture(t)
+	f.pipeline.Audience = egret.StatementAudience{}
+	want := []string{"statement:" + chain.CodeStatementAudienceMismatch}
+	if got := f.apply(egret.Reply{Statement: f.statement(f.doc, kid, 4)}); !slices.Equal(got, want) {
+		t.Fatalf("got %v, want the audience refusal", got)
+	}
+	if f.state().Statement != nil {
+		t.Fatal("a statement was recorded with no audience set")
+	}
+}

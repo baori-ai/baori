@@ -86,6 +86,11 @@ type Pipeline struct {
 	Clock       seams.Clock
 	Record      Recorder
 	Environment string
+	// Audience is who a statement must be for: this server's name, the one serverid.Name gives, which is also the
+	// name Egret is told and the viewing link is checked against, and this server's project. A statement naming
+	// anything else is refused with statement-audience-mismatch before it is recorded. The connector wiring sets it;
+	// left unset it fails closed and every statement is refused.
+	Audience egret.StatementAudience
 	// Root is the trusted root this build ships; nil reads the shipped one. A root the trusted-root road installed and
 	// persisted stays in force over a shipped root with a lower or equal serial.
 	Root *TrustedRoot

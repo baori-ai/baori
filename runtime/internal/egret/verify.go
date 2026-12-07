@@ -204,6 +204,9 @@ const statementKeyUse = "egret-statement"
 var (
 	ErrStatementKeyOnly = Refusal{Code: "statement-key-only"}
 	ErrStatementExpired = Refusal{Code: "statement-expired"}
+	// ErrStatementAudience refuses a statement addressed to another server or project. Its code is chain's
+	// CodeStatementAudienceMismatch; a test holds the two equal.
+	ErrStatementAudience = Refusal{Code: "statement-audience-mismatch"}
 )
 
 // Rotate applies a rotation of Egret's statement key: a key-rotation envelope signed by the statement key in force,
@@ -269,6 +272,22 @@ func (p Pinned) with(rotation Rotated) (Pinned, error) {
 // statement-expired. Nothing reads the payload before the signature passes. Its audit checkpoint is checked against
 // the last recorded by the caller.
 func VerifyStatement(pinned Pinned, raw string, now time.Time) (Verified, EgretStatement, error) {
+	return verifyStatement(pinned, nil, raw, now)
+}
+
+// VerifyStatementFor is VerifyStatement that also checks who the statement is for: after its signature and shape, and
+// before its window, the audience it names must be exactly expected, this server's name and its project. A statement
+// for another server or project is refused with statement-audience-mismatch. An expected audience with no server or
+// no project is not set, so it fails closed: every statement is refused.
+func VerifyStatementFor(pinned Pinned, expected StatementAudience, raw string, now time.Time) (Verified,
+	EgretStatement, error,
+) {
+	return verifyStatement(pinned, &expected, raw, now)
+}
+
+func verifyStatement(pinned Pinned, expected *StatementAudience, raw string, now time.Time) (Verified,
+	EgretStatement, error,
+) {
 	verified, err := verifyShape(pinned.keys, dsse.PayloadTypeC9EgretStatement, raw, nil)
 	if err != nil {
 		verified, err = pinned.verifyRetired(raw, err)
@@ -279,6 +298,9 @@ func VerifyStatement(pinned Pinned, raw string, now time.Time) (Verified, EgretS
 	statement, err := ReadEgretStatement(verified.Payload)
 	if err != nil {
 		return Verified{}, EgretStatement{}, ErrShape
+	}
+	if expected != nil && !expected.Names(statement.Audience) {
+		return Verified{}, EgretStatement{}, ErrStatementAudience
 	}
 	if verified.Fresh.Within(now, LifetimeOf(dsse.PayloadTypeC9EgretStatement)) != nil {
 		return Verified{}, EgretStatement{}, ErrStatementExpired
@@ -312,6 +334,8 @@ func (r Refusal) Sentence() string {
 		return dsse.Refuse(dsse.Code(r.Code)).Sentence
 	}
 	sentences := map[string]string{
+		ErrStatementAudience.Code: "This statement is for another server or project; let Egret send one for this " +
+			"server and project.",
 		ErrWindow.Code:          "The document is outside its window; check both clocks and send a document issued now.",
 		ErrReplay.Code:          "The document was seen before; send a new document with a fresh nonce.",
 		ErrOlder.Code:           "The document is not newer than the last applied; send one with a higher sequence.",
