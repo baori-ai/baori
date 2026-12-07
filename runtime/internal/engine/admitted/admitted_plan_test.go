@@ -1,6 +1,7 @@
 package admitted_test
 
 import (
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -22,7 +23,7 @@ func withAdmitPlan(asked *[]string, seen **plan.Plan, refuse error) admitted.Adm
 
 // @obligation AC-03
 // TestAC03AdmitPlanIsAskedAfterAdmitWithThePlanOfTheRun proves AdmitPlan sees the plan the run takes, after Admit and
-// before the control's start.
+// last, after the control's start.
 func TestAC03AdmitPlanIsAskedAfterAdmitWithThePlanOfTheRun(t *testing.T) {
 	var asked []string
 	var seen *plan.Plan
@@ -31,14 +32,13 @@ func TestAC03AdmitPlanIsAskedAfterAdmitWithThePlanOfTheRun(t *testing.T) {
 	if err != nil || data == nil || seen != p {
 		t.Fatalf("an admitted plan gave %v and %s; AdmitPlan saw %v", err, data, seen)
 	}
-	if got := strings.Join(asked, ","); got != "control,plan,input,admit,admitPlan,start" {
+	if got := strings.Join(asked, ","); got != "control,plan,input,admit,start,admitPlan" {
 		t.Errorf("asked %s", got)
 	}
 }
 
 // @obligation AC-03
-// TestAC03AnAdmitPlanErrorRefusesTheRun proves an AdmitPlan error refuses the run with nothing encoded and the
-// control's start never asked.
+// TestAC03AnAdmitPlanErrorRefusesTheRun proves an AdmitPlan error refuses the run with nothing given back.
 func TestAC03AnAdmitPlanErrorRefusesTheRun(t *testing.T) {
 	refused := errors.New("this store agent has no open licence")
 	var asked []string
@@ -47,8 +47,33 @@ func TestAC03AnAdmitPlanErrorRefusesTheRun(t *testing.T) {
 	if !errors.Is(err, refused) || data != nil || seen == nil {
 		t.Fatalf("a refused plan gave %v and %s", err, data)
 	}
-	if got := strings.Join(asked, ","); got != "control,plan,input,admit,admitPlan" {
+	if got := strings.Join(asked, ","); got != "control,plan,input,admit,start,admitPlan" {
 		t.Errorf("asked %s", got)
+	}
+}
+
+// @obligation AC-13
+// TestAC13ARunTheControlRefusesAtStartNeverReachesAdmitPlan proves a run the control refuses at its start, or whose
+// plan cannot be encoded, is refused before AdmitPlan is asked, so a count AdmitPlan keeps, such as the day's runs,
+// is never spent on a run that does not start.
+func TestAC13ARunTheControlRefusesAtStartNeverReachesAdmitPlan(t *testing.T) {
+	var asked []string
+	var seen *plan.Plan
+	a := withAdmitPlan(&asked, &seen, nil)
+	g := gate{start: errors.New("new runs are stopped"), asked: &asked}
+	a.Gate = g
+	if _, data, err := a.Run(&plan.Plan{Plan: plan.Version, Agent: agent}, nil); err == nil || data != nil {
+		t.Fatalf("a run refused at start gave %v and %s", err, data)
+	}
+	if seen != nil || strings.Join(asked, ",") != "control,plan,input,admit,start" {
+		t.Fatalf("a run refused at start asked %v and AdmitPlan saw %v", asked, seen)
+	}
+	asked = nil
+	a.Gate = gate{asked: &asked}
+	unencodable := &plan.Plan{Plan: plan.Version, Agent: agent, Input: json.RawMessage(`{`)}
+	a.Input = func(json.RawMessage, any) error { return nil }
+	if _, _, err := a.Run(unencodable, nil); err == nil || seen != nil {
+		t.Fatalf("a plan that cannot be encoded gave %v and AdmitPlan saw %v", err, seen)
 	}
 }
 

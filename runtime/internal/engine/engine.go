@@ -178,11 +178,7 @@ func (e *Engine) Close() {
 
 // Workers lists every worker with its live runs. Running, waiting and parked runs all hold their worker.
 func (e *Engine) Workers() ([]WorkerStatus, error) {
-	runs, err := e.options.Store.Runs("")
-	if err != nil {
-		return nil, fmt.Errorf("listing the runs: %w", err)
-	}
-	return e.options.Workers.StatusesOf(runs, stepplan.Final), nil
+	return e.options.WorkerStatuses(stepplan.Final)
 }
 
 // AddWorker makes a new worker current for every run started from now on.
@@ -238,30 +234,13 @@ func (e *Engine) admission() admitted.Admission {
 	}
 }
 
-// settled is the plan a new run takes: the plan Options.Settle gives, or the plan as it is when Settle is nil or gives
-// no plan. It runs before the run's plan is snapshotted, so new settings reach new runs only.
-func (e *Engine) settled(p *plan.Plan) (*plan.Plan, error) {
-	if e.options.Settle == nil {
-		return p, nil
-	}
-	settled, err := e.options.Settle(p)
-	if err != nil {
-		return nil, err
-	}
-	if settled == nil {
-		return p, nil
-	}
-	return settled, nil
-}
-
 // Start settles the plan, checks it and the input, records the run and starts driving it. It returns the run id at
 // once.
 func (e *Engine) Start(req StartRequest) (string, error) {
-	settled, err := e.settled(req.Plan)
-	if err != nil {
+	var err error
+	if req.Plan, err = e.options.Settled(req.Plan); err != nil {
 		return "", err
 	}
-	req.Plan = settled
 	queued, data, err := e.admission().Run(req.Plan, req.Input)
 	if err != nil {
 		return "", err
@@ -276,6 +255,7 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 		defer e.runs.Lock(run.ID)()
 	}
 	if err := e.options.Store.CreateRun(run); err != nil {
+		e.options.Unadmitted(req.Plan)
 		return "", fmt.Errorf("recording the run: %w", err)
 	}
 	e.callers.Hold(run.ID, req.Waiting)

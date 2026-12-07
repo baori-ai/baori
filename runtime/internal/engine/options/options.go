@@ -4,6 +4,7 @@ package options
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -102,13 +103,49 @@ type Options struct {
 	// leave the plan it is given untouched. Nil plan and nil error keeps the plan as it is; an error refuses the run
 	// with its sentence. A run already going keeps the plan it started with. Nil settles nothing.
 	Settle func(*plan.Plan) (*plan.Plan, error)
-	// AdmitPlan is asked after Admit with the plan the run takes, after Settle, such as a licence check for store
-	// agents: an error refuses the run with its sentence. Nil admits every run.
+	// AdmitPlan is asked last of the checks with the plan the run takes, after Admit, the control's start and Settle,
+	// such as a licence check for store agents or a count of the day's runs: an error refuses the run with its
+	// sentence. Nil admits every run.
 	AdmitPlan func(*plan.Plan) error
+	// Unadmit is told the plan of a run AdmitPlan admitted that could then not be recorded, so a count AdmitPlan kept
+	// is given back. Nil gives nothing back.
+	Unadmit func(*plan.Plan)
 }
 
 // Connector makes the call of a tool on an mcp connection for the guard. An error that is a *connector.Failure is a
 // stated failure; any other error leaves it unknown whether the server acted.
 type Connector interface {
 	Call(ctx context.Context, tool connections.Tool, input any) (any, error)
+}
+
+// Settled is the plan a new run takes: the plan Settle gives, or the plan as it is when Settle is nil or gives no
+// plan. It runs before the run's plan is snapshotted, so new settings reach new runs only.
+func (o *Options) Settled(p *plan.Plan) (*plan.Plan, error) {
+	if o.Settle == nil {
+		return p, nil
+	}
+	settled, err := o.Settle(p)
+	if err != nil {
+		return nil, err
+	}
+	if settled == nil {
+		return p, nil
+	}
+	return settled, nil
+}
+
+// WorkerStatuses lists every worker with its live runs, a run being live while final says it is not.
+func (o *Options) WorkerStatuses(final func(string) bool) ([]workerset.Status, error) {
+	runs, err := o.Store.Runs("")
+	if err != nil {
+		return nil, fmt.Errorf("listing the runs: %w", err)
+	}
+	return o.Workers.StatusesOf(runs, final), nil
+}
+
+// Unadmitted tells Unadmit, when it is set, the plan of a run AdmitPlan admitted that could not be recorded.
+func (o *Options) Unadmitted(p *plan.Plan) {
+	if o.Unadmit != nil {
+		o.Unadmit(p)
+	}
 }
