@@ -84,3 +84,16 @@ func (w wiring) settle(p chainParts) {
 	}
 	w.sweeps.Go(tick)
 }
+
+// logf writes one connector line to the wiring's log, for the feeds that log through a format.
+func (w wiring) logf(format string, args ...any) {
+	_, _ = fmt.Fprintf(w.log, "connector: "+format+"\n", args...)
+}
+
+// refusedWith is the connector's Refused part: a refused sync reply is counted with the refusals and the trimmed C9.
+func (r *roadParts) refusedWith(refusals *observe.Refusals) func(error) {
+	return func(err error) {
+		refusals.RefusedReply(err)
+		r.c9.Reply(err)
+	}
+}

@@ -170,6 +170,10 @@ services:
       BAORI_TRUST_POLICY_DIGEST: '${BAORI_TEST_TRUST_POLICY_DIGEST:-}'
       BAORI_BRAND: '${BAORI_TEST_BRAND:-}'
       BAORI_RUN_LOG_DIR: '/var/lib/policy-feed/run-log'
+      # The egret_settings database the audit feed keeps Egret's audit batches in, reached as the settings user; empty
+      # keeps none and confirms nothing. The audit compose proof starts the postgres service, makes the settings user
+      # and the schema it owns, as the console makes them, and names it here.
+      BAORI_EGRET_SETTINGS_DATABASE_URL: '${BAORI_TEST_EGRET_SETTINGS_URL:-}'
     secrets:
       - enrol_code
       - egret_document_key
