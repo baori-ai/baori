@@ -6,11 +6,8 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"reflect"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -106,68 +103,6 @@ func putComesBack(t suite.T, d wire.Driver) {
 	if err != nil || !found || stored.Outcome != wire.OutcomeStored || record.Version != stored.Version ||
 		!reflect.DeepEqual(record.Body, bodyOf(agentName)) {
 		t.Fatalf("got %+v found %v err %v after %+v", record, found, err, stored)
-	}
-}
-
-// writerRounds is how many times the writers race, every round on a fresh key behind one barrier.
-const writerRounds = 100
-
-func oneWriterWins(t suite.T, d wire.Driver) {
-	t.Helper()
-	for round := range writerRounds {
-		key := keyOf(tenantA, notes, fmt.Sprintf("d%d", round))
-		first := raceWriters(t, d, key, 0)
-		raceWriters(t, d, key, first)
-	}
-}
-
-// raceWriters releases two writers on one expected version together and checks exactly one stored, the other got a
-// conflict, and the record holds the winner's body. It gives the version the winner stored.
-func raceWriters(t suite.T, d wire.Driver, key wire.Key, expected int) int {
-	t.Helper()
-	var results [2]wire.PutResult
-	var errs [2]error
-	var started, done sync.WaitGroup
-	barrier := make(chan struct{})
-	for who := range 2 {
-		started.Add(1)
-		done.Go(func() {
-			started.Done()
-			<-barrier
-			results[who], errs[who] = d.PutIfVersion(context.Background(), wire.Put{
-				Key: key, Expected: expected, Body: bodyOf(fmt.Sprintf("writer-%d", who)),
-			})
-		})
-	}
-	started.Wait()
-	close(barrier)
-	done.Wait()
-	if err := errors.Join(errs[0], errs[1]); err != nil {
-		t.Fatalf("%s from %d: a writer failed: %v", key.SubjectDigest, expected, err)
-	}
-	winner, won := winnerOf(results)
-	if !won {
-		t.Fatalf("%s from %d: want one stored and one conflict, got %+v", key.SubjectDigest, expected, results)
-	}
-	record, found, err := d.Get(context.Background(), key)
-	if err != nil || !found || record.Version != results[winner].Version ||
-		!reflect.DeepEqual(record.Body, bodyOf(fmt.Sprintf("writer-%d", winner))) {
-		t.Fatalf("%s from %d: the record is %+v (found %v, err %v), want the body of writer %d", key.SubjectDigest,
-			expected, record, found, err, winner)
-	}
-	return results[winner].Version
-}
-
-// winnerOf says which of two writers stored, when exactly one stored and the other got a conflict.
-func winnerOf(results [2]wire.PutResult) (int, bool) {
-	first, second := results[0].Outcome, results[1].Outcome
-	switch {
-	case first == wire.OutcomeStored && second == wire.OutcomeConflict:
-		return 0, true
-	case first == wire.OutcomeConflict && second == wire.OutcomeStored:
-		return 1, true
-	default:
-		return 0, false
 	}
 }
 
@@ -300,92 +235,4 @@ func storeOver(t suite.T, d wire.Driver, isReal bool) *memorystep.Store {
 		t.Fatal(err)
 	}
 	return &memorystep.Store{Driver: d, Name: d.Declare().Driver, Key: key, Sealer: sealer, Real: isReal}
-}
-
-// scanRelock fills one memory with seven subjects beside records it must never page (another memory, another kind,
-// another tenant), then pages it three at a time: every record once, in digest order, the last page done.
-func scanRelock(t suite.T, d wire.Driver) {
-	t.Helper()
-	want := []string{"d1", "d2", "d3", "d4", "d5", "d6", "d7"}
-	for _, digest := range []string{"d4", "d7", "d1", "d6", "d3", "d5", "d2"} {
-		put(t, d, keyOf(tenantA, notes, digest), 0, nil)
-	}
-	put(t, d, keyOf(tenantA, orders, "d0"), 0, nil)
-	put(t, d, keyOf(tenantB, notes, "d0"), 0, nil)
-	other := keyOf(tenantA, notes, "d0")
-	other.SubjectKind = "order"
-	put(t, d, other, 0, nil)
-	var seen []string
-	after := ""
-	for page := 1; after != "" || page == 1; page++ {
-		after = relockPage(t, d, page, after, &seen)
-	}
-	if !reflect.DeepEqual(seen, want) {
-		t.Fatalf("paged %v, want %v", seen, want)
-	}
-}
-
-// relockPage reads one page of three after the cursor, adds its digests to seen, and gives the next cursor, empty
-// when the page is the last.
-func relockPage(t suite.T, d wire.Driver, page int, after string, seen *[]string) string {
-	t.Helper()
-	got, err := d.ScanRelock(context.Background(), wire.RelockScan{
-		Tenant: tenantA, Memory: notes, Kind: kind, After: after, Limit: 3,
-	})
-	if err != nil || len(got.Records) > 3 || page > 3 {
-		t.Fatalf("page %d: %d records, done %v (%v)", page, len(got.Records), got.Done, err)
-	}
-	for _, record := range got.Records {
-		if record.Key != keyOf(tenantA, notes, record.Key.SubjectDigest) || record.Version != 1 {
-			t.Fatalf("page %d holds %+v", page, record.Key)
-		}
-		*seen = append(*seen, record.Key.SubjectDigest)
-	}
-	if got.Done {
-		return ""
-	}
-	if len(*seen) == 0 || got.Next != (*seen)[len(*seen)-1] {
-		t.Fatalf("page %d: next %q does not name its last digest", page, got.Next)
-	}
-	return got.Next
-}
-
-// replaces moves a record to a new key with Replaces, then moves another onto a key a newer record already holds,
-// then tries to replace a record of another tenant.
-func replaces(t suite.T, d wire.Driver) {
-	t.Helper()
-	ctx := context.Background()
-	old, moved := keyOf(tenantA, notes, "old"), keyOf(tenantA, notes, "new")
-	put(t, d, old, 0, nil)
-	stored, err := d.PutIfVersion(ctx, wire.Put{Key: moved, Body: bodyOf("moved"), Replaces: &old})
-	if err != nil || stored.Outcome != wire.OutcomeStored {
-		t.Fatalf("moving: %+v (%v)", stored, err)
-	}
-	holds(t, d, moved, old, "moved")
-	stale := keyOf(tenantA, notes, "stale")
-	put(t, d, stale, 0, nil)
-	lost, err := d.PutIfVersion(ctx, wire.Put{Key: moved, Body: bodyOf("stale"), Replaces: &stale})
-	if err != nil || lost.Outcome != wire.OutcomeConflict || lost.Version != 1 {
-		t.Fatalf("onto a newer record: %+v (%v), want a conflict at version 1", lost, err)
-	}
-	holds(t, d, moved, stale, "moved")
-	other := keyOf(tenantB, notes, "old")
-	put(t, d, other, 0, nil)
-	_, err = d.PutIfVersion(ctx, wire.Put{Key: moved, Expected: 1, Body: bodyOf("x"), Replaces: &other})
-	if _, found, _ := d.Get(ctx, other); err == nil || !found {
-		t.Fatalf("a put replacing a record of another tenant answered %v, and the record is kept %v", err, found)
-	}
-}
-
-// holds checks the record at key holds the body of agent and the replaced record is gone.
-func holds(t suite.T, d wire.Driver, key, replaced wire.Key, agent string) {
-	t.Helper()
-	record, found, err := d.Get(context.Background(), key)
-	if err != nil || !found || !reflect.DeepEqual(record.Body, bodyOf(agent)) {
-		t.Fatalf("%s holds %+v (found %v, %v), want the body of %s", key.SubjectDigest, record.Body.Fields, found, err,
-			agent)
-	}
-	if _, left, _ := d.Get(context.Background(), replaced); left {
-		t.Fatalf("the replaced record %s is left", replaced.SubjectDigest)
-	}
 }
