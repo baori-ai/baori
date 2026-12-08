@@ -54,7 +54,7 @@ func wantRouteEqual(t *testing.T, got, want Route) {
 }
 
 // @obligation AC-04
-// TestAC04ConfigAndLocationRoutesEqualTheirOpenAPIRefusals proves the config route and both location routes carry
+// TestAC04ConfigAndLocationRoutesEqualTheirOpenAPIRefusals proves the config route and the three location routes carry
 // the pattern, path value, body limit and refusal codes by status of config-upload.json and location-upload.json,
 // and each code has its own sentence and answers its status.
 func TestAC04ConfigAndLocationRoutesEqualTheirOpenAPIRefusals(t *testing.T) {
@@ -62,9 +62,10 @@ func TestAC04ConfigAndLocationRoutesEqualTheirOpenAPIRefusals(t *testing.T) {
 	failIf(t, len(config) != 1, "got %d config routes, want one", len(config))
 	wantRouteEqual(t, ConfigRoute(), config[ConfigPattern])
 	locations := readUploadRoutes(t, "location-upload.json")
-	failIf(t, len(locations) != 2, "got %d location routes, want two", len(locations))
+	failIf(t, len(locations) != 3, "got %d location routes, want three", len(locations))
 	wantRouteEqual(t, LocationRoute(), locations[LocationPattern])
 	wantRouteEqual(t, LocationEnvironmentRoute(), locations[LocationEnvironmentPattern])
+	wantRouteEqual(t, LocationDeployRoute(), locations[LocationDeployPattern])
 	failIf(t, !strings.Contains(LocationEnvironmentPattern, "{"+LocationParam+"}"), "got %s without {%s}",
 		LocationEnvironmentPattern, LocationParam)
 	failIf(t, LocationRoute().Refuse(CodeLocationDriverFailed).Status != http.StatusBadGateway,

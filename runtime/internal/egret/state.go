@@ -77,12 +77,14 @@ type Held struct {
 	SnapshotHash  string `json:"snapshot_hash"`
 }
 
-// SyncReport is what every sync reports about the last applied documents: the sequence numbers and the hashes alone.
+// SyncReport is what every sync reports about the last applied documents: the sequence numbers and the hashes alone,
+// and the Egret asks blocks mirrored from observed state, each left out when empty.
 type SyncReport struct {
 	DesiredSeq   Seq    `json:"desired_seq"`
 	DesiredHash  string `json:"desired_hash"`
 	SnapshotSeq  Seq    `json:"snapshot_seq"`
 	SnapshotHash string `json:"snapshot_hash"`
+	ReportAsks
 }
 
 // Report builds the sync report from the held documents.

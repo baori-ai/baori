@@ -111,3 +111,31 @@ func TestAC38EF02RoutesEqualTheirSchemas(t *testing.T) {
 		})
 	}
 }
+
+// @obligation AC-32
+// @obligation AC-33
+// TestAC32TheGateCodesAnswerTheirStatusWithTheirOwnSentence proves both location routes answer location-role-missing
+// and location-role-refused 403, the deploy route answers its run codes 409, and each gate code has its own plain
+// sentence; the missing role names the two settings to set.
+func TestAC32TheGateCodesAnswerTheirStatusWithTheirOwnSentence(t *testing.T) {
+	for _, route := range []Route{LocationRoute(), LocationEnvironmentRoute(), LocationDeployRoute()} {
+		for _, code := range []string{CodeLocationRoleMissing, CodeLocationRoleRefused} {
+			failIf(t, route.Refuse(code).Status != http.StatusForbidden, "%s: got %s off 403", route.Pattern, code)
+		}
+	}
+	for _, code := range []string{CodeLocationNotAttached, CodeActionOffList, CodeRetryNextSync} {
+		got := LocationDeployRoute().Refuse(code).Status
+		failIf(t, got != http.StatusConflict, "got %s answered %d, want 409", code, got)
+	}
+	fallback, seen := Sentence("no-such-code"), map[string]bool{}
+	for _, code := range GateCodes() {
+		sentence := Sentence(code)
+		failIf(t, sentence == fallback || seen[sentence], "got %s with no sentence of its own", code)
+		failIf(t, !strings.HasSuffix(sentence, ".") || keyOrPerson.MatchString(sentence), "got %q for %s", sentence,
+			code)
+		seen[sentence] = true
+	}
+	missing := Sentence(CodeLocationRoleMissing)
+	failIf(t, !strings.Contains(missing, "BAORI_LOCATION_ROLE_ARN") ||
+		!strings.Contains(missing, "BAORI_LOCATION_EXTERNAL_ID"), "got %q naming neither setting", missing)
+}

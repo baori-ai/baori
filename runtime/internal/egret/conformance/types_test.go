@@ -103,6 +103,17 @@ func readStruct(spec *ast.StructType, dirs map[string]string) rawStruct {
 	return raw
 }
 
+// readType keeps a struct's fields, and a type alias of another package's type as that type embedded, so an alias
+// such as egret.ReportAsks = asks.Report reads with the fields of the type it names.
+func readType(spec *ast.TypeSpec, dirs map[string]string, found map[string]rawStruct) {
+	if structType, isStruct := spec.Type.(*ast.StructType); isStruct {
+		found[spec.Name.Name] = readStruct(structType, dirs)
+	}
+	if ref, ok := embeddedRef(spec.Type, dirs); ok && spec.Assign.IsValid() {
+		found[spec.Name.Name] = rawStruct{embed: []embedded{ref}}
+	}
+}
+
 func parseDir(dir string) (map[string]rawStruct, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -120,12 +131,8 @@ func parseDir(dir string) (map[string]rawStruct, error) {
 		}
 		dirs := importDirs(file, dir)
 		ast.Inspect(file, func(node ast.Node) bool {
-			spec, ok := node.(*ast.TypeSpec)
-			if !ok {
-				return true
-			}
-			if structType, isStruct := spec.Type.(*ast.StructType); isStruct {
-				found[spec.Name.Name] = readStruct(structType, dirs)
+			if spec, ok := node.(*ast.TypeSpec); ok {
+				readType(spec, dirs, found)
 			}
 			return true
 		})

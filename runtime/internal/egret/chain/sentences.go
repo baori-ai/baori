@@ -12,6 +12,9 @@ func Sentence(code string) string {
 	if sentence, ok := unblockSentences()[code]; ok {
 		return sentence
 	}
+	if sentence, ok := gateSentences()[code]; ok {
+		return sentence
+	}
 	return "This server refused the request with code " + code + "; look the code up in the Baori docs and fix what " +
 		"it names."
 }
@@ -217,5 +220,19 @@ func unblockSentences() map[string]string {
 			"again. Nothing is made twice.",
 		CodeStatementAudienceMismatch: "Let Egret send a statement for this server and project. This one names " +
 			"another.",
+	}
+}
+
+// gateSentences are the sentences of GateCodes, the location gate's role and deploy codes.
+func gateSentences() map[string]string {
+	return map[string]string{
+		CodeLocationRoleMissing: "Set BAORI_LOCATION_ROLE_ARN and BAORI_LOCATION_EXTERNAL_ID on the connector to the " +
+			"customer role and its external id, then send the request again.",
+		CodeLocationRoleRefused: "Let the customer role trust this connector with the external id it was given, then " +
+			"send the request again.",
+		CodeLocationNotAttached: "Attach the environment to this location first, then send the deploy again.",
+		CodeActionOffList: "Name only pull, verify-image, start, replace, health and report in the desired state. " +
+			"Nothing ran.",
+		CodeRetryNextSync: "Nothing changed. The next sync tries this release again.",
 	}
 }
