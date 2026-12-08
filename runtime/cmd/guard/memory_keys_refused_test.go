@@ -7,7 +7,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/baori-ai/baori/runtime/cmd/guard/memorykeys"
+	"github.com/baori-ai/baori/runtime/cmd/guard/internal/memorykeys"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"

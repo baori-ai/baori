@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/baori-ai/baori/runtime/cmd/guard/memorykeys"
+	"github.com/baori-ai/baori/runtime/cmd/guard/internal/memorykeys"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"

@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/internal/memorykeys"
 	"github.com/baori-ai/baori/runtime/cmd/guard/memoryerase"
-	"github.com/baori-ai/baori/runtime/cmd/guard/memorykeys"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/storewire"
 	"github.com/baori-ai/baori/runtime/internal/connections"

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/baori-ai/baori/runtime/cmd/guard/memorykeys"
+	"github.com/baori-ai/baori/runtime/cmd/guard/internal/memorykeys"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
