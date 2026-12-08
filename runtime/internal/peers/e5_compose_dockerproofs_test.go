@@ -116,7 +116,7 @@ func keyLine(name, value, permission string) string {
 // call desk's refund entry under shop's key and name desk's key for its replies, mode 0600 for the container user.
 func composeFeed(t *testing.T, dir string, shop, desk *ecdsa.PrivateKey) {
 	t.Helper()
-	person := newKey(t)
+	person := rawKey(t)
 	spkiOf := func(key *ecdsa.PrivateKey) string {
 		der, _ := x509.MarshalPKIXPublicKey(&key.PublicKey)
 		return base64.StdEncoding.EncodeToString(der)
@@ -179,7 +179,7 @@ func TestComposeCallsBetweenAgentsWithEgretStopped(t *testing.T) {
 	if exec.CommandContext(context.Background(), "docker", "info").Run() != nil {
 		t.Fatal("the calls between agents compose proof needs Docker")
 	}
-	shopKey, deskKey := newKey(t), newKey(t)
+	shopKey, deskKey := rawKey(t), rawKey(t)
 	frontDir, deskRoot := deskHTTPS(t)
 	shopFiles := map[string]string{"roots.pem": deskRoot}
 	for name, value := range shopProject() {
