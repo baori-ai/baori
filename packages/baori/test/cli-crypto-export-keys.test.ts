@@ -5,7 +5,14 @@ import {
   sign as nodeSign,
   verify as nodeVerify,
 } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
@@ -29,8 +36,9 @@ const base = {
 }
 const present = { ...keySigner(base), presence: true }
 const absent = { ...keySigner(base), presence: false }
-const flags = (root: string, name = 'keys.json') =>
-  exportKeysFlagsOf(['--to', join(root, name), '--url', 'http://guard.test'], {})
+const flags = (name = 'keys.json') =>
+  exportKeysFlagsOf(['--name', name, '--url', 'http://guard.test'], {})
+const written = '/var/lib/baori/crypto/exports/keys.json'
 
 /** The one line a run wrote. */
 const only = (logs: LogLine[]): LogLine => {
@@ -45,9 +53,9 @@ const setup = () => {
   const sent: string[] = []
   const seams = {
     signer: () => Promise.resolve(present),
-    send: (_g: GuardAt, _s: Uint8Array, path: string) => {
-      sent.push(path)
-      return Promise.resolve({ who: 'ada', keyIds: ['k1:aa', 'k1:bb'] })
+    send: (_g: GuardAt, _s: Uint8Array, name: string) => {
+      sent.push(name)
+      return Promise.resolve({ who: 'ada', keyIds: ['k1:aa', 'k1:bb'], path: written })
     },
     log: (_r: string, line: LogLine) => {
       logs.push(line)
@@ -61,9 +69,11 @@ const setup = () => {
 // @obligation AC-60
 void test('AC-60: with presence the guard exports and the event logs who and key ids only', async () => {
   const { root, logs, sent, seams } = setup()
-  const code = await exportKeysCommand(flags(root), keep(root), seams)
+  const io = keep(root)
+  const code = await exportKeysCommand(flags(), io, seams)
   assert.equal(code, 0)
-  assert.equal(sent.length, 1)
+  assert.deepEqual(sent, ['keys.json'])
+  assert.match(io.lines.join('\n'), /to \/var\/lib\/baori\/crypto\/exports\/keys\.json /u)
   assert.deepEqual(Object.keys(logs[0] ?? {}).sort(), ['at', 'event', 'keyIds', 'who'])
   assert.equal(only(logs).event, 'crypto.export-keys')
   assert.deepEqual(only(logs).keyIds, ['k1:aa', 'k1:bb'])
@@ -73,11 +83,11 @@ void test('AC-60: with presence the guard exports and the event logs who and key
 void test('AC-60: missing presence writes nothing, sends nothing and logs a refusal', async () => {
   const { root, logs, sent, seams } = setup()
   await assert.rejects(
-    exportKeysCommand(flags(root), keep(root), { ...seams, signer: () => Promise.resolve(absent) }),
+    exportKeysCommand(flags(), keep(root), { ...seams, signer: () => Promise.resolve(absent) }),
     /needs your presence/u,
   )
   await assert.rejects(
-    exportKeysCommand(flags(root), keep(root), {
+    exportKeysCommand(flags(), keep(root), {
       ...seams,
       signer: () => Promise.reject(new Error('declined')),
     }),
@@ -90,29 +100,37 @@ void test('AC-60: missing presence writes nothing, sends nothing and logs a refu
 })
 
 // @obligation AC-60
-void test('AC-60: an existing path is refused before presence is asked', async () => {
-  const { root, logs, sent, seams } = setup()
-  writeFileSync(join(root, 'keys.json'), 'x')
-  let asked = false
-  await assert.rejects(
-    exportKeysCommand(flags(root), keep(root), {
-      ...seams,
-      signer: () => {
-        asked = true
-        return Promise.resolve(present)
-      },
-    }),
-    /already exists/u,
+void test('AC-60: a name that is not a plain file name is refused before presence is asked and nothing is written', () => {
+  const root = mkdtempSync(join(tmpdir(), 'baori-export-keys-'))
+  for (const name of [
+    '../keys.json',
+    join(root, 'keys.json'),
+    'sub/keys.json',
+    'sub\\keys.json',
+    'k'.repeat(129),
+    'keys.',
+    '..',
+    '.hidden',
+  ]) {
+    assert.throws(
+      () => exportKeysFlagsOf(['--name', name, '--url', 'http://guard.test'], {}),
+      /plain file name such as keys-2026-12-08\.json/u,
+      name,
+    )
+  }
+  assert.throws(() => exportKeysFlagsOf(['--name', '', '--url', 'u'], {}), /takes --name/u)
+  assert.equal(
+    exportKeysFlagsOf(['--name', 'k'.repeat(128), '--url', 'u'], {}).name,
+    'k'.repeat(128),
   )
-  assert.equal(asked, false)
-  assert.equal(sent.length + logs.length, 0)
+  assert.deepEqual(readdirSync(root), [])
 })
 
 // @obligation AC-60
 void test('AC-60: a guard refusal is logged as refused and the error is passed on', async () => {
   const { root, logs, seams } = setup()
   await assert.rejects(
-    exportKeysCommand(flags(root), keep(root), {
+    exportKeysCommand(flags(), keep(root), {
       ...seams,
       send: () => Promise.reject(new Error('refused')),
     }),
@@ -122,30 +140,34 @@ void test('AC-60: a guard refusal is logged as refused and the error is passed o
 })
 
 // @obligation AC-60
-void test('AC-60: the flags need a new path and the guard address', () => {
-  assert.throws(() => exportKeysFlagsOf(['--url', 'u'], {}), /takes --to/u)
-  assert.throws(() => exportKeysFlagsOf(['--to', 'f'], {}), /needs --url/u)
-  assert.throws(() => exportKeysFlagsOf(['--to', 'f', '--x'], {}), /takes --to/u)
+void test('AC-60: the flags need a new file name and the guard address', () => {
+  assert.throws(() => exportKeysFlagsOf(['--url', 'u'], {}), /takes --name/u)
+  assert.throws(() => exportKeysFlagsOf(['--name', 'f'], {}), /needs --url/u)
+  assert.throws(() => exportKeysFlagsOf(['--name', 'f', '--x'], {}), /takes --name/u)
+  assert.throws(() => exportKeysFlagsOf(['--to', 'f', '--url', 'u'], {}), /takes --name/u)
 })
 
 // @obligation AC-60
-void test('AC-60: --key reaches the guard as the operator key beside the export path header', async () => {
+void test('AC-60: --key reaches the guard as the operator key beside the export name header, and the reply path is printed', async () => {
   const root = mkdtempSync(join(tmpdir(), 'baori-export-keys-'))
   const given = exportKeysFlagsOf(
-    ['--to', join(root, 'keys.json'), '--url', 'http://guard.test', '--key', 'op-key'],
+    ['--name', 'keys.json', '--url', 'http://guard.test', '--key', 'op-key'],
     {},
   )
   assert.equal(given.key, 'op-key')
-  assert.equal(flags(root).key, undefined)
+  assert.equal(flags().key, undefined)
   const seen: { url: string; headers: Headers }[] = []
   const original = globalThis.fetch
   globalThis.fetch = (url: unknown, init?: RequestInit) => {
     seen.push({ url: String(url), headers: new Headers(init?.headers) })
-    return Promise.resolve(new Response(JSON.stringify({ who: 'ada', keyIds: ['k1:aa'] })))
+    return Promise.resolve(
+      new Response(JSON.stringify({ who: 'ada', keyIds: ['k1:aa'], path: written })),
+    )
   }
+  const io = keep(root)
   try {
     const { signer, log, clock } = setup().seams
-    await exportKeysCommand(given, keep(root), { signer, log, clock })
+    await exportKeysCommand(given, io, { signer, log, clock })
   } finally {
     globalThis.fetch = original
   }
@@ -153,7 +175,34 @@ void test('AC-60: --key reaches the guard as the operator key beside the export 
   assert.ok(call !== undefined && seen.length === 1)
   assert.equal(call.url, 'http://guard.test/api/crypto/export-keys')
   assert.equal(call.headers.get('authorization'), 'Bearer op-key')
-  assert.equal(call.headers.get('x-baori-export-path'), join(root, 'keys.json'))
+  assert.equal(call.headers.get('x-baori-export-name'), 'keys.json')
+  assert.equal(call.headers.get('x-baori-export-path'), null)
+  assert.match(io.lines.join('\n'), new RegExp(`to ${written.replaceAll('.', '\\.')} `, 'u'))
+})
+
+// @obligation AC-60
+void test("AC-60: the guard's refusal sentence is passed on and nothing is written", async () => {
+  const root = mkdtempSync(join(tmpdir(), 'baori-export-keys-'))
+  const original = globalThis.fetch
+  const sentence = 'the file keys.json already exists; name a new file for the key export'
+  globalThis.fetch = () =>
+    Promise.resolve(new Response(JSON.stringify({ error: sentence }), { status: 409 }))
+  try {
+    const { signer, log, clock } = setup().seams
+    await assert.rejects(
+      exportKeysCommand(flags(), keep(root), { signer, log, clock }),
+      (error: Error) =>
+        error.message.includes(sentence) && error.message.includes('nothing was written'),
+    )
+    globalThis.fetch = () => Promise.reject(new Error('unreachable'))
+    await assert.rejects(
+      exportKeysCommand(flags(), keep(root), { signer, log, clock }),
+      /the guard did not export the keys; nothing was written/u,
+    )
+  } finally {
+    globalThis.fetch = original
+  }
+  assert.deepEqual(readdirSync(root), [])
 })
 
 /**
@@ -172,7 +221,7 @@ const exportType = 'application/vnd.baori.crypto-export.v1+json'
 interface Fixture {
   readonly keyid: string
   readonly publicKey: string
-  readonly path: string
+  readonly name: string
   readonly at: string
   readonly statement: string
 }
@@ -232,29 +281,29 @@ void test('AC-60: the presence helper may sign the export statement and the Go e
   const statements: Uint8Array[] = []
   const { signer, keyid, spki } = helperStandIn(fixture)
   await exportKeysCommand(
-    exportKeysFlagsOf(['--to', 'keys.json', '--url', 'http://guard.test'], {}),
+    exportKeysFlagsOf(['--name', 'keys.json', '--url', 'http://guard.test'], {}),
     keep(cwd),
     {
       signer: () => Promise.resolve(signer),
       send: (_u, statement) => {
         statements.push(statement)
-        return Promise.resolve({ who: 'ada', keyIds: [] })
+        return Promise.resolve({ who: 'ada', keyIds: [], path: written })
       },
       log: () => Promise.resolve(),
       clock: () => new Date(at),
     },
   )
   const statement = Buffer.from(statements[0] ?? new Uint8Array()).toString('utf8')
-  const path = join(cwd, 'keys.json')
+  const name = 'keys.json'
   if (fixture === undefined) {
     mkdirSync(dirname(fixtureFile), { recursive: true })
     writeFileSync(
       fixtureFile,
-      `${JSON.stringify({ keyid, publicKey: spki, path, at, statement }, null, 2)}\n`,
+      `${JSON.stringify({ keyid, publicKey: spki, name, at, statement }, null, 2)}\n`,
     )
     return
   }
-  assert.equal(fixture.path, path)
+  assert.equal(fixture.name, name)
   assert.equal(
     statement,
     fixture.statement,
@@ -264,7 +313,7 @@ void test('AC-60: the presence helper may sign the export statement and the Go e
   assert.equal(envelope.payloadType, exportType)
   assert.deepEqual(JSON.parse(Buffer.from(envelope.payload, 'base64').toString('utf8')), {
     action: 'crypto.export-keys',
-    path,
+    name,
     at,
   })
 })
