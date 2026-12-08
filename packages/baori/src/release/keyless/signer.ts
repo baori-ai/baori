@@ -3,6 +3,10 @@
  * DSSE signature, a Rekor entry and a Sigstore bundle v0.3 (leaf certificate with its SCT, the entry with its signed
  * entry timestamp, inclusion proof and checkpoint). Every bundle passes verifyKeyless against the trusted root and a
  * pinned CI identity before it is handed back; a refused bundle is never emitted.
+ *
+ * The Sigstore bundle stays exactly as the protocol needs. Baori's two release locks (C3, FR-15) go beside it: the
+ * session's lock writes release.locks.json from the stored CI release lock generation, and a keyless session started
+ * without that generation refuses to lock, so a release signed by Sigstore alone never passes as locked.
  */
 import {
   X509Certificate,
@@ -14,6 +18,7 @@ import {
 
 import { pae, verifyKeyless, type KeylessIdentity, type PayloadType } from '@baori/contract/signing'
 
+import { lockRelease, type ReleaseLocks } from '../ci/release-locks.js'
 import { releaseSignFailed } from '../release-errors.js'
 import type { KeylessSetting } from './endpoints.js'
 import { fulcioClaims } from './der.js'
@@ -45,6 +50,8 @@ export interface KeylessStart {
   readonly pins: readonly KeylessIdentity[]
   readonly now: () => Date
   readonly key?: KeyObject
+  /** The stored CI release lock generation whose two locks go beside the Sigstore bundle. */
+  readonly locks?: ReleaseLocks | undefined
 }
 
 /** A started signing: the leaf certificate's Fulcio claims, its subject URI and the signer. */
@@ -52,6 +59,8 @@ export interface KeylessSession {
   readonly claims: ReadonlyMap<string, string>
   readonly subject: string
   readonly signer: KeylessSigner
+  /** Writes Baori's two release locks beside the Sigstore bundle of the written release; gives the path written. */
+  readonly lock: (folder: string) => Promise<string>
 }
 
 const subjectOf = (leaf: X509Certificate): string => {
@@ -158,5 +167,13 @@ export async function startKeyless(start: KeylessStart): Promise<KeylessSession>
     sign: (bytes) => Promise.resolve(signDer(key, bytes)),
     keyless: signingWith(start, { key, leaf, budget }),
   }
-  return { claims: fulcioClaims(leaf.raw), subject, signer }
+  const lock = (folder: string): Promise<string> =>
+    start.locks === undefined
+      ? Promise.reject(
+          releaseSignFailed(
+            "no stored CI release lock generation is set, and a release signed by Sigstore alone does not carry Baori's two release locks",
+          ),
+        )
+      : lockRelease(folder, start.locks)
+  return { claims: fulcioClaims(leaf.raw), subject, signer, lock }
 }
