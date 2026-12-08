@@ -7,9 +7,6 @@
 package peers
 
 import (
-	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/x509"
 	"encoding/base64"
 	"errors"
 	"log/slog"
@@ -18,6 +15,7 @@ import (
 	"sync"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 )
 
 // The refusals of the list.
@@ -44,7 +42,7 @@ type grant struct {
 	caller  string
 	callee  string
 	entries []string
-	key     *ecdsa.PublicKey
+	key     cryptojob.PublicKey
 }
 
 // List is the who-may-call-whom list this runtime holds from the verified policy feed. The zero list refuses every
@@ -130,7 +128,7 @@ func EntryName(name string) string {
 }
 
 // Allow gives the key a caller signs with, when the list lets that caller environment call the entry on this runtime.
-func (l *List) Allow(caller, entry string) (*ecdsa.PublicKey, error) {
+func (l *List) Allow(caller, entry string) (cryptojob.PublicKeys, error) {
 	l.pull()
 	l.mu.RLock()
 	defer l.mu.RUnlock()
@@ -141,7 +139,7 @@ func (l *List) Allow(caller, entry string) (*ecdsa.PublicKey, error) {
 		if g.caller != caller || g.callee != l.config.Environment || !slices.Contains(g.entries, EntryName(entry)) {
 			continue
 		}
-		return g.key, nil
+		return single{g.key}, nil
 	}
 	return nil, ErrNotListed
 }
@@ -165,13 +163,13 @@ func (l *List) MayCall(callee, entry string) error {
 
 // KeyOf gives the key the policy names for an environment as a caller, which a caller checks a reply from it against:
 // a callee that answers lists its own key in a call of its own, which may name no entry.
-func (l *List) KeyOf(environment string) (*ecdsa.PublicKey, bool) {
+func (l *List) KeyOf(environment string) (cryptojob.PublicKeys, bool) {
 	l.pull()
 	l.mu.RLock()
 	defer l.mu.RUnlock()
 	for _, g := range l.grants {
 		if g.caller == environment {
-			return g.key, true
+			return single{g.key}, true
 		}
 	}
 	return nil, false
@@ -184,16 +182,21 @@ func (l *List) Seq() int64 {
 	return l.seq
 }
 
+// single is the one key a list line names, found by its key id and by no other, so a request naming any other key id
+// is refused and no other key is ever tried.
+type single struct{ key cryptojob.PublicKey }
+
+// ByID gives the key when id is the key's own id.
+func (s single) ByID(id cryptojob.KeyID) (cryptojob.PublicKey, bool) {
+	return s.key, id == s.key.ID
+}
+
 // CallerKey reads a caller_key of the trust policy: the base64 of a P-256 public key in its DER SPKI form.
-func CallerKey(encoded string) (*ecdsa.PublicKey, bool) {
+func CallerKey(encoded string) (cryptojob.PublicKey, bool) {
 	der, err := base64.StdEncoding.DecodeString(encoded)
 	if err != nil {
-		return nil, false
+		return cryptojob.PublicKey{}, false
 	}
-	public, err := x509.ParsePKIXPublicKey(der)
-	if err != nil {
-		return nil, false
-	}
-	key, ok := public.(*ecdsa.PublicKey)
-	return key, ok && key.Curve == elliptic.P256()
+	key, err := cryptojob.ParsePublic(cryptojob.AlgECDSAP256, der, "")
+	return key, err == nil
 }

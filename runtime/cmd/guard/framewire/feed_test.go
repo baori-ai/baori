@@ -22,6 +22,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/callers"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/policyfeed"
@@ -284,6 +285,11 @@ func TestUE33TheFeedIsReadAgainOnlyWhenItChangedOrARefusedOneIsDueItsRetry(t *te
 	}
 }
 
+// oneKey is a key set holding one key, found by its own id.
+type oneKey struct{ key cryptojob.PublicKey }
+
+func (o oneKey) ByID(id cryptojob.KeyID) (cryptojob.PublicKey, bool) { return o.key, id == o.key.ID }
+
 // callerOn mounts the wired routes on an HTTPS server whose front door counts what lands, and gives a call from an
 // environment signed with the caller key.
 func callerOn(t *testing.T, w Wired, landed *int, key *ecdsa.PrivateKey, callee *ecdsa.PublicKey,
@@ -301,8 +307,8 @@ func callerOn(t *testing.T, w Wired, landed *int, key *ecdsa.PrivateKey, callee 
 	nonce := nextNonce()
 	return func(env string) (peers.Reply, error) {
 		caller := &peers.Caller{
-			Environment: env, Key: key, Client: server.Client(), Clock: at, Nonce: nonce,
-			PeerKey: func(string) (*ecdsa.PublicKey, bool) { return callee, true },
+			Environment: env, Key: cryptojob.FromECDSA(key, ""), Client: server.Client(), Clock: at, Nonce: nonce,
+			PeerKey: func(string) (cryptojob.PublicKeys, bool) { return oneKey{cryptojob.FromECDSAPublic(callee, "")}, true },
 		}
 		return caller.Call(context.Background(), peers.Peer{Environment: calleeEnv, Address: server.URL}, refund,
 			[]byte(`{}`), "idem-"+env)

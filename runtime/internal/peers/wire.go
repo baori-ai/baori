@@ -1,13 +1,13 @@
 package peers
 
 import (
-	"crypto/ecdsa"
-	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 )
 
@@ -43,23 +43,17 @@ func replyMethod(status int) string {
 	return "REPLY " + strconv.Itoa(status)
 }
 
-func readSignature(header http.Header) (egret.Signature, bool) {
-	var sig egret.Signature
-	raw := header.Get(SignatureHeader)
-	if raw == "" || json.Unmarshal([]byte(raw), &sig) != nil {
-		return egret.Signature{}, false
-	}
-	return sig, true
+func writeSignature(header http.Header, sig egret.Signature) {
+	_ = sig.SetHeaders(header)
 }
 
-func writeSignature(header http.Header, sig egret.Signature) {
-	encoded, _ := json.Marshal(sig)
-	header.Set(SignatureHeader, string(encoded))
+func readSignature(header http.Header) (egret.Signature, bool) {
+	return egret.SignatureOf(header)
 }
 
 // verifyReply checks a reply against the callee's key: it answers this call's nonce and target with the status it
 // came with, and its body is the one signed.
-func verifyReply(public *ecdsa.PublicKey, header http.Header, status int, body []byte, want egret.Signature,
+func verifyReply(public cryptojob.PublicKeys, header http.Header, status int, body []byte, want egret.Signature,
 	now time.Time,
 ) error {
 	sig, ok := readSignature(header)
@@ -69,8 +63,8 @@ func verifyReply(public *ecdsa.PublicKey, header http.Header, status int, body [
 	if sig.Nonce != want.Nonce || sig.Path != want.Path || sig.Method != replyMethod(status) {
 		return ErrBadReply
 	}
-	if egret.VerifyRequest(public, sig, body, now, nil) != nil {
-		return ErrBadReply
+	if _, err := egret.VerifyRequest(public, sig, body, now, nil); err != nil {
+		return fmt.Errorf("%w: %w", ErrBadReply, err)
 	}
 	return nil
 }
