@@ -118,7 +118,9 @@ void test('AC-20 AC-21 AC-23 AC-27: a drawer reads the events once, Replay selec
     assert.equal(guard.streams.length, reads)
     await drawer.getByRole('button', { name: 'Replay in the living view' }).click()
     await page.getByRole('group', { name: 'The living diagram of this agent' }).waitFor()
-    assert.equal(await page.getByLabel('Run', { exact: true }).inputValue(), 'run_done')
+    await page.waitForFunction(
+      () => document.querySelector<HTMLSelectElement>('[aria-label="Run"]')?.value === 'run_done',
+    )
     await page.goBack()
     await page.getByRole('heading', { level: 1, name: 'Run history' }).waitFor()
     await page.getByRole('complementary', { name: 'Run run_done' }).waitFor()
