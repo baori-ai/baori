@@ -77,7 +77,7 @@ func healthy(t *testing.T, id, since string) {
 	ctx, cancel := context.WithTimeout(context.Background(), waitWithin)
 	defer cancel()
 	events := exec.CommandContext(ctx, "docker", "events", "--since", since, //nolint:gosec // the container's own id
-		"--filter", "container="+id, "--filter", "event=health_status:healthy", "--format", "{{.Status}}")
+		"--filter", "container="+id, "--filter", "event=health_status", "--format", "{{.Action}}")
 	stdout, err := events.StdoutPipe()
 	if err == nil {
 		err = events.Start()
@@ -86,9 +86,13 @@ func healthy(t *testing.T, id, since string) {
 		t.Fatalf("reading Docker's events: %v", err)
 	}
 	defer func() { _ = events.Process.Kill(); _ = events.Wait() }()
-	if !bufio.NewScanner(stdout).Scan() {
-		t.Fatalf("Postgres was not healthy within %s", waitWithin)
+	lines := bufio.NewScanner(stdout)
+	for lines.Scan() {
+		if strings.TrimSpace(lines.Text()) == "health_status: healthy" {
+			return
+		}
 	}
+	t.Fatalf("Postgres was not healthy within %s", waitWithin)
 }
 
 // standInAudit is a stand-in Egret sync route: the first reply carries a two-event batch, every later one repeats it,
