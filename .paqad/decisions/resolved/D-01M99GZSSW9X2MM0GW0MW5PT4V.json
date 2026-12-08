@@ -1,0 +1,26 @@
+{
+  "id": "D-01M99GZSSW9X2MM0GW0MW5PT4V",
+  "category": "implementation",
+  "title": "Slice W-drill failed its gate after its last attempt",
+  "context": "The slice gate for workstream W-drill failed: tests: `node scripts/slice-tests.mjs runtime/internal/cryptojob/drill/drill_test.go test/crypto-swap-drill-go-proof.test.ts` exited 1: # fail 0 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 5623.406708",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-08T00:31:20.892Z",
+  "status": "resolved",
+  "change": "01M99A06WQKJFJACHJSSXE0XX1",
+  "workstream": "W-drill",
+  "chosen": "redispatch",
+  "rationale": "Chief: rerun via the drill agent",
+  "resolved_at": "2026-12-08T00:31:25.988Z"
+}
