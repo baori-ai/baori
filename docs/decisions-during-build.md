@@ -3928,6 +3928,23 @@ Status: accepted. The High Table chief ruled OQ-1 to OQ-9 in the change's spec, 
 - **Security:** The owner needs both the approvers mark and a strict presence key; the memory key never leaves the gate; keyless CircleCI and Buildkite bind the pipeline, not the branch.
 - **Usability:** A new server takes Egret's next config version without a manual reset.
 
+## 2026-12-08: holding the contract packages at 1.0.0 before launch (change 01M9A721SEN6ABMQN9MXP6G845)
+
+Status: accepted. The chief architect ruled four points in the change's spec (FR-11, FR-12, FR-13, AC-12).
+
+- **Issue:** The Paqad chain bump and npm-release's equal-version rule moved `@baori/contract`, `@baori/view` and `@baori/tokens` past `1.0.0` before launch, so release candidates could not be cut as `contract-v1.0.0-rc.<N>`.
+- **Chosen (the chief architect's rulings):**
+  - Option A: one list and one switch. `HELD_PACKAGES` names the held packages and `PRE_LAUNCH` in `packages/contract/src/pinning/schema-versions.ts`, read only through `preLaunchOf`, turns the hold on. Reason: one place to change at launch, so the chain and npm-release cannot disagree.
+  - The held set is contract, view and tokens, back to `1.0.0`; the signer is unchanged. Reason: these three ship together in the contract pack and Egret pins them; the signer has its own release.
+  - OQ-2 is recorded as debt TD-01M9A886CV45RW7FADK5J85AAD: at launch, publish the `1.0.0` set and move the ranges to `^1.0.0`. Reason: nothing is published before launch, so the fix belongs to the launch step.
+  - A failed rc number is skipped, never reused. Reason: a tag once pushed may already be pinned, so reusing its number could give two tarballs one name.
+- **Supersedes or amends:** Amends the chain release of 1 December 2026: the chain no longer bumps the held packages before launch.
+- **Scalability:** Neutral.
+- **Maintenance:** One list and one switch; `test/contract-release-held.test.ts` guards them.
+- **Cost:** Neutral.
+- **Security:** Neutral; no publish happens for the held packages before launch.
+- **Usability:** Egret can pin `contract-v1.0.0-rc.<N>` without the version drifting.
+
 ## 2026-12-08: swappable cryptography with post-quantum locks (change 01M99A06WQKJFJACHJSSXE0XX1)
 
 Status: accepted. The High Table chief ruled C1 to C14 inside settled decisions D168 to D183, and the lead added one ruling during the build. None of them changes D168 to D183.

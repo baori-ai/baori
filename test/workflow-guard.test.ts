@@ -188,7 +188,7 @@ interface DryRun {
 }
 
 // @obligation AC-64
-void test('AC-64: packaging is dry-run on every build', async () => {
+void test('AC-64 AC-10: packaging is dry-run on every build and never packs a held pin-path package before launch', async () => {
   const ci = workflow(CI)
   assert.deepEqual(Object.keys(ci.on).sort(), ['pull_request', 'push'])
   assert.deepEqual(
@@ -214,8 +214,15 @@ void test('AC-64: packaging is dry-run on every build', async () => {
   const { readPackages } = (await import(
     pathToFileURL(join(root, 'scripts/npm-release/order.mjs')).href
   )) as { readPackages: (at: string) => { dir: string; manifest: { private?: boolean } }[] }
+  const { isHeld, preLaunchOf } = (await import(
+    pathToFileURL(join(root, 'scripts/contract-pack/tag.mjs')).href
+  )) as {
+    isHeld: (dir: string, preLaunch: boolean) => boolean
+    preLaunchOf: (at: string) => boolean
+  }
+  const preLaunch = preLaunchOf(root)
   const publicDirs = readPackages(root)
-    .filter((one) => one.manifest.private !== true)
+    .filter((one) => one.manifest.private !== true && !isHeld(one.dir, preLaunch))
     .map((one) => one.dir)
   assert.deepEqual([...packed].sort(), [...publicDirs].sort())
   assert.equal(result.packed.length, publicDirs.length)

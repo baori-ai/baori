@@ -95,4 +95,6 @@ Change 01M8XBJFBS8NPNA5KTGJJFGTRJ (3 December 2026): two published schemas, `cod
 
 Change 01M985KK65DZ04KQKHY6E2M1X5 (7 December 2026): new contracts for the config upload and answer, the location request and the comparison view; `server_origin` and `server_name` on enrol and observed state, `counts.environments`, a strict people count and a failed progress code; `licences[]` on the sync reply; viewing-link purposes `names`, `compare` and `samples`. Egret re-pins `contract-v1.0.0-rc.4`.
 
+Change 01M9A721SEN6ABMQN9MXP6G845 (8 December 2026): before launch (`PRE_LAUNCH`), `@baori/contract`, `@baori/view` and `@baori/tokens` are held at 1.0.0. The Paqad chain does not bump them, and npm-release leaves them out of its equal-version rule, its publish and its dry run. A release candidate is cut by pushing `contract-v1.0.0-rc.<N>` on main, and a failed rc number is skipped, never reused. See [the pinnable contract](../features/pinnable-contract/technical.md); `test/contract-release-held.test.ts`.
+
 Change 01M99A06WQKJFJACHJSSXE0XX1 (8 December 2026, swappable cryptography): the contract holds the crypto suite (`crypto/`), the vendor list, the crypto report schema, the sealed-value format and the conformance vectors for signed requests that carry the suite version and key id. See [the crypto suite](../features/crypto-suite/technical.md).

@@ -17,6 +17,20 @@ export const preLaunchOf = (root) => {
 }
 
 /**
+ * The packages the contract pin path packs, held at 1.0.0 while preLaunchOf says pre-launch: the paqad chain never
+ * bumps them and npm-release never checks, packs or publishes them (AF-D164, D-01M7WS5T4Q9PM1JPT92MCNRVFZ). The only
+ * copy of this list; at launch the PRE_LAUNCH switch alone returns them to the normal release rules.
+ */
+export const HELD_PACKAGES = Object.freeze([
+  'packages/contract',
+  'packages/view',
+  'packages/tokens',
+])
+
+/** Whether the package in `dir` (packages/<name>) is held at 1.0.0 for this pre-launch state. */
+export const isHeld = (dir, preLaunch) => preLaunch && HELD_PACKAGES.includes(dir)
+
+/**
  * The tag to pack for. Before launch only contract-v1.0.0-rc.<N> (N from 1, no leading zero) over package version
  * 1.0.0; after launch contract-v<version>, the old rule.
  */
