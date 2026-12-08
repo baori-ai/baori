@@ -79,6 +79,11 @@ func BoundaryPolicy(account string) (string, error) {
 		}, Resource: []string{"arn:aws:dynamodb:" + scope + ":table/baori-*"}},
 		{Sid: "Objects", Action: []string{"s3:GetObject", "s3:PutObject"}, Resource: []string{"arn:aws:s3:::baori-*/*"}},
 		{Sid: "Secrets", Action: []string{getSecret}, Resource: []string{secret + "baori/*"}},
+		{
+			Sid: "KeyStore", Action: []string{"secretsmanager:CreateSecret", "secretsmanager:TagResource"},
+			Resource: []string{secret + keyStorePrefix + "*"},
+		},
+		{Sid: "KeyStoreList", Action: []string{"secretsmanager:ListSecrets"}, Resource: []string{everyResource}},
 		{Sid: "DataAPI", Action: []string{"rds-data:*"}, Resource: []string{everyResource}},
 		{Sid: "Schedules", Action: []string{
 			"scheduler:CreateSchedule", "scheduler:UpdateSchedule", "scheduler:DeleteSchedule",
