@@ -107,12 +107,18 @@ type Wired struct {
 	log      *slog.Logger
 	schedule *rotation.Schedule
 	keyed    bool
+	// exports is the one folder a key export is written into, <state folder>/crypto/exports; empty with no state
+	// folder, where the export is refused.
+	exports string
 }
 
 // Start loads the suite, applies the stricter setting, sets the shared agreement recorder, opens the key store for
 // the host and imports the environment's memory keys. Each refusal is one sentence.
 func Start(ctx context.Context, cfg Config) (*Wired, error) {
 	w := &Wired{env: cfg.Env, now: cfg.Now, log: cfg.Log}
+	if cfg.StateDir != "" {
+		w.exports = filepath.Join(cfg.StateDir, "crypto", "exports")
+	}
 	if w.env == nil {
 		w.env = func(string) string { return "" }
 	}

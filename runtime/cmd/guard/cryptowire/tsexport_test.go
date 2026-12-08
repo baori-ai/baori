@@ -13,12 +13,12 @@ import (
 )
 
 // tsStatement is the fixture packages/baori/test/cli-crypto-export-keys.test.ts writes: the statement the CLI signs
-// through the presence helper (a P-256 DER signature over the exact PAE bytes), the key's SPKI and the path and time
-// it names.
+// through the presence helper (a P-256 DER signature over the exact PAE bytes), the key's SPKI and the file name and
+// time it names.
 type tsStatement struct {
 	KeyID     string `json:"keyid"`
 	PublicKey string `json:"publicKey"`
-	Path      string `json:"path"`
+	Name      string `json:"name"`
 	At        string `json:"at"`
 	Statement string `json:"statement"`
 }
@@ -31,7 +31,7 @@ const tsPerson = "ada"
 
 // @obligation AC-60
 // The key export reads exactly the statement baori crypto:export-keys signs, under the trust policy's strict
-// presence key, and binds it to its path and time.
+// presence key, and binds it to its file name and time.
 func TestATSSignedExportStatementVerifiesUnderThePolicyPresenceKey(t *testing.T) {
 	body, err := os.ReadFile(tsStatementFile)
 	if err != nil {
@@ -56,15 +56,15 @@ func TestATSSignedExportStatementVerifiesUnderThePolicyPresenceKey(t *testing.T)
 	}}}
 	verify := PolicyPresence(func() (contract.TrustPolicy, bool) { return policy, true })
 	w := started(t, Config{Now: func() time.Time { return at.Add(time.Minute) }})
-	who, err := w.Bound(f.Path, verify)([]byte(f.Statement))
+	who, err := w.Bound(f.Name, verify)([]byte(f.Statement))
 	if err != nil || who != tsPerson {
 		t.Fatalf("the CLI's statement gave %q %v", who, err)
 	}
-	if _, err := w.Bound(f.Path+".other", verify)([]byte(f.Statement)); !errors.Is(err, ErrStatement) {
-		t.Fatalf("the statement for another path gave %v", err)
+	if _, err := w.Bound("other-"+f.Name, verify)([]byte(f.Statement)); !errors.Is(err, ErrStatement) {
+		t.Fatalf("the statement for another name gave %v", err)
 	}
 	late := started(t, Config{Now: func() time.Time { return at.Add(time.Hour) }})
-	if _, err := late.Bound(f.Path, verify)([]byte(f.Statement)); !errors.Is(err, ErrStatement) {
+	if _, err := late.Bound(f.Name, verify)([]byte(f.Statement)); !errors.Is(err, ErrStatement) {
 		t.Fatalf("a stale statement gave %v", err)
 	}
 }

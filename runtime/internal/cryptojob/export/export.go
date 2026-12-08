@@ -1,8 +1,10 @@
 // Package export writes the customer's own keys from the key store to a file the customer names (FR-58, D179, C9).
 // It runs only after the strict presence check has passed: the CLI (crypto:export-keys) asks for presence on every
 // run and passes the presence-signed statement here, and Export verifies it before it reads a single key. The file
-// is owner-only (0600), an existing path is refused, and the log holds who, the event and the key ids only, never
-// key material; a refused presence attempt is logged too.
+// is written only into the one exports folder the guard names, under a plain file name: every file step goes through
+// an os.Root on that folder, so no name or symlink can reach outside it. The file is owner-only (0600), an existing
+// name is refused, and the log holds who, the event and the key ids only, never key material; a refused presence
+// attempt is logged too.
 package export
 
 import (
@@ -12,6 +14,9 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/cryptojob"
@@ -28,10 +33,27 @@ const (
 // The refusals, matched with errors.Is.
 var (
 	ErrPresence = errors.New("the presence check did not pass")
-	ErrExists   = errors.New("the export path already exists")
+	ErrName     = errors.New("the export file name is not a plain file name")
+	ErrExists   = errors.New("the export file already exists")
 	ErrNoKeys   = errors.New("the key store holds no keys")
 	ErrMaterial = errors.New("the key store does not give key material for export")
 )
+
+// NameShape is the shape a file name for the export must have: a letter or digit, then up to 127 letters, digits,
+// dots, underscores or hyphens, not ending in a dot. It admits no separator, no "..", and no absolute path.
+const NameShape = `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`
+
+var namePattern = regexp.MustCompile(NameShape)
+
+// CheckName refuses a name that is not a plain file name in NameShape, in one sentence showing the expected shape.
+func CheckName(name string) error {
+	if !namePattern.MatchString(name) || strings.HasSuffix(name, ".") {
+		return fmt.Errorf("name the export file with a plain file name such as keys-2026-12-08.json: "+
+			"a letter or digit, then up to 127 letters, digits, dots, underscores or hyphens, not ending in a dot: %w",
+			ErrName)
+	}
+	return nil
+}
 
 // Format names the export file's shape.
 const Format = "baori-key-export/1"
@@ -85,57 +107,95 @@ func defaultMaterial(k keystore.Key) ([]byte, error) {
 //nolint:gochecknoglobals // the clock, replaced in tests
 var now = time.Now
 
-// Export verifies statement with verifyPresence and, only when it passes, writes every key in store to path as an
-// owner-only file. It refuses an existing path, before and after the presence check. log gets the event, who and
-// the key ids; a refused presence attempt is logged with no key ids.
+// Export verifies statement with verifyPresence and, only when it passes, writes every key in store to the file name
+// inside the folder dir as an owner-only file, and gives the full path it wrote. dir is made 0700 when missing. It
+// refuses a name that is not a plain file name and an existing name, both before the presence check. log gets the
+// event, who and the key ids; a refused presence attempt is logged with no key ids.
 func Export(
 	ctx context.Context,
 	store keystore.Store,
 	statement []byte,
 	verifyPresence func([]byte) (who string, err error),
-	path string,
+	dir, name string,
 	log func(event string, who string, ids []cryptojob.KeyID),
-) error {
+) (string, error) {
 	if log == nil {
 		log = func(string, string, []cryptojob.KeyID) {}
 	}
-	if err := absent(path); err != nil {
-		return err
+	root, err := openNew(dir, name)
+	if err != nil {
+		return "", err
 	}
+	defer func() { _ = root.Close() }()
 	if verifyPresence == nil {
 		log(EventRefused, "", nil)
-		return fmt.Errorf("the key export needs the presence check; run it again and confirm presence: %w", ErrPresence)
+		return "", fmt.Errorf("the key export needs the presence check; run it again and confirm presence: %w",
+			ErrPresence)
 	}
 	who, err := verifyPresence(statement)
 	if err != nil || who == "" {
 		log(EventRefused, who, nil)
-		return fmt.Errorf("the key export was refused because the presence check did not pass; "+
+		return "", fmt.Errorf("the key export was refused because the presence check did not pass; "+
 			"run it again and confirm presence: %w", ErrPresence)
 	}
 	file, err := collect(ctx, store)
 	if err != nil {
 		log(EventRefused, who, nil)
-		return err
+		return "", err
 	}
 	file.ExportedBy, file.ExportedAt = who, now().UTC()
-	if err := write(path, file); err != nil {
+	if err := write(root, name, file); err != nil {
 		log(EventRefused, who, nil)
-		return err
+		return "", err
 	}
-	ids := make([]cryptojob.KeyID, 0, len(file.Keys))
-	for _, k := range file.Keys {
-		ids = append(ids, k.ID)
-	}
-	log(EventExported, who, ids)
-	return nil
+	log(EventExported, who, file.ids())
+	return filepath.Join(dir, name), nil
 }
 
-func absent(path string) error {
-	if path == "" {
-		return errors.New("name the file to export the keys to")
+// ids are the exported keys' ids, the only key detail a log may hold.
+func (f File) ids() []cryptojob.KeyID {
+	ids := make([]cryptojob.KeyID, 0, len(f.Keys))
+	for _, k := range f.Keys {
+		ids = append(ids, k.ID)
 	}
-	if _, err := os.Lstat(path); err == nil || !errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("the file %s already exists; name a new file for the key export: %w", path, ErrExists)
+	return ids
+}
+
+// openNew checks name is a plain file name, opens the exports folder dir as a root and checks name is not in it yet.
+func openNew(dir, name string) (*os.Root, error) {
+	if err := CheckName(name); err != nil {
+		return nil, err
+	}
+	root, err := openFolder(dir)
+	if err != nil {
+		return nil, err
+	}
+	if err := absent(root, name); err != nil {
+		_ = root.Close()
+		return nil, err
+	}
+	return root, nil
+}
+
+// openFolder makes the exports folder owner-only when missing and opens it as a root no file step can leave.
+func openFolder(dir string) (*os.Root, error) {
+	if dir == "" {
+		return nil, errors.New("the guard keeps no state folder, so it has nowhere to write a key export; " +
+			"run it with a state folder")
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, errors.New("the key export folder cannot be made; mount the state folder read-write")
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, errors.New("the key export folder cannot be opened; mount the state folder read-write")
+	}
+	return root, nil
+}
+
+func absent(root *os.Root, name string) error {
+	if _, err := root.Lstat(name); err == nil || !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("the file %s already exists; name a new file for the key export: %w", name, ErrExists)
 	}
 	return nil
 }
@@ -169,19 +229,19 @@ func collect(ctx context.Context, store keystore.Store) (File, error) {
 	return file, nil
 }
 
-// write creates path owner-only and exclusively, so an existing file is never replaced, and removes it again when
-// the write fails part way.
-func write(path string, file File) error {
+// write creates name in root owner-only and exclusively, so an existing file (or a symlink) is never replaced or
+// followed, and removes it again when the write fails part way.
+func write(root *os.Root, name string, file File) error {
 	body, err := json.MarshalIndent(file, "", "  ")
 	if err != nil {
 		return errors.New("the key export could not be encoded")
 	}
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600) //nolint:gosec // the customer names the file
+	f, err := root.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if errors.Is(err, fs.ErrExist) {
-		return fmt.Errorf("the file %s already exists; name a new file for the key export: %w", path, ErrExists)
+		return fmt.Errorf("the file %s already exists; name a new file for the key export: %w", name, ErrExists)
 	}
 	if err != nil {
-		return fmt.Errorf("the key export could not create %s; name a writable path", path)
+		return fmt.Errorf("the key export could not create %s; name a new plain file", name)
 	}
 	_, err = f.Write(append(body, '\n'))
 	if err == nil {
@@ -191,8 +251,8 @@ func write(path string, file File) error {
 		err = closeErr
 	}
 	if err != nil {
-		_ = os.Remove(path)
-		return fmt.Errorf("the key export could not write %s; check the disk and run it again", path)
+		_ = root.Remove(name)
+		return fmt.Errorf("the key export could not write %s; check the disk and run it again", name)
 	}
 	return nil
 }

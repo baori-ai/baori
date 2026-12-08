@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -86,9 +87,9 @@ func presenceKey(t *testing.T) (contract.TrustPolicy, dsse.Signer) {
 	return policy, signer
 }
 
-func signedStatement(t *testing.T, signer dsse.Signer, path string, at time.Time) []byte {
+func signedStatement(t *testing.T, signer dsse.Signer, name string, at time.Time) []byte {
 	t.Helper()
-	payload, _ := json.Marshal(statement{Action: exportAction, Path: path, At: at})
+	payload, _ := json.Marshal(statement{Action: exportAction, Name: name, At: at})
 	envelope, err := signer.Sign(ExportStatementType, payload)
 	if err != nil {
 		t.Fatal(err)
@@ -99,7 +100,7 @@ func signedStatement(t *testing.T, signer dsse.Signer, path string, at time.Time
 func TestPolicyPresenceVerifiesAStrictPresenceKeyAndNamesThePerson(t *testing.T) {
 	policy, signer := presenceKey(t)
 	verify := PolicyPresence(func() (contract.TrustPolicy, bool) { return policy, true })
-	who, payload, err := verify(signedStatement(t, signer, "/tmp/x", time.Now()))
+	who, payload, err := verify(signedStatement(t, signer, "keys.json", time.Now()))
 	if err != nil || who != "ada" || !bytes.Contains(payload, []byte(exportAction)) {
 		t.Fatalf("verify gave %q %v", who, err)
 	}
@@ -127,42 +128,42 @@ func TestPolicyPresenceVerifiesAStrictPresenceKeyAndNamesThePerson(t *testing.T)
 	}
 }
 
-func exportCall(t *testing.T, h http.Handler, path string, body []byte) *httptest.ResponseRecorder {
+func exportCall(t *testing.T, h http.Handler, name string, body []byte) *httptest.ResponseRecorder {
 	t.Helper()
 	r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/crypto/export-keys", bytes.NewReader(body))
-	if path != "" {
-		r.Header.Set(ExportPathHeader, path)
+	if name != "" {
+		r.Header.Set(ExportNameHeader, name)
 	}
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, r)
 	return rec
 }
 
-func TestTheExportIsPresenceGatedBoundToItsPathAndNeverAnswersMaterial(t *testing.T) {
+// @obligation AC-60
+func TestTheExportIsPresenceGatedBoundToItsNameAndNeverAnswersMaterial(t *testing.T) {
 	var logged bytes.Buffer
+	state := t.TempDir()
 	w := started(t, Config{
 		Env: envOf(map[string]string{memory.KeyEnv: hexKey(7)}), Log: slog.New(slog.NewJSONHandler(&logged, nil)),
+		StateDir: state,
 	})
 	policy, signer := presenceKey(t)
 	h := w.ExportHandler(PolicyPresence(func() (contract.TrustPolicy, bool) { return policy, true }))
-	dir := t.TempDir()
-	path := filepath.Join(dir, "keys.json")
-	if rec := exportCall(t, h, "relative", nil); rec.Code != http.StatusBadRequest {
-		t.Fatalf("a relative path gave %d", rec.Code)
-	}
-	if rec := exportCall(t, h, path, []byte("{}")); rec.Code != http.StatusForbidden {
+	const name = "keys.json"
+	if rec := exportCall(t, h, name, []byte("{}")); rec.Code != http.StatusForbidden {
 		t.Fatalf("an unsigned statement gave %d", rec.Code)
 	}
-	other := signedStatement(t, signer, filepath.Join(dir, "other.json"), time.Now())
-	if rec := exportCall(t, h, path, other); rec.Code != http.StatusForbidden {
-		t.Fatalf("a statement for another path gave %d", rec.Code)
+	other := signedStatement(t, signer, "other.json", time.Now())
+	if rec := exportCall(t, h, name, other); rec.Code != http.StatusForbidden {
+		t.Fatalf("a statement for another name gave %d", rec.Code)
 	}
-	stale := signedStatement(t, signer, path, time.Now().Add(-time.Hour))
-	if rec := exportCall(t, h, path, stale); rec.Code != http.StatusForbidden {
+	stale := signedStatement(t, signer, name, time.Now().Add(-time.Hour))
+	if rec := exportCall(t, h, name, stale); rec.Code != http.StatusForbidden {
 		t.Fatalf("a stale statement gave %d", rec.Code)
 	}
-	rec := exportCall(t, h, path, signedStatement(t, signer, path, time.Now()))
-	exported(t, rec, func() int { return exportCall(t, h, path, signedStatement(t, signer, path, time.Now())).Code })
+	rec := exportCall(t, h, name, signedStatement(t, signer, name, time.Now()))
+	exported(t, rec, filepath.Join(state, "crypto", "exports", name),
+		func() int { return exportCall(t, h, name, signedStatement(t, signer, name, time.Now())).Code })
 	for _, text := range []string{rec.Body.String(), logged.String()} {
 		if strings.Contains(text, hexKey(7)) || strings.Contains(text, base64.StdEncoding.EncodeToString(
 			bytes.Repeat([]byte{7}, 32))) {
@@ -177,13 +178,11 @@ func TestTheExportIsPresenceGatedBoundToItsPathAndNeverAnswersMaterial(t *testin
 // exported checks the answer to a signed statement. Once the key store gives export material
 // (keystore.Key.ForExport) the file is written and a second export to the path is refused; before, the export refuses
 // naming the key id. Either way no material is answered.
-func exported(t *testing.T, rec *httptest.ResponseRecorder, again func() int) {
+func exported(t *testing.T, rec *httptest.ResponseRecorder, path string, again func() int) {
 	t.Helper()
 	switch rec.Code {
 	case http.StatusOK:
-		if !strings.Contains(rec.Body.String(), `"who":"ada"`) || !strings.Contains(rec.Body.String(), string(liveID)) {
-			t.Fatalf("export answered %s", rec.Body)
-		}
+		exportedFile(t, rec, path)
 		if code := again(); code != http.StatusConflict {
 			t.Fatalf("an existing path gave %d", code)
 		}
@@ -199,7 +198,7 @@ func exported(t *testing.T, rec *httptest.ResponseRecorder, again func() int) {
 func TestTheExportRefusesAnUnreadableBody(t *testing.T) {
 	w := started(t, Config{})
 	r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/crypto/export-keys", failingReader{})
-	r.Header.Set(ExportPathHeader, "/tmp/x")
+	r.Header.Set(ExportNameHeader, "keys.json")
 	rec := httptest.NewRecorder()
 	w.ExportHandler(nil).ServeHTTP(rec, r)
 	if rec.Code != http.StatusBadRequest {
@@ -207,6 +206,58 @@ func TestTheExportRefusesAnUnreadableBody(t *testing.T) {
 	}
 }
 
+// exportedFile checks a written export: the answer names who, the key ids and the full path, and the file there is
+// owner-only.
+func exportedFile(t *testing.T, rec *httptest.ResponseRecorder, path string) {
+	t.Helper()
+	var got struct {
+		Who  string `json:"who"`
+		Path string `json:"path"`
+	}
+	if json.Unmarshal(rec.Body.Bytes(), &got) != nil || got.Who != tsPerson || got.Path != path ||
+		!strings.Contains(rec.Body.String(), string(liveID)) {
+		t.Fatalf("export answered %s, want who, the key ids and the path %s", rec.Body, path)
+	}
+	if info, err := os.Stat(path); err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatalf("the export file %s is %v", path, err)
+	}
+}
+
 type failingReader struct{}
 
 func (failingReader) Read([]byte) (int, error) { return 0, errors.New("reset") }
+
+// @obligation AC-60
+// The request names only a file name: a name with "../", an absolute path, a separator, an empty name and a
+// too-long name are each refused in one sentence and nothing is written; with no state folder there is nowhere to
+// write and the export is refused.
+func TestTheExportRefusesANameThatIsNotAPlainFileNameAndWritesNothing(t *testing.T) {
+	parent := t.TempDir()
+	state := filepath.Join(parent, "state")
+	w := started(t, Config{Env: envOf(map[string]string{memory.KeyEnv: hexKey(7)}), StateDir: state})
+	policy, signer := presenceKey(t)
+	h := w.ExportHandler(PolicyPresence(func() (contract.TrustPolicy, bool) { return policy, true }))
+	outside := filepath.Join(parent, "outside.json")
+	for _, name := range []string{
+		"../outside.json", "../../outside.json", outside, "sub/keys.json", "",
+		strings.Repeat("k", 129),
+	} {
+		rec := exportCall(t, h, name, signedStatement(t, signer, name, time.Now()))
+		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "plain file name") {
+			t.Fatalf("the name %q gave %d %s", name, rec.Code, rec.Body)
+		}
+	}
+	if _, err := os.Stat(outside); err == nil {
+		t.Fatal("a refused name wrote outside the exports folder")
+	}
+	if entries, _ := os.ReadDir(filepath.Join(state, "crypto", "exports")); len(entries) != 0 {
+		t.Fatalf("a refused name wrote %d files", len(entries))
+	}
+	memoryOnly := started(t, Config{}).ExportHandler(PolicyPresence(func() (contract.TrustPolicy, bool) {
+		return policy, true
+	}))
+	rec := exportCall(t, memoryOnly, "keys.json", signedStatement(t, signer, "keys.json", time.Now()))
+	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "state folder") {
+		t.Fatalf("an export with no state folder gave %d %s", rec.Code, rec.Body)
+	}
+}

@@ -8,7 +8,6 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -24,9 +23,10 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
 )
 
-// The key export's request shape, as the CLI's crypto:export-keys sends it.
+// The key export's request shape, as the CLI's crypto:export-keys sends it: the header holds a plain file name, and
+// the file is written into <state folder>/crypto/exports only.
 const (
-	ExportPathHeader    = "x-baori-export-path"
+	ExportNameHeader    = "x-baori-export-name"
 	ExportStatementType = dsse.PayloadTypeCryptoExport
 	exportAction        = "crypto.export-keys"
 	statementFreshness  = 5 * time.Minute
@@ -61,24 +61,24 @@ func (w *Wired) ReportHandler(d wire.Driver) http.Handler {
 // Presence verifies a presence-signed statement and names who signed it.
 type Presence func(statement []byte) (who string, err error)
 
-// statement is the payload the CLI signs: the action, the path and when.
+// statement is the payload the CLI signs: the action, the export file name and when.
 type statement struct {
 	Action string    `json:"action"`
-	Path   string    `json:"path"`
+	Name   string    `json:"name"`
 	At     time.Time `json:"at"`
 }
 
-// Bound checks the statement's payload names the key export, the path the request names and a time within five
-// minutes, after presence verified the signature over it.
-func (w *Wired) Bound(path string, verify func(statement []byte) (who string, payload []byte, err error)) Presence {
+// Bound checks the statement's payload names the key export, the file name the server will write and a time within
+// five minutes, after presence verified the signature over it, so a statement for one name is never used for another.
+func (w *Wired) Bound(name string, verify func(statement []byte) (who string, payload []byte, err error)) Presence {
 	return func(raw []byte) (string, error) {
 		who, payload, err := verify(raw)
 		if err != nil {
 			return "", err
 		}
 		var s statement
-		if json.Unmarshal(payload, &s) != nil || s.Action != exportAction || s.Path != path {
-			return "", fmt.Errorf("%w: it does not name the key export of %s", ErrStatement, path)
+		if json.Unmarshal(payload, &s) != nil || s.Action != exportAction || s.Name != name {
+			return "", fmt.Errorf("%w: it does not name the key export to %s", ErrStatement, name)
 		}
 		if age := w.now().Sub(s.At); age > statementFreshness || age < -statementFreshness {
 			return "", fmt.Errorf("%w: it was signed more than five minutes ago; run the export again", ErrStatement)
@@ -87,15 +87,16 @@ func (w *Wired) Bound(path string, verify func(statement []byte) (who string, pa
 	}
 }
 
-// ExportHandler serves POST /api/crypto/export-keys: the body is the presence-signed statement, the header names the
-// new file. It answers {who, keyIds}; a refusal is one sentence and nothing is written.
+// ExportHandler serves POST /api/crypto/export-keys: the body is the presence-signed statement, the header holds
+// the new file's plain name, and the file is written into <state folder>/crypto/exports only. It answers
+// {who, keyIds, path}, path being the full path written; a refusal is one sentence and nothing is written.
 func (w *Wired) ExportHandler(verify func(statement []byte) (who string, payload []byte, err error)) http.Handler {
 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-		path := r.Header.Get(ExportPathHeader)
+		name := r.Header.Get(ExportNameHeader)
 		body, err := io.ReadAll(io.LimitReader(r.Body, maxStatement))
-		if err != nil || !filepath.IsAbs(path) {
+		if err != nil {
 			answer(rw, http.StatusBadRequest, map[string]any{
-				"error": "name the new export file as an absolute path in " + ExportPathHeader + " and send the statement",
+				"error": "send the presence-signed statement as the body and the file name in " + ExportNameHeader,
 			})
 			return
 		}
@@ -105,16 +106,19 @@ func (w *Wired) ExportHandler(verify func(statement []byte) (who string, payload
 			who, ids = by, keyIDs
 			w.log.Info(event, slog.String("who", by), slog.Time("at", w.now().UTC()), slog.Any("keyIds", keyIDs))
 		}
-		if err := export.Export(r.Context(), w.Store, body, w.Bound(path, verify), path, log); err != nil {
+		path, err := export.Export(r.Context(), w.Store, body, w.Bound(name, verify), w.exports, name, log)
+		if err != nil {
 			answer(rw, exportStatus(err), map[string]any{"error": err.Error()})
 			return
 		}
-		answer(rw, http.StatusOK, map[string]any{"who": who, "keyIds": idStrings(ids)})
+		answer(rw, http.StatusOK, map[string]any{"who": who, "keyIds": idStrings(ids), "path": path})
 	})
 }
 
 func exportStatus(err error) int {
 	switch {
+	case errors.Is(err, export.ErrName):
+		return http.StatusBadRequest
 	case errors.Is(err, export.ErrExists):
 		return http.StatusConflict
 	case errors.Is(err, export.ErrPresence):
