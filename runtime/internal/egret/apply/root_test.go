@@ -103,3 +103,27 @@ func TestTheShippedRootIsInForceWithNothingSaved(t *testing.T) {
 		t.Fatalf("got %q, want an equal serial accepted", got)
 	}
 }
+
+// @obligation AC-26
+// TestAC26TheDeployPipelineChecksTheRootTheMainPipelineHolds proves a pipeline with Roots set, as the deploy route's
+// is, checks a desired state against the root another pipeline installed: once the main pipeline holds a rotated root,
+// a desired state naming it runs; with no root in force at all it is refused trusted-root-expired.
+func TestAC26TheDeployPipelineChecksTheRootTheMainPipelineHolds(t *testing.T) {
+	main := &Pipeline{Store: &egret.MemoryStore{}, Root: loadedRoot(t, kitFile(t, "roots/current.json"))}
+	gate := newFixture(t)
+	gate.pipeline.Root, gate.pipeline.Roots = main.Root, main.CurrentRoot
+	ref := egret.RootRef{Serial: 3}
+	if got := gate.run(gate.upload(1, ref)); got.Code != string(dsse.CodeTrustedRootOlder) {
+		t.Fatalf("got %+v, want trusted-root-older before the main pipeline holds the root", got)
+	}
+	if err := main.InstallRoot(rootWith(t, 3, "2028-11-25T00:00:00Z")); err != nil {
+		t.Fatal(err)
+	}
+	if got := gate.run(gate.upload(2, ref)); got.Stage != road.StageLive {
+		t.Fatalf("got %+v, want the deploy live under the main pipeline's rotated root", got)
+	}
+	gate.pipeline.Roots = func() *TrustedRoot { return nil }
+	if got := gate.run(gate.upload(3, ref)); got.Code != string(dsse.CodeTrustedRootExpired) {
+		t.Fatalf("got %+v, want trusted-root-expired with no root in force", got)
+	}
+}

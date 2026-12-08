@@ -119,7 +119,8 @@ func SummaryOf(signed chain.Signed) (*egret.PolicySummary, error) {
 }
 
 // SummaryWith is SummaryOf with ReachPeople counted from the people document each environment's reach names, as the
-// people store holds it.
+// people store holds it. ExpiresAt is the policy's expires_at, when it stops holding; one that does not read as a time
+// is left out, never guessed.
 func SummaryWith(ctx context.Context, signed chain.Signed, people seams.PeopleStore) (*egret.PolicySummary, error) {
 	var policy contract.TrustPolicy
 	if err := jsonPolicy(signed.Payload, &policy); err != nil {
@@ -135,7 +136,11 @@ func SummaryWith(ctx context.Context, signed chain.Signed, people seams.PeopleSt
 		counts.ReachDomains += len(reach.Domains)
 		counts.ReachSystems += len(reach.Systems)
 	}
-	return &egret.PolicySummary{Digest: signed.Digest, Sequence: policy.Sequence, Counts: counts}, nil
+	summary := &egret.PolicySummary{Digest: signed.Digest, Sequence: policy.Sequence, Counts: counts}
+	if expires, err := instant(policy.ExpiresAt); err == nil && expires.Unix() > 0 {
+		summary.ExpiresAt = expires.UTC().Unix()
+	}
+	return summary, nil
 }
 
 // StrictPeopleOf counts the distinct people who hold a strict presence key of a policy, the keys that can approve a

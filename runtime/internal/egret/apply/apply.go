@@ -57,6 +57,12 @@ type Recorder interface {
 	Refused(class, code string)
 }
 
+// ReleaseRecorder is a Recorder that also keeps which release was refused, by its environment, digest and reason code,
+// for the refused releases list of observed state. It is optional: a Recorder without it counts as it always did.
+type ReleaseRecorder interface {
+	RefusedRelease(environment, release, code string)
+}
+
 // Executor applies a desired state through the closed action list; egret.Executor is the production one.
 type Executor interface {
 	Apply(egret.DesiredState) []egret.Report
@@ -99,6 +105,10 @@ type Pipeline struct {
 	// Root is the trusted root this build ships; nil reads the shipped one. A root the trusted-root road installed and
 	// persisted stays in force over a shipped root with a lower or equal serial.
 	Root *TrustedRoot
+	// Roots gives the trusted root in force when another pipeline keeps it: the deploy route's pipeline reads the main
+	// pipeline's CurrentRoot, so a root the trusted-root road rotated applies to deploys too. Nil reads this
+	// pipeline's own state; a nil root fails closed.
+	Roots func() *TrustedRoot
 	// PolicyCheck checks the trust policy a desired state names; nil checks none. The connector wiring always binds it.
 	PolicyCheck chain.PolicyCheck
 	// ReleaseGate admits the release a desired state names; nil admits any. The connector wiring always binds it.
@@ -186,6 +196,14 @@ func (p *Pipeline) refuse(hash, class, code string) string {
 		p.Record.Refused(class, code)
 	}
 	return code
+}
+
+// refusedRelease tells a recorder that keeps releases which release of a desired state was refused and why. A recorder
+// that does not keep them is skipped.
+func (p *Pipeline) refusedRelease(desired egret.DesiredState, code string) {
+	if keeper, ok := p.Record.(ReleaseRecorder); ok {
+		keeper.RefusedRelease(desired.Environment, desired.ReleaseDigest, code)
+	}
 }
 
 // classOf sorts a refusal into its class and reason code.

@@ -38,8 +38,12 @@ func (p *Pipeline) inForce(state egret.State) (*TrustedRoot, error) {
 // in force needs nothing; a newer one is refused with trusted-root-older until the person sends that root on the
 // trusted-root road, which alone installs a root. A saved root that does not read refuses every desired state with
 // trusted-root-unreadable, and no root in force at all with trusted-root-expired, so a keyless check fails closed.
+// With Roots set the root in force is the one Roots gives.
 func (p *Pipeline) rootCheck(state egret.State, ref egret.RootRef) string {
 	current, err := p.inForce(state)
+	if p.Roots != nil {
+		current, err = p.Roots(), nil
+	}
 	if err != nil {
 		return egret.ErrRootUnreadable.Code
 	}
