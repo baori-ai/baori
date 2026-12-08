@@ -12,6 +12,7 @@
 //
 //	mux.Handle(chain.LocationPattern, location.NewCreateHandler(o))
 //	mux.Handle(chain.LocationEnvironmentPattern, location.NewAttachHandler(o))
+//	mux.Handle(chain.LocationDeployPattern, location.NewDeployHandler(location.DeployOptions{Options: o, ...}))
 //
 // with o.Signers = policyapi.Signers(policies), o.Driver the deploy target's driver, o.Nonces =
 // &location.NonceFiles{Dir: <connector folder>}, o.Audit a location.AuditLog on the audit file, o.Company the
@@ -30,6 +31,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/assume"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/seams"
 )
@@ -46,18 +48,23 @@ const (
 // locationName is the shape of a path location (location-upload.json Location).
 var locationName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 
-// Options is what both location routes need: the policy signers, the driver, the replay guard, the audit log, the
+// Options is what the location routes need: the policy signers, the driver, the replay guard, the audit log, the
 // company the environments belong to, the driver's namer (optional), the clock and the per-caller limiter (nil is
-// the route default).
+// the route default). DriverFor, when set, builds the driver for each call and Driver is never used: for AWS the
+// connector binds it to a driver over credentials assumed from the customer's role for that call (assume.Role), and
+// a role not set or not assumable refuses the call; nothing falls back to the connector's own credentials. Attached
+// keeps the environments the attach route attached, which the deploy route deploys to.
 type Options struct {
-	Signers seams.PolicySigners
-	Driver  drivers.Driver
-	Nonces  Nonces
-	Audit   *AuditLog
-	Company string
-	Names   Namer
-	Now     seams.Now
-	Limiter *chain.Limiter
+	Signers   seams.PolicySigners
+	Driver    drivers.Driver
+	DriverFor func(ctx context.Context, place Place) (drivers.Driver, error)
+	Attached  Attached
+	Nonces    Nonces
+	Audit     *AuditLog
+	Company   string
+	Names     Namer
+	Now       seams.Now
+	Limiter   *chain.Limiter
 }
 
 type handler struct {
@@ -116,10 +123,10 @@ func (h handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.refused(w, c, code)
 		return
 	}
-	names, err := h.run(r.Context(), c)
-	if err != nil {
+	names, code := h.run(r.Context(), c)
+	if code != "" {
 		_ = h.o.Nonces.Release(replayKey(c.signed.doc, c.environment))
-		h.refused(w, c, chain.CodeLocationDriverFailed)
+		h.refused(w, c, code)
 		return
 	}
 	event := EventLocationCreated
@@ -192,30 +199,76 @@ func (h handler) take(c call) string {
 	return ""
 }
 
-// run creates the location and, for an attach, attaches the environment; it gives the names the driver's namer gives.
-// The driver's error is never read: it may carry what the answer must not.
-func (h handler) run(ctx context.Context, c call) ([]Resource, error) {
-	if h.o.Driver == nil {
-		return nil, errNoDriver
-	}
+// run builds the driver for the call, creates the location and, for an attach, attaches the environment and keeps the
+// attachment; it gives the names the driver's namer gives, or the refusal code. The driver's error is never read: it
+// may carry what the answer must not.
+func (h handler) run(ctx context.Context, c call) ([]Resource, string) {
 	doc := c.signed.doc
-	ref, err := h.o.Driver.CreateLocation(ctx, drivers.Location{
+	driver, err := h.o.driverFor(ctx, Place{Location: doc.Location, Account: doc.Account, Region: doc.Region})
+	if err != nil {
+		return nil, driverCode(err)
+	}
+	ref, err := driver.CreateLocation(ctx, drivers.Location{
 		Account: doc.Account, Region: doc.Region, Tags: map[string]string{TagLocation: doc.Location},
 	})
 	if err != nil || !h.attach {
-		return nil, err
+		return nil, codeOf(err)
 	}
 	environment, _ := named(doc, c.environment)
-	attached, err := h.o.Driver.AttachEnvironment(ctx, ref, drivers.Environment{
+	attached, err := driver.AttachEnvironment(ctx, ref, drivers.Environment{
 		Name: environment.Name, Company: h.o.Company, Tags: environmentTags(environment),
 	})
 	if err != nil {
-		return nil, err
+		return nil, chain.CodeLocationDriverFailed
+	}
+	if h.o.Attached != nil && h.o.Attached.Mark(doc.Location, environment.Name,
+		Attachment{
+			Account: doc.Account, Region: doc.Region, LocationID: attached.Location.ID, EnvironmentID: attached.ID,
+		}) != nil {
+		return nil, chain.CodeStateNotWritable
 	}
 	if h.o.Names == nil {
-		return nil, nil
+		return nil, ""
 	}
-	return h.o.Names(ref, attached), nil
+	return h.o.Names(ref, attached), ""
+}
+
+// Place is where one gate call works: the location, and the account and region the customer's role is assumed in.
+type Place struct {
+	Location string
+	Account  string
+	Region   string
+}
+
+// driverFor is the driver of one call: the one DriverFor builds when it is set, else the bound Driver.
+func (o Options) driverFor(ctx context.Context, place Place) (drivers.Driver, error) {
+	if o.DriverFor != nil {
+		return o.DriverFor(ctx, place)
+	}
+	if o.Driver == nil {
+		return nil, errNoDriver
+	}
+	return o.Driver, nil
+}
+
+// driverCode is the refusal of a driver that could not be built: location-role-missing when the customer's role is
+// not set, location-role-refused when STS would not assume it, and location-driver-failed otherwise.
+func driverCode(err error) string {
+	switch {
+	case errors.Is(err, assume.ErrMissing):
+		return chain.CodeLocationRoleMissing
+	case errors.Is(err, assume.ErrRefused):
+		return chain.CodeLocationRoleRefused
+	}
+	return chain.CodeLocationDriverFailed
+}
+
+// codeOf is location-driver-failed for a driver error and nothing for none.
+func codeOf(err error) string {
+	if err != nil {
+		return chain.CodeLocationDriverFailed
+	}
+	return ""
 }
 
 // environmentTags tells the driver whether the environment is production and its log retention when set.
@@ -230,7 +283,7 @@ func environmentTags(environment contract.LocationRequestLocationEnvironmentDef)
 // refused audits a refusal and answers it.
 func (h handler) refused(w http.ResponseWriter, c call, code string) {
 	event := EventLocationRefused
-	if code == chain.CodeLocationDriverFailed {
+	if code == chain.CodeLocationDriverFailed || code == chain.CodeLocationRoleRefused {
 		event = EventLocationFailed
 	}
 	h.audit(c, event, code)
