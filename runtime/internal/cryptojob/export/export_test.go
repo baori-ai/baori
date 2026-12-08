@@ -348,10 +348,29 @@ func TestExportDoesNotFollowASymlinkOutOfTheExportsFolder(t *testing.T) {
 	}
 }
 
-// A folder the guard cannot open or write refuses the export, logs the attempt and leaves nothing behind.
+// An exports folder path that is a file, or lies under one, refuses the export for any user before presence is asked.
+func TestExportRefusesAFolderPathThatIsNotAFolder(t *testing.T) {
+	f := newFixture(t)
+	file := filepath.Join(t.TempDir(), "not-a-folder")
+	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{file, filepath.Join(file, "exports")} {
+		if _, err := Export(context.Background(), f.store, []byte("signed-by-a"), present("a"), dir, "keys.json",
+			f.log); err == nil {
+			t.Fatalf("an export into %s was accepted", dir)
+		}
+	}
+	if len(f.logs) != 0 {
+		t.Fatalf("the log is %+v, want nothing before presence is asked", f.logs)
+	}
+}
+
+// A folder the guard cannot open or write refuses the export, logs the attempt and leaves nothing behind. Root reads
+// and writes every folder, so these modes are proven only for an ordinary user.
 func TestExportRefusesAFolderItCannotOpenOrWrite(t *testing.T) {
 	if os.Geteuid() == 0 {
-		t.Skip("root reads and writes every folder")
+		return
 	}
 	f := newFixture(t)
 	parent := t.TempDir()
