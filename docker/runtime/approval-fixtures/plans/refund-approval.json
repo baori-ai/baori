@@ -1,0 +1,99 @@
+{
+  "plan": 1,
+  "agent": "refund",
+  "version": "1.0.0",
+  "title": "Refund with approval",
+  "risk": "high",
+  "input": {
+    "type": "object",
+    "properties": {
+      "orderId": { "type": "string" },
+      "amount": { "type": "number" }
+    },
+    "required": ["orderId", "amount"],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "ok": { "type": "boolean" },
+      "amount": { "type": "number" }
+    },
+    "required": ["ok", "amount"],
+    "additionalProperties": false
+  },
+  "outputReads": ["refund.ok", "refund.amount"],
+  "connections": ["payments:write"],
+  "steps": [
+    {
+      "id": "fourEyes",
+      "kind": "approval",
+      "title": "When the amount is over 1000, the support lead and finance approve within 2 days",
+      "approval": "four-eyes",
+      "condition": {
+        "reads": ["input.amount"],
+        "label": "when the amount is over 1000",
+        "check": { "read": "input.amount", "op": ">", "value": 1000 }
+      },
+      "approvers": ["support-lead", "finance"],
+      "via": { "email": true },
+      "count": 2,
+      "shows": ["input.orderId", "input.amount"],
+      "within": "2d",
+      "otherwise": { "action": "stop", "reason": "no approval within 2 days" },
+      "binds": "refund"
+    },
+    {
+      "id": "largeRefund",
+      "kind": "approval",
+      "title": "When the amount is over 100, the support lead approves within 2 days",
+      "approval": "large-refund",
+      "condition": {
+        "reads": ["input.amount"],
+        "label": "when the amount is over 100",
+        "check": { "read": "input.amount", "op": ">", "value": 100 }
+      },
+      "approvers": ["support-lead"],
+      "via": { "email": true },
+      "count": 1,
+      "shows": ["input.orderId", "input.amount"],
+      "canChange": ["amount"],
+      "within": "2d",
+      "otherwise": { "action": "stop", "reason": "no approval within 2 days" },
+      "binds": "refund"
+    },
+    {
+      "id": "refund",
+      "kind": "tool",
+      "title": "Issue the refund",
+      "tool": "issue-refund",
+      "service": "payments",
+      "connection": "payments",
+      "access": "write",
+      "risk": "high",
+      "reads": ["input.orderId", "largeRefund.amount"],
+      "retry": { "tries": 2 },
+      "input": {
+        "type": "object",
+        "properties": {
+          "orderId": { "type": "string" },
+          "amount": { "type": "number" }
+        },
+        "required": ["orderId", "amount"],
+        "additionalProperties": false
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "ok": { "type": "boolean" },
+          "amount": { "type": "number" }
+        },
+        "required": ["ok", "amount"],
+        "additionalProperties": false
+      },
+      "unique": ["input.orderId"],
+      "idempotency": { "supported": true, "retention": "24h", "scope": "account" },
+      "approval": "largeRefund"
+    }
+  ]
+}

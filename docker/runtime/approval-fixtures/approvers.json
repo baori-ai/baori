@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "people": {
+    "maya": {
+      "roles": ["finance"],
+      "channels": {},
+      "users": { "egret": "egret-user-maya-finance" }
+    },
+    "sara": {
+      "roles": ["support-lead"],
+      "channels": {},
+      "users": { "egret": "egret-user-sara-support" }
+    },
+    "tomas": {
+      "roles": ["support-lead"],
+      "channels": {},
+      "users": { "egret": "egret-user-tomas-support" }
+    }
+  }
+}
