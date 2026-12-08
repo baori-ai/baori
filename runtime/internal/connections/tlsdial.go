@@ -7,6 +7,9 @@ import (
 	"net"
 	"slices"
 	"strconv"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/transit"
 )
 
 // schemeMail is the door of a mail connection: TLS over TCP to its declared SMTP and IMAP ports only.
@@ -32,18 +35,22 @@ func (t *Table) DialTCP(ctx context.Context, fence Fence, connection string, end
 	return fence.dialer(connection)(ctx, "tcp", net.JoinHostPort(endpoint.Host, strconv.Itoa(endpoint.Port)))
 }
 
-// Secure completes a TLS handshake on a fenced connection before it returns: TLS 1.2 at least, the certificate
-// verified against the declared host with the fence's roots, and no setting that skips the check. A server that does
-// not speak TLS, or whose certificate is not trusted for the host, is refused and the connection closed.
+// Secure completes a TLS handshake on a fenced connection before it returns: TLS 1.2 at least (TLS 1.3 with the
+// suite's key exchange for a fence made with ForBaori), the certificate verified against the declared host with the
+// fence's roots, and no setting that skips the check. A server that does not speak TLS, or whose certificate is not
+// trusted for the host, is refused and the connection closed. What the handshake agreed is recorded.
 func (t *Table) Secure(ctx context.Context, fence Fence, connection string, plain net.Conn, host string) (
 	*tls.Conn, error,
 ) {
-	secured := tls.Client(plain, &tls.Config{RootCAs: fence.Roots, MinVersion: tls.VersionTLS12, ServerName: host})
+	config, class := fence.tlsFor()
+	config.ServerName = host
+	secured := tls.Client(plain, config)
 	if err := secured.HandshakeContext(ctx); err != nil {
 		_ = plain.Close()
 		return nil, fmt.Errorf("%w: connection %s: the TLS handshake with %s did not complete, so nothing was sent: %w",
 			ErrFenced, connection, host, err)
 	}
+	fence.Recorder().Record(transit.Observe(host, class, secured.ConnectionState(), time.Now()))
 	return secured, nil
 }
 
@@ -54,4 +61,13 @@ func (t *Table) DialTLS(ctx context.Context, fence Fence, connection string, end
 		return nil, err
 	}
 	return t.Secure(ctx, fence, connection, plain, endpoint.Host)
+}
+
+// Recorder is where the fence records what each connection agreed: its own Agreements, else the process's shared
+// recorder.
+func (f Fence) Recorder() transit.Recorder {
+	if f.Agreements != nil {
+		return f.Agreements
+	}
+	return transit.Shared()
 }

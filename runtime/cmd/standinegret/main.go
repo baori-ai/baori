@@ -20,10 +20,13 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/suite"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/transit"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/enrolcode"
@@ -65,6 +68,9 @@ func listenAndServe(server *http.Server) error {
 	return server.ListenAndServeTLS("", "")
 }
 
+// serve refuses to start when the effective GODEBUG turns the suite's key exchange off, and otherwise listens as a
+// Baori listener does: TLS 1.3 only with the suite's post-quantum key exchange, so a client that offers less fails at
+// the handshake.
 func serve(env func(string) string, run func(*http.Server) error) error {
 	stand, err := newStandIn(env, time.Now)
 	if err != nil {
@@ -74,9 +80,15 @@ func serve(env func(string) string, run func(*http.Server) error) error {
 	if err != nil {
 		return fmt.Errorf("the stand-in TLS pair does not load: %w", err)
 	}
+	info, _ := debug.ReadBuildInfo()
+	cryptoSuite, loaded := suite.Load()
+	config, err := transit.ServerForBaori(cryptoSuite, []tls.Certificate{certificate})
+	if err := errors.Join(transit.Check(env, info), loaded, err); err != nil {
+		return err
+	}
 	server := &http.Server{
 		Addr: or(env("BAORI_STANDIN_ADDR"), ":8443"), Handler: stand.routes(), ReadHeaderTimeout: 5 * time.Second,
-		TLSConfig: &tls.Config{Certificates: []tls.Certificate{certificate}, MinVersion: tls.VersionTLS12},
+		TLSConfig: config,
 	}
 	return run(server)
 }

@@ -253,6 +253,19 @@ func TestServeLoadsTheTLSPairAndKeys(t *testing.T) {
 	probes(t, addr)
 }
 
+// TestServeRefusesGODEBUGThatTurnsOffTheSuiteKeyExchange proves serve stops before running when GODEBUG turns off the
+// post-quantum key exchange, naming the setting.
+func TestServeRefusesGODEBUGThatTurnsOffTheSuiteKeyExchange(t *testing.T) {
+	env, _ := standInEnv(t)
+	cert, key, _ := tlsPair(t)
+	env["BAORI_STANDIN_TLS_CERT"], env[keyTLSKey], env["GODEBUG"] = cert, key, "tlsmlkem=0"
+	ran := false
+	err := serve(lookup(env), func(*http.Server) error { ran = true; return nil })
+	if err == nil || !strings.Contains(err.Error(), "tlsmlkem=0") || ran {
+		t.Fatalf("GODEBUG=tlsmlkem=0 gave %v (ran %v), want a refusal naming it", err, ran)
+	}
+}
+
 func probes(t *testing.T, addr string) {
 	t.Helper()
 	if runMain([]string{"health"}, lookup(map[string]string{"BAORI_STANDIN_PROBE": addr}), nil) != 0 {

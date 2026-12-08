@@ -19,6 +19,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/schema"
+
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/transit"
 )
 
 // The settings a mail connection reads through env().
@@ -219,9 +221,12 @@ func (s *session) dial(ctx context.Context, endpoint connections.Endpoint, upgra
 	return secured, nil
 }
 
-// tlsConfig is the TLS a STARTTLS upgrade done by net/smtp uses: the fence's roots, the declared host and TLS 1.2.
+// tlsConfig is the TLS a STARTTLS upgrade done by net/smtp uses: the fence's roots, the declared host and TLS 1.2, a
+// vendor destination whose agreement is recorded.
 func (s *session) tlsConfig(host string) *tls.Config {
-	return &tls.Config{RootCAs: s.e.Source.Fence.Roots, ServerName: host, MinVersion: tls.VersionTLS12}
+	config := transit.Vendor(s.e.Source.Fence.Roots)
+	config.ServerName = host
+	return transit.Watch(config, transit.ClassVendor, s.e.Source.Fence.Agreements)
 }
 
 func (s *session) deadline(ctx context.Context, held net.Conn) {

@@ -14,6 +14,8 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
+
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/transit"
 )
 
 // settingDSN is the setting a mysql connection reads its dsn from, through env() only.
@@ -128,7 +130,7 @@ func mysqlConfig(dsn, connection string, logger *slog.Logger) (*gomysql.Config, 
 }
 
 // mysqlFenced makes every connection the driver opens go through the fence to the declared host and port, with the
-// fence's certificate roots when the dsn asks for TLS.
+// fence's certificate roots when the dsn asks for TLS, a vendor destination whose agreement is recorded.
 func mysqlFenced(config *gomysql.Config, source connector.Source, connection string) {
 	config.DialFunc = func(ctx context.Context, _, address string) (net.Conn, error) {
 		return source.Table.DialDatabase(ctx, source.Fence, connection, address)
@@ -138,5 +140,6 @@ func mysqlFenced(config *gomysql.Config, source connector.Source, connection str
 		if source.Fence.Roots != nil {
 			config.TLS.RootCAs = source.Fence.Roots
 		}
+		config.TLS = transit.Watch(config.TLS, transit.ClassVendor, source.Fence.Agreements)
 	}
 }

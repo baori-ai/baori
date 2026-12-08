@@ -13,6 +13,9 @@ import (
 	"slices"
 	"strconv"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/suite"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/transit"
 )
 
 // ErrFenced marks a live request the fence refused before any byte of it was sent: an address on this machine or a
@@ -25,13 +28,48 @@ type Resolver interface {
 }
 
 // Fence is the network every live request crosses: the resolver it checks addresses with, how it dials a checked
-// address, and the certificates it trusts. Its zero value is the system's, with every same-machine address refused.
+// address, and the certificates it trusts. Its zero value is the system's, with every same-machine address refused,
+// for a vendor destination. Agreements records what each TLS connection agreed; nil records into the process's shared
+// recorder. A fence for a Baori or Egret destination is made with ForBaori, so the caller declares the class.
 type Fence struct {
-	Resolver Resolver
-	Dial     func(ctx context.Context, network, address string) (net.Conn, error)
-	Roots    *x509.CertPool
-	loopback bool
-	private  bool
+	Resolver   Resolver
+	Dial       func(ctx context.Context, network, address string) (net.Conn, error)
+	Roots      *x509.CertPool
+	Agreements transit.Recorder
+	loopback   bool
+	private    bool
+	baori      *tls.Config
+}
+
+// ForBaori is the fence of a Baori or Egret destination, such as a peer or the server's Egret: every TLS connection
+// it makes is TLS 1.3 only with the suite's post-quantum key exchange, so a server that offers less fails at the
+// handshake. The class is the caller's to declare; it is never guessed from a host name.
+func (f Fence) ForBaori(s *suite.Suite) (Fence, error) {
+	config, err := transit.ForBaori(s, f.Roots)
+	if err != nil {
+		return Fence{}, err
+	}
+	f.baori = config
+	return f, nil
+}
+
+// BaoriTransport is the fenced transport of a Baori or Egret destination under a name, as Transport is for a vendor
+// one, with TLS 1.3 only and the suite's key exchange.
+func (f Fence) BaoriTransport(name string, s *suite.Suite) (*http.Transport, error) {
+	baori, err := f.ForBaori(s)
+	if err != nil {
+		return nil, err
+	}
+	return baori.transport(name), nil
+}
+
+// tlsFor is the client TLS setting of the fence and the class it records: the Baori one when the fence was made with
+// ForBaori, else the vendor one.
+func (f Fence) tlsFor() (*tls.Config, transit.Class) {
+	if f.baori != nil {
+		return f.baori.Clone(), transit.ClassBaori
+	}
+	return transit.Vendor(f.Roots), transit.ClassVendor
 }
 
 // OpenLoopbackForTests is the test-only switch that lets a fence reach a loopback address, for the offline fixtures.
@@ -231,10 +269,11 @@ func (f Fence) Transport(name string) *http.Transport {
 }
 
 func (f Fence) transport(connection string) *http.Transport {
+	config, class := f.tlsFor()
 	return &http.Transport{
 		Proxy:                  nil,
 		DialContext:            f.dialer(connection),
-		TLSClientConfig:        &tls.Config{RootCAs: f.Roots, MinVersion: tls.VersionTLS12},
+		TLSClientConfig:        transit.Watch(config, class, f.Agreements),
 		TLSHandshakeTimeout:    10 * time.Second,
 		MaxResponseHeaderBytes: 1 << 16,
 		ForceAttemptHTTP2:      true,
