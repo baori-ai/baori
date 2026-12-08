@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
@@ -183,7 +184,10 @@ func (e Executor) verifyImage(desired DesiredState) bool {
 		return false
 	}
 	signature := []byte(desired.ImageSignature)
-	return imagesig.CheckImage(e.ImageKey, desired.Registry, desired.ImageDigest, payload, signature) == nil
+	if e.ImageKey == nil {
+		return false
+	}
+	return imagesig.CheckImage(cryptojob.FromECDSAPublic(e.ImageKey, ""), desired.Registry, desired.ImageDigest, payload, signature) == nil
 }
 
 // ContainerSpec is the fixed template a container is started, stopped or replaced from: the Baori compose project, the

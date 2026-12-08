@@ -2,6 +2,7 @@ package egret
 
 import (
 	"crypto/ecdsa"
+	"crypto/x509"
 	"encoding/base64"
 	"errors"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
@@ -167,7 +169,17 @@ func cosignImage(t *testing.T) (*ecdsa.PublicKey, *ecdsa.PublicKey, DesiredState
 		ImagePayload:   base64.StdEncoding.EncodeToString(read("payload.json")),
 		ImageSignature: strings.TrimSpace(string(read("payload.sig"))),
 	}
-	return key, other, desired
+	return ecdsaOf(t, key), ecdsaOf(t, other), desired
+}
+
+// ecdsaOf reads the ECDSA key a parsed cosign public key holds, for the executor's image key.
+func ecdsaOf(t *testing.T, key cryptojob.PublicKey) *ecdsa.PublicKey {
+	t.Helper()
+	parsed, err := x509.ParsePKIXPublicKey(key.Bytes)
+	if err != nil {
+		t.Fatalf("reading the key's SPKI: %v", err)
+	}
+	return parsed.(*ecdsa.PublicKey)
 }
 
 const (

@@ -2,13 +2,15 @@ package licence
 
 import (
 	"crypto"
+	"crypto/x509"
 	_ "embed"
 	"encoding/base64"
 	"encoding/json"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/twolock"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
-	"github.com/baori-ai/baori/runtime/internal/egret"
 )
 
 // TestKeys is the setting a test hands its own public keys by, in the keys.json shape. It is honoured only in a test
@@ -21,12 +23,15 @@ const TestKeys = "BAORI_LICENCE_TEST_KEYS"
 //go:embed keys.json
 var shipped []byte
 
-// KeyEntry is one store agent's licence key as keys.json holds it: the key id the envelope names, the scheme the key
-// signs with, and the standard base64 of its PKIX DER public key.
+// KeyEntry is one store agent's licence key generation as keys.json holds it: the key id the licence names, the
+// algorithm and standard base64 public key of its first lock (SPKI DER for ecdsa-p256-sha256), and the key records
+// of its other locks (FR-48; today its ml-dsa-65 key). A licence is a long-lived document, so it verifies only when
+// every lock the crypto suite requires carries one valid signature from this generation (FR-49).
 type KeyEntry struct {
-	KeyID     string `json:"key_id"`
-	Scheme    string `json:"scheme"`
-	PublicKey string `json:"public_key"`
+	KeyID     string              `json:"key_id"`
+	Scheme    string              `json:"scheme"`
+	PublicKey string              `json:"public_key"`
+	Locks     []twolock.KeyRecord `json:"locks,omitempty"`
 }
 
 // KeyFile is keys.json: one entry per store agent, by the store agent's name.
@@ -75,11 +80,49 @@ func (f KeyFile) key(agent string) (dsse.Key, bool) {
 	return dsse.Key{ID: entry.KeyID, Scheme: scheme, Public: public}, true
 }
 
+// locks is the store agent's licence key generation as a two-lock key set, and false when its entry is missing,
+// empty, or any of its keys does not parse. The first lock is read from Scheme and PublicKey; every key belongs to
+// the generation the entry's key id names.
+func (f KeyFile) locks(agent string) (twolock.Keys, string, bool) {
+	entry, ok := f.Keys[agent]
+	if !ok || entry.KeyID == "" || entry.PublicKey == "" || len(entry.Locks) == 0 {
+		return nil, "", false
+	}
+	first, ok := entry.firstLock()
+	if !ok {
+		return nil, "", false
+	}
+	keys, err := twolock.KeysOf(entry.Locks)
+	if err != nil {
+		return nil, "", false
+	}
+	for _, k := range keys {
+		if k.Generation != entry.KeyID {
+			return nil, "", false
+		}
+	}
+	if _, twice := keys[first.ID]; twice {
+		return nil, "", false
+	}
+	keys[first.ID] = first
+	return keys, entry.KeyID, true
+}
+
+// firstLock is the entry's first lock, read from Scheme and PublicKey into the entry's generation.
+func (e KeyEntry) firstLock() (cryptojob.PublicKey, bool) {
+	der, err := base64.StdEncoding.DecodeString(e.PublicKey)
+	if err != nil {
+		return cryptojob.PublicKey{}, false
+	}
+	first, err := cryptojob.ParsePublic(e.Scheme, der, e.KeyID)
+	return first, err == nil
+}
+
 func parsed(text string) (crypto.PublicKey, bool) {
 	der, err := base64.StdEncoding.DecodeString(text)
 	if err != nil || len(der) == 0 {
 		return nil, false
 	}
-	public, err := egret.ParsePublicKey(der)
+	public, err := x509.ParsePKIXPublicKey(der)
 	return public, err == nil
 }

@@ -3,15 +3,18 @@ package main
 import (
 	"crypto"
 	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/rand"
 	"crypto/sha256"
 	"crypto/x509"
+	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/suite"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/twolock"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/signing"
@@ -66,7 +69,7 @@ type documents struct {
 }
 
 func newDocuments(key *ecdsa.PrivateKey, environment string, now func() time.Time) (*documents, error) {
-	signer, err := dsse.NewSigner(pinnedKid, dsse.SchemeECDSAP256SHA256, key)
+	signer, err := lockSignerOf(key, pinnedKid)
 	if err != nil {
 		return nil, err
 	}
@@ -81,13 +84,64 @@ func newDocuments(key *ecdsa.PrivateKey, environment string, now func() time.Tim
 	}, nil
 }
 
-// freshSigner is a signer under a key id over a key nobody pinned.
-func freshSigner(kid string) (dsse.Signer, error) {
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+// lockSignerOf is the two-lock signer of a statement key: the ECDSA P-256 key the connector pins under kid and a
+// fresh ML-DSA-65 key of the same generation.
+func lockSignerOf(key *ecdsa.PrivateKey, kid string) (dsse.Signer, error) {
+	if key == nil {
+		return nil, errors.New("the stand-in has no statement key")
+	}
+	lock := cryptojob.FromECDSA(key, kid)
+	if _, err := cryptojob.ParsePublic(cryptojob.AlgECDSAP256, lock.Public().Bytes, kid); err != nil {
+		return nil, err
+	}
+	pq, _, err := cryptojob.NewSigningKey(suite.JobSignLongLived, cryptojob.AlgMLDSA65, kid, nil)
 	if err != nil {
 		return nil, err
 	}
-	return dsse.NewSigner(kid, dsse.SchemeECDSAP256SHA256, key)
+	g := twolock.Generation{ID: kid, Keys: []cryptojob.PrivateKey{lock, pq}}
+	return lockSigner{keys: g, kid: kid}, nil
+}
+
+// freshSigner is a two-lock signer under a key id over keys nobody pinned.
+func freshSigner(kid string) (dsse.Signer, error) {
+	g, err := twolock.NewGeneration(kid, nil)
+	if err != nil {
+		return nil, err
+	}
+	return lockSigner{keys: g, kid: kid}, nil
+}
+
+// lockSigner signs the stand-in's documents with both long-lived locks (FR-11, FR-48): one DSSE signature per suite
+// signing.longLived algorithm over the PAE, each naming its key. The ECDSA lock is named by the key id the connector
+// pins (egret-1), as Egret's key rotation names it; the other locks are named by their own key ids.
+type lockSigner struct {
+	keys twolock.Generation
+	kid  string
+}
+
+// KeyID is the key id the connector pins the ECDSA lock under.
+func (s lockSigner) KeyID() string { return s.kid }
+
+// Sign signs the payload's PAE with every lock and returns the envelope JSON.
+func (s lockSigner) Sign(pt dsse.PayloadType, payload []byte) ([]byte, error) {
+	if pt == "" {
+		return nil, errors.New("name the payload type of the document to sign")
+	}
+	sigs, err := twolock.Sign(s.keys, twolock.PAE(string(pt), payload))
+	if err != nil {
+		return nil, err
+	}
+	wire := twolock.ToWire(sigs)
+	for _, k := range s.keys.Keys {
+		for j := range wire {
+			if k.Algorithm() == cryptojob.AlgECDSAP256 && wire[j].KeyID == string(k.ID()) {
+				wire[j].KeyID = s.kid
+			}
+		}
+	}
+	return json.Marshal(twolock.Envelope{
+		PayloadType: string(pt), Payload: base64.StdEncoding.EncodeToString(payload), Signatures: wire,
+	})
 }
 
 // forMode makes the reply a mode's sync carries: the statement and its key rotation, each signed under the key the

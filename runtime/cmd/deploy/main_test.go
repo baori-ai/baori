@@ -70,10 +70,10 @@ func TestAC6EF04TheEmbeddedReleaseKeyIsReadWithNoLocalKeyFile(t *testing.T) {
 	var r *refusal
 	switch {
 	case len(embeddedReleaseKey) == 0:
-		if !errors.As(err, &r) || r.code != CodeKeyUnset || key != nil {
+		if !errors.As(err, &r) || r.code != CodeKeyUnset || key.ID != "" {
 			t.Fatalf("the empty placeholder key gave %v, %v, want %s", key, err, CodeKeyUnset)
 		}
-	case err != nil || key == nil:
+	case err != nil || key.ID == "":
 		t.Fatalf("the embedded release key is not a cosign public key: %v", err)
 	}
 }

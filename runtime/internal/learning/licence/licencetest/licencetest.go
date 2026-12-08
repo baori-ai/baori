@@ -1,13 +1,9 @@
-// Package licencetest makes store agent licences for tests: a key pair made for each test, its public half in the
-// keys.json shape a test hands the check through licence.TestKeys, and licences signed with it. No private key leaves
-// the test that made it.
+// Package licencetest makes store agent licences for tests: a licence key generation (both long-lived locks) made for
+// each test, its public half in the keys.json shape a test hands the check through licence.TestKeys, and licences
+// signed with both locks. No private key leaves the test that made it.
 package licencetest
 
 import (
-	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/rand"
-	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"os"
@@ -16,32 +12,40 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/twolock"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/learning/licence"
 )
 
-// Kit is one store agent's licence key made for one test.
+// Kit is one store agent's licence key generation made for one test.
 type Kit struct {
 	Agent string
 	KeyID string
-	key   *ecdsa.PrivateKey
+	keys  twolock.Generation
 }
 
-// New makes a fresh P-256 licence key for the store agent.
+// New makes a fresh licence key generation for the store agent: one key per long-lived lock of the crypto suite.
 func New(tb testing.TB, agent string) Kit {
 	tb.Helper()
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	id := "eliyce-licence-" + agent
+	keys, err := twolock.NewGeneration(id, nil)
 	Check(tb, err)
-	return Kit{Agent: agent, KeyID: "eliyce-licence-" + agent, key: key}
+	return Kit{Agent: agent, KeyID: id, keys: keys}
 }
 
-// Keys is the key file trusting the kit's public key for its agent.
+// Keys is the key file trusting the kit's key generation for its agent: its first lock as scheme and public key,
+// the others as key records.
 func (k Kit) Keys(tb testing.TB) licence.KeyFile {
 	tb.Helper()
-	der, err := x509.MarshalPKIXPublicKey(&k.key.PublicKey)
-	Check(tb, err)
+	records := k.keys.Records(time.Time{})
+	if len(records) == 0 {
+		tb.Fatal("the kit holds no keys")
+		return licence.KeyFile{}
+	}
+	first := k.keys.Keys[0].Public()
 	entry := licence.KeyEntry{
-		KeyID: k.KeyID, Scheme: string(dsse.SchemeECDSAP256SHA256), PublicKey: base64.StdEncoding.EncodeToString(der),
+		KeyID: k.KeyID, Scheme: first.Algorithm, PublicKey: base64.StdEncoding.EncodeToString(first.Bytes),
+		Locks: records[1:],
 	}
 	return licence.KeyFile{Format: 1, Keys: map[string]licence.KeyEntry{k.Agent: entry}}
 }
@@ -70,14 +74,12 @@ func stamp(at time.Time) contract.UtcTime {
 	return contract.UtcTime(at.UTC().Format(time.RFC3339))
 }
 
-// Sign signs the licence as a DSSE envelope with the licence payload type under the kit's key.
+// Sign signs the licence as a DSSE envelope with the licence payload type under both locks of the kit's keys.
 func (k Kit) Sign(tb testing.TB, doc contract.Licence) []byte {
 	tb.Helper()
-	signer, err := dsse.NewSigner(k.KeyID, dsse.SchemeECDSAP256SHA256, k.key)
-	Check(tb, err)
 	payload, err := json.Marshal(doc)
 	Check(tb, err)
-	envelope, err := signer.Sign(dsse.PayloadTypeLicence, payload)
+	envelope, err := twolock.SignEnvelope(k.keys, string(dsse.PayloadTypeLicence), payload)
 	Check(tb, err)
 	return envelope
 }
