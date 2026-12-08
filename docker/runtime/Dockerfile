@@ -48,6 +48,10 @@ RUN mkdir -p /var/task/plans && chmod +x /var/task/bootstrap /var/task/guard /va
     chown -R 2000:2000 /var/task
 # The guard serves on this port in server mode; the published port reaches it. Lambda ignores EXPOSE.
 EXPOSE 4317
+# Settings the bootstrap reads, with their defaults. The worker listens on the loopback inside the container only, so
+# it is never published. BAORI_WORKER_PORT 0 takes any free port and the worker writes it to BAORI_WORKER_PORT_FILE.
+# BAORI_GUARD_CONSOLE is an optional http(s) console address, passed to the guard as --console; it has no default.
+ENV BAORI_WORKER_PORT=4318 BAORI_WORKER_PORT_FILE=/tmp/baori-worker.port
 # A fixed non-root user so the server runs unprivileged; the guard and worker bind only loopback and ports above 1024.
 USER 2000:2000
 # provided:al2023 runs ${LAMBDA_TASK_ROOT}/bootstrap under the RIE; keep its own entrypoint. Compose overrides the

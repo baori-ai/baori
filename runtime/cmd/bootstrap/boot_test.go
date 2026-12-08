@@ -18,11 +18,14 @@ import (
 )
 
 // helperKey makes this test binary stand in for the guard or the worker when the bootstrap starts it: it exits with
-// the code the value names, so a test runs the real start and wait code without the image's files.
+// the code the value names, so a test runs the real start and wait code without the image's files. With "port" it
+// stands in for a worker started on port 0: it writes helperPortKey's value to the port file keyPortFile names, as a
+// fresh worker does once the bootstrap removed the stale file, and exits.
 const (
-	helperKey    = "BAORI_BOOTSTRAP_TEST_HELPER"
-	keyGuardAddr = "BAORI_GUARD_ADDR"
-	serverUp     = "bootstrap: mode=server guard up=true, worker up=true (node v25.0.0)"
+	helperKey     = "BAORI_BOOTSTRAP_TEST_HELPER"
+	helperPortKey = "BAORI_BOOTSTRAP_TEST_PORT"
+	keyGuardAddr  = "BAORI_GUARD_ADDR"
+	serverUp      = "bootstrap: mode=server guard up=true, worker up=true (node v25.0.0)"
 )
 
 func TestMain(m *testing.M) {
@@ -36,6 +39,9 @@ func TestMain(m *testing.M) {
 		os.Exit(0)
 	case "term":
 		awaitTerm()
+	case "port":
+		_ = os.WriteFile(os.Getenv(keyPortFile), []byte(os.Getenv(helperPortKey)), 0o600) //nolint:gosec // the test's file
+		os.Exit(0)
 	}
 	os.Exit(m.Run())
 }
