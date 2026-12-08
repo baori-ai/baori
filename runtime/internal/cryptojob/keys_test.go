@@ -109,3 +109,17 @@ func TestAC7PublicKeysOfAnotherKindAreRefused(t *testing.T) {
 		t.Fatalf("NewSecretKey took an empty id: %v", err)
 	}
 }
+
+func TestFromPublicAcceptsAnECDSAKeyAndRefusesOthers(t *testing.T) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, ok := FromPublic(&key.PublicKey, "g1")
+	if !ok || got.ID != FromECDSAPublic(&key.PublicKey, "g1").ID || got.Generation != "g1" {
+		t.Fatalf("an ecdsa public key was not adapted: %+v %v", got, ok)
+	}
+	if _, ok := FromPublic("not a key", "g1"); ok {
+		t.Fatal("a value that is not an ecdsa public key was accepted")
+	}
+}

@@ -1,6 +1,7 @@
 package cryptojob
 
 import (
+	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/mldsa"
@@ -132,6 +133,16 @@ func FromECDSAPublic(k *ecdsa.PublicKey, generation string) PublicKey {
 		der = nil
 	}
 	return PublicKey{ID: PublicKeyID(AlgECDSAP256, der), Algorithm: AlgECDSAP256, Generation: generation, Bytes: der}
+}
+
+// FromPublic adapts a public key held as a crypto.PublicKey, such as a certificate's, to a PublicKey. It reports false
+// when the key is not an ECDSA P-256 key.
+func FromPublic(k crypto.PublicKey, generation string) (PublicKey, bool) {
+	public, ok := k.(*ecdsa.PublicKey)
+	if !ok {
+		return PublicKey{}, false
+	}
+	return FromECDSAPublic(public, generation), true
 }
 
 // ParsePublicPEM reads a PEM "PUBLIC KEY" block holding an ECDSA P-256 SPKI.

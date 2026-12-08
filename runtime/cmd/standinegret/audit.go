@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"crypto/ecdsa"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -153,12 +152,11 @@ func verified(key *dsse.Key, raw json.RawMessage) bool {
 	if key == nil || json.Unmarshal(raw, &c) != nil {
 		return false
 	}
-	public, ok := key.Public.(*ecdsa.PublicKey)
+	server, ok := cryptojob.FromPublic(key.Public, "")
 	signature, err := base64.RawURLEncoding.DecodeString(c.Signature)
 	if !ok || err != nil || c.Signature == "" {
 		return false
 	}
-	server := cryptojob.FromECDSAPublic(public, "")
 	return cryptojob.VerifyRequest(server, auditfeed.ConfirmationBytes(c),
 		cryptojob.Signature{KeyID: server.ID, Value: signature}) == nil
 }
