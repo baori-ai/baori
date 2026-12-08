@@ -212,7 +212,8 @@ services:
       POSTGRES_PASSWORD: baori
       POSTGRES_DB: baori
     ports:
-      - '5432:5432'
+      # Host side is 5432 unless BAORI_POSTGRES_PUBLISH says otherwise (e.g. 127.0.0.1:0 for a free port); containers use postgres:5432.
+      - '${BAORI_POSTGRES_PUBLISH:-5432}:5432'
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U baori']
       interval: 2s

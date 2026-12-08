@@ -236,7 +236,9 @@ func (p *proof) prepare() error {
 	}); err != nil {
 		return err
 	}
-	p.env = append(os.Environ(), "BAORI_SECRETS_DIR="+p.secretDir,
+	// The connector reaches postgres over the compose network, so the proof asks Docker for a free loopback port
+	// instead of the fixed 5432 a developer's own database may already hold.
+	p.env = append(os.Environ(), "BAORI_SECRETS_DIR="+p.secretDir, "BAORI_POSTGRES_PUBLISH=127.0.0.1:0",
 		"BAORI_TEST_STANDIN_TLS_CERT="+base64.StdEncoding.EncodeToString(certPEM),
 		"BAORI_TEST_STANDIN_TLS_KEY="+base64.StdEncoding.EncodeToString(keyPEM),
 		"BAORI_TEST_EGRET_CA="+base64.StdEncoding.EncodeToString(certPEM),
