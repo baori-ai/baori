@@ -7,6 +7,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/twolock"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
+	"github.com/baori-ai/baori/runtime/internal/egret/lockset"
 )
 
 // @obligation AC-66
@@ -38,10 +39,10 @@ func TestAC66APinnedGenerationVerifiesADocumentUnderBothLocks(t *testing.T) {
 
 func lockedEdgesRefuse(t *testing.T, pinned Pinned, records []twolock.KeyRecord, envelope string, now time.Time) {
 	t.Helper()
-	if signer := generationSigner(nil, dsse.PayloadTypeC9DesiredState, envelope, now); signer != "" {
+	if signer := lockset.Signer(nil, dsse.PayloadTypeC9DesiredState, envelope, now); signer != "" {
 		t.Fatalf("got signer %q with no keys, want none", signer)
 	}
-	if signer := generationSigner(pinned.keys, dsse.PayloadTypeC9DesiredState, "{}", now); signer != "" {
+	if signer := lockset.Signer(pinned.keys, dsse.PayloadTypeC9DesiredState, "{}", now); signer != "" {
 		t.Fatalf("got signer %q for an envelope that does not verify, want none", signer)
 	}
 	if _, err := NewPinnedLocks(nil, nil); err == nil {

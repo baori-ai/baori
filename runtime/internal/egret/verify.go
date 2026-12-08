@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"crypto"
 	"crypto/x509"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"slices"
@@ -13,6 +12,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/twolock"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
+	"github.com/baori-ai/baori/runtime/internal/egret/lockset"
 )
 
 // rootKeyID is the key id the root key is pinned under when it is given as a bare public key.
@@ -57,41 +57,16 @@ func NewPinnedKeys(root *dsse.Key, keys ...dsse.Key) (Pinned, error) {
 // unsupported-key. The root key stays one entry. A pinned set built from plain keys (NewPinned, NewPinnedKeys) keeps
 // the one-signature rule, as a customer's own key does (C4).
 func NewPinnedLocks(root *dsse.Key, records []twolock.KeyRecord) (Pinned, error) {
-	set, err := dsse.LockKeySet(records)
+	keys, err := lockset.Keys(records)
 	if err != nil {
 		return Pinned{}, signatureRefusal(err)
-	}
-	keys := make([]dsse.Key, 0, len(records))
-	for _, record := range records {
-		key, ok := lockKeyOf(set, record.KID)
-		if !ok {
-			return Pinned{}, Refusal{Code: string(dsse.CodeUnsupportedKey)}
-		}
-		keys = append(keys, key)
 	}
 	return NewPinnedKeys(root, keys...)
 }
 
-func lockKeyOf(set *dsse.KeySet, kid string) (dsse.Key, bool) {
-	public, ok := set.ByID(cryptojob.KeyID(kid))
-	if !ok {
-		return dsse.Key{}, false
-	}
-	return dsse.LockKey(public), true
-}
-
 // Locked says whether the set verifies by generation: it is built from key records, not from plain keys.
 func (p Pinned) Locked() bool {
-	return locked(p.keys)
-}
-
-func locked(keys []dsse.Key) bool {
-	return len(keys) > 0 && isLock(keys[0])
-}
-
-func isLock(key dsse.Key) bool {
-	_, ok := key.Public.(cryptojob.PublicKey)
-	return ok
+	return lockset.Locked(p.keys)
 }
 
 // NewPinned returns a pinned set over P-256 document keys by key id and a P-256 root key, each declaring
@@ -194,8 +169,8 @@ func verifyShape(keys []dsse.Key, pt dsse.PayloadType, raw string, into any, now
 // signer. Under plain keys it verifies the envelope under each key alone through dsse.Verifier. Under key records
 // the signer is the generation that passed, named by its ECDSA lock, the lock that keeps the id a reader pins.
 func signerOf(keys []dsse.Key, pt dsse.PayloadType, raw string, now time.Time) string {
-	if locked(keys) {
-		return generationSigner(keys, pt, raw, now)
+	if lockset.Locked(keys) {
+		return lockset.Signer(keys, pt, raw, now)
 	}
 	for _, key := range keys {
 		one, err := dsse.NewKeySet(key)
@@ -203,24 +178,6 @@ func signerOf(keys []dsse.Key, pt dsse.PayloadType, raw string, now time.Time) s
 			continue
 		}
 		if _, err := dsse.NewVerifier(one).Verify([]byte(raw), pt); err == nil {
-			return key.ID
-		}
-	}
-	return ""
-}
-
-func generationSigner(keys []dsse.Key, pt dsse.PayloadType, raw string, now time.Time) string {
-	set, err := dsse.NewKeySet(keys...)
-	if err != nil {
-		return ""
-	}
-	_, generation, err := dsse.VerifyLocks([]byte(raw), pt, set, now)
-	if err != nil {
-		return ""
-	}
-	for _, key := range keys {
-		if lock, ok := key.Public.(cryptojob.PublicKey); ok && lock.Generation == generation &&
-			lock.Algorithm == cryptojob.AlgECDSAP256 {
 			return key.ID
 		}
 	}
@@ -369,116 +326,19 @@ func (p Pinned) rotatedKeys(rotation Rotated, issued time.Time) ([]dsse.Key, err
 		}
 		return []dsse.Key{key}, nil
 	}
-	entries := append([]KeyEntry{rotation.Key}, rotation.Key.Locks...)
-	entries[0].Locks = nil
-	records, err := lockRecords(entries, issued.Add(-Skew))
-	if err != nil {
-		return nil, err
+	entries := make([]lockset.Entry, 0, 1+len(rotation.Key.Locks))
+	for _, entry := range append([]KeyEntry{rotation.Key}, rotation.Key.Locks...) {
+		entries = append(entries, lockset.Entry{KeyID: entry.KeyID, Scheme: entry.Scheme, PublicKey: entry.PublicKey})
 	}
-	set, err := dsse.LockKeySet(records)
+	records, err := lockset.Records(entries, issued.Add(-Skew))
 	if err != nil {
 		return nil, signatureRefusal(err)
 	}
-	keys := make([]dsse.Key, 0, len(records))
-	for _, record := range records {
-		key, ok := lockKeyOf(set, record.KID)
-		if !ok {
-			return nil, Refusal{Code: string(dsse.CodeUnsupportedKey)}
-		}
-		keys = append(keys, key)
+	keys, err := lockset.Keys(records)
+	if err != nil {
+		return nil, signatureRefusal(err)
 	}
 	return keys, nil
-}
-
-// lockRecords reads a rotation's key entries as the key records of one generation. A P-256 entry carries its SPKI PEM
-// and an ML-DSA-65 entry its raw public key as base64url, as a key record does; the generation is named by the
-// first ECDSA entry's key id, and each entry's key id must be the id its key gives (FR-43).
-func lockRecords(entries []KeyEntry, from time.Time) ([]twolock.KeyRecord, error) {
-	generation := ""
-	for _, entry := range entries {
-		if entry.Scheme == string(dsse.SchemeECDSAP256SHA256) {
-			generation = entry.KeyID
-			break
-		}
-	}
-	records := make([]twolock.KeyRecord, 0, len(entries))
-	for _, entry := range entries {
-		pub := entry.PublicKey
-		if entry.Scheme == string(dsse.SchemeECDSAP256SHA256) {
-			key, err := dsse.KeyFromPEM(entry.KeyID, dsse.SchemeECDSAP256SHA256, []byte(entry.PublicKey))
-			if err != nil {
-				return nil, signatureRefusal(err)
-			}
-			der, err := x509.MarshalPKIXPublicKey(key.Public)
-			if err != nil {
-				return nil, signatureRefusal(err)
-			}
-			pub = base64.RawURLEncoding.EncodeToString(der)
-		}
-		records = append(records, twolock.KeyRecord{
-			KID: entry.KeyID, Alg: entry.Scheme, Pub: pub, Generation: generation,
-			ValidFrom: from.UTC().Format(time.RFC3339),
-		})
-	}
-	return records, nil
-}
-
-// VerifyStatement checks a signed Egret statement: its signature under the statement key in force, or under a key a
-// rotation replaced when the statement was issued before that rotation (a statement issued later under a retired key
-// is refused with the dsse code); then the closed statement shape (document-shape), then its window, refused with
-// statement-expired. Nothing reads the payload before the signature passes. Its audit checkpoint is checked against
-// the last recorded by the caller.
-func VerifyStatement(pinned Pinned, raw string, now time.Time) (Verified, EgretStatement, error) {
-	return verifyStatement(pinned, nil, raw, now)
-}
-
-// VerifyStatementFor is VerifyStatement that also checks who the statement is for: after its signature and shape, and
-// before its window, the audience it names must be for expected: always this server's name, and its project once
-// expected names one (a trust policy in force does). A statement for another server, or for another project once
-// there is one, is refused with statement-audience-mismatch. An expected audience with no server is not set, so it
-// fails closed: every statement is refused.
-func VerifyStatementFor(pinned Pinned, expected StatementAudience, raw string, now time.Time) (Verified,
-	EgretStatement, error,
-) {
-	return verifyStatement(pinned, &expected, raw, now)
-}
-
-func verifyStatement(pinned Pinned, expected *StatementAudience, raw string, now time.Time) (Verified,
-	EgretStatement, error,
-) {
-	verified, err := verifyShape(pinned.keys, dsse.PayloadTypeC9EgretStatement, raw, nil, now)
-	if err != nil {
-		verified, err = pinned.verifyRetired(raw, now, err)
-	}
-	if err != nil {
-		return Verified{}, EgretStatement{}, err
-	}
-	statement, err := ReadEgretStatement(verified.Payload)
-	if err != nil {
-		return Verified{}, EgretStatement{}, ErrShape
-	}
-	if expected != nil && !expected.Names(statement.Audience) {
-		return Verified{}, EgretStatement{}, ErrStatementAudience
-	}
-	if verified.Fresh.Within(now, LifetimeOf(dsse.PayloadTypeC9EgretStatement)) != nil {
-		return Verified{}, EgretStatement{}, ErrStatementExpired
-	}
-	return verified, statement, nil
-}
-
-// verifyRetired verifies a statement under each retired key whose rotation came after the statement was issued. With
-// none, the first refusal stands.
-func (p Pinned) verifyRetired(raw string, now time.Time, first error) (Verified, error) {
-	for _, old := range p.retired {
-		verified, err := verifyShape(old.keys, dsse.PayloadTypeC9EgretStatement, raw, nil, now)
-		if err != nil {
-			continue
-		}
-		if issued, ok := readUTC(verified.Fresh.IssuedAt); ok && issued.Before(old.until) {
-			return verified, nil
-		}
-	}
-	return Verified{}, first
 }
 
 // Sentence says what to fix for a refusal, holding no value the refusal was about. A compact JWS tells the operator to
