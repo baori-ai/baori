@@ -254,6 +254,7 @@ void test('AC-02: location-request and location-upload pass their fixtures, and 
   assert.deepEqual(Object.keys(doc.paths as Json).sort(), [
     '/_baori/v1/locations/{location}',
     '/_baori/v1/locations/{location}/environments/{environment}',
+    '/_baori/v1/locations/{location}/environments/{environment}/desired',
   ])
 })
 

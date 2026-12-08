@@ -1,0 +1,69 @@
+{
+  "interval_seconds": 60,
+  "fast": false,
+  "reconcile": false,
+  "dropped": false,
+  "statement": {
+    "payloadType": "application/vnd.baori.c9.egret-statement.v1+json",
+    "payload": "eyJleGFtcGxlIjp0cnVlfQ==",
+    "signatures": [
+      {
+        "keyid": "egret-document-1",
+        "sig": "MEUCIQDm8D7u0zFGvIHtE8m1r1vC0n4mGbY5k0r9i4c9w2e1aAIgJ6b0rXK8m2F3c5f1q7z9y2a4b6d8e0g2i4k6m8o0q2s="
+      }
+    ]
+  },
+  "key_rotation": {
+    "payloadType": "application/vnd.baori.c9.key-rotation.v1+json",
+    "payload": "eyJleGFtcGxlIjp0cnVlfQ==",
+    "signatures": [
+      {
+        "keyid": "egret-document-1",
+        "sig": "MEUCIQDm8D7u0zFGvIHtE8m1r1vC0n4mGbY5k0r9i4c9w2e1aAIgJ6b0rXK8m2F3c5f1q7z9y2a4b6d8e0g2i4k6m8o0q2s="
+      }
+    ]
+  },
+  "audit": {
+    "contract_version": "egret.audit.batch.v1",
+    "answer": "events",
+    "company": "01m89htrxp29v1q0swgp814fr5",
+    "first_sequence": 1,
+    "last_sequence": 2,
+    "settings_version": 1,
+    "events": [
+      {
+        "ulid": "01m9bd4zr4n0xexzv89d5yhns6",
+        "sequence": 1,
+        "recorded_at": "2026-12-08T10:00:00.000000Z",
+        "code": "agent.installed",
+        "actor_kind": "user",
+        "actor_id": "01m9bd4zr4n0xexzv89d5yhns7",
+        "subject_kind": "agent",
+        "subject_id": "01m9bd4zr4n0xexzv89d5yhns8",
+        "object_kind": null,
+        "object_id": null,
+        "reason": null,
+        "codes": null,
+        "previous_hash": "969df692d102c19467cca9d57554f1bf6c9d46a7d660e1061b0c62bb60219fb6",
+        "hash": "2bbf5392b356079290687e23e14aef12041403627ffa001f4f380f71f5483a44"
+      },
+      {
+        "ulid": "01m9bd4zr4n0xexzv89d5yhns9",
+        "sequence": 2,
+        "recorded_at": "2026-12-08T10:00:05.123456Z",
+        "code": "approval.answered",
+        "actor_kind": "user",
+        "actor_id": "01m9bd4zr4n0xexzv89d5yhns7",
+        "subject_kind": "approval",
+        "subject_id": "01m9bd4zr4n0xexzv89d5yhnsa",
+        "object_kind": "agent",
+        "object_id": "01m9bd4zr4n0xexzv89d5yhns8",
+        "reason": "approved",
+        "codes": ["risk-high"],
+        "previous_hash": "2bbf5392b356079290687e23e14aef12041403627ffa001f4f380f71f5483a44",
+        "hash": "969dfddc789066679ce032e7d4a0b3dfd6a1487452bf61f1bcbf3d8a576b070f"
+      }
+    ]
+  },
+  "contract_version": "1"
+}

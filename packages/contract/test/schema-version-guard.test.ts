@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import {
@@ -268,4 +268,54 @@ void test('UE-05 AC-5: the README lists the published set, connector and the roa
   assert.match(section, /The 24-month promise starts at launch/)
   assert.match(section, /`contract-v1\.0\.0-rc\.N`/)
   assert.ok(section.includes('`https://baori.ai/schema/<name>/v<major>.json`'), 'the id layout')
+})
+
+const schemaFilesOnDisk = (dir = 'schema'): string[] =>
+  readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory()
+      ? schemaFilesOnDisk(`${dir}/${entry.name}`)
+      : entry.name.endsWith('.json')
+        ? [`${dir}/${entry.name}`.slice('schema/'.length)]
+        : [],
+  )
+
+// @obligation AC-10
+void test('AC-10: every schema file under schema/ has exactly one row and every schema row a file; the published set is the pinned one', () => {
+  const rows = Object.keys(record).filter((name) => !name.startsWith('crypto/'))
+  assert.deepEqual(schemaFilesOnDisk().sort(), rows.sort())
+  assert.equal(new Set(Object.keys(record)).size, Object.keys(record).length)
+  assert.deepEqual(Object.keys(record).sort(), [...versionedSchemas].sort())
+  const published = Object.keys(record).filter((name) => record[name]?.mark === 'published')
+  assert.deepEqual(published.sort(), publishedSet)
+  assert.deepEqual(versionProblems({ files, record, ...withBaseline() }), [])
+})
+
+// @obligation AC-11
+void test('AC-11: case, receipt, brain, picture, usage, state and the eight screen schemas stay internal; connector stays published', () => {
+  const internal = ['case', 'receipt', 'brain', 'picture', 'usage', 'state']
+  const screens = [
+    'approvers',
+    'connections',
+    'controls',
+    'models',
+    'pinned',
+    'recorded',
+    'tools',
+    'verified',
+  ]
+  for (const name of [...internal, ...screens]) {
+    assert.equal(record[`${name}.json`]?.mark, 'internal', name)
+  }
+  assert.equal(record['connector.json']?.mark, 'published')
+})
+
+// @obligation AC-11
+void test('AC-11: the README cites the ruling for the internal set and pins the Egret commit the audit batch was copied from', () => {
+  const readme = read('README.md')
+  const section = readme.slice(readme.indexOf('## Versions and the published set'))
+  assert.match(section, /25 November 2026, question 4/)
+  assert.match(section, /AF-D128/)
+  assert.match(section, /AF-D121/)
+  assert.match(section, /egret\.audit\.batch\.v1/)
+  assert.match(section, /egret@d33f3503/)
 })

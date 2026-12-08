@@ -38,9 +38,201 @@
       },
       "description": "Renewed store agent licences Egret relays, at most one per installed store agent: each a DSSE envelope with payload type application/vnd.baori.licence.v1+json. Egret only carries them. The runtime verifies each against the embedded Eliyce key and refuses one signed by any other key, even though Egret sent it. Left out when there is none."
     },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_version",
+        "answer",
+        "company",
+        "first_sequence",
+        "last_sequence",
+        "settings_version",
+        "events"
+      ],
+      "description": "The next batch of the company's delivered audit chain: egret.audit.batch.v1, Egret-defined, mirroring Egret's AuditBatch toArray exactly (egret@d33f3503). answer says why a batch is empty (empty, needs_update, asleep); an empty batch has null first and last sequence and no events. At most 500 events (audit.delivery.batch_size). The connector stores it whole after its chain check or not at all, and confirms it in the next report's audit_confirmation. Left out when there is none.",
+      "properties": {
+        "contract_version": {
+          "const": "egret.audit.batch.v1"
+        },
+        "answer": {
+          "enum": ["events", "empty", "needs_update", "asleep"]
+        },
+        "company": {
+          "type": "string",
+          "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
+        },
+        "first_sequence": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_sequence": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "settings_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "description": "The egret_settings schema version the batch needs."
+        },
+        "events": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "$ref": "#/$defs/auditEvent"
+          }
+        }
+      }
+    },
     "contract_version": {
       "const": "1",
       "description": "The connector-link contract version every document and call names."
+    }
+  },
+  "$defs": {
+    "auditEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ulid",
+        "sequence",
+        "recorded_at",
+        "code",
+        "actor_kind",
+        "actor_id",
+        "subject_kind",
+        "subject_id",
+        "object_kind",
+        "object_id",
+        "reason",
+        "codes",
+        "previous_hash",
+        "hash"
+      ],
+      "description": "One delivered audit event as Egret's TakeAuditBatch writes it: identifiers and codes only, its hashed fields, previous hash and hash.",
+      "properties": {
+        "ulid": {
+          "type": "string",
+          "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "recorded_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "description": "UTC to the microsecond, exactly as hashed."
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9._-]*$"
+        },
+        "actor_kind": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9._-]*$"
+        },
+        "actor_id": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "subject_kind": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9._-]*$"
+        },
+        "subject_id": {
+          "type": "string",
+          "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
+        },
+        "object_kind": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 32,
+              "pattern": "^[a-z][a-z0-9._-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "object_id": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[a-z][a-z0-9._-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "codes": {
+          "oneOf": [
+            {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32,
+              "items": {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[a-z][a-z0-9._-]*$"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "previous_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
     }
   }
 }

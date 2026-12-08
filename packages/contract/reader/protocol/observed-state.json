@@ -160,6 +160,37 @@
     "c9_refused": {
       "$ref": "#/$defs/c9Refused"
     },
+    "refused_releases": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/refusedRelease"
+      },
+      "description": "Each release refused on this server, newest first, at most 32: its digest, environment, refusal code and time. Never the desired-state body or a settings value. refusals.release stays the total count. Left out when there is none."
+    },
+    "approvals": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/approvalDetail"
+      },
+      "description": "The approvals asked on this server, at most 64: the agent, the plan risk, the role codes asked, when it is due and its status. Who was asked travels as role codes from approvers.json only, never a person's name or email. Left out when there is none."
+    },
+    "audit_confirmation": {
+      "$ref": "#/$defs/auditConfirmation"
+    },
+    "asleep_at": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "The sleep notice: when the connector is going to sleep, seconds since the epoch. Left out when it is not."
+    },
+    "settings_schema_version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647,
+      "description": "The highest version in egret_settings.schema_versions. Left out when BAORI_EGRET_SETTINGS_DATABASE_URL is unset."
+    },
     "contract_version": {
       "const": "1",
       "description": "The connector-link contract version every document and call names."
@@ -222,6 +253,12 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991
+        },
+        "expires_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "When the policy in force expires, Unix seconds like break_glass.at. Left out when the policy has no expiry."
         },
         "expired": {
           "type": "boolean",
@@ -606,6 +643,127 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9._:-]{1,128}$",
       "description": "The name this server reports and checks viewing links and statements against: BAORI_SERVER_NAME, else the host of server_origin with its port. Sent only beside server_origin."
+    },
+    "refusedRelease": {
+      "type": "object",
+      "required": ["release", "environment", "code", "at"],
+      "description": "One refused release: codes, a digest and a time only.",
+      "properties": {
+        "release": {
+          "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest"
+        },
+        "environment": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "When it was refused, seconds since the epoch."
+        }
+      }
+    },
+    "approvalDetail": {
+      "type": "object",
+      "required": ["agent", "risk", "asked_roles", "due_at", "status"],
+      "description": "One approval asked: the agent, the plan risk, the role codes asked, when it is due and its status. Never a person.",
+      "properties": {
+        "agent": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "risk": {
+          "enum": ["low", "medium", "high"]
+        },
+        "asked_roles": {
+          "type": "array",
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "description": "The role codes asked, as approvers.json names them; never a person's name or email."
+        },
+        "due_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "When the approval is due, seconds since the epoch."
+        },
+        "status": {
+          "enum": ["pending", "approved", "declined", "expired"]
+        }
+      }
+    },
+    "auditConfirmation": {
+      "description": "The answer to the last egret.audit.batch.v1 batch: a signed confirmation of the last sequence and hash stored, repeated in every report until a later batch moves past it, or the refusal code of a batch refused, with nothing stored.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["contract_version", "company", "last_sequence", "last_hash", "signature"],
+          "properties": {
+            "contract_version": {
+              "const": "egret.audit.batch.v1"
+            },
+            "company": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$",
+              "description": "The company ULID the batch named."
+            },
+            "last_sequence": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "last_hash": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "description": "The hash of the last stored event, lowercase hex SHA-256 as Egret writes it."
+            },
+            "signature": {
+              "type": "string",
+              "maxLength": 8192,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "description": "Base64url without padding: the enrolled key's signature over the canonical bytes of contract_version, company, last_sequence and last_hash."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["contract_version", "company", "refused"],
+          "properties": {
+            "contract_version": {
+              "const": "egret.audit.batch.v1"
+            },
+            "company": {
+              "type": "string",
+              "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
+            },
+            "refused": {
+              "enum": [
+                "audit-contract-version",
+                "audit-company",
+                "audit-sequence-gap",
+                "audit-sequence-overlap",
+                "audit-chain-broken",
+                "audit-hash-mismatch",
+                "audit-batch-too-large"
+              ],
+              "description": "Why the batch was refused; nothing of it was stored."
+            }
+          }
+        }
+      ]
     }
   }
 }

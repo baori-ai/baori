@@ -32,6 +32,7 @@ void test('UE-04 AC-5: C9 carries down only the Egret statement and key_rotation
   })
   assert.deepEqual(documents.sort(), downDocuments)
   assert.deepEqual(properties.sort(), [
+    'audit',
     'contract_version',
     'dropped',
     'fast',
