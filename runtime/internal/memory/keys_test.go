@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/hmac"
 	"crypto/sha256"
+	"errors"
 	"testing"
 )
 
@@ -57,5 +58,25 @@ func TestAC117TheTicketKeyHasItsOwnLabelAndNeverEqualsAnotherKey(t *testing.T) {
 		if bytes.Equal(keys.Ticket, other) {
 			t.Fatal("the ticket key repeats another key")
 		}
+	}
+}
+
+// @obligation AC-6
+// TestAnEmptyMemoryKeyGivesAnErrorAndNothingDerived proves the checked derivation and digest refuse an empty key with
+// a sentence that names no key material, and give no key or digest to use.
+func TestAnEmptyMemoryKeyGivesAnErrorAndNothingDerived(t *testing.T) {
+	keys, err := DeriveChecked(nil)
+	if !errors.Is(err, ErrEmptyKey) || keys.Seal != nil || keys.Digest != nil {
+		t.Fatalf("an empty memory key gave %v, %v", keys, err)
+	}
+	if digest, err := DigestChecked(nil, "customer", "c-42"); !errors.Is(err, ErrEmptyKey) || digest != "" {
+		t.Fatalf("an empty digest key gave %q, %v", digest, err)
+	}
+	root := bytes.Repeat([]byte{7}, 32)
+	if got, err := DeriveChecked(root); err != nil || !bytes.Equal(got.Seal, Derive(root).Seal) {
+		t.Fatalf("a good key gave %v", err)
+	}
+	if digest, err := DigestChecked(root, "customer", "c-42"); err != nil || digest != Digest(root, "customer", "c-42") {
+		t.Fatalf("a good digest key gave %q, %v", digest, err)
 	}
 }

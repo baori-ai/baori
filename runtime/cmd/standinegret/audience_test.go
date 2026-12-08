@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto"
 	"crypto/ecdsa"
 	"encoding/json"
 	"net/http/httptest"
@@ -51,7 +50,7 @@ func enrolAs(t *testing.T, connector map[string]string) (*standIn, *ecdsa.Privat
 // connectorTakes runs a reply the stand-in serves through the connector's apply pipeline with the audience the
 // connector wiring gives it: this server's name from serverid.Name, the project of the policy in force, and the
 // enrolled id read from the stored server key. It gives the statement's outcome code.
-func connectorTakes(t *testing.T, stand *standIn, settings map[string]string, key, doc *ecdsa.PrivateKey) string {
+func connectorTakes(t *testing.T, stand *standIn, settings map[string]string, key *ecdsa.PrivateKey) string {
 	t.Helper()
 	var reply egret.Reply
 	if err := json.Unmarshal(stand.reply, &reply); err != nil || reply.Statement == "" {
@@ -67,7 +66,7 @@ func connectorTakes(t *testing.T, stand *standIn, settings map[string]string, ke
 		t.Fatal(err)
 	}
 	pipeline := &apply.Pipeline{
-		Pinned: egret.NewPinned(nil, map[string]crypto.PublicKey{pinnedKid: doc.Public()}), Store: store,
+		Pinned: pinnedFor(t, stand.docs), Store: store,
 		Clock: wallClock{}, Environment: stand.environment,
 		Audience: egret.StatementAudience{Server: serverid.Name(lookup(settings)), Project: standInProject},
 		ServerID: egret.ServerID(state),
@@ -93,14 +92,14 @@ func TestAC70StandInStatementIsForTheServerTheConnectorChecks(t *testing.T) {
 	}
 	for name, settings := range cases {
 		t.Run(name, func(t *testing.T) {
-			stand, key, doc := enrolAs(t, settings)
+			stand, key, _ := enrolAs(t, settings)
 			stand.mu.Lock()
 			err := stand.setMode(modeGood)
 			stand.mu.Unlock()
 			if err != nil {
 				t.Fatal(err)
 			}
-			if code := connectorTakes(t, stand, settings, key, doc); code != apply.CodeApplied {
+			if code := connectorTakes(t, stand, settings, key); code != apply.CodeApplied {
 				t.Fatalf("the connector gave %s for the stand-in's statement, want %s", code, apply.CodeApplied)
 			}
 		})

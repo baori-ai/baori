@@ -279,3 +279,18 @@ func TestAC70AReceiptIsNeverWrittenWithoutTheCopiesThatStillHoldTheSubject(t *te
 		t.Fatalf("the receipt gave %+v", receipt)
 	}
 }
+
+// @obligation AC-6
+// TestAnEmptyReceiptSaltGivesAnErrorNotAFingerprint proves the checked fingerprint refuses an empty salt, so no two
+// subjects share a fingerprint, and gives the same fingerprint the plain one does for a real salt.
+func TestAnEmptyReceiptSaltGivesAnErrorNotAFingerprint(t *testing.T) {
+	got, err := subjects.FingerprintChecked(nil, customer, "hmac-sha256:aa")
+	if !errors.Is(err, subjects.ErrEmptySalt) || got != "" {
+		t.Fatalf("an empty salt gave %q, %v", got, err)
+	}
+	salt := []byte("a salt of its own")
+	got, err = subjects.FingerprintChecked(salt, customer, "hmac-sha256:aa")
+	if err != nil || got != subjects.Fingerprint(salt, customer, "hmac-sha256:aa") {
+		t.Fatalf("a real salt gave %q, %v", got, err)
+	}
+}

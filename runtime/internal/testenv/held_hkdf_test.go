@@ -73,6 +73,23 @@ func openByTag(t *testing.T, sealed, key []byte, id string) []byte {
 	return plain
 }
 
+// checkResealed holds the file at path to be tagged under the HKDF key and to open under it.
+func checkResealed(t *testing.T, path string, secret []byte, id string) {
+	t.Helper()
+	resealed, err := os.ReadFile(path) //nolint:gosec // the test's own temp folder
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !sealing.Tagged(resealed) || string(resealed[5:5+int(resealed[4])]) != string(heldKeyID) {
+		t.Fatal("the message was not sealed again, tagged under the HKDF key")
+	}
+	var again Held
+	if err := json.Unmarshal(openByTag(t, resealed, hkdfOf(t, secret, heldLabel), id), &again); err != nil ||
+		again.Connection != "c1" {
+		t.Fatalf("the re-sealed message reads %+v, %v", again, err)
+	}
+}
+
 // @obligation AC-10
 func TestAC10AHeldMessageUnderTheOldHMACDerivationOpensAndIsResealedUnderHKDF(t *testing.T) {
 	secret, now := bytes.Repeat([]byte{5}, 32), time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
@@ -86,18 +103,7 @@ func TestAC10AHeldMessageUnderTheOldHMACDerivationOpensAndIsResealedUnderHKDF(t 
 	if err != nil || held.Connection != "c1" || held.ID != id {
 		t.Fatalf("a message held under the old derivation gave %+v, %v", held, err)
 	}
-	resealed, err := os.ReadFile(path) //nolint:gosec // the test's own temp folder
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !sealing.Tagged(resealed) || string(resealed[5:5+int(resealed[4])]) != string(heldKeyID) {
-		t.Fatal("the message was not sealed again, tagged under the HKDF key")
-	}
-	var again Held
-	if err := json.Unmarshal(openByTag(t, resealed, hkdfOf(t, secret, heldLabel), id), &again); err != nil ||
-		again.Connection != "c1" {
-		t.Fatalf("the re-sealed message reads %+v, %v", again, err)
-	}
+	checkResealed(t, path, secret, id)
 	if held, err := store.Get(id); err != nil || held.Connection != "c1" {
 		t.Fatalf("the re-sealed message gave %+v, %v", held, err)
 	}
@@ -149,7 +155,7 @@ func TestAC16AHeldMessageIsWrittenWithTheSealedFormatTag(t *testing.T) {
 		t.Fatalf("a held message starts % x", sealed[:min(len(sealed), len(head))])
 	}
 	moved := filepath.Join(dir, day(now), "1790000000-ffffffffffffffff"+heldSuffix)
-	if err := os.WriteFile(moved, sealed, fileMode); err != nil {
+	if err := os.WriteFile(moved, sealed, fileMode); err != nil { //nolint:gosec // the test's temp folder
 		t.Fatal(err)
 	}
 	if _, err := store.Get("1790000000-ffffffffffffffff"); !errors.Is(err, ErrSealed) {
@@ -167,18 +173,8 @@ func TestTheHeldStoreFailsClosedWhenItsKeysCannotBeUsed(t *testing.T) {
 	if _, err := newHeldCipher(nil, bytes.Repeat([]byte{5}, 32)); err == nil {
 		t.Fatal("an empty secret gave an old key")
 	}
-	broken := &Store{dir: t.TempDir(), aead: heldCipher{ring: sealing.NewRing(nil)}, now: time.Now}
-	if broken.ConnectionID("mail") != "" || broken.Reference("x") != "" {
-		t.Fatal("a store with no connection key named a connection")
-	}
-	if got := broken.aead.Seal([]byte("d"), nil, []byte("x"), nil); string(got) != "d" {
-		t.Fatalf("a ring with no key sealed %q", got)
-	}
-	if _, err := broken.Put(Held{}); err == nil {
-		t.Fatal("a ring with no key held a message")
-	}
+	checkBrokenStore(t)
 	path := filepath.Join(t.TempDir(), "gone", "x.held")
-	broken.reseal(path, time.Now(), []byte("{}"), "x")
 	secret := bytes.Repeat([]byte{5}, 32)
 	store, err := NewStore(t.TempDir(), secret, time.Now)
 	if err != nil {
@@ -191,4 +187,20 @@ func TestTheHeldStoreFailsClosedWhenItsKeysCannotBeUsed(t *testing.T) {
 	if got := store.aead.Seal(nil, nil, []byte("x"), nil); !sealing.Tagged(got) {
 		t.Fatal("the store's cipher did not seal tagged")
 	}
+}
+
+// checkBrokenStore holds a store whose ring has no key to name no connection, seal nothing and hold nothing.
+func checkBrokenStore(t *testing.T) {
+	t.Helper()
+	broken := &Store{dir: t.TempDir(), aead: heldCipher{ring: sealing.NewRing(nil)}, now: time.Now}
+	if broken.ConnectionID("mail") != "" || broken.Reference("x") != "" {
+		t.Fatal("a store with no connection key named a connection")
+	}
+	if got := broken.aead.Seal([]byte("d"), nil, []byte("x"), nil); string(got) != "d" {
+		t.Fatalf("a ring with no key sealed %q", got)
+	}
+	if _, err := broken.Put(Held{}); err == nil {
+		t.Fatal("a ring with no key held a message")
+	}
+	broken.reseal(filepath.Join(t.TempDir(), "gone", "x.held"), time.Now(), []byte("{}"), "x")
 }

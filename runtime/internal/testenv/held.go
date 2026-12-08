@@ -261,6 +261,7 @@ func (s *Store) reseal(path string, now time.Time, plain []byte, id string) {
 		return
 	}
 	next := path + ".next"
+	//nolint:gosec // path comes from locate, which keeps to the held folder
 	if os.WriteFile(next, sealed, fileMode) != nil || os.Rename(next, path) != nil {
 		_ = os.Remove(next)
 	}

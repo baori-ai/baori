@@ -3,8 +3,6 @@ package egret
 import (
 	"bytes"
 	"crypto"
-	"crypto/ecdsa"
-	"crypto/elliptic"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
@@ -111,9 +109,17 @@ func NewPinned(root crypto.PublicKey, keys map[string]crypto.PublicKey) Pinned {
 	return pinned
 }
 
+// isP256 says whether a public key is an ECDSA P-256 key, by reading its SPKI through the crypto jobs' key reader.
 func isP256(public crypto.PublicKey) bool {
-	key, ok := public.(*ecdsa.PublicKey)
-	return ok && key.Curve == elliptic.P256()
+	if public == nil {
+		return false
+	}
+	der, err := x509.MarshalPKIXPublicKey(public)
+	if err != nil {
+		return false
+	}
+	_, err = cryptojob.ParsePublic(cryptojob.AlgECDSAP256, der, "")
+	return err == nil
 }
 
 func sortedKeys(keys map[string]crypto.PublicKey) []string {

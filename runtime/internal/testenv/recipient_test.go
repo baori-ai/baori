@@ -92,7 +92,7 @@ func TestAHeldFileThatVanishedOrCannotBeReadIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sealed := store.aead.Seal( //nolint:gosec // a fixed nonce for a message broken on purpose
+	sealed := store.aead.Seal(
 		make([]byte, store.aead.NonceSize()), make([]byte, store.aead.NonceSize()), []byte("{"), []byte(id))
 	if err := os.WriteFile(filepath.Join(r.dir, "2026-11-26", id+".held"), sealed, 0o600); err != nil {
 		t.Fatal(err)

@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -124,6 +123,7 @@ func report() egret.ObservedState {
 // sequence; a rotation through Pinned.Rotate. It gives "applied" or the code.
 type receiver struct {
 	pinned egret.Pinned
+	kid    string
 	ledger egret.Ledger
 }
 
@@ -158,7 +158,7 @@ func (r *receiver) check(t *testing.T, mode, want string, reply egret.Reply) {
 	}
 	if mode == modeGood {
 		if _, rotated, err := r.pinned.Rotate(reply.KeyRotation, time.Now(), 0); err != nil ||
-			rotated.Key.KeyID != pinnedKid {
+			rotated.Key.KeyID != r.kid {
 			t.Fatalf("a good reply's key rotation did not apply to the statement key: %v", err)
 		}
 	}
@@ -174,8 +174,8 @@ func (r *receiver) check(t *testing.T, mode, want string, reply egret.Reply) {
 // by its ledger.
 func TestStandInEnrolsSyncsAndServesEachMode(t *testing.T) {
 	r := enrolled(t)
-	server, conn, doc := r.server, r.conn, r.doc
-	connector := &receiver{pinned: egret.NewPinned(nil, map[string]crypto.PublicKey{pinnedKid: doc.Public()})}
+	server, conn := r.server, r.conn
+	connector := receiverFor(t, r.stand.docs)
 	want := []struct{ mode, code string }{
 		{modeGood, applied},
 		{modeWrongSignature, string(dsse.CodeChangedBytes)},

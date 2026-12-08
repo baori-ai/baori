@@ -42,14 +42,7 @@ func schemaFile(t *testing.T) *jsonschema.Schema {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The shipped schema allows key ids of 1..32 characters, but a signing key's own id ("k1:" and 32 hex digits)
-	// is 35, so the check here allows 35 until the schema's keyId pattern is widened (see the handback).
-	const keyID = `"keyId": { "type": "string", "pattern": "^[A-Za-z0-9:._-]{1,32}$" }`
-	widened := bytes.ReplaceAll(raw, []byte(keyID), []byte(strings.Replace(keyID, "{1,32}", "{1,35}", 1)))
-	if bytes.Equal(widened, raw) {
-		t.Fatal("the schema's key id pattern changed; drop the widening in this test")
-	}
-	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(widened))
+	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
 	if err != nil {
 		t.Fatal(err)
 	}

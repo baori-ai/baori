@@ -21,16 +21,26 @@ const NoSubject = "-"
 // ErrSubject marks a subject the guard refused: one read from an untrusted value (ruling B), or no usable id.
 var ErrSubject = errors.New("the memory subject is refused")
 
-// Digest is what events, logs and keys carry instead of a subject id (rule 5): an HMAC of the kind and the id under
-// the guard's key, so the same subject has the same digest and the id cannot be read back. It is the keyedDigest job,
-// byte-identical to the HMAC-SHA256 it always was. An empty key is a programming error and panics with the job's
-// sentence rather than give every subject one digest.
-func Digest(key []byte, kind, id string) string {
+// DigestChecked is what events, logs and keys carry instead of a subject id (rule 5): an HMAC of the kind and the id
+// under the guard's key, so the same subject has the same digest and the id cannot be read back. It is the keyedDigest
+// job, byte-identical to the HMAC-SHA256 it always was. An empty key gives ErrEmptyKey rather than give every subject
+// one digest.
+func DigestChecked(key []byte, kind, id string) (string, error) {
 	tag, err := cryptojob.KeyedDigest(cryptojob.RawSecret(key), []byte(kind+"\x00"+id))
+	if err != nil {
+		return "", ErrEmptyKey
+	}
+	return "hmac-sha256:" + hex.EncodeToString(tag), nil
+}
+
+// Digest is DigestChecked for a key every caller has already refused when empty. An empty one is a programming error
+// and panics with ErrEmptyKey's sentence rather than give every subject one digest.
+func Digest(key []byte, kind, id string) string {
+	digest, err := DigestChecked(key, kind, id)
 	if err != nil {
 		panic("memory subject digest: " + err.Error()) //nolint:forbidigo // every caller refuses an empty key first
 	}
-	return "hmac-sha256:" + hex.EncodeToString(tag)
+	return digest
 }
 
 // KeyOf is the key of a record, the tenant stamped by the guard.

@@ -19,6 +19,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/keystore"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/suite"
+	harness "github.com/baori-ai/baori/runtime/internal/suite"
 )
 
 const (
@@ -29,27 +30,41 @@ const (
 // Run runs the suite against fresh backends from newBackend.
 func Run(t *testing.T, newBackend func(t *testing.T) keystore.Backend) {
 	t.Helper()
-	t.Run("a record is created once and never overwritten", func(t *testing.T) { createOnce(t, newBackend(t)) })
-	t.Run("markers are appended in order", func(t *testing.T) { appendOnly(t, newBackend(t)) })
-	t.Run("an unknown id is not found", func(t *testing.T) { unknown(t, newBackend(t)) })
-	t.Run("the store refuses a known id and keeps the key", func(t *testing.T) { storeAddOnly(t, newBackend(t)) })
-	t.Run("a key is used only after its announce time", func(t *testing.T) { announceGate(t, newBackend(t)) })
-	t.Run("a retired signing key stays listed and verifies", func(t *testing.T) { retired(t, newBackend(t)) })
+	RunOn(harness.Of(t), func(t harness.T) keystore.Backend { return newBackend(t.Testing()) })
+}
+
+// RunOn runs the suite and reports to t, a real test or a recorder, so a test can run it on a backend that breaks the
+// contract and read which checks name it.
+func RunOn(t harness.T, newBackend func(t harness.T) keystore.Backend) {
+	t.Helper()
+	t.Run("a record is created once and never overwritten", func(t harness.T) { createOnce(t, newBackend(t)) })
+	t.Run("markers are appended in order", func(t harness.T) { appendOnly(t, newBackend(t)) })
+	t.Run("an unknown id is not found", func(t harness.T) { unknown(t, newBackend(t)) })
+	t.Run("the store refuses a known id and keeps the key", func(t harness.T) { storeAddOnly(t, newBackend(t)) })
+	t.Run("a key is used only after its announce time", func(t harness.T) { announceGate(t, newBackend(t)) })
+	t.Run("a retired signing key stays listed and verifies", func(t harness.T) { retired(t, newBackend(t)) })
+}
+
+// must fails the check at once when err is set.
+func must(tb testing.TB, err error) {
+	tb.Helper()
+	if err != nil {
+		tb.Fatal(err)
+	}
 }
 
 // Material is 32 fresh random bytes.
-func Material(t *testing.T) []byte {
-	t.Helper()
+func Material(tb testing.TB) []byte {
+	tb.Helper()
 	b := make([]byte, 32)
-	if _, err := rand.Read(b); err != nil {
-		t.Fatal(err)
-	}
+	_, err := rand.Read(b)
+	must(tb, err)
 	return b
 }
 
 // NoMaterial fails when an error's text holds material as raw bytes, hex or base64 (AC-34).
-func NoMaterial(t *testing.T, err error, material []byte) {
-	t.Helper()
+func NoMaterial(tb testing.TB, err error, material []byte) {
+	tb.Helper()
 	if err == nil || len(material) == 0 {
 		return
 	}
@@ -59,12 +74,12 @@ func NoMaterial(t *testing.T, err error, material []byte) {
 		base64.StdEncoding.EncodeToString(material), base64.RawURLEncoding.EncodeToString(material),
 	} {
 		if strings.Contains(text, form) {
-			t.Fatalf("AC-34 an error holds key material: %q", text)
+			tb.Fatalf("AC-34 an error holds key material: %q", text)
 		}
 	}
 }
 
-func createOnce(t *testing.T, b keystore.Backend) {
+func createOnce(t harness.T, b keystore.Backend) {
 	t.Helper()
 	ctx := context.Background()
 	first, second := []byte(`{"first":true}`), []byte(`{"second":true}`)
@@ -91,12 +106,10 @@ func createOnce(t *testing.T, b keystore.Backend) {
 	}
 }
 
-func appendOnly(t *testing.T, b keystore.Backend) {
+func appendOnly(t harness.T, b keystore.Backend) {
 	t.Helper()
 	ctx := context.Background()
-	if err := b.Create(ctx, "s1:conformance-m", []byte("record")); err != nil {
-		t.Fatal(err)
-	}
+	must(t, b.Create(ctx, "s1:conformance-m", []byte("record")))
 	for _, m := range []string{`{"kind":"announce"}`, `{"kind":"retire"}`} {
 		if err := b.Append(ctx, "s1:conformance-m", []byte(m)); err != nil {
 			t.Fatalf("AC-32 append: %v", err)
@@ -113,7 +126,7 @@ func appendOnly(t *testing.T, b keystore.Backend) {
 	}
 }
 
-func unknown(t *testing.T, b keystore.Backend) {
+func unknown(t harness.T, b keystore.Backend) {
 	t.Helper()
 	ctx := context.Background()
 	if _, _, err := b.Read(ctx, "s1:conformance-none"); !errors.Is(err, fs.ErrNotExist) {
@@ -131,7 +144,7 @@ func unknown(t *testing.T, b keystore.Backend) {
 	}
 }
 
-func storeAddOnly(t *testing.T, b keystore.Backend) {
+func storeAddOnly(t harness.T, b keystore.Backend) {
 	t.Helper()
 	ctx := context.Background()
 	s := keystore.Open(b)
@@ -166,8 +179,8 @@ func storeAddOnly(t *testing.T, b keystore.Backend) {
 	}
 }
 
-//nolint:gocognit,gocyclo,funlen // one scenario, read top to bottom
-func announceGate(t *testing.T, b keystore.Backend) {
+//nolint:gocyclo,funlen // one scenario, read top to bottom
+func announceGate(t harness.T, b keystore.Backend) {
 	t.Helper()
 	ctx := context.Background()
 	s := keystore.Open(b)
@@ -179,9 +192,7 @@ func announceGate(t *testing.T, b keystore.Backend) {
 			ID: id, Algorithm: gcm, Purpose: keystore.PurposeLinkSeal, Generation: gen,
 			ValidFrom: past, AnnounceAt: announce,
 		}
-		if err := s.Add(ctx, e, material); err != nil {
-			t.Fatal(err)
-		}
+		must(t, s.Add(ctx, e, material))
 	}
 	add(oldID, "g1", &past, oldKey)
 	add("s1:conformance-new", "g2", nil, newKey)
@@ -196,9 +207,7 @@ func announceGate(t *testing.T, b keystore.Backend) {
 		t.Fatalf("AC-30 before the announce time the current key is %v, %v", current, err)
 	}
 	k, err := s.Get(ctx, "s1:conformance-new")
-	if err != nil {
-		t.Fatal(err)
-	}
+	must(t, err)
 	if _, err := k.Secret(now, false); !errors.Is(err, keystore.ErrNotAnnounced) {
 		t.Fatalf("AC-30 sealing with a key before its announce time: %v", err)
 	}
@@ -226,16 +235,14 @@ func announceGate(t *testing.T, b keystore.Backend) {
 	}
 }
 
-//nolint:gocognit,gocyclo,funlen // one scenario, read top to bottom
-func retired(t *testing.T, b keystore.Backend) {
+//nolint:gocyclo,funlen // one scenario, read top to bottom
+func retired(t harness.T, b keystore.Backend) {
 	t.Helper()
 	ctx := context.Background()
 	s := keystore.Open(b)
 	now := time.Now().UTC()
 	signer, private, err := cryptojob.NewSigningKey(suite.JobSignLongLived, cryptojob.AlgMLDSA65, "g1", rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
+	must(t, err)
 	from := now.Add(-48 * time.Hour)
 	e := keystore.Entry{
 		ID: signer.ID(), Algorithm: signer.Algorithm(), Purpose: keystore.PurposeServerSigning,
@@ -245,16 +252,12 @@ func retired(t *testing.T, b keystore.Backend) {
 		t.Fatalf("AC-31 add a signing key: %v", err)
 	}
 	k, err := s.Get(ctx, signer.ID())
-	if err != nil {
-		t.Fatal(err)
-	}
+	must(t, err)
 	if _, err := k.Signer(now); !errors.Is(err, keystore.ErrNotAnnounced) {
 		t.Fatalf("AC-30 signing before the announce time: %v", err)
 	}
 	NoMaterial(t, err, private)
-	if err := s.Announce(ctx, signer.ID(), from); err != nil {
-		t.Fatal(err)
-	}
+	must(t, s.Announce(ctx, signer.ID(), from))
 	if k, err = s.Get(ctx, signer.ID()); err != nil {
 		t.Fatal(err)
 	}
@@ -263,9 +266,7 @@ func retired(t *testing.T, b keystore.Backend) {
 		t.Fatalf("AC-30 signing after the announce time: %v", err)
 	}
 	signature, err := cryptojob.Sign(suite.JobSignLongLived, held, []byte("statement"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	must(t, err)
 	to := now.Add(-time.Hour)
 	if err := s.MarkRetired(ctx, signer.ID(), to); err != nil {
 		t.Fatalf("AC-31 retire: %v", err)

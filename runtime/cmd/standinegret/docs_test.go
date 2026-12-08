@@ -1,7 +1,7 @@
 package main
 
 import (
-	"crypto"
+	"crypto/ecdsa"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 )
@@ -40,11 +41,31 @@ func payloadFields(t *testing.T, raw string) map[string]json.RawMessage {
 func standInDocuments(t *testing.T) (*documents, *receiver) {
 	t.Helper()
 	key := newKey(t)
-	docs, err := newDocuments(key, "production", time.Now)
+	docs, err := newDocuments(lockOf(key), "production", time.Now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return docs, &receiver{pinned: egret.NewPinned(nil, map[string]crypto.PublicKey{pinnedKid: key.Public()})}
+	return docs, receiverFor(t, docs)
+}
+
+// lockOf is a statement key as the lock of its own generation, named by its key id as the stand-in names it.
+func lockOf(key *ecdsa.PrivateKey) cryptojob.PrivateKey {
+	return cryptojob.FromECDSA(key, string(cryptojob.FromECDSAPublic(&key.PublicKey, "").ID))
+}
+
+// pinnedFor is the pin a connector holds of the stand-in's statement key: its whole generation as key records.
+func pinnedFor(t *testing.T, docs *documents) egret.Pinned {
+	t.Helper()
+	pinned, err := egret.NewPinnedLocks(nil, docs.generation.Records(time.Now().Add(-time.Hour)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return pinned
+}
+
+func receiverFor(t *testing.T, docs *documents) *receiver {
+	t.Helper()
+	return &receiver{pinned: pinnedFor(t, docs), kid: docs.kid}
 }
 
 // sampleFields gives the top-level property names of a contract sample, so the stand-in's documents can be held to
@@ -89,8 +110,9 @@ func TestStandInStatementFollowsTheTrimmedC9(t *testing.T) {
 
 // @obligation UE-35
 // @obligation AC-48
-// TestStandInKeyRotationNamesTheStatementKeyOnly proves a good reply's key rotation names the statement key as its one
-// key with key_use egret-statement, holds only the fields the key-rotation sample names, and the connector applies it.
+// TestStandInKeyRotationNamesTheStatementKeyOnly proves a good reply's key rotation names the statement key, one entry
+// per lock, with key_use egret-statement, holds only the fields the key-rotation sample names, and the connector
+// applies it.
 func TestStandInKeyRotationNamesTheStatementKeyOnly(t *testing.T) {
 	docs, connector := standInDocuments(t)
 	reply, err := docs.forMode(modeGood)
@@ -104,8 +126,8 @@ func TestStandInKeyRotationNamesTheStatementKeyOnly(t *testing.T) {
 	if err := json.Unmarshal(payloadOfEnvelope(t, reply.KeyRotation), &rotation); err != nil {
 		t.Fatal(err)
 	}
-	if rotation.KeyUse != keyUseStatement || len(rotation.Keys) != 1 {
-		t.Fatalf("the rotation names %q with %d keys, want the statement key alone", rotation.KeyUse, len(rotation.Keys))
+	if rotation.KeyUse != keyUseStatement || len(rotation.Keys) != 2 {
+		t.Fatalf("the rotation names %q with %d keys, want its two locks", rotation.KeyUse, len(rotation.Keys))
 	}
 	for key := range payloadFields(t, reply.KeyRotation) {
 		if !sampleFields(t, "conformance/samples/key-rotation.json")[key] {

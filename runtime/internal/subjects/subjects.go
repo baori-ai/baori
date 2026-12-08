@@ -115,10 +115,11 @@ func (s *Service) subject(asked Asked) (wire.Subject, error) {
 	if err := s.Memory.Missing(); err != nil {
 		return wire.Subject{}, err
 	}
-	return wire.Subject{
-		Tenant: memory.DefaultTenant, SubjectKind: asked.Kind,
-		SubjectDigest: memory.Digest(s.Memory.Key, asked.Kind, asked.ID),
-	}, nil
+	digest, err := memory.DigestChecked(s.Memory.Key, asked.Kind, asked.ID)
+	if err != nil {
+		return wire.Subject{}, err
+	}
+	return wire.Subject{Tenant: memory.DefaultTenant, SubjectKind: asked.Kind, SubjectDigest: digest}, nil
 }
 
 func tagOf(subject wire.Subject) string {
