@@ -44,6 +44,16 @@ const secretSettings = new Set(
   }),
 )
 
+// secretNames is secretfile.Names: every secret setting the connector checks before it starts and reads with _FILE.
+const secretfileSource = readFileSync(
+  join(root, 'runtime/internal/egret/secretfile/secretfile.go'),
+  'utf8',
+)
+const namesBlock = /var Names = \[\]string\{([^}]*)\}/.exec(secretfileSource)?.[1] ?? ''
+const secretNames = new Set(
+  [...namesBlock.matchAll(/"(BAORI_[A-Z0-9_]+)"/g)].map((m) => m[1] ?? ''),
+)
+
 interface Row {
   setting: string
   install: string
@@ -88,8 +98,8 @@ void test('AC-20: the settings table equals the BAORI_* the connector code reads
   const withFile = new Set(rows.filter((row) => row.fileForm === 'yes').map((row) => row.setting))
   assert.deepEqual(
     [...withFile].sort(),
-    [...secretSettings].sort(),
-    'the file form column must name the Secret reads',
+    [...secretNames].sort(),
+    'the file form column must name exactly secretfile.Names',
   )
 })
 
@@ -175,4 +185,51 @@ void test('AC-24: the digest row, the set-up page address and the proof key prec
   )
   assert.match(section, /sha256 that differs stops the start/)
   assert.match(section, /without `BAORI_CONNECTOR_PUBLIC_ADDR` stops the start/)
+})
+
+// @obligation AC-9
+void test('AC-9: secretfile.Names covers every egret.Secret call site and the file form column', () => {
+  assert.ok(secretNames.size >= 14, 'secretfile.Names was not found; the scan rule is broken')
+  assert.ok(
+    secretSettings.size >= 10,
+    'the Secret call scan found too few reads; the scan rule is broken',
+  )
+  assert.ok(!secretSettings.has(''), 'a Secret call names a setting the scan cannot resolve')
+  const unlisted = [...secretSettings].filter((name) => !secretNames.has(name)).sort()
+  assert.deepEqual(unlisted, [], 'read through egret.Secret but missing from secretfile.Names')
+  const withFile = rows.filter((row) => row.fileForm === 'yes').map((row) => row.setting)
+  assert.deepEqual(withFile.sort(), [...secretNames].sort())
+  for (const name of [
+    'BAORI_ERASE_SALT',
+    'BAORI_LOCATION_ROLE_ARN',
+    'BAORI_LOCATION_EXTERNAL_ID',
+    'BAORI_EGRET_SETTINGS_DATABASE_URL',
+  ]) {
+    assert.equal(
+      rows.find((row) => row.setting === name)?.fileForm,
+      'yes',
+      `${name} has no file form row`,
+    )
+  }
+  assert.match(
+    section,
+    /a `_FILE` path that is missing, a folder, unreadable or empty stops the start/,
+  )
+  assert.match(section, /set both directly and as `_FILE` stops the start/)
+  const journey = readFileSync(join(root, 'docs/site-map/journeys/connector-enrolment.md'), 'utf8')
+  assert.match(journey, /secret setting.*stops the start/)
+  assert.ok(journey.includes('runtime/internal/egret/secretfile/secretfile_test.go'))
+  assert.ok(
+    journey.includes('BAORI_LOCATION_ROLE_ARN') && journey.includes('BAORI_LOCATION_EXTERNAL_ID'),
+  )
+})
+
+// @obligation AC-8
+void test('AC-8: road_start reads the erase salt through egret.Secret', () => {
+  const roadStart = withoutComments(
+    readFileSync(join(root, 'runtime/cmd/connector/road_start.go'), 'utf8'),
+  )
+  assert.match(roadStart, /salt:\s+\[\]byte\(egret\.Secret\(env, eraseSaltSetting\)\)/)
+  assert.doesNotMatch(roadStart, /\benv\(eraseSaltSetting\)/)
+  assert.ok(secretSettings.has('BAORI_ERASE_SALT') && secretNames.has('BAORI_ERASE_SALT'))
 })

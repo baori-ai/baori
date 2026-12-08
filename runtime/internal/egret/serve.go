@@ -12,11 +12,11 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/egret/secretfile"
 	"github.com/baori-ai/baori/runtime/internal/egret/serverid"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
@@ -48,8 +48,8 @@ type serveConfig struct {
 // Parts are what the connector command wires into the loop, since they live in sub-packages that build on this one:
 // the production enrol request, the install of the first trust policy the install command carries, the observed state
 // read from the guard, the apply pipeline every reply goes through, the recorder a refused reply is counted in, the
-// wait for the enrolment proof key the set-up page holds, and what runs once the enrolled state is saved. A part left
-// nil does nothing.
+// wait for the enrolment proof key the set-up page holds, what runs once the enrolled state is saved, and the sink the
+// audit batches of each sync reply go to (auditfeed.Feed). A part left nil does nothing.
 type Parts struct {
 	Enrol       func(ctx context.Context, client *http.Client, request EnrolRequest) error
 	FirstPolicy func(ctx context.Context) error
@@ -58,6 +58,7 @@ type Parts struct {
 	Refused     func(err error)
 	ProofKey    func(ctx context.Context) ([]byte, error)
 	Enrolled    func()
+	Audit       AuditSink
 }
 
 // Settings is what the connector command reads to build its parts: the environment lookup, the store the state lives
@@ -85,6 +86,9 @@ func Serve(env func(string) string, wire Wire) error {
 }
 
 func run(ctx context.Context, env func(string) string, clock seams.Clock, wire Wire) error {
+	if err := secretfile.Check(env); err != nil {
+		return err
+	}
 	cfg, err := readConfig(env)
 	if err != nil {
 		return err
@@ -197,6 +201,7 @@ func connectorOf(cfg serveConfig, enrol *Enrolment, store Store, state State, cl
 	conn := NewConnector(client, store, clock, wakes.Inside{}, random)
 	conn.SetReport(state.Held.Report())
 	conn.SetHeld(state.Held)
+	conn.SetAudit(cfg.parts.Audit)
 	return conn, nil
 }
 
@@ -292,15 +297,9 @@ func readConfig(env func(string) string) (serveConfig, error) {
 }
 
 // Secret reads a value from the managed secret store: the file the name's _FILE form points at, or the name itself.
+// Every name read here is listed in secretfile.Names, which run checks before anything is wired.
 func Secret(env func(string) string, name string) string {
-	if path := env(name + "_FILE"); path != "" {
-		data, err := fileAt{path}.read()
-		if err != nil {
-			return ""
-		}
-		return strings.TrimSpace(string(data))
-	}
-	return env(name)
+	return secretfile.Value(env, name)
 }
 
 func publicKey(encoded string) (crypto.PublicKey, error) {
