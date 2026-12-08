@@ -6,9 +6,15 @@ import (
 	"crypto/rsa"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"math/big"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/suite"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/twolock"
 )
 
 // p1363Len is the length of a P-256 ECDSA signature in IEEE P1363 form: r and s as 32-byte big-endian integers.
@@ -48,20 +54,35 @@ func sentence(code Code) string {
 	return "The signature check refused the document; send a DSSE envelope signed by a trusted key."
 }
 
-// NewVerifier returns the verifier for a key set. A nil key set trusts no key, so every envelope is wrong-key.
+// NewVerifier returns the verifier for a key set. A nil key set trusts no key, so every envelope is wrong-key. Under a
+// two-lock key set (see LockKeySet) the verifier follows the two-lock rule at the time of each check.
 func NewVerifier(ks *KeySet) Verifier {
-	return &verifier{keys: ks}
+	return &verifier{keys: ks, now: time.Now}
+}
+
+// NewVerifierAt is NewVerifier with the clock a two-lock check reads key validity against.
+func NewVerifierAt(ks *KeySet, now func() time.Time) Verifier {
+	if now == nil {
+		now = time.Now
+	}
+	return &verifier{keys: ks, now: now}
 }
 
 type verifier struct {
 	keys *KeySet
+	now  func() time.Time
 }
 
 // Verify checks, in this order: the shape (malformed-envelope, jws-refused), the payload type (wrong-payload-type),
 // the signatures over the exact PAE bytes (wrong-key when no keyid names a trusted key, else changed-bytes), and only
 // then that the verified payload is JSON (malformed-envelope). It returns the exact payload bytes, or a *Refusal and
-// no bytes.
+// no bytes. Under a plain key set one valid signature of a trusted key passes (a customer-held key, C4); under a
+// two-lock key set only a whole generation passes, as in VerifyLocks.
 func (v *verifier) Verify(raw []byte, want PayloadType) ([]byte, error) {
+	if v.keys.locked() {
+		payload, _, err := VerifyLocks(raw, want, v.keys, v.now())
+		return payload, err
+	}
 	env, refusal := parseEnvelope(raw)
 	if refusal != nil {
 		return nil, refusal
@@ -97,8 +118,75 @@ func (v *verifier) checkSignatures(env *parsed) *Refusal {
 	return Refuse(CodeWrongKey)
 }
 
+// VerifyLocks checks a long-lived document by the two-lock rule (FR-49, D170) under a two-lock key set at now, in the
+// order Verify keeps: shape, payload type, the locks over the exact PAE bytes, then that the payload is JSON. The
+// locks required are the verifier's own suite signing.longLived; each key's algorithm and generation come from its
+// key record, never from the envelope or its label. It returns the payload and the generation that passed. A plain
+// key set is unsupported-key, so the one-signature rule is never used for a long-lived document; a key of an
+// algorithm the suite does not know is unsupported-key; no whole generation is wrong-key when no keyid names a key
+// of the set, else changed-bytes.
+func VerifyLocks(raw []byte, want PayloadType, ks *KeySet, now time.Time) ([]byte, string, error) {
+	if !ks.locked() {
+		return nil, "", Refuse(CodeUnsupportedKey)
+	}
+	env, refusal := parseEnvelope(raw)
+	if refusal != nil {
+		return nil, "", refusal
+	}
+	if env.payloadType != string(want) {
+		return nil, "", Refuse(CodeWrongPayloadType)
+	}
+	generation, _, refusal := checkLocks(env, ks, now)
+	if refusal != nil {
+		return nil, "", refusal
+	}
+	if !json.Valid(env.payload) {
+		return nil, "", Refuse(CodeMalformedEnvelope)
+	}
+	return env.payload, generation, nil
+}
+
+// checkLocks runs the two-lock rule of cryptojob/twolock over an envelope's signatures and gives the generation that
+// passed and the distinct keyids of its locks, in envelope order.
+func checkLocks(env *parsed, ks *KeySet, now time.Time) (string, []string, *Refusal) {
+	sigs := make([]cryptojob.Signature, 0, len(env.signatures))
+	named := false
+	for _, one := range env.signatures {
+		if _, ok := ks.ByID(cryptojob.KeyID(one.keyID)); ok {
+			named = true
+		}
+		sigs = append(sigs, cryptojob.Signature{KeyID: cryptojob.KeyID(one.keyID), Value: one.sig})
+	}
+	generation, err := twolock.Verify(ks, PAE(env.payloadType, env.payload), sigs, now)
+	switch {
+	case errors.Is(err, cryptojob.ErrUnknownAlgorithm):
+		return "", nil, Refuse(CodeUnsupportedKey)
+	case err != nil && named:
+		return "", nil, Refuse(CodeChangedBytes)
+	case err != nil:
+		return "", nil, Refuse(CodeWrongKey)
+	}
+	return generation, lockIDs(env, ks, generation), nil
+}
+
+// lockIDs is the distinct keyids of the generation's locks, in envelope order.
+func lockIDs(env *parsed, ks *KeySet, generation string) []string {
+	required := twolock.Required()
+	var keyIDs []string
+	for _, one := range env.signatures {
+		k, ok := ks.ByID(cryptojob.KeyID(one.keyID))
+		if ok && k.Generation == generation && slices.Contains(required, k.Algorithm) &&
+			!slices.Contains(keyIDs, one.keyID) {
+			keyIDs = append(keyIDs, one.keyID)
+		}
+	}
+	return keyIDs
+}
+
 // VerifyUnder verifies a signature over data under the key's declared scheme only; nothing in the data or the
-// signature can choose another algorithm.
+// signature can choose another algorithm. It checks one signature: under a lock key (ecdsa-p256-sha256 or ml-dsa-65)
+// it checks that one lock through the signing.longLived job, and a long-lived document passes only when VerifyLocks
+// or VerifyBundle under a two-lock set finds every lock of one generation.
 func VerifyUnder(key Key, data, sig []byte) bool {
 	return verifyUnder(key, data, sig)
 }
@@ -106,6 +194,9 @@ func VerifyUnder(key Key, data, sig []byte) bool {
 func verifyUnder(key Key, data, sig []byte) bool {
 	if !Fits(key.Public, key.Scheme) {
 		return false
+	}
+	if lock, ok := key.Public.(cryptojob.PublicKey); ok {
+		return cryptojob.Verify(suite.JobSignLongLived, lock, data, cryptojob.Signature{KeyID: lock.ID, Value: sig}) == nil
 	}
 	digest := sha256.Sum256(data)
 	switch key.Scheme {
@@ -119,6 +210,7 @@ func verifyUnder(key Key, data, sig []byte) bool {
 		public, _ := key.Public.(*rsa.PublicKey)
 		opts := &rsa.PSSOptions{SaltLength: rsa.PSSSaltLengthEqualsHash, Hash: crypto.SHA256}
 		return rsa.VerifyPSS(public, crypto.SHA256, digest[:], sig, opts) == nil
+	case SchemeMLDSA65: // only a lock key fits ml-dsa-65, and it is checked above
 	}
 	return false
 }

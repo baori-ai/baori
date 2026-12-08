@@ -3,6 +3,7 @@ package dsse
 import (
 	"encoding/json"
 	"slices"
+	"time"
 )
 
 // The payload types of the Egret chain and the runtime road (common.json 1.0.0): the production approval statement,
@@ -64,8 +65,18 @@ func envelopeIn(raw []byte) (json.RawMessage, *Refusal) {
 // signature over the exact PAE bytes. A signature naming a trusted key that does not verify refuses the bundle
 // (changed-bytes); signatures naming unknown keys are skipped; no verified signature is wrong-key. It returns the
 // exact payload bytes and each distinct key id whose signature verified, in envelope order, so a key that signs twice
-// counts once toward signers_required.
+// counts once toward signers_required. Under a two-lock key set (see LockKeySet) it follows the two-lock rule at the
+// time of the check, as VerifyBundleAt does.
 func VerifyBundle(raw []byte, ks *KeySet, payloadType string) ([]byte, []string, error) {
+	return VerifyBundleAt(raw, ks, payloadType, time.Now())
+}
+
+// VerifyBundleAt is VerifyBundle with the time a two-lock check reads key validity against. Under a two-lock key set
+// only a whole generation passes (FR-49): the keyids returned are that generation's locks, one per lock, and their
+// generation is ByID of any of them; a key of an algorithm the suite does not know is unsupported-key; no whole
+// generation is changed-bytes when a keyid names a key of the set, else wrong-key. Under a plain key set now is not
+// read.
+func VerifyBundleAt(raw []byte, ks *KeySet, payloadType string, now time.Time) ([]byte, []string, error) {
 	inner, refusal := envelopeIn(raw)
 	if refusal != nil {
 		return nil, nil, refusal
@@ -77,7 +88,12 @@ func VerifyBundle(raw []byte, ks *KeySet, payloadType string) ([]byte, []string,
 	if env.payloadType != payloadType {
 		return nil, nil, Refuse(CodeWrongPayloadType)
 	}
-	keyIDs, refusal := verifiedKeys(env, ks)
+	var keyIDs []string
+	if ks.locked() {
+		_, keyIDs, refusal = checkLocks(env, ks, now)
+	} else {
+		keyIDs, refusal = verifiedKeys(env, ks)
+	}
 	if refusal != nil {
 		return nil, nil, refusal
 	}
