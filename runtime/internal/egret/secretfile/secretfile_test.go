@@ -10,7 +10,11 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/secretfile"
 )
 
-const secretValue = "s3cret-value-never-shown"
+const (
+	secretValue   = "s3cret-value-never-shown"
+	enrolCodeFile = "BAORI_ENROL_CODE_FILE"
+	eraseSaltFile = "BAORI_ERASE_SALT_FILE"
+)
 
 func envOf(values map[string]string) func(string) string {
 	return func(name string) string { return values[name] }
@@ -51,16 +55,16 @@ func TestAC7EveryBadSecretFileIsNamedInOneRefusalAndNoValue(t *testing.T) {
 		t.Fatal(err)
 	}
 	values := map[string]string{
-		"BAORI_ENROL_CODE_FILE":         filepath.Join(dir, "missing"),
+		enrolCodeFile:                   filepath.Join(dir, "missing"),
 		"BAORI_EGRET_CA_FILE":           dir,
 		"BAORI_GUARD_API_KEY_FILE":      writeFile(t, dir, "empty", " \n"),
 		"BAORI_EGRET_DOCUMENT_KEY_FILE": writeFile(t, dir, "good", secretValue),
 	}
 	want := []string{
-		"BAORI_ENROL_CODE_FILE", filepath.Join(dir, "missing"), "does not exist",
+		enrolCodeFile, filepath.Join(dir, "missing"), "does not exist",
 		"BAORI_EGRET_CA_FILE", "is a folder", "BAORI_GUARD_API_KEY_FILE", "is empty",
 	}
-	if _, err := os.ReadFile(locked); err != nil {
+	if _, err := os.ReadFile(filepath.Clean(locked)); err != nil {
 		values["BAORI_IMAGE_KEY_FILE"] = locked
 		want = append(want, "BAORI_IMAGE_KEY_FILE", locked, "cannot be read")
 	}
@@ -78,8 +82,8 @@ func TestAC7EveryBadSecretFileIsNamedInOneRefusalAndNoValue(t *testing.T) {
 func TestAC7ReadableFilesAndPlainSettingsStart(t *testing.T) {
 	dir := t.TempDir()
 	values := map[string]string{
-		"BAORI_ENROL_CODE_FILE": writeFile(t, dir, "code", "  code-1\n"),
-		"BAORI_EGRET_CA":        "plain",
+		enrolCodeFile:    writeFile(t, dir, "code", "  code-1\n"),
+		"BAORI_EGRET_CA": "plain",
 	}
 	if err := secretfile.Check(envOf(values)); err != nil {
 		t.Fatalf("a good start was refused: %v", err)
@@ -102,14 +106,14 @@ func TestAC7TheConnectorStopsBeforeWire(t *testing.T) {
 	values := map[string]string{
 		"BAORI_EGRET_ADDR": "https://egret.example", "BAORI_ENROL_CODE": "code",
 		"BAORI_CONNECTOR_STATE": filepath.Join(dir, "state.json"),
-		"BAORI_ERASE_SALT_FILE": filepath.Join(dir, "missing"),
+		eraseSaltFile:           filepath.Join(dir, "missing"),
 	}
 	wired := false
 	err := egret.Serve(envOf(values), func(egret.Settings) (egret.Parts, error) {
 		wired = true
 		return egret.Parts{}, nil
 	})
-	mustRefuse(t, err, "BAORI_ERASE_SALT_FILE")
+	mustRefuse(t, err, eraseSaltFile)
 	if wired {
 		t.Error("wire ran although a secret file was missing")
 	}
@@ -119,14 +123,14 @@ func TestAC7TheConnectorStopsBeforeWire(t *testing.T) {
 // unreadable salt file refuses start naming BAORI_ERASE_SALT.
 func TestAC8EraseSaltHonoursItsFileForm(t *testing.T) {
 	dir := t.TempDir()
-	good := envOf(map[string]string{"BAORI_ERASE_SALT_FILE": writeFile(t, dir, "salt", secretValue+"\n")})
+	good := envOf(map[string]string{eraseSaltFile: writeFile(t, dir, "salt", secretValue+"\n")})
 	if err := secretfile.Check(good); err != nil {
 		t.Fatalf("a readable salt file was refused: %v", err)
 	}
 	if got := egret.Secret(good, "BAORI_ERASE_SALT"); got != secretValue {
 		t.Errorf("the salt read %q", got)
 	}
-	bad := envOf(map[string]string{"BAORI_ERASE_SALT_FILE": filepath.Join(dir, "gone")})
+	bad := envOf(map[string]string{eraseSaltFile: filepath.Join(dir, "gone")})
 	mustRefuse(t, secretfile.Check(bad), "BAORI_ERASE_SALT")
 }
 

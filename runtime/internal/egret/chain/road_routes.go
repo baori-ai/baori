@@ -105,15 +105,15 @@ func LocationDeployRoute() Route {
 	route := DesiredRoute()
 	route.Pattern = LocationDeployPattern
 	route.Codes[http.StatusForbidden] = slices.Concat(route.Codes[http.StatusForbidden], []string{
-		"approval-signer-outside", "approval-binding", "approval-replayed", "approval-expired",
-		"production-no-cosignature", "production-presence-keys-short", "production-break-glass-hold",
-		"production-two-person", "production-author-unmatched", CodePolicyExpired, CodeLocationRoleMissing,
+		CodeApprovalSignerOutside, CodeApprovalBinding, CodeApprovalReplayed, CodeApprovalExpired,
+		CodeProductionNoCosignature, CodeProductionPresenceKeysShort, CodeProductionBreakGlassHold,
+		CodeProductionTwoPerson, CodeProductionAuthorUnmatched, CodePolicyExpired, CodeLocationRoleMissing,
 		CodeLocationRoleRefused,
 	})
 	route.Codes[http.StatusConflict] = slices.Concat(route.Codes[http.StatusConflict], []string{
-		"release-digest-mismatch", CodeReleasePolicyUnknown, "release-outside-policy", "release-wrong-environment",
-		"release-test-key-scope", "release-road", "release-sequence-older", "release-projection-differs",
-		"release-image-not-target", CodeLocationNotAttached, CodeActionOffList, CodeRetryNextSync,
+		CodeReleaseDigestMismatch, CodeReleasePolicyUnknown, CodeReleaseOutsidePolicy, CodeReleaseWrongEnvironment,
+		CodeReleaseTestKeyScope, CodeReleaseRoad, CodeReleaseSequenceOlder, CodeReleaseProjectionDiffers,
+		CodeReleaseImageNotTarget, CodeLocationNotAttached, CodeActionOffList, CodeRetryNextSync,
 	})
 	route.Codes[http.StatusBadGateway] = []string{CodeLocationDriverFailed}
 	return route

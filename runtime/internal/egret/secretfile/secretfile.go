@@ -11,28 +11,32 @@ import (
 	"strings"
 )
 
-// Names are every secret setting the connector reads. Each one honours its _FILE form, and docs/drivers/server.md marks
-// exactly these with yes in its file form column.
-var Names = []string{
-	"BAORI_ENROL_CODE",
-	"BAORI_ENROL_PROOF_KEY",
-	"BAORI_EXPECT_SERVER_FINGERPRINT",
-	"BAORI_EXPECT_DOCUMENT_FINGERPRINT",
-	"BAORI_EGRET_DOCUMENT_KEY",
-	"BAORI_EGRET_CA",
-	"BAORI_EGRET_ROOT_KEY",
-	"BAORI_EGRET_KEY_RECORDS",
-	"BAORI_GUARD_API_KEY",
-	"BAORI_IMAGE_KEY",
-	"BAORI_ERASE_SALT",
-	"BAORI_EGRET_SETTINGS_DATABASE_URL",
-	"BAORI_LOCATION_ROLE_ARN",
-	"BAORI_LOCATION_EXTERNAL_ID",
+// Names returns every secret setting the connector reads. Each one honours its _FILE form, and
+// docs/drivers/server.md marks exactly these with yes in its file form column.
+func Names() []string {
+	return []string{
+		"BAORI_ENROL_CODE",
+		"BAORI_ENROL_PROOF_KEY",
+		"BAORI_EXPECT_SERVER_FINGERPRINT",
+		"BAORI_EXPECT_DOCUMENT_FINGERPRINT",
+		"BAORI_EGRET_DOCUMENT_KEY",
+		"BAORI_EGRET_CA",
+		"BAORI_EGRET_ROOT_KEY",
+		"BAORI_EGRET_KEY_RECORDS",
+		"BAORI_GUARD_API_KEY",
+		"BAORI_IMAGE_KEY",
+		"BAORI_ERASE_SALT",
+		"BAORI_EGRET_SETTINGS_DATABASE_URL",
+		"BAORI_LOCATION_ROLE_ARN",
+		"BAORI_LOCATION_EXTERNAL_ID",
+	}
 }
 
-// Together are the settings that are given both or neither: the customer's own AWS role and the external id the role's
-// trust policy asks for.
-var Together = [2]string{"BAORI_LOCATION_ROLE_ARN", "BAORI_LOCATION_EXTERNAL_ID"}
+// Together returns the settings that are given both or neither: the customer's own AWS role and the external id
+// the role's trust policy asks for.
+func Together() [2]string {
+	return [2]string{"BAORI_LOCATION_ROLE_ARN", "BAORI_LOCATION_EXTERNAL_ID"}
+}
 
 // FileSuffix is what a setting's file form adds to its name.
 const FileSuffix = "_FILE"
@@ -55,7 +59,7 @@ func Value(env func(string) string, name string) string {
 // one of the role settings given without the other. The error names settings and paths only, never a value.
 func Check(env func(string) string) error {
 	var problems []string
-	for _, name := range Names {
+	for _, name := range Names() {
 		if problem := checkOne(env, name); problem != "" {
 			problems = append(problems, problem)
 		}
@@ -107,7 +111,8 @@ func unreadable(path string) string {
 }
 
 func checkTogether(env func(string) string) string {
-	first, second := Together[0], Together[1]
+	together := Together()
+	first, second := together[0], together[1]
 	hasFirst, hasSecond := given(env, first), given(env, second)
 	switch {
 	case hasFirst && !hasSecond:

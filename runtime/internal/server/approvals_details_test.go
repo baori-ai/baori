@@ -21,7 +21,7 @@ func TestAC15ThePendingListCarriesAgentRiskAndDueAt(t *testing.T) {
 	}
 	one := got.Approvals[0]
 	deadline := clock.Now().Add(48 * time.Hour).UTC().Format(time.RFC3339)
-	if one["agent"] != "refund" || one["risk"] != "medium" || one["due_at"] != deadline || one["status"] != "pending" {
+	if one["agent"] != agentName || one["risk"] != "medium" || one["due_at"] != deadline || one["status"] != "pending" {
 		t.Errorf("got %v, want agent refund, risk medium, due_at %s, status pending", one, deadline)
 	}
 	for _, name := range []string{"id", "runId", "approvers", "count", "revision", "expiresAt"} {

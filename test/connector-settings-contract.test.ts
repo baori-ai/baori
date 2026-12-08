@@ -49,7 +49,8 @@ const secretfileSource = readFileSync(
   join(root, 'runtime/internal/egret/secretfile/secretfile.go'),
   'utf8',
 )
-const namesBlock = /var Names = \[\]string\{([^}]*)\}/.exec(secretfileSource)?.[1] ?? ''
+const namesBlock =
+  /func Names\(\) \[\]string \{\s*return \[\]string\{([^}]*)\}/.exec(secretfileSource)?.[1] ?? ''
 const secretNames = new Set(
   [...namesBlock.matchAll(/"(BAORI_[A-Z0-9_]+)"/g)].map((m) => m[1] ?? ''),
 )
