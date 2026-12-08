@@ -108,7 +108,7 @@ func (s *Service) EraseWithReceipt(ctx context.Context, asked Asked, o ReceiptOp
 	if err != nil {
 		return contract.EraseReceipt{}, err
 	}
-	fingerprint, err := FingerprintChecked(o.Salt, erased.Kind, erased.Digest)
+	fingerprint, err := Fingerprint(o.Salt, erased.Kind, erased.Digest)
 	if err != nil {
 		return contract.EraseReceipt{}, err
 	}
@@ -140,25 +140,25 @@ func (s *Service) EraseWithReceipt(ctx context.Context, asked Asked, o ReceiptOp
 // ErrEmptySalt marks an erase receipt salt with no bytes, which would give every subject one fingerprint.
 var ErrEmptySalt = errors.New("the erase receipt salt is empty; set one before erasing")
 
-// FingerprintChecked is the salted fingerprint a receipt names the subject by: an HMAC of the kind and the subject's
-// digest under the salt, so the receipt cannot be traced back to the person without the salt. It is the keyedDigest
-// job, byte-identical to the HMAC-SHA256 it always was. An empty salt gives ErrEmptySalt.
-func FingerprintChecked(salt []byte, kind, digest string) (contract.Digest, error) {
-	tag, err := cryptojob.KeyedDigest(cryptojob.RawSecret(salt), []byte(kind+"\x00"+digest))
-	if err != nil {
-		return "", ErrEmptySalt
-	}
-	return contract.Digest("sha256:" + hex.EncodeToString(tag)), nil
+// Fingerprint is the salted fingerprint a receipt names the subject by: an HMAC of the kind and the subject's digest
+// under the salt, so the receipt cannot be traced back to the person without the salt. It is the keyedDigest job,
+// byte-identical to the HMAC-SHA256 it always was. An empty salt gives ErrEmptySalt; a keyedDigest job that cannot
+// run, such as one whose suite is not started, gives that job's own refusal.
+func Fingerprint(salt []byte, kind, digest string) (contract.Digest, error) {
+	return fingerprintWith(cryptojob.KeyedDigest, salt, kind, digest)
 }
 
-// Fingerprint is FingerprintChecked for a salt EraseWithReceipt has already refused when empty. An empty one here is a
-// programming error and panics with ErrEmptySalt's sentence rather than give every subject one fingerprint.
-func Fingerprint(salt []byte, kind, digest string) contract.Digest {
-	fingerprint, err := FingerprintChecked(salt, kind, digest)
-	if err != nil {
-		panic("erase receipt fingerprint: " + err.Error()) //nolint:forbidigo // the caller refuses an empty salt first
+func fingerprintWith(
+	keyed func(cryptojob.SecretKey, []byte) ([]byte, error), salt []byte, kind, digest string,
+) (contract.Digest, error) {
+	if len(salt) == 0 {
+		return "", ErrEmptySalt
 	}
-	return fingerprint
+	tag, err := keyed(cryptojob.RawSecret(salt), []byte(kind+"\x00"+digest))
+	if err != nil {
+		return "", fmt.Errorf("the erase receipt fingerprint could not be made: %w", err)
+	}
+	return contract.Digest("sha256:" + hex.EncodeToString(tag)), nil
 }
 
 // ReceiptParts lists what each part erased under its receipt name, the service's own records first, then the parts in

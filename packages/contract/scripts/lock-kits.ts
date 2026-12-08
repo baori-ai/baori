@@ -3,10 +3,10 @@
  * of conformance/signing/cases.json with the lock test keys. They are check-only: ECDSA and ML-DSA signatures are
  * randomized, so every run writes new signatures over the same cases, and Go and Node only verify them.
  */
-import { jobsFor } from '../src/crypto/jobs.js'
-import { loadCryptoSuite } from '../src/crypto/suite.js'
 import type * as crypto from 'node:crypto'
 
+import { jobsFor } from '../src/crypto/jobs.js'
+import { loadCryptoSuite } from '../src/crypto/suite.js'
 import {
   b64,
   kept,
@@ -75,12 +75,13 @@ function signedRequestCase(one: WireSource, lockOf: LockOf): Source {
   return { ...kept(one, recipe), now, body: one.sent_body ?? body, signed_text: canonical, header }
 }
 
-const SECRET = Buffer.from('baori enrol test secret, never real')
+const SECRET_TEXT = 'fake enrol secret, never real'
+const SECRET = Buffer.from(SECRET_TEXT)
 
 function enrolCase(one: WireSource, lockOf: LockOf): Source {
   const der = spkiOf(lockOf('request-ecdsa').key)
   const input = Buffer.concat([der, Buffer.from(`\n${one.suite}`)])
-  const secret = one.wrong_secret === true ? Buffer.from('another secret, never real') : SECRET
+  const secret = one.wrong_secret === true ? Buffer.from('another fake secret, never real') : SECRET
   const proof = b64(jobs.mac({ kid: 'enrol-test', key: secretOf(secret) }, input))
   const sentSuite = one.sent_suite ?? one.suite
   const suiteField = sentSuite === '' ? {} : { suite: sentSuite }
@@ -92,7 +93,7 @@ function enrolCase(one: WireSource, lockOf: LockOf): Source {
   }
   return {
     ...kept(one, ['suite', 'sent_suite', 'wrong_secret']),
-    secret: b64(SECRET),
+    secret_text: SECRET_TEXT,
     request,
     proof_input: b64(input),
   }
@@ -137,7 +138,7 @@ export function lockKits(
       keys: published.filter((record) => record.generation === 'r1'),
       cases: source.signed_request.map((one) => signedRequestCase(one, lockOf)),
     },
-    'enrol/cases.json': {
+    'signing/enrol/cases.json': {
       description: said.enrol,
       ...wire,
       mac: suite.mac,

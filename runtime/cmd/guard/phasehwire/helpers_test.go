@@ -18,6 +18,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/knowledgestep"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/learntable"
@@ -72,7 +73,7 @@ func wiredGuard(t *testing.T, options ...option) *guard {
 	t.Helper()
 	st := openStore(t)
 	root := bytes.Repeat([]byte{7}, 32)
-	keys := memory.Derive(root)
+	keys := memorytest.Derive(t, root)
 	sealer, err := memory.NewSealer(keys.Seal, rand.Reader)
 	if err != nil {
 		t.Fatal(err)

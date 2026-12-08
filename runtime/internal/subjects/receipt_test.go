@@ -14,7 +14,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/hooks"
-	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
 
@@ -43,7 +43,7 @@ func (s *stubStore) Erase(_ context.Context, _, kind, digest string) (int, error
 // registered registers a stub store holding the subject in three rows, and takes it out after the test.
 func registered(t *testing.T, k kept) *stubStore {
 	t.Helper()
-	digest := memory.Digest(k.service.Memory.Key, customer, c42)
+	digest := memorytest.Digest(t, k.service.Memory.Key, customer, c42)
 	stub := &stubStore{name: "momo lessons", rows: map[string]int{customer + ":" + digest: 3}}
 	subjects.Register(stub)
 	t.Cleanup(func() { subjects.Unregister(stub.name) })
@@ -92,7 +92,7 @@ func writeFiles(t *testing.T, dir string, files map[string]string) {
 func TestAC69FilesPartErasesTheServerFilesThatNameTheSubject(t *testing.T) {
 	k := keptAbout(t)
 	dir := t.TempDir()
-	digest := memory.Digest(k.service.Memory.Key, customer, c42)
+	digest := memorytest.Digest(t, k.service.Memory.Key, customer, c42)
 	writeFiles(t, dir, map[string]string{
 		"run-logs/stage/1.json": `{"run_id":"` + runID + `","steps":[]}`,
 		"run-logs/stage/2.json": `{"run_id":"` + other + `","steps":[]}`,
@@ -149,7 +149,7 @@ func TestAC69ShortOrCommonIdsNeverEraseOtherPeoplesFiles(t *testing.T) {
 func TestAC69ShowListsTheFilesThatHoldTheSubject(t *testing.T) {
 	k := keptAbout(t)
 	dir := t.TempDir()
-	digest := memory.Digest(k.service.Memory.Key, customer, c42)
+	digest := memorytest.Digest(t, k.service.Memory.Key, customer, c42)
 	writeFiles(t, dir, map[string]string{"logs/1.json": `{"who":"` + digest + `"}`, "logs/2.json": `{"who":"bob"}`})
 	k.service.Parts = []hooks.SubjectPart{subjects.FilesPart{PartName: "run logs", Dir: dir}}
 	shown, err := k.service.Show(context.Background(), subjects.Asked{Kind: customer, ID: c42})
@@ -189,13 +189,13 @@ func TestAC70TheReceiptNamesNoPersonAndListsWhatStillHoldsThem(t *testing.T) {
 		t.Fatal(err)
 	}
 	raw := shapedReceipt(t, receipt)
-	digest := memory.Digest(k.service.Memory.Key, customer, c42)
+	digest := memorytest.Digest(t, k.service.Memory.Key, customer, c42)
 	for _, personal := range []string{c42, ann, digest, "Ann"} {
 		if bytes.Contains(raw, []byte(personal)) {
 			t.Errorf("the receipt holds %q: %s", personal, raw)
 		}
 	}
-	fingerprint := subjects.Fingerprint(salt, customer, digest)
+	fingerprint := memorytest.Fingerprint(t, salt, customer, digest)
 	if receipt.SubjectFingerprint != fingerprint || receipt.RequestRef != "erase-ref-0001" {
 		t.Errorf("the receipt names %s by %s", receipt.RequestRef, receipt.SubjectFingerprint)
 	}
@@ -281,16 +281,16 @@ func TestAC70AReceiptIsNeverWrittenWithoutTheCopiesThatStillHoldTheSubject(t *te
 }
 
 // @obligation AC-6
-// TestAnEmptyReceiptSaltGivesAnErrorNotAFingerprint proves the checked fingerprint refuses an empty salt, so no two
-// subjects share a fingerprint, and gives the same fingerprint the plain one does for a real salt.
+// TestAnEmptyReceiptSaltGivesAnErrorNotAFingerprint proves the fingerprint refuses an empty salt, so no two subjects
+// share a fingerprint, and gives a sha256 fingerprint for a real salt.
 func TestAnEmptyReceiptSaltGivesAnErrorNotAFingerprint(t *testing.T) {
-	got, err := subjects.FingerprintChecked(nil, customer, "hmac-sha256:aa")
+	got, err := subjects.Fingerprint(nil, customer, "hmac-sha256:aa")
 	if !errors.Is(err, subjects.ErrEmptySalt) || got != "" {
 		t.Fatalf("an empty salt gave %q, %v", got, err)
 	}
 	salt := []byte("a salt of its own")
-	got, err = subjects.FingerprintChecked(salt, customer, "hmac-sha256:aa")
-	if err != nil || got != subjects.Fingerprint(salt, customer, "hmac-sha256:aa") {
+	got, err = subjects.Fingerprint(salt, customer, "hmac-sha256:aa")
+	if err != nil || len(got) != len("sha256:")+64 || !strings.HasPrefix(string(got), "sha256:") {
 		t.Fatalf("a real salt gave %q, %v", got, err)
 	}
 }

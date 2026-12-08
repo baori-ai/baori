@@ -207,13 +207,13 @@ interface EnrolKit {
     name: string
     want: string
     reason?: string
-    secret: string
+    secret_text: string
     request: { public_key: string; suite?: string; proof: string }
   }[]
 }
 
 void test('AC-28: the enrolment vectors (AC-75 input) cover the suite with the proof', () => {
-  const kit = read('enrol/cases.json') as EnrolKit
+  const kit = read('signing/enrol/cases.json') as EnrolKit
   for (const one of kit.cases) {
     const { request } = one
     let got = 'pass'
@@ -223,7 +223,7 @@ void test('AC-28: the enrolment vectors (AC-75 input) cover the suite with the p
         Buffer.from(request.public_key, 'base64'),
         bytes(`\n${request.suite ?? ''}`),
       ])
-      const ref = { kid: 'enrol', key: createSecretKey(fromB64(one.secret)) }
+      const ref = { kid: 'enrol', key: createSecretKey(Buffer.from(one.secret_text)) }
       const want = jobs.mac(ref, input)
       const sent = fromB64(request.proof)
       if (sent.length !== want.length || !timingSafeEqual(sent, want)) got = 'proof'

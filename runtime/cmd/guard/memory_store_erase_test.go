@@ -16,6 +16,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	memorywire "github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/runfolder"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
@@ -93,14 +94,15 @@ func (g *rotated) seed(t *testing.T, dir string) {
 	}
 }
 
-func subjectUnder(root []byte, id string) memorywire.Subject {
-	digest := memoryrules.Digest(memoryrules.Derive(root).Digest, erasedKind, id)
+func subjectUnder(t *testing.T, root []byte, id string) memorywire.Subject {
+	t.Helper()
+	digest := memorytest.Digest(t, memorytest.Derive(t, root).Digest, erasedKind, id)
 	return memorywire.Subject{Tenant: memoryrules.DefaultTenant, SubjectKind: erasedKind, SubjectDigest: digest}
 }
 
 func (g *rotated) remember(t *testing.T, root []byte, id string) {
 	t.Helper()
-	subject := subjectUnder(root, id)
+	subject := subjectUnder(t, root, id)
 	key := memorywire.Key{
 		Tenant: subject.Tenant, Memory: "notes", SubjectKind: subject.SubjectKind, SubjectDigest: subject.SubjectDigest,
 	}
@@ -112,7 +114,7 @@ func (g *rotated) remember(t *testing.T, root []byte, id string) {
 
 func (g *rotated) records(t *testing.T, root []byte, id string) int {
 	t.Helper()
-	found, err := g.driver.ListSubject(context.Background(), subjectUnder(root, id))
+	found, err := g.driver.ListSubject(context.Background(), subjectUnder(t, root, id))
 	if err != nil {
 		t.Fatal(err)
 	}

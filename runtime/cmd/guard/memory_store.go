@@ -141,7 +141,10 @@ func liveMemory(s serving) *memorystep.Store {
 
 // sealedUnder gives a store the two keys derived from its memory key: one seals personal fields, one digests subjects.
 func sealedUnder(store *memorystep.Store, root []byte) (*memorystep.Store, error) {
-	keys := memoryrules.Derive(root)
+	keys, err := memoryrules.Derive(root)
+	if err != nil {
+		return nil, fmt.Errorf("guard serve: %w", err)
+	}
 	sealer, err := memoryrules.NewSealer(keys.Seal, rand.Reader)
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: %w", err)
@@ -160,7 +163,11 @@ func rotatingUnder(s serving, store *memorystep.Store, root []byte) (*memorystep
 	}
 	crypto.Derived = keystore.DerivedFrom
 	crypto.SealerKeyed()
-	store.Key, store.Sealer = memoryrules.Derive(root).Digest, memoryrules.NewKeyed(crypto.MemoryRing(), rand.Reader)
+	keys, err := memoryrules.Derive(root)
+	if err != nil {
+		return nil, fmt.Errorf("guard serve: %w", err)
+	}
+	store.Key, store.Sealer = keys.Digest, memoryrules.NewKeyed(crypto.MemoryRing(), rand.Reader)
 	return store, nil
 }
 
@@ -190,11 +197,38 @@ func liveRotation(s serving, label func(memoryrules.Keys) []byte) memoryrules.Ro
 		}
 		withSecrets(&s)
 		previous, err := memoryrules.PreviousKey(s.secrets.Env)
-		if err != nil || previous == nil {
-			return label(memoryrules.Derive(root)), nil, err
-		}
-		return label(memoryrules.Derive(root)), label(memoryrules.Derive(previous)), nil
+		return keyPair(label, root, previous, err)
 	}
+}
+
+// keyPair gives the key label derives from the live root and, when there is one, from the previous root, with the
+// error reading the previous root gave; a derivation that cannot run gives its refusal and no key.
+func keyPair(label func(memoryrules.Keys) []byte, live, previous []byte, read error) ([]byte, []byte, error) {
+	roots := [][]byte{live}
+	if previous != nil && read == nil {
+		roots = append(roots, previous)
+	}
+	keys, err := labelled(label, roots)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(keys) == 1 {
+		return keys[0], nil, read
+	}
+	return keys[0], keys[1], read
+}
+
+// labelled gives the key label derives from each memory key root, in order, or the derivation's refusal.
+func labelled(label func(memoryrules.Keys) []byte, roots [][]byte) ([][]byte, error) {
+	out := make([][]byte, 0, len(roots))
+	for _, root := range roots {
+		keys, err := memoryrules.Derive(root)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, label(keys))
+	}
+	return out, nil
 }
 
 // inputRotation is the rotation of a key derived from the run input root: the memory key live, or the key file.
@@ -206,7 +240,7 @@ func inputRotation(s serving, label func(memoryrules.Keys) []byte) (memoryrules.
 	if err != nil {
 		return nil, err
 	}
-	return func() ([]byte, []byte, error) { return label(memoryrules.Derive(root)), nil, nil }, nil
+	return func() ([]byte, []byte, error) { return keyPair(label, root, nil, nil) }, nil
 }
 
 // withSecrets puts the secrets reader in front of the guard's environment, once: the --secrets folder, or the one
@@ -384,9 +418,9 @@ func olderDigests(s serving) func() ([][]byte, error) {
 	return func() ([][]byte, error) {
 		withSecrets(&s)
 		roots, err := memoryrules.OlderKeys(s.secrets.Env)
-		for i, root := range roots {
-			roots[i] = memoryrules.Derive(root).Digest
+		if err != nil {
+			return nil, err
 		}
-		return roots, err
+		return labelled(func(k memoryrules.Keys) []byte { return k.Digest }, roots)
 	}
 }

@@ -71,10 +71,11 @@ func Import(ctx context.Context, store keystore.Store, secret func(string) strin
 	return result, nil
 }
 
+// read gives the environment memory keys to import. An unset live key is not an error: a deployment with no
+// environment key has nothing to import.
 func read(secret func(string) string) ([]found, error) {
 	live, err := memory.LiveKey(secret)
 	if err != nil {
-		// Unset is not an error here: a deployment with no environment key has nothing to import.
 		if strings.TrimSpace(secret(memory.KeyEnv)) == "" {
 			return nil, nil
 		}

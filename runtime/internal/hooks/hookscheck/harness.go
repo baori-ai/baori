@@ -62,9 +62,14 @@ func Layer(s Stores) *hooks.Hooked {
 	return hooks.New(s.Memory, s.Knowledge, s.Versions, Now)
 }
 
-// KeyOf is the record key of the checks' memory about a customer.
+// KeyOf is the record key of the checks' memory about a customer. When the digest job refuses, the key carries the
+// refusal's sentence in place of a digest, so no record the guard wrote matches it and the check that reads it fails.
 func KeyOf(id string) memwire.Key {
-	return memory.KeyOf(Notes, Customer, memory.Digest(Key(), Customer, id))
+	digest, err := memory.Digest(Key(), Customer, id)
+	if err != nil {
+		digest = "unavailable: " + err.Error()
+	}
+	return memory.KeyOf(Notes, Customer, digest)
 }
 
 // Learned is the provenance of a learned entry in the state given.

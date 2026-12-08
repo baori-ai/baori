@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"testing"
+
+	keymaterial "github.com/baori-ai/baori/runtime/internal/cryptojob/internal/material"
 )
 
 // The export reader and the derivation give copies: changing what they gave never changes the stored key.
@@ -19,9 +21,9 @@ func TestExportMaterialAndDerivedFromGiveCopiesOfTheStoredBytes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := ExportMaterial(k)
+	got := keymaterial.Open(k.ForExport())
 	got[0] = 0
-	if !Holds(k, material) || !bytes.Equal(ExportMaterial(k), material) {
+	if !Holds(k, material) || !bytes.Equal(keymaterial.Open(k.ForExport()), material) {
 		t.Fatal("changing the exported copy changed the key")
 	}
 	derived := DerivedFrom(k, func(m []byte) []byte { m[0] = 0; return m })

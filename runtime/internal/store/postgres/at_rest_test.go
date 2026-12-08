@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
@@ -23,12 +24,12 @@ const (
 // personal field sealed.
 func plantSealed(t *testing.T, s *postgres.Store) {
 	t.Helper()
-	keys := memory.Derive(make([]byte, 32))
+	keys := memorytest.Derive(t, make([]byte, 32))
 	sealer, err := memory.NewSealer(keys.Seal, rand.Reader)
 	if err != nil {
 		t.Fatalf("sealer: %v", err)
 	}
-	key := memory.KeyOf("customer-notes", "customer", memory.Digest(keys.Digest, "customer", canarySubject))
+	key := memory.KeyOf("customer-notes", "customer", memorytest.Digest(t, keys.Digest, "customer", canarySubject))
 	key.Tenant = memory.DefaultTenant
 	body := wire.Body{Fields: map[string]any{"email": canaryPersonal}, Envelope: wire.Envelope{Written: time.Now().UTC()}}
 	sealed, err := sealer.Seal(body, key, map[string]bool{"email": true})
@@ -91,7 +92,7 @@ func TestAC8NoSubjectIDOrPersonalFieldIsInTheRunRowsInClearOnPostgres(t *testing
 	address := schemaIn(t, server(t))
 	s := open(t, address)
 	defer func() { _ = s.Close() }()
-	sealer, err := memory.NewSealer(memory.Derive(make([]byte, 32)).Input, rand.Reader)
+	sealer, err := memory.NewSealer(memorytest.Derive(t, make([]byte, 32)).Input, rand.Reader)
 	if err != nil {
 		t.Fatalf("sealer: %v", err)
 	}

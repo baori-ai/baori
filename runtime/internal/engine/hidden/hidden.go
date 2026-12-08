@@ -95,11 +95,11 @@ func (h *Set) Add(kind string, value any) {
 	if _, held := h.ids[id]; held {
 		return
 	}
-	if len(h.key) == 0 {
-		h.ids[id] = "hidden:" + kind
-		return
+	digest, err := memory.Digest(h.key, kind, id)
+	if err != nil {
+		digest = "hidden:" + kind
 	}
-	h.ids[id] = memory.Digest(h.key, kind, id)
+	h.ids[id] = digest
 }
 
 func (h *Set) known() map[string]string {

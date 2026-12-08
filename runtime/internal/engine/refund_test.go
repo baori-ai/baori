@@ -8,7 +8,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
-	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
@@ -251,7 +251,7 @@ func expectFraudOnTheTicket(b *bench, runID string) {
 	decodeRaw(b.t, calls[0].Raw, &req)
 	expect(b.t, "customer in the context", req.Context["customer"], any(nil))
 	fraud := startedStep(b.t, b.events(runID), "fraud")
-	hidden := memory.Digest([]byte(benchKey), "customer", customerID)
+	hidden := memorytest.Digest(b.t, []byte(benchKey), "customer", customerID)
 	expect(b.t, "input", asText(b.t, fraud.Input), asText(b.t, map[string]any{customerKey: hidden, totalKey: 140.0}))
 }
 

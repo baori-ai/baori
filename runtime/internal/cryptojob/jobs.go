@@ -10,7 +10,8 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/driver"
-	_ "github.com/baori-ai/baori/runtime/internal/cryptojob/drivers" // registers the release build's drivers
+	// The blank import registers the release build's drivers.
+	_ "github.com/baori-ai/baori/runtime/internal/cryptojob/drivers"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/suite"
 )
 

@@ -131,6 +131,7 @@
       "runtime/internal/dsse/verify.go",
       "runtime/internal/egret/gate/keys.go",
       "packages/signer/src/presence.ts",
+      "packages/baori/src/cli/crypto/export-keys-command.ts",
       "packages/contract/src/signing/keys.ts"
     ]
   },

@@ -66,7 +66,7 @@ void test('AC-1: crypto-suite.json holds exactly the FR-1 values, with the one C
 })
 
 // @obligation AC-1
-void test('AC-1: vendor-schemes.json keeps the 11 #105 vendor entries and the C1 protocol entries, each with a reason and real files', () => {
+void test('AC-1: vendor-schemes.json keeps the 11 vendor entries and the C1 protocol entries, each with a reason and real files', () => {
   const schemes = json('crypto/vendor-schemes.json') as Scheme[]
   assert.equal(schemaCheck('vendor-schemes')(schemes), true)
   const of = (kind: string): string[] => schemes.filter((s) => s.kind === kind).map((s) => s.name)
@@ -244,12 +244,10 @@ void test('AC-65 FR-50: @baori/contract/crypto exports exactly the seam, and a r
   assert.match(names, / deriveKey digest encodePublicKey keyId keyedDigest loadCryptoSuite mac /u)
   assert.match(names, / mac open seal signLongLived signRequest verifyLongLived verifyRequest$/u)
   const bytes = new Uint8Array([1])
-  // The two-lock jobs are built: an envelope with no signatures and a generation with no keys refuse.
   assert.throws(
     () => crypto.verifyLongLived([], bytes, []),
     (error: unknown) => error instanceof CryptoRefusal && error.job === 'signing.longLived',
   )
-  // The stricter check is built: an empty setting is fine and a weaker one is refused with its line.
   assert.equal(crypto.checkStricter({}).ok, true)
   assert.equal(crypto.checkStricter({ floor: '2000.01' }).ok, false)
   await assert.rejects(crypto.signLongLived([], bytes), CryptoRefusal)

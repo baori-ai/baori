@@ -12,6 +12,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -109,7 +110,7 @@ func appendCapped(t suite.T, s *memorystep.Store) {
 		line.Writer.Now = noonOf().Add(time.Duration(i) * time.Hour)
 		run(t, s, line)
 	}
-	record, _, _ := s.Driver.Get(context.Background(), memory.KeyOf(notes, kind, memory.Digest(s.Key, kind, c42)))
+	record, _, _ := s.Driver.Get(context.Background(), memory.KeyOf(notes, kind, memorytest.Digest(t, s.Key, kind, c42)))
 	dates := record.Body.Envelope.Dates["topics"]
 	if got := recalled(t, s).Output["topics"]; !reflect.DeepEqual(got, []any{"a", "b"}) || len(dates) != 2 ||
 		!dates[1].Equal(noonOf().Add(time.Hour)) {
@@ -153,7 +154,7 @@ func untrustedField(t suite.T, s *memorystep.Store) {
 
 func marked(t suite.T, s *memorystep.Store) {
 	t.Helper()
-	digest := memory.Digest(s.Key, kind, c42)
+	digest := memorytest.Digest(t, s.Key, kind, c42)
 	subject := wire.Subject{Tenant: memory.DefaultTenant, SubjectKind: kind, SubjectDigest: digest}
 	if err := memory.Mark(context.Background(), s.Driver, subject, noonOf()); err != nil {
 		t.Fatal(err)
@@ -187,7 +188,7 @@ func noSubjectID(t suite.T, s *memorystep.Store) {
 	line.With = map[string]any{topicField: agentName, "email": "ann@example.com"}
 	values := []map[string]any{run(t, s, line).Value, recalled(t, s).Value}
 	data, _ := json.Marshal(values)
-	if strings.Contains(string(data), c42) || !strings.Contains(string(data), memory.Digest(s.Key, kind, c42)) {
+	if strings.Contains(string(data), c42) || !strings.Contains(string(data), memorytest.Digest(t, s.Key, kind, c42)) {
 		t.Fatalf("the events carry %s", data)
 	}
 }
@@ -202,7 +203,7 @@ func erased(t suite.T, s *memorystep.Store) {
 	if _, err := runs.AppendEvent(runID, started); err != nil {
 		t.Fatal(err)
 	}
-	if err := runs.TagSubject(runID, kind+":"+memory.Digest(s.Key, kind, c42)); err != nil {
+	if err := runs.TagSubject(runID, kind+":"+memorytest.Digest(t, s.Key, kind, c42)); err != nil {
 		t.Fatal(err)
 	}
 	line := lineOf(remember, "op-1")

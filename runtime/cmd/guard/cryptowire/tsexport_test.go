@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -24,6 +23,9 @@ type tsStatement struct {
 	Statement string `json:"statement"`
 }
 
+// tsStatementFile is where the fixture lives: beside the signing kit, the folder that may hold a public key.
+const tsStatementFile = "../../../../packages/contract/conformance/signing/export-statement/statement.json"
+
 // tsPerson is the person the fixture's presence key belongs to in the trust policy.
 const tsPerson = "ada"
 
@@ -31,7 +33,7 @@ const tsPerson = "ada"
 // The key export reads exactly the statement baori crypto:export-keys signs, under the trust policy's strict
 // presence key, and binds it to its path and time.
 func TestATSSignedExportStatementVerifiesUnderThePolicyPresenceKey(t *testing.T) {
-	body, err := os.ReadFile(filepath.Join("testdata", "ts-export-statement.json"))
+	body, err := os.ReadFile(tsStatementFile)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -9,7 +9,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/brain/picture"
 	"github.com/baori-ai/baori/runtime/internal/hooks"
 	"github.com/baori-ai/baori/runtime/internal/learning"
-	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
 
@@ -41,7 +41,7 @@ func (g *guard) seedAna(t *testing.T) {
 	if err := g.cases().Keep(ctx, tenant, kept); err != nil {
 		t.Fatal(err)
 	}
-	digest := memory.Digest(g.memory.Key, customer, ana)
+	digest := memorytest.Digest(t, g.memory.Key, customer, ana)
 	err := g.w.Versions.Record(ctx, hooks.Version{
 		Ref:     hooks.EntryRef{Tenant: tenant, Family: hooks.FamilyMemory, Set: "customers", Entry: "e1"},
 		Version: 1, Body: json.RawMessage(`{}`), SubjectKind: customer, SubjectDigest: digest, At: noonOf(),

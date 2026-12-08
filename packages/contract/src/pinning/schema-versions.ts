@@ -105,9 +105,12 @@ const annotationOf = (text: string): unknown => fieldOf(text, VERSION_KEY)
 
 const SCHEMA_BASE = 'https://baori.ai/schema/'
 
-/** A schema's $id must name its major version as <name>/v<major>.json; major 1 (or 0) may keep the legacy <name>.json id. */
+/**
+ * A schema's $id must name its major version as <name>/v<major>.json; major 1 (or 0) may keep the legacy <name>.json id.
+ * A crypto data file holds exactly its values, so it has no $id to check.
+ */
 const idProblem = (name: string, text: string, version: string): string[] => {
-  if (dataSchemaOf(name) !== undefined) return [] // a crypto data file holds exactly its values: no $id
+  if (dataSchemaOf(name) !== undefined) return []
   const id = fieldOf(text, '$id')
   const major = parts(version)[0] ?? 0
   const wanted = `${SCHEMA_BASE}${name.replace(/\.json$/, '')}/v${String(major)}.json`

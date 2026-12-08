@@ -16,6 +16,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 )
@@ -70,7 +71,7 @@ func smokeTokens(ctx context.Context, t *testing.T, table *connections.Table, pa
 		t.Fatal(err)
 	}
 	service, err := signin.New(signin.Config{
-		Table: table, Store: kept, Key: memory.Derive(root).SignIn, Env: os.Getenv,
+		Table: table, Store: kept, Key: memorytest.Derive(t, root).SignIn, Env: os.Getenv,
 		Network: func(name string) http.RoundTripper { return table.Network(name, connections.Fence{}, 1<<20) },
 	})
 	if err != nil {

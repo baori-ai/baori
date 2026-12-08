@@ -523,20 +523,21 @@ func TestAC7MalformedSealedValues(t *testing.T) {
 	k := secret(t, "s1:k", aes)
 	r := ring{current: k}
 	head := []byte{0xB5, 0x53, 0x01, 0x01}
-	cases := [][]byte{
-		nil,
-		append(append([]byte(nil), head...), 0), // no key id
-		append(append([]byte(nil), head...), 40, 'a'),                  // key id too long
-		append(append([]byte(nil), head...), 3, 'a', ' ', 'b'),         // key id with a space
-		append(append([]byte(nil), head...), 4, 's', '1', ':', 'k', 1), // too short for a nonce
-		append(append([]byte(nil), head...), 1, 'x', 1, 2, 3, 4, 5, 6), // a key the ring lacks
+	noKeyID := append(append([]byte(nil), head...), 0)
+	cases := map[string][]byte{
+		"nothing":               nil,
+		"no key id":             noKeyID,
+		"a key id too long":     append(append([]byte(nil), head...), 40, 'a'),
+		"a key id with a space": append(append([]byte(nil), head...), 3, 'a', ' ', 'b'),
+		"too short for a nonce": append(append([]byte(nil), head...), 4, 's', '1', ':', 'k', 1),
+		"a key the ring lacks":  append(append([]byte(nil), head...), 1, 'x', 1, 2, 3, 4, 5, 6),
 	}
-	for i, sealed := range cases {
+	for name, sealed := range cases {
 		if _, _, err := Open(r, now, sealed, nil); err == nil {
-			t.Fatalf("case %d opened", i)
+			t.Fatalf("%s opened", name)
 		}
 	}
-	if _, _, err := Open(nil, now, cases[1], nil); !errors.Is(err, ErrKeyNotFound) {
+	if _, _, err := Open(nil, now, noKeyID, nil); !errors.Is(err, ErrKeyNotFound) {
 		t.Fatalf("a nil ring: %v", err)
 	}
 	wrongAlg := ring{current: k, keys: []SecretKey{secret(t, "s1:mac", "hmac-sha256")}}

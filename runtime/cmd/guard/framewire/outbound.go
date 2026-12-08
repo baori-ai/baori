@@ -24,7 +24,7 @@ func (p *Peers) Seam(table *connections.Table) *outbound.Seam {
 	}
 	fence, err := baoriFence(p.roots)
 	if err != nil {
-		return seam // no Network: every agent tool is refused rather than sent below the suite (C12)
+		return seam
 	}
 	seam.List, seam.Environment, seam.Key = p.list, p.environment, p.signer
 	seam.Network = func(name string, server connections.Server) http.RoundTripper {

@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto'
 
 import { jobsFor } from './jobs.js'
+import type { CryptoJobs } from './registry.js'
 import { loadCryptoSuite } from './suite.js'
 import { shippedTwoLock } from './twolock.js'
 import type {
@@ -44,16 +45,16 @@ export const signLongLived: (
 ) => Promise<Signature[]> = (generation, payload) =>
   shippedTwoLock().signLongLived(generation, payload)
 
-/* eslint-disable max-params -- verifyLongLived and deriveKey keep the frozen FR-50 signatures. */
-
 /** Verifies a long-lived payload by generation; throws a CryptoRefusal unless one generation carries every lock. */
-export const verifyLongLived: (
+// eslint-disable-next-line max-params -- verifyLongLived keeps the four arguments FR-50 freezes.
+export function verifyLongLived(
   keys: KeyRecord[],
   payload: Uint8Array,
   sigs: Signature[],
   now?: Date,
-) => { generation: string } = (keys, payload, sigs, now) =>
-  shippedTwoLock().verify({ keys, payload, sigs, now: now ?? new Date() })
+): { generation: string } {
+  return shippedTwoLock().verify({ keys, payload, sigs, now: now ?? new Date() })
+}
 
 const shipped = jobsFor(cryptoSuite)
 
@@ -84,14 +85,7 @@ export const keyedDigest: (key: SecretKeyRef, message: Uint8Array) => Uint8Array
   shipped.keyedDigest
 
 /** Key splitting: n bytes derived from a secret, a salt and an info label. */
-export const deriveKey: (
-  secret: SecretKeyRef,
-  salt: Uint8Array,
-  info: string,
-  n: number,
-) => Uint8Array = shipped.deriveKey
-
-/* eslint-enable max-params */
+export const deriveKey: CryptoJobs['deriveKey'] = shipped.deriveKey
 
 /** A plain digest. */
 export const digest: (message: Uint8Array) => Uint8Array = shipped.digest

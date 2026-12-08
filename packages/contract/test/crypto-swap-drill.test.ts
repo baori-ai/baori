@@ -97,7 +97,6 @@ for (const job of ['signing.longLived', 'signing.request'] as const) {
     } as unknown as KeyRecord
     during.verifyWith(job, freshRecord, { payload, sig: fresh })
 
-    // Switched back: the original suite still reads the old data and refuses the drill's.
     for (const { rec, sig } of made) before.verifyWith(job, rec, { payload, sig })
     assert.throws(() => {
       before.verifyWith(job, freshRecord, { payload, sig: fresh })
@@ -125,12 +124,10 @@ void test('AC-73 drill swap of sealing: values sealed before still open, then th
   assert.equal(Buffer.from(during.open(find, fresh, context).plaintext).toString(), 'made during')
   assert.equal(during.open(find, fresh, context).stale, false)
 
-  // Without the stillAccepted entry the old value is refused: the entry is what keeps it readable.
   const closed = switched('sealing')
   closed.stillAccepted = closed.stillAccepted.filter((o) => o.job !== 'sealing')
   assert.throws(() => jobsFor(closed).open(find, oldOnes, context))
 
-  // Switched back.
   old.forEach((sealed, n) => {
     const opened = before.open(find, sealed, context)
     assert.equal(Buffer.from(opened.plaintext).toString(), `value ${String(n)}`)

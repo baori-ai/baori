@@ -405,7 +405,7 @@ func startCrypto(ctx context.Context, s *serving) (*cryptowire.Wired, error) {
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: %w", err)
 	}
-	egret.SetStricter(crypto.Strict) // version agreement holds every sender to the customer's floor (FR-35)
+	egret.SetStricter(crypto.Strict)
 	s.crypto = crypto
 	return crypto, nil
 }

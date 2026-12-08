@@ -109,7 +109,6 @@ void test('UE-01 AC-42: every schema is 1.0.0, and schema-versions.json records 
   assert.equal(versionedSchemas.length, 73)
   for (const name of versionedSchemas) {
     const text = files[name] ?? ''
-    // A crypto data file holds exactly its values, so it carries its schema's version.
     const owner = files[dataSchemaOf(name) ?? name] ?? text
     const version = (JSON.parse(owner) as Record<string, unknown>)[VERSION_KEY]
     assert.equal(version, '1.0.0', name)

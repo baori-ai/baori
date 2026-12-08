@@ -102,10 +102,11 @@ func TestAC41ABelowFloorOrMissingSuiteIsRefusedAndLoggedOnBothSides(t *testing.T
 }
 
 // @obligation AC-42
+// TestAC42ChangingTheSuiteInTransitBreaksTheSignature signs on an older suite that is still at the floor, then claims
+// the newest: only the signature can tell.
 func TestAC42ChangingTheSuiteInTransitBreaksTheSignature(t *testing.T) {
 	front := &counting{}
 	p := newPair(t, front, quiet())
-	// Signed on an older suite that is still at the floor, then claimed as the newest: only the signature can tell.
 	older := "2026.12"
 	if got := inboundWith(t, p, older, func(s *egret.Signature) { s.Suite = "2099.1" }); got != http.StatusUnauthorized {
 		t.Fatalf("a request whose suite was changed in transit gave %d", got)

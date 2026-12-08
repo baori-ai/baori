@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/knowledge/fake"
 	kwire "github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
@@ -27,7 +28,7 @@ func contractOf(t *testing.T, driver *fake.Driver, id, text string) {
 	t.Helper()
 	_, _, err := driver.StoreDocument(context.Background(), memory.DefaultTenant, kwire.Document{
 		Set: "policies", Source: "contracts", Document: id + ".md", Version: "1", SubjectKind: subjectKind,
-		SubjectDigest: memory.Digest(aboutKey(), subjectKind, id),
+		SubjectDigest: memorytest.Digest(t, aboutKey(), subjectKind, id),
 		Passages: []kwire.Passage{{
 			Text: text, Address: id + ".md#1", Document: id + ".md", DataClass: "internal",
 			Version: "1",
@@ -83,7 +84,7 @@ func TestKnowledgeDriver8ASearchAboutASubjectFindsOnlyThatSubjectsPassages(t *te
 			t.Fatalf("the search about %s gave %s", customerID, data)
 		}
 		searched := asText(t, named(b.events(runID), events.NameKnowledgeSearched)[0])
-		if !strings.Contains(searched, memory.Digest(aboutKey(), "customer", customerID)) {
+		if !strings.Contains(searched, memorytest.Digest(t, aboutKey(), "customer", customerID)) {
 			t.Fatalf("knowledge.searched carries %s", searched)
 		}
 		for _, event := range b.events(runID) {

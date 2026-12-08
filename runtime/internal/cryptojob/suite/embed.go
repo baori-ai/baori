@@ -1,6 +1,9 @@
 package suite
 
-import _ "embed" // the shipped suite and vendor list are compiled into the binary
+import (
+	// The blank import compiles the shipped suite and vendor list into the binary.
+	_ "embed"
+)
 
 // The copies are byte copies of packages/contract/crypto, made by go generate, because the embed directive cannot
 // reach outside this module. TestAC5EmbeddedCopiesEqualTheShippedFiles fails when a copy drifts.

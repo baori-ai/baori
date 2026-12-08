@@ -20,9 +20,11 @@ func rotatedUnder(keys ...[]byte) func(context.Context, string, string, string) 
 	return func(_ context.Context, tenant, kind, id string) ([]memorywire.Subject, error) {
 		out := make([]memorywire.Subject, 0, len(keys))
 		for _, key := range keys {
-			out = append(out, memorywire.Subject{
-				Tenant: tenant, SubjectKind: kind, SubjectDigest: memoryrules.Digest(key, kind, id),
-			})
+			digest, err := memoryrules.Digest(key, kind, id)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, memorywire.Subject{Tenant: tenant, SubjectKind: kind, SubjectDigest: digest})
 		}
 		return out, nil
 	}

@@ -104,7 +104,10 @@ const inDate = (validFrom: string, now: Date): void => {
     )
 }
 
-const notSet = `${releaseLockVariable} is not set, so add it to this job as a protected secret holding the release lock keys`
+/** The page that says what the release lock secret holds, named in the refusal. */
+const releaseLocksDoc = 'docs/modules/guard/features/cryptojob/api.md'
+
+const notSet = `${releaseLockVariable} is not set, so add it to this job as a protected secret holding the release lock keys, as ${releaseLocksDoc} describes`
 
 /** Refuses, before anything is signed, a CI release whose job holds no release lock secret: one sentence naming it. */
 export const requireReleaseLocks = (env: Env): void => {

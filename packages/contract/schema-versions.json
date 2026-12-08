@@ -86,7 +86,7 @@
   },
   "crypto/vendor-schemes.json": {
     "version": "1.0.0",
-    "sha256": "73f935c9b8011cc41b778f158d8898bc98ca02dae5ec757d5e08c3b0b1b67e10",
+    "sha256": "5b710fa0b876bdc4632b371ba146eadf597f8f79235e8f9afe0ccfae537f8bcc",
     "mark": "internal"
   },
   "crypto/vendor-schemes.schema.json": {

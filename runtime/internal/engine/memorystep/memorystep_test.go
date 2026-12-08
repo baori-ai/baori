@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
@@ -110,7 +111,7 @@ func TestMemoryGuard8EventsCarryTheDigestAndNeverTheSubjectIDOrAPersonalValue(t 
 	for _, outcome := range []memorystep.Outcome{remembered, recalled} {
 		data, _ := json.Marshal(outcome.Value)
 		if strings.Contains(string(data), c42) || strings.Contains(string(data), ann) ||
-			outcome.Value["subjectDigest"] != memory.Digest(store.Key, customer, c42) {
+			outcome.Value["subjectDigest"] != memorytest.Digest(t, store.Key, customer, c42) {
 			t.Fatalf("%s carries %s", outcome.Event, data)
 		}
 	}
@@ -128,7 +129,7 @@ func TestMemoryRuleCTheDriverNeverHoldsAPersonalFieldInClearAndAChangedKeyKeepsT
 	driver := fake.New()
 	store := storeOn(t, driver, false)
 	run(t, store, line(plan.VerbRemember, "op-1"))
-	key := memory.KeyOf(notes, customer, memory.Digest(store.Key, customer, c42))
+	key := memory.KeyOf(notes, customer, memorytest.Digest(t, store.Key, customer, c42))
 	stored, _, _ := driver.Get(context.Background(), key)
 	data, _ := json.Marshal(stored)
 	if strings.Contains(string(data), ann) || stored.Expires == nil {

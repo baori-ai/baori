@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	storememory "github.com/baori-ai/baori/runtime/internal/store/memory"
 )
@@ -97,7 +98,7 @@ func newGitHub(t *testing.T) *gitHub {
 		Dial:     g.oauth.Dial, Roots: g.oauth.Roots(),
 	}
 	g.tokens, err = signin.New(signin.Config{
-		Table: table, Store: storememory.NewSignIns(), Key: memory.Derive(bytes.Repeat([]byte{8}, 32)).SignIn,
+		Table: table, Store: storememory.NewSignIns(), Key: memorytest.Derive(t, bytes.Repeat([]byte{8}, 32)).SignIn,
 		Env: gitHubEnv, Public: gitHubGuard + "/", Record: func(event signin.Event) { g.events = append(g.events, event) },
 		Network: func(name string) http.RoundTripper { return table.Network(name, fence, 1<<20) },
 		Now:     func() time.Time { return g.now },

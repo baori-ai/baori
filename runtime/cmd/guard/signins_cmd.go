@@ -130,12 +130,12 @@ func parseSignIns(args []string) (signInOptions, error) {
 }
 
 func signInService(s serving, table *connections.Table, held store.SignIns) (*signin.Service, error) {
-	root, err := memoryrules.LiveKey(s.env)
+	key, err := liveSignInKey(s.env)
 	if err != nil {
 		return nil, err
 	}
 	return signin.New(signin.Config{
-		Table: table, Store: held, Key: memoryrules.Derive(root).SignIn, Env: s.env, Public: consoleOf(s.options),
+		Table: table, Store: held, Key: key, Env: s.env, Public: consoleOf(s.options),
 		Network: func(name string) http.RoundTripper { return table.Network(name, connections.Fence{}, 1<<20) },
 	})
 }
@@ -300,4 +300,14 @@ func frontOf(s serving, held store.Store, fetch door.Fetcher) (*door.Door, signe
 	trusted, front := callersOf(s, held), doorOf(s, held, fetch)
 	front.Callers = trusted.verifier
 	return front, trusted
+}
+
+// liveSignInKey is the sign-in key derived from the live memory key, or the error reading or deriving it gave.
+func liveSignInKey(env func(string) string) ([]byte, error) {
+	root, err := memoryrules.LiveKey(env)
+	if err != nil {
+		return nil, err
+	}
+	keys, err := memoryrules.Derive(root)
+	return keys.SignIn, err
 }

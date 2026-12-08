@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	keymaterial "github.com/baori-ai/baori/runtime/internal/cryptojob/internal/material"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/suite"
 )
 
@@ -177,6 +178,8 @@ func (s *store) mark(ctx context.Context, id cryptojob.KeyID, kind string, at ti
 	return nil
 }
 
+// Get reads a key and its markers. The earliest marker of each kind holds, so a race between two replicas settles the
+// same way everywhere.
 func (s *store) Get(ctx context.Context, id cryptojob.KeyID) (Key, error) {
 	body, markers, err := s.backend.Read(ctx, id)
 	switch {
@@ -198,7 +201,6 @@ func (s *store) Get(ctx context.Context, id cryptojob.KeyID) (Key, error) {
 		if json.Unmarshal(raw, &m) != nil {
 			return Key{}, refusal(id, "one of its stored markers is damaged", errBadRecord)
 		}
-		// The earliest marker of each kind holds, so a race between two replicas settles the same way everywhere.
 		switch m.Kind {
 		case markAnnounce:
 			e.AnnounceAt = earliest(e.AnnounceAt, m.At)
@@ -301,13 +303,14 @@ func Holds(k Key, material []byte) bool {
 	return len(k.material) > 0 && subtle.ConstantTimeCompare(k.material, material) == 1
 }
 
-// ExportMaterial gives a copy of a key's material, for the presence-gated key export (FR-36) only. Nothing else
-// reads material out of the store; the caller writes it to the owner-only export file and nowhere else.
-func ExportMaterial(k Key) []byte { return append([]byte(nil), k.material...) }
+// ForExport gives a copy of a key's material sealed for the presence-gated key export (FR-36). Only the export can
+// open it: the material package it lives in is internal to the crypto jobs, and its test allows no importer but the
+// key store and the export. The caller writes it to the owner-only export file and nowhere else.
+func (k Key) ForExport() keymaterial.Held { return keymaterial.Hold(k.material) }
 
 // DerivedFrom gives what derive makes from a copy of a key's material, such as the subject digest key of a memory
-// key (memory.Derive(root).Digest), so the material itself never leaves the store's side. It is nil for a key with
-// no material.
+// key (the Digest of memory.Derive(root)), so the material itself never leaves the store's side. It is nil for a key
+// with no material.
 func DerivedFrom(k Key, derive func(material []byte) []byte) []byte {
 	if len(k.material) == 0 || derive == nil {
 		return nil

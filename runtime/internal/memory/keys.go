@@ -2,6 +2,7 @@ package memory
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 )
@@ -28,10 +29,19 @@ type Keys struct {
 	Ticket []byte
 }
 
-// DeriveChecked gives the sealing key, the subject digest key, the run input key, the sign-in key and the ticket key
-// of a memory key, or ErrEmptyKey when the key has no bytes. The derivation is the mac job over each label,
-// byte-identical to the HMAC-SHA256 it always was, so stored digests and sealed values still match.
-func DeriveChecked(root []byte) (Keys, error) {
+// macJob is the mac job's signature, so a test can give derive one that fails as a suite that is not started does.
+type macJob func(cryptojob.SecretKey, []byte) ([]byte, error)
+
+// Derive gives the sealing key, the subject digest key, the run input key, the sign-in key and the ticket key of a
+// memory key. The derivation is the mac job over each label, byte-identical to the HMAC-SHA256 it always was, so
+// stored digests and sealed values still match. A key with no bytes gives ErrEmptyKey; a mac job that cannot run,
+// such as one whose suite is not started, gives that job's own refusal, which names no key material.
+func Derive(root []byte) (Keys, error) { return deriveWith(cryptojob.MAC, root) }
+
+func deriveWith(mac macJob, root []byte) (Keys, error) {
+	if len(root) == 0 {
+		return Keys{}, ErrEmptyKey
+	}
 	var keys Keys
 	for _, step := range []struct {
 		into  *[]byte
@@ -43,22 +53,11 @@ func DeriveChecked(root []byte) (Keys, error) {
 		{&keys.SignIn, signInLabel},
 		{&keys.Ticket, ticketLabel},
 	} {
-		key, err := cryptojob.MAC(cryptojob.RawSecret(root), []byte(step.label))
+		key, err := mac(cryptojob.RawSecret(root), []byte(step.label))
 		if err != nil {
-			return Keys{}, ErrEmptyKey
+			return Keys{}, fmt.Errorf("the memory keys could not be derived: %w", err)
 		}
 		*step.into = key
 	}
 	return keys, nil
-}
-
-// Derive is DeriveChecked for a memory key that is never empty (LiveKey refuses one). An empty one is a programming
-// error and panics with ErrEmptyKey's sentence, which names no key material; a caller that reads a key from a
-// person's settings uses DeriveChecked.
-func Derive(root []byte) Keys {
-	keys, err := DeriveChecked(root)
-	if err != nil {
-		panic("memory key derivation: " + err.Error()) //nolint:forbidigo // an empty memory key is a build bug
-	}
-	return keys
 }

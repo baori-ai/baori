@@ -114,7 +114,7 @@ func (f fakeKDF) Derive(secret, _ []byte, _ string, n int) ([]byte, error) {
 	case f.random:
 		_, _ = rand.Read(out)
 	case !f.constant:
-		copy(out, secret) // ignores the info string and takes an empty secret
+		copy(out, secret)
 	}
 	return out, nil
 }

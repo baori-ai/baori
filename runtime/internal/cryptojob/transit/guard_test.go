@@ -28,11 +28,11 @@ func built(defaults string) *debug.BuildInfo {
 	}}
 }
 
-// TestStartHelper is not a test of its own: run with the helper switch, it starts as the guard does, the check
-// before anything listens, and exits non-zero with the check's sentence when it refuses.
-func TestStartHelper(t *testing.T) {
+// TestStartHelper is not a test of its own: without the helper switch it returns at once; run with it, it starts as
+// the guard does, the check before anything listens, and exits non-zero with the check's sentence when it refuses.
+func TestStartHelper(_ *testing.T) {
 	if os.Getenv(startHelper) != "1" {
-		t.Skip("runs only as the start-up subprocess")
+		return
 	}
 	info, _ := debug.ReadBuildInfo()
 	if err := Check(os.Getenv, info); err != nil {

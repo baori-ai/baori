@@ -103,7 +103,7 @@ func TestAC17ATaggedValueOpensAndAMovedOneDoesNot(t *testing.T) {
 	}
 	refusesMoved(t, ring, sealed)
 	changed := bytes.Clone(sealed)
-	changed[5] = 'S' // the key id now reads S1:env-live, which the ring does not hold
+	changed[5] = 'S'
 	if _, _, err := sealing.Open(inDate.at(), changed, context, ring); err == nil {
 		t.Error("a value whose header was changed opened")
 	}

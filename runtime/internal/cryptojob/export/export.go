@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/internal/material"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/keystore"
 )
 
@@ -70,8 +71,8 @@ func purposes() []keystore.Purpose {
 var materialOf = storeMaterial
 
 func storeMaterial(k keystore.Key) ([]byte, error) {
-	if material := keystore.ExportMaterial(k); len(material) > 0 {
-		return material, nil
+	if held := material.Open(k.ForExport()); len(held) > 0 {
+		return held, nil
 	}
 	return defaultMaterial(k)
 }

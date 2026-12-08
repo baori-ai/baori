@@ -15,14 +15,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/baori-ai/baori/runtime/internal/models"
-
 	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/sealing"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	mwire "github.com/baori-ai/baori/runtime/internal/memory/wire"
+	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 )
 
@@ -54,7 +54,7 @@ func TestAc70LiveSealsUnderTheStoredMemoryKeyAndDigestsWithTheKeyDerivedFromBAOR
 	if err != nil || store == nil || store.Driver != nil || store.Sealer == nil {
 		t.Fatalf("got %+v, %v", store, err)
 	}
-	keys := memoryrules.Derive(root)
+	keys := memorytest.Derive(t, root)
 	if !bytes.Equal(store.Key, keys.Digest) {
 		t.Fatal("the subject digest key is not the one derived from BAORI_MEMORY_KEY")
 	}
@@ -213,7 +213,7 @@ func TestAc27TheEraseDigestsTheSubjectUnderEveryKeyTheKeyStoreKeeps(t *testing.T
 	found, err := rotatedSubjects(s)(t.Context(), memoryrules.DefaultTenant, erasedKind, "ann")
 	want := mwire.Subject{
 		Tenant: memoryrules.DefaultTenant, SubjectKind: erasedKind,
-		SubjectDigest: memoryrules.Digest(memoryrules.Derive(root).Digest, erasedKind, "ann"),
+		SubjectDigest: memorytest.Digest(t, memorytest.Derive(t, root).Digest, erasedKind, "ann"),
 	}
 	if err != nil || len(found) == 0 || found[0] != want {
 		t.Fatalf("the key store gave %+v %v", found, err)

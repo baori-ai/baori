@@ -98,8 +98,6 @@ export function localSigningKey(
   return { kid, alg, generation, sign: (data) => Promise.resolve(driver.sign(privateKey, data)) }
 }
 
-/* eslint-disable max-params -- deriveKey keeps the frozen FR-50 signature. */
-
 /** The jobs of one suite (FR-50), plus signWith and verifyWith for the two-lock rule. */
 export interface CryptoJobs {
   signWith: (job: Job, key: SigningKey, payload: Uint8Array) => Promise<Signature>
@@ -114,10 +112,9 @@ export interface CryptoJobs {
   ) => Opened
   mac: (key: SecretKeyRef, message: Uint8Array) => Uint8Array
   keyedDigest: (key: SecretKeyRef, message: Uint8Array) => Uint8Array
+  // eslint-disable-next-line max-params -- deriveKey keeps the four arguments FR-50 freezes.
   deriveKey: (secret: SecretKeyRef, salt: Uint8Array, info: string, n: number) => Uint8Array
   digest: (message: Uint8Array) => Uint8Array
 }
-
-/* eslint-enable max-params */
 
 export { jobsFor } from './jobs.js'

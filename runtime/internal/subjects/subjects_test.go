@@ -22,6 +22,7 @@ import (
 	kwire "github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	memwire "github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -77,11 +78,11 @@ func keptAbout(t *testing.T) kept {
 			t.Fatal(err)
 		}
 	}
-	if err := k.runs.TagSubject(runID, customer+":"+memory.Digest(key, customer, c42)); err != nil {
+	if err := k.runs.TagSubject(runID, customer+":"+memorytest.Digest(t, key, customer, c42)); err != nil {
 		t.Fatal(err)
 	}
 	k.remember(t, map[string]any{"email": ann, "lastTopic": agent})
-	digest := memory.Digest(key, customer, c42)
+	digest := memorytest.Digest(t, key, customer, c42)
 	_, _, err = documents.StoreDocument(context.Background(), memory.DefaultTenant, kwire.Document{
 		Set: "contracts", Source: "folder", Document: "c-42.md", Version: "1", SubjectKind: customer,
 		SubjectDigest: digest, Passages: []kwire.Passage{{Text: "the contract", Address: "c-42.md#1", Untrusted: true}},

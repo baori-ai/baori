@@ -41,7 +41,6 @@ export async function doctorRun(
     ...(report && { report }),
     now: seams.now?.() ?? new Date(),
   })
-  // JSON output stays one object, so its warnings go to the error stream.
   const say = flags.json ? io.err : io.out
   for (const warning of warnings) say(`Warning: ${warning}`)
   return code

@@ -222,7 +222,7 @@ func agreeFor(job suite.Job, theirs string) (suite.Version, error) {
 	strictMu.RUnlock()
 	agreed, err := version.Agree(own.Version, version.Floor(own, strict), theirs)
 	if r := (*cryptojob.Refusal)(nil); errors.As(err, &r) {
-		r.Job = job // the job the refused exchange runs under: a request signature or the enrolment proof
+		r.Job = job
 	}
 	if err != nil {
 		return suite.Version{}, refused(err)

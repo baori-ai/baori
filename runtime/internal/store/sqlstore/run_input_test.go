@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
@@ -21,7 +22,7 @@ const inputCanary = "C-INPUT-CANARY-8812"
 func sealerOf(t *testing.T, root byte) *memory.Sealer {
 	t.Helper()
 	key := bytes.Repeat([]byte{root}, 32)
-	sealer, err := memory.NewSealer(memory.Derive(key).Input, rand.Reader)
+	sealer, err := memory.NewSealer(memorytest.Derive(t, key).Input, rand.Reader)
 	if err != nil {
 		t.Fatalf("sealer: %v", err)
 	}

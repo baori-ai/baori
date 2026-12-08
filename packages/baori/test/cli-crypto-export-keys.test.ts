@@ -165,7 +165,7 @@ void test('AC-60: --key reaches the guard as the operator key beside the export 
  */
 const fixtureFile = join(
   import.meta.dirname,
-  '../../../runtime/cmd/guard/cryptowire/testdata/ts-export-statement.json',
+  '../../contract/conformance/signing/export-statement/statement.json',
 )
 const exportType = 'application/vnd.baori.crypto-export.v1+json'
 

@@ -29,10 +29,11 @@ func TestAC39TwoServersOnTheSameVersionAgreeOnIt(t *testing.T) {
 }
 
 // @obligation AC-40
+// TestAC40ANewerAndAnOlderServerAgreeOnTheOlder proves two servers agree on the older version. 2027.1 compares as
+// integers, so it is newer than 2026.12 and the text order does not matter.
 func TestAC40ANewerAndAnOlderServerAgreeOnTheOlder(t *testing.T) {
 	floor := ver(t, "2026.12")
 	newer, older := ver(t, "2027.1"), ver(t, "2026.12")
-	// 2027.1 compares as integers, so it is newer than 2026.12 and the text order does not matter.
 	if got, err := version.Agree(newer, floor, "2026.12"); err != nil || got != older {
 		t.Fatalf("newer receiver gave %v, %v", got, err)
 	}
@@ -63,6 +64,8 @@ func TestAC41ABelowFloorOrMissingVersionIsRefusedWithOneSentence(t *testing.T) {
 }
 
 // @obligation AC-43
+// TestAC43TheFloorIsTheReceiversOwnAndNeverTheSenders proves a sender below the receiver's floor is refused, whatever
+// floor the sender holds: Agree takes none.
 func TestAC43TheFloorIsTheReceiversOwnAndNeverTheSenders(t *testing.T) {
 	loaded, err := suite.Load()
 	if err != nil {
@@ -78,7 +81,6 @@ func TestAC43TheFloorIsTheReceiversOwnAndNeverTheSenders(t *testing.T) {
 	if got := version.Floor(loaded, &stricter.Setting{Floor: &lower}); got != loaded.Floor {
 		t.Fatalf("a lower floor weakened the suite: %v", got)
 	}
-	// A sender that is below the receiver's floor is refused, whatever floor the sender holds: Agree takes none.
 	_, err = version.Agree(loaded.Version, version.Floor(loaded, nil), "2000.1")
 	if !errors.Is(err, cryptojob.ErrBelowFloor) {
 		t.Fatalf("a sender below the receiver's floor gave %v", err)

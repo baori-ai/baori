@@ -210,7 +210,7 @@ func verifyUnder(key Key, data, sig []byte) bool {
 		public, _ := key.Public.(*rsa.PublicKey)
 		opts := &rsa.PSSOptions{SaltLength: rsa.PSSSaltLengthEqualsHash, Hash: crypto.SHA256}
 		return rsa.VerifyPSS(public, crypto.SHA256, digest[:], sig, opts) == nil
-	case SchemeMLDSA65: // only a lock key fits ml-dsa-65, and it is checked above
+	case SchemeMLDSA65:
 	}
 	return false
 }

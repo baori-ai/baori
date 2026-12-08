@@ -38,7 +38,8 @@ func KeyOfValue(value any) (cryptojob.KeyID, bool) {
 	return id, ok
 }
 
-// sealedOf gives a sealed field's bytes and the key id its header names.
+// sealedOf gives a sealed field's bytes and the key id its header names. The key id length sits at byte 4, after the
+// two magic bytes, the format version and the cipher id.
 func sealedOf(value any) ([]byte, cryptojob.KeyID, bool) {
 	text, ok := value.(string)
 	if !ok {
@@ -51,7 +52,7 @@ func sealedOf(value any) ([]byte, cryptojob.KeyID, bool) {
 	if !sealing.Tagged(data) {
 		return data, LegacyKey, true
 	}
-	const lengthAt = 4 // magic (2), format version, cipher id, then the key id length
+	const lengthAt = 4
 	if len(data) <= lengthAt {
 		return nil, "", false
 	}

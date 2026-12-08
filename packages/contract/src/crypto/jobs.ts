@@ -24,8 +24,6 @@ import type {
   SigningKey,
 } from './types.js'
 
-/* eslint-disable max-params -- signIn keeps the job, key and payload beside the suite. */
-
 const KID = /^[A-Za-z0-9:._-]{1,32}$/u
 const MAGIC = [0xb5, 0x53, 0x01]
 const today = (): string => new Date().toISOString().slice(0, 10)
@@ -118,9 +116,9 @@ function openIn(
 function verifyIn(
   suite: Readonly<CryptoSuite>,
   job: Job,
-  record: KeyRecord,
-  signed: { payload: Uint8Array; sig: Signature },
+  signed: { record: KeyRecord; payload: Uint8Array; sig: Signature },
 ): void {
+  const { record } = signed
   if (!accepts(suite, job, record.alg))
     refuse(job, `The ${job} job does not accept ${record.alg} keys.`, record.kid)
   const sig = Buffer.from(signed.sig.sig, 'base64')
@@ -135,8 +133,7 @@ function verifyIn(
 async function signIn(
   suite: Readonly<CryptoSuite>,
   job: Job,
-  key: SigningKey,
-  payload: Uint8Array,
+  { key, payload }: { key: SigningKey; payload: Uint8Array },
 ): Promise<Signature> {
   if (!algorithmsOf(suite, job).includes(key.alg))
     refuse(job, `The ${job} job does not sign with ${key.alg}.`, key.kid)
@@ -148,18 +145,19 @@ export function jobsFor(suite: Readonly<CryptoSuite>): CryptoJobs {
   const stamp = (job: 'mac' | 'keyedDigest') => (ref: SecretKeyRef, message: Uint8Array) =>
     keyed(driverOf(job, suite[job], 'mac'), job, ref).mac(ref.key, message)
   return {
-    signWith: (job, key, payload) => signIn(suite, job, key, payload),
+    signWith: (job, key, payload) => signIn(suite, job, { key, payload }),
     verifyWith: (job, record, signed) => {
-      verifyIn(suite, job, record, signed)
+      verifyIn(suite, job, { record, ...signed })
     },
-    signRequest: (key, payload) => signIn(suite, 'signing.request', key, payload),
+    signRequest: (key, payload) => signIn(suite, 'signing.request', { key, payload }),
     verifyRequest: (record, payload, sig) => {
-      verifyIn(suite, 'signing.request', record, { payload, sig })
+      verifyIn(suite, 'signing.request', { record, payload, sig })
     },
     seal: (ref, plaintext, context) => sealIn(suite, ref, { plaintext, context }),
     open: (keys, sealed, context) => openIn(suite, keys, { sealed, context }),
     mac: stamp('mac'),
     keyedDigest: stamp('keyedDigest'),
+    // eslint-disable-next-line max-params -- deriveKey keeps the four arguments FR-50 freezes.
     deriveKey(secret, salt, info, n) {
       const driver = keyed(driverOf('kdf', suite.kdf, 'kdf'), 'kdf', secret)
       try {
@@ -175,5 +173,3 @@ export function jobsFor(suite: Readonly<CryptoSuite>): CryptoJobs {
     digest: (message) => driverOf('digest', suite.digest, 'digest').digest(message),
   }
 }
-
-/* eslint-enable max-params */

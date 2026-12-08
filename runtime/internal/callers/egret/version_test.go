@@ -50,13 +50,14 @@ func TestAC39TheExchangeCarriesTheSuiteTheConnectorSpeaks(t *testing.T) {
 }
 
 // @obligation AC-40
+// TestAC40AnExchangeFromANewerConnectorIsTakenOnTheOlderVersion proves the receiving side: a request signed at a newer
+// suite is built by the sender itself, and the verifier in the stand-in agrees on the older version for any version at
+// or above its floor.
 func TestAC40AnExchangeFromANewerConnectorIsTakenOnTheOlderVersion(t *testing.T) {
 	w := newWorld(t)
 	started, code := w.attempt(t)
 	newer := &editing{next: w.egret}
 	issuer := w.issuerOver(newer)
-	// A request signed at a newer suite is built by the sender itself, so this proves the receiving side: the
-	// verifier in the stand-in agrees on the older version for any version at or above its floor.
 	key := w.issuerKey(t)
 	sig, err := baoriegret.SignRequest(key, "2099.1", http.MethodPost, "/token", []byte(`{}`), w.clock.Now(), "n-40")
 	if err != nil {

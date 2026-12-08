@@ -1,4 +1,4 @@
-// Package cryptowire is the one place the guard and the connector start Baori's cryptography (epic #118): it checks
+// Package cryptowire is the one place the guard and the connector start Baori's cryptography: it checks
 // GODEBUG before anything listens, loads the crypto suite, applies the customer's stricter setting from the compiled
 // plans, records what each connection agreed in the state folder, opens the key store for the host, imports the
 // environment's memory keys, checks the key folder against the key ids stored data names, and runs the key change
@@ -61,7 +61,7 @@ const (
 // The key export's request shape, as the CLI's crypto:export-keys sends it.
 const (
 	ExportPathHeader    = "x-baori-export-path"
-	ExportStatementType = dsse.PayloadTypeCryptoExport // the contract type the presence helper signs
+	ExportStatementType = dsse.PayloadTypeCryptoExport
 	exportAction        = "crypto.export-keys"
 	statementFreshness  = 5 * time.Minute
 	maxStatement        = 64 << 10
@@ -84,7 +84,7 @@ var (
 // environment, //go:debug lines and the go.mod godebug block the binary was built with.
 func Check(getenv func(string) string) error {
 	info, _ := debug.ReadBuildInfo()
-	return transit.Check(getenv, info) // its sentence already says start-up is refused and names the setting
+	return transit.Check(getenv, info)
 }
 
 // Config is what Start reads.
@@ -320,7 +320,11 @@ func (r memoryRing) Legacy() []cryptojob.SecretKey {
 		if root == nil {
 			continue
 		}
-		k, err := sealing.NewKey(legacyID(i), memory.Derive(root).Seal)
+		keys, err := memory.Derive(root)
+		if err != nil {
+			continue
+		}
+		k, err := sealing.NewKey(legacyID(i), keys.Seal)
 		if err == nil {
 			out = append(out, k)
 		}
@@ -358,24 +362,45 @@ func (w *Wired) DigestKey(id cryptojob.KeyID) ([]byte, error) {
 	roots := environmentRoots(w.env)
 	for i, envID := range []cryptojob.KeyID{"s1:env-live", "s1:env-previous"} {
 		if id == envID && i < len(roots) && roots[i] != nil {
-			return memory.Derive(roots[i]).Digest, nil
+			return digestKeyOf(roots[i])
 		}
 	}
 	for n := 1; n+1 < len(roots); n++ {
 		if id == envimport.OlderID(n) {
-			return memory.Derive(roots[n+1]).Digest, nil
+			return digestKeyOf(roots[n+1])
 		}
 	}
 	if w.Derived != nil {
-		k, err := w.Store.Get(context.Background(), id)
-		if err != nil {
-			return nil, err
-		}
-		if key := w.Derived(k, func(m []byte) []byte { return memory.Derive(m).Digest }); key != nil {
-			return key, nil
-		}
+		return w.storedDigestKey(id)
 	}
-	return nil, fmt.Errorf("the subject digest key of memory key %s is not available in this build: %w", id,
+	return nil, notAvailable(id)
+}
+
+// storedDigestKey gives the subject digest key of a key the schedule made, derived through Derived so its material
+// stays on the key store's side; a derivation that cannot run gives its own refusal.
+func (w *Wired) storedDigestKey(id cryptojob.KeyID) ([]byte, error) {
+	k, err := w.Store.Get(context.Background(), id)
+	if err != nil {
+		return nil, err
+	}
+	var refused error
+	key := w.Derived(k, func(m []byte) []byte {
+		keys, err := memory.Derive(m)
+		refused = err
+		return keys.Digest
+	})
+	if refused != nil {
+		return nil, refused
+	}
+	if key == nil {
+		return nil, notAvailable(id)
+	}
+	return key, nil
+}
+
+// notAvailable says a memory key's subject digest key cannot be had in this build, naming the key id only.
+func notAvailable(id cryptojob.KeyID) error {
+	return fmt.Errorf("the subject digest key of memory key %s is not available in this build: %w", id,
 		cryptojob.ErrKeyNotFound)
 }
 
@@ -650,4 +675,13 @@ func whoOf(policy contract.TrustPolicy, id string) string {
 		}
 	}
 	return id
+}
+
+// digestKeyOf gives the subject digest key of a memory key's root, or the derivation's refusal.
+func digestKeyOf(root []byte) ([]byte, error) {
+	keys, err := memory.Derive(root)
+	if err != nil {
+		return nil, err
+	}
+	return keys.Digest, nil
 }

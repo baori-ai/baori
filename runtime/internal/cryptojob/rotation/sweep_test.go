@@ -22,6 +22,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/rotation"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/schema"
@@ -68,7 +69,7 @@ func (w *world) addNewKey(t *testing.T) {
 
 func digestOf(t *testing.T, material []byte, id string) string {
 	t.Helper()
-	return memory.Digest(memory.Derive(material).Digest, kind, id)
+	return memorytest.Digest(t, memorytest.Derive(t, material).Digest, kind, id)
 }
 
 func valueOf(i int) string { return fmt.Sprintf("person-%02d@example.com", i) }
@@ -347,7 +348,11 @@ func digestKeys(w *world) rotation.DigestKeyOf {
 		if !ok {
 			return nil, cryptojob.ErrKeyNotFound
 		}
-		return memory.Derive(material).Digest, nil
+		keys, err := memory.Derive(material)
+		if err != nil {
+			return nil, err
+		}
+		return keys.Digest, nil
 	}
 }
 

@@ -223,8 +223,8 @@ type signedRequestKit struct {
 }
 
 // @obligation AC-75
-// TestAC75GoVerifiesTheSignedRequestVectors runs the shared signed-request vectors (the published input for
-// egret#111) through the Go egret package: every pass vector verifies with its agreed version, its header reads and
+// TestAC75GoVerifiesTheSignedRequestVectors runs the shared signed-request vectors (the published input for the Egret
+// service) through the Go egret package: every pass vector verifies with its agreed version, its header reads and
 // writes back byte for byte and its signed text is the FR-51 text, and every refused vector is refused for its reason;
 // a vector with no suite field is refused as below the floor.
 func TestAC75GoVerifiesTheSignedRequestVectors(t *testing.T) {
@@ -304,7 +304,7 @@ type enrolCase struct {
 	Name       string             `json:"name"`
 	Want       string             `json:"want"`
 	Reason     string             `json:"reason"`
-	Secret     string             `json:"secret"`
+	SecretText string             `json:"secret_text"`
 	Request    egret.EnrolRequest `json:"request"`
 	ProofInput string             `json:"proof_input"`
 }
@@ -315,10 +315,10 @@ type enrolCase struct {
 // refused on the proof, and a missing suite or one below the floor is refused as below the floor.
 func TestAC75GoVerifiesTheEnrolVectors(t *testing.T) {
 	var kit enrolKit
-	conformance(t, "enrol", &kit)
+	conformance(t, filepath.Join("signing", "enrol"), &kit)
 	expect(t, len(kit.Cases) > 0, "no enrolment vectors")
 	for _, c := range kit.Cases {
-		secret, _ := base64.StdEncoding.DecodeString(c.Secret)
+		secret := []byte(c.SecretText)
 		_, err := egret.VerifyEnrolProof(secret, c.Request)
 		switch {
 		case c.Want == "pass":

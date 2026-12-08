@@ -147,7 +147,7 @@ func Fits(public crypto.PublicKey, scheme Scheme) bool {
 	case SchemeRSAPKCS1v15SHA256, SchemeRSAPSSSHA256:
 		key, ok := public.(*rsa.PublicKey)
 		return ok && key.N != nil && key.N.BitLen() >= minRSABits
-	case SchemeMLDSA65: // only a lock key carries ml-dsa-65
+	case SchemeMLDSA65:
 		return false
 	default:
 		return false

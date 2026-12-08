@@ -135,7 +135,7 @@ func runSeal(t *testing.T, d driver.SealDriver) {
 		}
 	})
 	t.Run(OtherAlgorithm, func(t *testing.T) {
-		for _, size := range []int{16, 24, 64} { // AES-128, AES-192 and HMAC-sized keys
+		for _, size := range []int{16, 24, 64} {
 			short := random(t, size)
 			_, errSeal := d.Seal(short, nonce, message, ad)
 			_, errOpen := d.Open(short, nonce, sealed, ad)

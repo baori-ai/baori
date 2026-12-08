@@ -93,7 +93,7 @@ Writes one class into the folder of its layer: `app/memory/` or `app/knowledge/`
 
 Runs the local gate, builds, checks the release rules, signs through the chosen signer and writes the signed release bundle to `.baori/ship/<n>/`. It posts nothing: handing the bundle on is Egret's client's step. Without `--image` the bundle names the source and the server builds it in its sandbox; `--image` builds and signs the image on this machine instead. `--sign` picks the signer scope: `test` (the default) or `strict`.
 
-`baori release --ci` needs the protected CI secret `BAORI_RELEASE_LOCK_KEYS`, which holds the release lock keys, and refuses in one sentence naming it when it is missing. A release then carries Baori's own two locks, ECDSA P-256 and ML-DSA-65, in `release.locks.json` beside the Sigstore or cosign signature, and the runtime pin refuses a release with only the Sigstore or cosign signature, one lock, or a lock from another key generation. The release keys change every 90 days.
+`baori release --ci` needs the protected CI secret `BAORI_RELEASE_LOCK_KEYS`, which holds the release lock keys, and refuses in one sentence naming it and the page that describes it (`docs/modules/guard/features/cryptojob/api.md`) when it is missing. A release then carries Baori's own two locks, ECDSA P-256 and ML-DSA-65, in `release.locks.json` beside the Sigstore or cosign signature, and the runtime pin refuses a release with only the Sigstore or cosign signature, one lock, or a lock from another key generation. The release keys change every 90 days.
 
 ## `baori ship`
 

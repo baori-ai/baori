@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The swap drill (#115, FR-33): the one local command, and what the crypto-swap-drill CI job runs. It swaps each job
+// The swap drill (FR-33): the one local command, and what the crypto-swap-drill CI job runs. It swaps each job
 // of a copy of packages/contract/crypto/crypto-suite.json to the test-only swap-drill driver and back, one job at a
 // time, in Go (runtime/internal/cryptojob/drill, built with the swapdrill tag) and then in Node
 // (packages/contract/test/crypto-swap-drill.test.ts). Data sealed or signed before each switch must still open or

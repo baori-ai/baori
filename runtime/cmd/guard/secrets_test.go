@@ -57,7 +57,7 @@ func newSecretsGuard(t *testing.T, env map[string]string) *secretsGuard {
 		t.Fatal(err)
 	}
 	read := func(key string) string { return env[key] }
-	parsed.store = filepath.Join(t.TempDir(), "storage", "baori.db") // its key folder is the test's own
+	parsed.store = filepath.Join(t.TempDir(), "storage", "baori.db")
 	g.s = serving{options: parsed, logger: slogTo(g.logs), clock: g.clock, env: read}
 	withSecrets(&g.s)
 	return g
@@ -127,7 +127,7 @@ func TestAC35ARotatedModelKeyInTheFileSourceIsUsedAfterFiveMinutesWithNoRestart(
 func TestAC35ARotatedMemoryKeyInTheKeyStoreSealsAfterARestart(t *testing.T) {
 	g := newSecretsGuard(t, nil)
 	every := memoryKeyPeriod(t)
-	g.clock.Set(time.Now().Add(-every - rotation.DefaultAnnounceLead - time.Hour)) // the new key is announced by now
+	g.clock.Set(time.Now().Add(-every - rotation.DefaultAnnounceLead - time.Hour))
 	old, other := memoryKeys(t)
 	g.put(memoryrules.KeyEnv, old)
 	context := []byte("bound")
@@ -137,7 +137,7 @@ func TestAC35ARotatedMemoryKeyInTheKeyStoreSealsAfterARestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	g.pass(rotation.DefaultAnnounceLead)
-	g.s.crypto = nil // the restart
+	g.s.crypto = nil
 	restarted := g.started()
 	rotated := currentMemoryKey(t, g.s.crypto.Store)
 	after := sealed(t, restarted.Sealer)

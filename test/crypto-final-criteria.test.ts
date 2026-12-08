@@ -45,7 +45,6 @@ void test('AC-6: no non-test file outside the crypto job homes and the vendor li
   assert.ok(files.length > 1000, 'the tree was listed')
   const found = ruleFindings(files)
   assert.deepEqual(found, [], `banned crypto use in ${show(found)}`)
-  // The same scan does see a violation: a banned import outside the homes is flagged, and the job home is not.
   const scratch = mkdtempSync(join(tmpdir(), 'baori-rule-'))
   try {
     for (const file of ['app/leak.go', 'runtime/internal/cryptojob/own.go']) {

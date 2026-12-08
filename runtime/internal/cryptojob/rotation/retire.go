@@ -116,7 +116,7 @@ func Kept(ctx context.Context, store keystore.Store, now time.Time) ([]keystore.
 }
 
 // DigestKeyOf gives the subject digest key of a memory key, made from its material by the wiring
-// (memory.Derive(root).Digest), so the key's material never leaves the key store's side.
+// (the Digest of memory.Derive(root)), so the key's material never leaves the key store's side.
 type DigestKeyOf func(id cryptojob.KeyID) ([]byte, error)
 
 // Subjects gives a subject as digested under each kept memory key, newest first, each digest once.
@@ -133,7 +133,11 @@ func Subjects(ctx context.Context, store keystore.Store, digestKey DigestKeyOf, 
 		if err != nil {
 			return nil, err
 		}
-		subject := wire.Subject{Tenant: tenant, SubjectKind: kind, SubjectDigest: memory.Digest(key, kind, id)}
+		digest, err := memory.Digest(key, kind, id)
+		if err != nil {
+			return nil, err
+		}
+		subject := wire.Subject{Tenant: tenant, SubjectKind: kind, SubjectDigest: digest}
 		if !slices.Contains(out, subject) {
 			out = append(out, subject)
 		}

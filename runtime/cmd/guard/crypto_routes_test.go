@@ -21,7 +21,7 @@ import (
 func TestAC50TheCryptoRoutesRefuseACallerWithoutFullAccess(t *testing.T) {
 	s := serving{logger: slog.New(slog.DiscardHandler), env: envWith("")}
 	api := server.New(server.Options{Store: memory.New(), Hub: events.NewHub(), Logger: s.logger})
-	mountCrypto(s, api) // no cryptography: nothing mounted
+	mountCrypto(s, api)
 	if _, err := startCrypto(t.Context(), &s); err != nil {
 		t.Fatal(err)
 	}

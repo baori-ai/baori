@@ -12,6 +12,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
@@ -43,7 +44,7 @@ func rawBytes(t *testing.T, path string) []byte {
 
 func sealedRecord(t *testing.T, value string) (wire.Key, wire.Body) {
 	t.Helper()
-	sealer, err := memory.NewSealer(memory.Derive(make([]byte, 32)).Seal, rand.Reader)
+	sealer, err := memory.NewSealer(memorytest.Derive(t, make([]byte, 32)).Seal, rand.Reader)
 	if err != nil {
 		t.Fatalf("sealer: %v", err)
 	}
@@ -61,7 +62,7 @@ func sealedRecord(t *testing.T, value string) (wire.Key, wire.Body) {
 // memory record with its personal field sealed.
 func plant(t *testing.T, s *embedded.Store) wire.Key {
 	t.Helper()
-	inputs, err := memory.NewSealer(memory.Derive(make([]byte, 32)).Input, rand.Reader)
+	inputs, err := memory.NewSealer(memorytest.Derive(t, make([]byte, 32)).Input, rand.Reader)
 	if err != nil {
 		t.Fatalf("sealer: %v", err)
 	}

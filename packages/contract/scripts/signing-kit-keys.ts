@@ -100,8 +100,8 @@ export const flipped = (bytes: Uint8Array): Uint8Array => {
   copy[2] = (copy[2] ?? 0) ^ 1
   return copy
 }
-export /** The hand-written fields a vector keeps: every field but the recipe ones. */
-const kept = (one: Source, recipe: string[]): Source =>
+/** The hand-written fields a vector keeps: every field but the recipe ones. */
+export const kept = (one: Source, recipe: string[]): Source =>
   Object.fromEntries(Object.entries(one).filter(([field]) => !recipe.includes(field))) as Source
 
 export function twoLockCase(one: TwoLockSource, lockOf: LockOf): Source {

@@ -15,7 +15,7 @@ const noFetch: typeof fetch = () => Promise.reject(new Error('no fetch was expec
 const noCommand: CiCommand = () => Promise.reject(new Error('no command was expected'))
 
 // @obligation AC-69
-void test('AC-69: baori release --ci refuses with one sentence naming the secret when BAORI_RELEASE_LOCK_KEYS is missing', async () => {
+void test('AC-69: baori release --ci refuses with one sentence naming the secret and its doc page when BAORI_RELEASE_LOCK_KEYS is missing', async () => {
   const project = shopProject(testKey('ec'))
   const ciKey = generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey.export({
     type: 'pkcs8',
@@ -37,7 +37,10 @@ void test('AC-69: baori release --ci refuses with one sentence naming the secret
       })
       assert.notEqual(code, 0)
     }
-    assert.match(io.lines.join('\n'), /BAORI_RELEASE_LOCK_KEYS is not set, so add it to this job/u)
+    assert.match(
+      io.lines.join('\n'),
+      /BAORI_RELEASE_LOCK_KEYS is not set, so add it to this job .* as docs\/modules\/guard\/features\/cryptojob\/api\.md describes/u,
+    )
     assert.equal(existsSync(join(project.root, '.baori/ship/1')), false)
   } finally {
     project.drop()

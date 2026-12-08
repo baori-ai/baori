@@ -215,7 +215,7 @@ func (f *Folder) Check(named []cryptojob.KeyID) error {
 			"mount it read-write on a persistent volume", ErrFolder, f.dir)
 	}
 	_ = file.Close()
-	_ = os.Remove(path) // the probe is not a key
+	_ = os.Remove(path)
 	missing := []string{}
 	for _, id := range named {
 		path, err := f.path(id)

@@ -1,4 +1,4 @@
-// Package drill is the swap drill (FR-33, #115): a test-only swap-drill driver, built only with the swapdrill build
+// Package drill is the swap drill (FR-33): a test-only swap-drill driver, built only with the swapdrill build
 // tag, that is swapped into each job of a copy of the crypto suite one after another and back. Before each switch it
 // seals, signs or computes sample data under the original driver; under the switch that data must still open or
 // verify through the suite's stillAccepted entry, and after switching back it must still open or verify while the

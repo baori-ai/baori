@@ -32,6 +32,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
 )
 
@@ -250,7 +251,7 @@ func TestDigestKeysComeFromTheEnvironmentOrThroughDerived(t *testing.T) {
 	} {
 		raw, _ := hex.DecodeString(root)
 		got, err := w.DigestKey(id)
-		if err != nil || !bytes.Equal(got, memory.Derive(raw).Digest) {
+		if err != nil || !bytes.Equal(got, memorytest.Derive(t, raw).Digest) {
 			t.Fatalf("digest key of %s: %v", id, err)
 		}
 	}
@@ -281,7 +282,7 @@ func TestDigestKeyOfAStoreKeyGoesThroughDerived(t *testing.T) {
 	}
 	w.Derived = func(_ keystore.Key, derive func([]byte) []byte) []byte { return derive(material) }
 	got, err := w.DigestKey("s1:made")
-	if err != nil || !bytes.Equal(got, memory.Derive(material).Digest) {
+	if err != nil || !bytes.Equal(got, memorytest.Derive(t, material).Digest) {
 		t.Fatalf("store key digest: %v", err)
 	}
 	w.Derived = func(keystore.Key, func([]byte) []byte) []byte { return nil }
@@ -640,7 +641,7 @@ func TestTheExportIsPresenceGatedBoundToItsPathAndNeverAnswersMaterial(t *testin
 }
 
 // exported checks the answer to a signed statement. Once the key store gives export material
-// (keystore.ExportMaterial) the file is written and a second export to the path is refused; before, the export refuses
+// (keystore.Key.ForExport) the file is written and a second export to the path is refused; before, the export refuses
 // naming the key id. Either way no material is answered.
 func exported(t *testing.T, rec *httptest.ResponseRecorder, again func() int) {
 	t.Helper()

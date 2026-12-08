@@ -85,9 +85,11 @@ func (p PreviousKeyRecords) subjects(ctx context.Context, tenant, kind string) (
 			continue
 		}
 		seen = append(seen, key)
-		found = append(found, memorywire.Subject{
-			Tenant: tenant, SubjectKind: kind, SubjectDigest: memoryrules.Digest(key, kind, id),
-		})
+		digest, err := memoryrules.Digest(key, kind, id)
+		if err != nil {
+			return nil, err
+		}
+		found = append(found, memorywire.Subject{Tenant: tenant, SubjectKind: kind, SubjectDigest: digest})
 	}
 	return p.withRotated(ctx, found, tenant, kind, id)
 }
@@ -103,7 +105,11 @@ func (p PreviousKeyRecords) withRotated(ctx context.Context, found []memorywire.
 	if err != nil {
 		return found, err
 	}
-	start := memorywire.Subject{Tenant: tenant, SubjectKind: kind, SubjectDigest: memoryrules.Digest(p.Start, kind, id)}
+	startDigest, err := memoryrules.Digest(p.Start, kind, id)
+	if err != nil {
+		return found, err
+	}
+	start := memorywire.Subject{Tenant: tenant, SubjectKind: kind, SubjectDigest: startDigest}
 	for _, subject := range rotated {
 		if subject != start && !slices.Contains(found, subject) {
 			found = append(found, subject)

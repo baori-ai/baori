@@ -216,7 +216,7 @@ func signInsOf(s serving, table *connections.Table) *signin.Service {
 		return s.keptSignIns()
 	}
 	held, durable := s.kept.Store.(store.SignIns)
-	root, err := signInRoot(s)
+	key, err := signInKey(s)
 	if !durable || err != nil {
 		return nil
 	}
@@ -225,7 +225,7 @@ func signInsOf(s serving, table *connections.Table) *signin.Service {
 		clock = guardclock.Guard()
 	}
 	service, err := signin.New(signin.Config{
-		Table: table, Store: held, Key: memoryrules.Derive(root).SignIn, Env: s.env, Public: consoleOf(s.options),
+		Table: table, Store: held, Key: key, Env: s.env, Public: consoleOf(s.options),
 		Network: func(name string) http.RoundTripper { return table.Network(name, connections.Fence{}, 1<<20) },
 		Now:     clock.Now, Fakes: s.options.mode == engine.ModeFakes, Record: func(e signin.Event) {
 			s.logger.Info("connection sign-in", slog.String("kind", e.Kind), slog.String("connection", e.Connection),
@@ -240,6 +240,14 @@ func signInsOf(s serving, table *connections.Table) *signin.Service {
 }
 
 // signInRoot is the key the sign-ins are sealed under: the memory key live, and on fakes a fresh one when none is set.
+// signInKey is the key the hosted sign-in seals its tokens with, derived from the sign-in root. A root that cannot be
+// read gives its error beside the derivation's refusal of no key.
+func signInKey(s serving) ([]byte, error) {
+	root, err := signInRoot(s)
+	keys, derived := memoryrules.Derive(root)
+	return keys.SignIn, errors.Join(err, derived)
+}
+
 func signInRoot(s serving) ([]byte, error) {
 	switch {
 	case s.options.mode == engine.ModeFakes && s.env(memoryrules.KeyEnv) == "":

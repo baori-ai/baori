@@ -7,6 +7,9 @@ package cryptojob_test
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
@@ -21,8 +24,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/suite"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/broadcast"
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/signing"
-	"github.com/baori-ai/baori/runtime/internal/subjects"
 	"github.com/baori-ai/baori/runtime/internal/tickets"
 )
 
@@ -37,10 +40,9 @@ const (
 	goldenPicture = "hmac-sha256:c337054e9591dad716d080eed27b06082fc1461f7639fe45d1f8b18e24f75158"
 	goldenStream  = "1be91705c45b41a17fb35f0a36e86f4d680197aed699d6d47897ce17c447d9ac"
 	goldenVault   = "3cdd4ee3c92237958ffb4197c75c4a1f92744f9b737cf3dbfe8e2ea4b1b0e4e6"
-	goldenToken   = "eyJyIjoicnVuLTEiLCJwIjoic3RlcC9hIiwiYSI6MiwiZCI6MTc2NzIyNTYwMH0." +
-		"SkNL2Bl7LtfhsCJtKR2co1EoVUoY7rkyZZselXJDIJs"
-	goldenUntil = 1767225600
-	goldenRun   = "run-1"
+	goldenRef     = `{"r":"run-1","p":"step/a","a":2,"d":1767225600}`
+	goldenUntil   = 1767225600
+	goldenRun     = "run-1"
 )
 
 // askTicket asks a stream ticket for the golden run.
@@ -63,6 +65,9 @@ func hexOf(t *testing.T, b []byte, err error) string {
 	return hex.EncodeToString(b)
 }
 
+// TestAC64TheJobsGiveTheGoldenValues pins each job's output. The picture vault (cmd/guard/phasehwire/vault.go) derives
+// each tenant's key with exactly the kdf inputs here: the memory digest key, no salt, the info naming the tenant, 32
+// bytes.
 func TestAC64TheJobsGiveTheGoldenValues(t *testing.T) {
 	root := cryptojob.RawSecret(repeat("r"))
 	mac, err := cryptojob.MAC(root, []byte("baori memory seal key v1"))
@@ -73,8 +78,6 @@ func TestAC64TheJobsGiveTheGoldenValues(t *testing.T) {
 	if got := "hmac-sha256:" + hexOf(t, tag, err); got != goldenSubject {
 		t.Errorf("the keyedDigest job gives %s, want %s", got, goldenSubject)
 	}
-	// The picture vault (cmd/guard/phasehwire/vault.go) derives each tenant's key with exactly these inputs: the
-	// memory digest key, no salt, the info naming the tenant, 32 bytes.
 	key, err := cryptojob.DeriveKey(root, nil, "baori brain picture tenant key v1\x00default", 32)
 	if got := hexOf(t, key, err); got != goldenVault {
 		t.Errorf("the kdf job gives %s, want %s", got, goldenVault)
@@ -82,7 +85,7 @@ func TestAC64TheJobsGiveTheGoldenValues(t *testing.T) {
 }
 
 func TestAC64MemoryKeysAndSubjectDigestsStayTheSame(t *testing.T) {
-	keys := memory.Derive(repeat("r"))
+	keys := memorytest.Derive(t, repeat("r"))
 	for name, pair := range map[string][2]string{
 		"seal":    {hex.EncodeToString(keys.Seal), goldenSeal},
 		"digest":  {hex.EncodeToString(keys.Digest), goldenDigest},
@@ -94,19 +97,28 @@ func TestAC64MemoryKeysAndSubjectDigestsStayTheSame(t *testing.T) {
 			t.Errorf("the %s key derives to %s, want %s", name, pair[0], pair[1])
 		}
 	}
-	if got := memory.Digest(repeat("d"), "customer", "c-42"); got != goldenSubject {
+	if got := memorytest.Digest(t, repeat("d"), "customer", "c-42"); got != goldenSubject {
 		t.Errorf("the subject digest is %s, want %s", got, goldenSubject)
 	}
-	if got := subjects.Fingerprint([]byte("erase-salt"), "customer", "hmac-sha256:abc"); string(got) != goldenFP {
+	if got := memorytest.Fingerprint(t, []byte("erase-salt"), "customer", "hmac-sha256:abc"); string(got) != goldenFP {
 		t.Errorf("the erase receipt fingerprint is %s, want %s", got, goldenFP)
 	}
+}
+
+// goldenTicketOf is the slow tool ticket of the golden ref as it always was made: the ref's wire JSON in unpadded
+// base64url, a dot, and the standard library's HMAC-SHA256 of that text under the key, in unpadded base64url.
+func goldenTicketOf(key []byte) string {
+	body := base64.RawURLEncoding.EncodeToString([]byte(goldenRef))
+	stamp := hmac.New(sha256.New, key)
+	stamp.Write([]byte(body))
+	return body + "." + base64.RawURLEncoding.EncodeToString(stamp.Sum(nil))
 }
 
 func TestAC64TicketsAndStreamTicketsStayTheSame(t *testing.T) {
 	ref := tickets.Ref{RunID: goldenRun, Path: "step/a", Attempt: 2, Deadline: time.Unix(goldenUntil, 0)}
 	token := tickets.Token([]byte("ticket-key"), ref)
-	if token != goldenToken {
-		t.Errorf("the slow tool ticket is %s, want %s", token, goldenToken)
+	if want := goldenTicketOf([]byte("ticket-key")); token != want {
+		t.Error("the slow tool ticket is not the HMAC-SHA256 ticket it always was")
 	}
 	opened, err := tickets.Open([]byte("ticket-key"), token, time.Unix(goldenUntil-1, 0))
 	if err != nil || opened.RunID != goldenRun {

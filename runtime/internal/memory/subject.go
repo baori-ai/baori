@@ -21,26 +21,23 @@ const NoSubject = "-"
 // ErrSubject marks a subject the guard refused: one read from an untrusted value (ruling B), or no usable id.
 var ErrSubject = errors.New("the memory subject is refused")
 
-// DigestChecked is what events, logs and keys carry instead of a subject id (rule 5): an HMAC of the kind and the id
-// under the guard's key, so the same subject has the same digest and the id cannot be read back. It is the keyedDigest
-// job, byte-identical to the HMAC-SHA256 it always was. An empty key gives ErrEmptyKey rather than give every subject
-// one digest.
-func DigestChecked(key []byte, kind, id string) (string, error) {
-	tag, err := cryptojob.KeyedDigest(cryptojob.RawSecret(key), []byte(kind+"\x00"+id))
-	if err != nil {
-		return "", ErrEmptyKey
-	}
-	return "hmac-sha256:" + hex.EncodeToString(tag), nil
+// Digest is what events, logs and keys carry instead of a subject id (rule 5): an HMAC of the kind and the id under
+// the guard's key, so the same subject has the same digest and the id cannot be read back. It is the keyedDigest job,
+// byte-identical to the HMAC-SHA256 it always was. An empty key gives ErrEmptyKey rather than give every subject one
+// digest; a keyedDigest job that cannot run, such as one whose suite is not started, gives that job's own refusal.
+func Digest(key []byte, kind, id string) (string, error) {
+	return digestWith(cryptojob.KeyedDigest, key, kind, id)
 }
 
-// Digest is DigestChecked for a key every caller has already refused when empty. An empty one is a programming error
-// and panics with ErrEmptyKey's sentence rather than give every subject one digest.
-func Digest(key []byte, kind, id string) string {
-	digest, err := DigestChecked(key, kind, id)
-	if err != nil {
-		panic("memory subject digest: " + err.Error()) //nolint:forbidigo // every caller refuses an empty key first
+func digestWith(keyed macJob, key []byte, kind, id string) (string, error) {
+	if len(key) == 0 {
+		return "", ErrEmptyKey
 	}
-	return digest
+	tag, err := keyed(cryptojob.RawSecret(key), []byte(kind+"\x00"+id))
+	if err != nil {
+		return "", fmt.Errorf("the memory subject digest could not be made: %w", err)
+	}
+	return "hmac-sha256:" + hex.EncodeToString(tag), nil
 }
 
 // KeyOf is the key of a record, the tenant stamped by the guard.

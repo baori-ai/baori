@@ -150,7 +150,6 @@ func backend(t *testing.T) (*fakeSecrets, *awssm.Secrets) {
 	fake := &fakeSecrets{held: map[string]*secret{}, pageLen: 2}
 	server := httptest.NewServer(fake)
 	t.Cleanup(server.Close)
-	// another environment's secret under the same service, never listed as a key
 	fake.held["baori/env1/BAORI_MEMORY_KEY"] = &secret{value: []byte("x"), tags: map[string]string{}}
 	fake.held["baori/keys/production/nested/s1@x"] = &secret{value: []byte("x"), tags: map[string]string{}}
 	b, err := awssm.New(&call.Client{

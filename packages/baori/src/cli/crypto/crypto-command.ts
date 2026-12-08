@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util'
 
 import type { CryptoReport } from '@baori/contract/crypto'
 
+import { processEnvironment } from '../../config.js'
 import { guardHeaders } from '../guard/guard-call.js'
 import type { Io } from '../io.js'
 import { cryptoLines, plainReport } from './crypto-text.js'
@@ -24,7 +25,7 @@ const usage = 'baori crypto [--json] [--url <where the guard answers>] [--key <a
 /** The flags of baori crypto; the guard's address comes from --url or BAORI_GUARD_URL. */
 export function cryptoFlagsOf(
   args: readonly string[],
-  env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.ProcessEnv = processEnvironment(),
 ): { readonly json: boolean; readonly url: string; readonly key?: string } {
   const options = {
     json: { type: 'boolean' },
