@@ -14,6 +14,8 @@ interface Io {
   publish: (dir: string) => void
 }
 interface Release {
+  releasePackages: (root: string) => { manifest: { version: string } }[]
+  refusePackages: (packages: unknown[], tag: string, preLaunch: boolean) => void
   dryRun: (options: {
     root: string
     io: { dryRun: (dir: string) => void; packedFiles: (dir: string) => string[] }
@@ -25,7 +27,7 @@ interface Release {
 }
 
 const repoRoot = join(import.meta.dirname, '..')
-const { release, dryRun } = (await import(
+const { release, dryRun, releasePackages, refusePackages } = (await import(
   pathToFileURL(join(repoRoot, 'scripts/npm-release.mjs')).href
 )) as Release
 
@@ -246,4 +248,18 @@ void test('AC-801 (A-02): the dry run fails when a packed tarball lacks its main
     io: files(['package.json', 'dist/index.js', 'bin/leaf.js']),
   })
   assert.equal(both.packed.length, 3)
+})
+
+void test('every package the release publishes carries one version, so one tag can publish them all', () => {
+  const packages = releasePackages(repoRoot)
+  const versions = new Set(packages.map((one) => one.manifest.version))
+  assert.equal(
+    versions.size,
+    1,
+    `released packages carry ${[...versions].join(', ')}: set every one to the version you will tag`,
+  )
+  const version = [...versions].join('')
+  assert.doesNotThrow(() => {
+    refusePackages(packages, `v${version}`, true)
+  })
 })
