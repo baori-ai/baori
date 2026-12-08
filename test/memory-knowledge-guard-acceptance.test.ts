@@ -83,7 +83,7 @@ void test(
   goProof(
     'cmd/guard/TestMemoryFakesKeepsMemoryForTheSessionUnderASessionKey',
     'cmd/guard/TestAc70LiveWithNoKeyHasNoSealerAndSaysTheLiveStoreArrivesInRun2',
-    'cmd/guard/TestAc70LiveSealsAndDigestsWithTheKeysDerivedFromBAORIMEMORYKEY',
+    'cmd/guard/TestAc70LiveSealsUnderTheStoredMemoryKeyAndDigestsWithTheKeyDerivedFromBAORIMEMORYKEY',
     `${engine}TestAc70LiveModeRefusesAtLoadAPersonalMemoryWhileBAORIMEMORYKEYIsUnset`,
     'internal/engine/memorystep/TestAc70APersonalMemoryWithNoKeyIsRefusedNamingTheKeyAndTheFix',
     'internal/engine/memorystep/TestAc70AStoreWithNoDriverFailsTheLineWithItsOwnSentence',

@@ -12,14 +12,14 @@ export const CRYPTO_WORDS = {
   none: 'none',
 } as const
 
-export interface CryptoJob {
+interface CryptoJob {
   readonly job: string
   readonly algorithm: string
 }
-export interface CryptoStillAccepted extends CryptoJob {
+interface CryptoStillAccepted extends CryptoJob {
   readonly endDate: string
 }
-export interface CryptoVendor {
+interface CryptoVendor {
   readonly name: string
   readonly algorithm: string
   readonly kind: string

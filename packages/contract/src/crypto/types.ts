@@ -116,7 +116,7 @@ export interface StricterResult {
 }
 
 /** One connection as it was really agreed (FR-23). */
-export interface ReportConnection {
+interface ReportConnection {
   destination: string
   class: 'baori' | 'vendor'
   tlsVersion: string
@@ -126,7 +126,7 @@ export interface ReportConnection {
 }
 
 /** One key generation by id and dates, never material. */
-export interface ReportKey {
+interface ReportKey {
   purpose: 'server-signing' | 'memory-seal' | 'link-seal' | 'held-seal'
   keyId: string
   algorithm: string

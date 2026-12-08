@@ -1,17 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import * as React from 'react'
-import { createElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 
 import type { CryptoReport } from '@baori/contract/crypto'
 
 import { cryptoLines } from '../packages/baori/src/cli/crypto/crypto-text.js'
-import { ConnectionTable } from '../packages/view/src/components/crypto/ConnectionTable.js'
-import { JobTable } from '../packages/view/src/components/crypto/JobTable.js'
-
-// Run from the repository root, tsx reads no jsx setting and compiles with React.createElement.
-;(globalThis as { React?: unknown }).React = React
+// The React render lives in the view package, which lists react and react-dom.
+import { cryptoPageWords } from '../packages/view/test/support/crypto-render-support.js'
 
 const report: CryptoReport = {
   suite: '2026.12',
@@ -55,14 +49,9 @@ const report: CryptoReport = {
   generatedAt: '2026-12-08T09:00:00Z',
 }
 
-const words = (value: string): string => value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')
-
 // @obligation AC-53
 void test('AC-53 the crypto page and baori crypto show the same facts from one report', () => {
-  const page = words(
-    renderToStaticMarkup(createElement(JobTable, { report })) +
-      renderToStaticMarkup(createElement(ConnectionTable, { report })),
-  )
+  const page = cryptoPageWords(report)
   const cli = cryptoLines(report).join('\n')
   const facts = [
     report.suite,

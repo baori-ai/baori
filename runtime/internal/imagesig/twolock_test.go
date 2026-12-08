@@ -78,3 +78,39 @@ func TestCheckLocksHoldsTheImageToItsPayload(t *testing.T) {
 		}
 	}
 }
+
+// TestCheckLocksPassesBothLocksOfOneGenerationAndNothingLess passes the two locks of one generation, and refuses no
+// locks, an unreadable lock, the locks of another generation and a generation with no keys to sign with.
+func TestCheckLocksPassesBothLocksOfOneGenerationAndNothingLess(t *testing.T) {
+	g := releaseGeneration(t, "release-1")
+	keys := g.Public(lockNow().Add(-time.Hour))
+	payload := lockPayload(t, lockDigest, lockRepo+":v1")
+	locks, err := imagesig.SignLocks(g, payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if generation, err := imagesig.CheckLocks(keys, lockRepo, lockDigest, payload, locks, lockNow()); err != nil ||
+		generation != "release-1" {
+		t.Fatalf("both locks gave %q (%v)", generation, err)
+	}
+	other, _ := imagesig.SignLocks(releaseGeneration(t, "release-2"), payload)
+	unreadable := []twolock.WireSignature{{KeyID: locks[0].KeyID, Sig: "not base64!"}}
+	cases := map[string]struct {
+		locks []twolock.WireSignature
+		want  error
+	}{
+		"no locks":           {nil, imagesig.ErrUnsigned},
+		"an unreadable lock": {unreadable, imagesig.ErrSignatureUnreadable},
+		"one lock alone":     {locks[:1], imagesig.ErrWrongKey},
+		"another generation": {other, imagesig.ErrWrongKey},
+	}
+	for name, c := range cases {
+		if _, err := imagesig.CheckLocks(keys, lockRepo, lockDigest, payload, c.locks, lockNow()); !errors.Is(err,
+			c.want) {
+			t.Errorf("%s: gave %v, want %v", name, err, c.want)
+		}
+	}
+	if _, err := imagesig.SignLocks(twolock.Generation{ID: "empty"}, payload); err == nil {
+		t.Fatal("a generation with no keys signed")
+	}
+}

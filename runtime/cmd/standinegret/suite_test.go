@@ -17,7 +17,7 @@ import (
 // while a request at or above the floor enrols. The stand-in holds no proof secret, so the proof cases are the Go
 // egret package's to check.
 func TestAC75TheStandInRunsTheEnrolVectors(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "packages", "contract", "conformance", "enrol",
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "packages", "contract", "conformance", "signing", "enrol",
 		"cases.json"))
 	if err != nil {
 		t.Fatal(err)

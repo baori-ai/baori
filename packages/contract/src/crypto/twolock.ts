@@ -25,7 +25,7 @@ const refuse = (sentence: string, kid?: string): never => {
 }
 
 /** What verifyLongLived checks: the key records, the signed bytes, the signatures and the time. */
-export interface LongLivedCheck {
+interface LongLivedCheck {
   keys: KeyRecord[]
   payload: Uint8Array
   sigs: Signature[]

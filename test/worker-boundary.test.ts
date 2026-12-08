@@ -141,7 +141,7 @@ void test('AC-26: a denial on a step with orUse runs the fallback', async () => 
   assert.equal(canary.count(), 0)
 })
 
-const memoryKey = 'canary-memory-key-7Qd2'
+const memoryKey = '7e57ca9a'.repeat(8)
 const tenant = 'default'
 const customerId = 'cust-canary-5521'
 const personal = 'Saskia Verhoeven-Canary'

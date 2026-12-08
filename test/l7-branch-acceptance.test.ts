@@ -49,6 +49,7 @@ const LATER = [
   '01M8YS2CEJR2GXFT0XSVYNNZ5Q',
   '01M8ZXX2HN9Y017R16WYKCZJ11',
   '01M90W6FB0F2S8TTV2XRP3YW5H',
+  '01M99A06WQKJFJACHJSSXE0XX1',
 ]
 const TEST_FILE = /(\.test\.[cm]?[jt]sx?|_test\.go)$/
 const PINS_REPLACED = new Set([
@@ -131,6 +132,10 @@ const PINS_REPLACED = new Set([
   'FR-8: data classes differ from each other and danger, and secret is not red',
   'FR-9: the untrusted marker keeps the danger color and differs by shape and word',
   'FR-3: the doc names both data classes outside the palette and the two inside it',
+  // Swappable cryptography (01M99A06WQKJFJACHJSSXE0XX1): the memory wire gained scanRelock, memory-driver AC-65.
+  'AC-65: the memory wire has exactly the seven calls get, putIfVersion, delete, deleteSubject, listSubject, scanExpired and count',
+  // memory_store_test.go: sealing moved to the stored memory key, so the name says so.
+  'TestAc70LiveSealsAndDigestsWithTheKeysDerivedFromBAORIMEMORYKEY',
 ])
 
 const titlesOf = (source: string): string[] => [

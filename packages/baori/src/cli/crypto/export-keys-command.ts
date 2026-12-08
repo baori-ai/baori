@@ -33,7 +33,7 @@ export interface ExportKeysFlags {
 }
 
 /** What the guard answers once it has verified presence and written the file: who and the key ids. */
-export interface ExportAnswer {
+interface ExportAnswer {
   readonly who: string
   readonly keyIds: readonly string[]
 }

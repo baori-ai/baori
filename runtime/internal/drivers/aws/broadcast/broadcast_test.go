@@ -224,10 +224,21 @@ func (brokenLog) Events(string, int) ([]events.Event, error) { return nil, io.Er
 
 func TestAReplayThatCannotReadIsAnswered(t *testing.T) {
 	driver := broadcast.New(broadcast.Config{Events: brokenLog{}, Secret: []byte("s")})
+	if status := subscribeOnce(t, driver); status != http.StatusBadGateway {
+		t.Fatalf("a replay that could not read answered %d", status)
+	}
+}
+
+// subscribeOnce asks driver for a ticket to run r and subscribes connection c with it, giving the route's status.
+func subscribeOnce(t *testing.T, driver *broadcast.Driver) int {
+	t.Helper()
 	tickets := driver.Tickets(func(*http.Request, string) bool { return true })
 	r := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/", strings.NewReader(`{"runId":"r"}`))
 	answer := httptest.NewRecorder()
 	tickets.ServeHTTP(answer, r)
+	if answer.Code != http.StatusOK {
+		return answer.Code
+	}
 	var ticket broadcast.Ticket
 	_ = json.Unmarshal(answer.Body.Bytes(), &ticket)
 	body, _ := json.Marshal(broadcast.Subscribe{Action: subscribe, Ticket: ticket})
@@ -235,7 +246,25 @@ func TestAReplayThatCannotReadIsAnswered(t *testing.T) {
 	r.Header.Set(broadcast.ConnectionHeader, "c")
 	answer = httptest.NewRecorder()
 	driver.Messages().ServeHTTP(answer, r)
-	if answer.Code != http.StatusBadGateway {
-		t.Fatalf("a replay that could not read answered %d", answer.Code)
+	return answer.Code
+}
+
+// bigLog holds one event too big to send inline.
+type bigLog struct{}
+
+func (bigLog) Events(string, int) ([]events.Event, error) {
+	return []events.Event{{Type: events.TypeRunStarted, Seq: 1, StepName: strings.Repeat("x", stream.MaxInline)}}, nil
+}
+
+// TestATicketNeedsASecretAndABigReplayNeedsAStore answers a ticket asked of a driver with no secret as a server
+// fault, and a replay of an event too big to send inline, with no store for its reference, as a gateway fault.
+func TestATicketNeedsASecretAndABigReplayNeedsAStore(t *testing.T) {
+	if status := subscribeOnce(t, broadcast.New(broadcast.Config{Events: bigLog{}})); status !=
+		http.StatusInternalServerError {
+		t.Fatalf("a ticket with no secret answered %d", status)
+	}
+	driver := broadcast.New(broadcast.Config{Events: bigLog{}, Secret: []byte("s")})
+	if status := subscribeOnce(t, driver); status != http.StatusBadGateway {
+		t.Fatalf("a big replay with no store answered %d", status)
 	}
 }

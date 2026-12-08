@@ -12,7 +12,7 @@ import { lockSigningKey, pae, signLongLivedEnvelope } from '@baori/contract/sign
 import { RELEASE_KEY_FILE, inside, loadPrivate, readText, refuse } from './sign.mjs'
 
 /** The DSSE payload type Baori's two release locks sign under, as runtime/internal/imagesig names it. */
-export const LOCK_TYPE = 'application/vnd.baori.release.v1+json'
+const LOCK_TYPE = 'application/vnd.baori.release.v1+json'
 
 const notRecords = () =>
   refuse(
@@ -70,7 +70,7 @@ export const signLocks = async (generation, payload) => {
 }
 
 /** The lock signing keys of the secret JSON {generation, validFrom, keys:[PKCS#8 DER base64 or PEM]}. */
-export const lockKeysOf = (text, where) => {
+const lockKeysOf = (text, where) => {
   let stored
   try {
     stored = JSON.parse(text)

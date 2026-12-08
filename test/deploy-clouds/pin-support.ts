@@ -107,7 +107,7 @@ export const run = (...args: string[]): { status: number | null; stdout: string;
   })
 
 /** A signature file as the signed release carries it: base64 ASN.1 DER over the simple-signing payload. */
-export const payloadOf = (ref: string): string => {
+const payloadOf = (ref: string): string => {
   const [repository, digest] = ref.split('@')
   return JSON.stringify({
     critical: {

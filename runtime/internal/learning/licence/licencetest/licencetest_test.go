@@ -46,3 +46,11 @@ func TestCheckFailsOnAnError(t *testing.T) {
 		t.Fatal("an error did not fail the test")
 	}
 }
+
+// TestKeysFailsAKitWithNoKeys fails the test when the kit holds no key generation, and gives no key file.
+func TestKeysFailsAKitWithNoKeys(t *testing.T) {
+	r := &recorder{TB: t}
+	if file := (licencetest.Kit{Agent: licence.Momo}).Keys(r); !r.failed || len(file.Keys) != 0 {
+		t.Fatalf("a kit with no keys gave %+v, failed %v", file, r.failed)
+	}
+}

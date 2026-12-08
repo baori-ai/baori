@@ -23,7 +23,7 @@ export interface SignDriver extends Keyed {
 }
 
 /** What a sealing driver seals or opens: data is the plaintext, or the ciphertext with its tag. */
-export interface SealInput {
+interface SealInput {
   key: KeyObject
   nonce: Uint8Array
   data: Uint8Array
@@ -47,7 +47,7 @@ export interface MacDriver extends Keyed {
 }
 
 /** What a key splitting driver derives from. */
-export interface KdfInput {
+interface KdfInput {
   secret: KeyObject
   salt: Uint8Array
   info: string
@@ -72,7 +72,7 @@ export interface DigestDriver {
 export type Driver = SignDriver | SealDriver | MacDriver | KdfDriver | DigestDriver
 
 /** The four cases of the harness. */
-export type ConformanceCase = 'round trip' | 'wrong key' | 'tampered message' | 'other algorithm'
+type ConformanceCase = 'round trip' | 'wrong key' | 'tampered message' | 'other algorithm'
 
 /** Each case passed or not; a case a driver has no key for (a digest) is absent. */
 export type Conformance = Partial<Record<ConformanceCase, boolean>>

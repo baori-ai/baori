@@ -13,6 +13,8 @@ import {
   NOT_CRYPTO,
   agreedOf,
   createCryptoApi,
+  dayOf,
+  guardCrypto,
   relockOf,
   rotationOf,
   type CryptoReport,
@@ -186,5 +188,48 @@ void test('AC-53 the words for agreement, rotation and re-lock', () => {
   assert.equal(
     relockOf({ running: true, keyId: null, remaining: 2 }),
     're-lock running onto the newest key, 2 left',
+  )
+})
+
+void test('AC-53 the guard crypto API reads GET /api/crypto through fetch', async () => {
+  const real = globalThis.fetch
+  const seen: string[] = []
+  globalThis.fetch = ((url: string) => {
+    seen.push(url)
+    return Promise.resolve(Response.json(report))
+  }) as typeof fetch
+  try {
+    assert.equal((await guardCrypto().report()).suite, report.suite)
+    assert.deepEqual(seen, ['/api/crypto'])
+  } finally {
+    globalThis.fetch = real
+  }
+})
+
+void test('AC-53 every answer short of a whole report is refused', async () => {
+  const lists = ['jobs', 'stillAccepted', 'vendorSchemes', 'connections', 'keys'] as const
+  const broken: unknown[] = [
+    null,
+    'a report',
+    { ...report, suite: 1 },
+    { ...report, effectiveFloor: null },
+    { ...report, keyStore: 'filestore' },
+    { ...report, strict: 1 },
+    ...lists.map((list) => ({ ...report, [list]: {} })),
+  ]
+  for (const answer of broken) {
+    const api = createCryptoApi(() => Promise.resolve(Response.json(answer)))
+    await assert.rejects(api.report(), { message: NOT_CRYPTO })
+  }
+})
+
+void test('AC-53 the words for days, due and overdue keys and a named re-lock key', () => {
+  assert.equal(dayOf(null), 'none')
+  assert.equal(dayOf('2026-12-01T10:00:00Z'), '2026-12-01')
+  assert.equal(rotationOf(at(report.keys, 0)), 'next change due 2027-01-01')
+  assert.equal(rotationOf(at(report.keys, 1)), 'overdue, was due 2026-11-01')
+  assert.equal(
+    relockOf({ running: true, keyId: 'k1:abc', remaining: 1 }),
+    're-lock running onto k1:abc, 1 left',
   )
 })

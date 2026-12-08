@@ -166,7 +166,7 @@ export function parseCryptoSuite(
 }
 
 /** The path of the shipped suite, inside this package. */
-export const suiteFile: URL = new URL('../../crypto/crypto-suite.json', import.meta.url)
+const suiteFile: URL = new URL('../../crypto/crypto-suite.json', import.meta.url)
 
 /** Reads and checks the package's own crypto-suite.json; throws CryptoRefusal when it is not valid. */
 export function loadCryptoSuite(): Readonly<CryptoSuite> {
