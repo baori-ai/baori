@@ -25,6 +25,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/suite"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/transit"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
@@ -124,7 +125,7 @@ func newStandIn(env func(string) string, now func() time.Time) (*standIn, error)
 	}
 	documentFP, _ := egret.Fingerprint(key.Public())
 	environment := or(env("BAORI_STANDIN_ENVIRONMENT"), "production")
-	docs, err := newDocuments(key, environment, now)
+	docs, err := documentsOf(env, key, environment, now)
 	if err != nil {
 		return nil, fmt.Errorf("the stand-in statement signer does not load: %w", err)
 	}
@@ -133,6 +134,22 @@ func newStandIn(env func(string) string, now func() time.Time) (*standIn, error)
 		registry: enrolcode.New(), docs: docs, environment: environment, documentFP: documentFP,
 		reply: none, now: now,
 	}, nil
+}
+
+// documentsOf makes the stand-in's documents: under the ML-DSA-65 lock BAORI_STANDIN_LOCK_KEY holds, the one the
+// connector pins with the statement key as Egret's key records, or under a fresh lock when none is set.
+func documentsOf(env func(string) string, key cryptojob.PrivateKey, environment string,
+	now func() time.Time,
+) (*documents, error) {
+	encoded := env("BAORI_STANDIN_LOCK_KEY")
+	if encoded == "" {
+		return newDocuments(key, environment, now)
+	}
+	pq, err := lockKeyOf(encoded, key)
+	if err != nil {
+		return nil, fmt.Errorf("the stand-in lock key does not load: %w", err)
+	}
+	return newLockedDocuments(key, pq, environment, now)
 }
 
 func (s *standIn) routes() http.Handler {

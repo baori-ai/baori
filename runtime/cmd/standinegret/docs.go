@@ -72,6 +72,18 @@ func newDocuments(key cryptojob.PrivateKey, environment string, now func() time.
 	if err != nil {
 		return nil, err
 	}
+	return newLockedDocuments(key, pq, environment, now)
+}
+
+// newLockedDocuments makes the documents the stand-in signs under a statement key and the ML-DSA-65 lock of its
+// generation, the pair a connector pins as Egret's key records.
+func newLockedDocuments(key, pq cryptojob.PrivateKey, environment string, now func() time.Time) (*documents, error) {
+	if key == nil || key.Algorithm() != cryptojob.AlgECDSAP256 || key.Generation() != string(key.ID()) {
+		return nil, errors.New("the stand-in has no statement key of its own generation")
+	}
+	if pq == nil || pq.Algorithm() != cryptojob.AlgMLDSA65 || pq.Generation() != key.Generation() {
+		return nil, errors.New("the stand-in's second lock is not an ML-DSA-65 key of the statement key's generation")
+	}
 	generation := twolock.Generation{ID: key.Generation(), Keys: []cryptojob.PrivateKey{key, pq}}
 	signer, err := dsse.NewLockSigner(generation)
 	if err != nil {
@@ -257,6 +269,16 @@ func sign(signer dsse.Signer, pt dsse.PayloadType, document any) (string, error)
 func digestOf(data []byte) string {
 	sum := sha256.Sum256(data)
 	return "sha256:" + hex.EncodeToString(sum[:])
+}
+
+// lockKeyOf reads the stand-in's ML-DSA-65 lock from its private encoding in base64, as the lock of the statement
+// key's generation, so the connector can pin the whole generation as key records.
+func lockKeyOf(encoded string, key cryptojob.PrivateKey) (cryptojob.PrivateKey, error) {
+	private, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return nil, err
+	}
+	return cryptojob.ParsePrivate(cryptojob.AlgMLDSA65, private, key.Generation())
 }
 
 // documentKeyOf reads the stand-in's statement key from its PKCS8 DER base64. It is an ECDSA P-256 key, the one the
