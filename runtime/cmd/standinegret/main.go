@@ -113,6 +113,7 @@ type standIn struct {
 	// the server origin and name the connector enrolled with, when it sent them.
 	licences []json.RawMessage
 	identity serverIdentity
+	audit    auditFeed
 	syncs    int
 	replays  int
 	now      func() time.Time
@@ -132,7 +133,7 @@ func newStandIn(env func(string) string, now func() time.Time) (*standIn, error)
 	none, _ := json.Marshal(egret.Reply{IntervalSeconds: 1, ContractVersion: egret.ContractVersion})
 	return &standIn{
 		registry: enrolcode.New(), docs: docs, environment: environment, documentFP: documentFP,
-		reply: none, now: now,
+		reply: none, now: now, audit: auditFeed{company: env("BAORI_STANDIN_COMPANY")},
 	}, nil
 }
 
@@ -163,6 +164,7 @@ func (s *standIn) routes() http.Handler {
 	mux.HandleFunc("POST /stand-in/licences", s.setLicences)
 	mux.HandleFunc("POST /stand-in/replay-request", s.replayRequest)
 	mux.HandleFunc("GET /stand-in/status", s.status)
+	mux.HandleFunc("GET /stand-in/audit", s.auditReport)
 	return mux
 }
 
@@ -232,7 +234,12 @@ func (s *standIn) accept(body []byte) ([]byte, error) {
 	s.observed, _ = json.Marshal(call.Observed)
 	s.syncs++
 	s.lastCall = body
-	return s.withLicences(s.reply)
+	s.audit.note(s.observed)
+	reply, err := s.withLicences(s.reply)
+	if err != nil {
+		return nil, err
+	}
+	return s.audit.lay(reply)
 }
 
 // refuse answers a refused sync call with its code and sentence: a signature code as 401, any other as 409.
