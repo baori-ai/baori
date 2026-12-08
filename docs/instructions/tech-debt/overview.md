@@ -1,4 +1,6 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01M9A8CCABH6GVK1CDK958TQKZ](TD-01M9A8CCABH6GVK1CDK958TQKZ.md) (bug, medium): npm-release holds the hand-released signer (0.1.0) to every chain v-tag, so a chain release tag is refused
+- [TD-01M9A886CV45RW7FADK5J85AAD](TD-01M9A886CV45RW7FADK5J85AAD.md) (debt, medium): Published packages depend on the unpublished contract, view and tokens with a star range, so npm install fails with a 404
 - [TD-01M98FP89J9XQJHK6ENPQG6MF1](TD-01M98FP89J9XQJHK6ENPQG6MF1.md) (gap, low): A set-back licence clock loses the guard's downtime on each restart
 - [TD-01M98FJ88RNW3PXWKW1NHB43MS](TD-01M98FJ88RNW3PXWKW1NHB43MS.md) (gap, low): A licence clock stepped forward on purpose can still walk ahead
 - [TD-01M98BTV6QXW2PQFF9CHB6J62S](TD-01M98BTV6QXW2PQFF9CHB6J62S.md) (gap, medium): Keyless CircleCI/Buildkite pin names a branch the certificate cannot prove
@@ -148,12 +150,12 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 145 open, 162 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 147 open, 162 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 0    |
-| medium   | 20   |
+| medium   | 22   |
 | low      | 125  |
 
 ## Re-rated as features

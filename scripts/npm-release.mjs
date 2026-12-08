@@ -3,14 +3,23 @@
 // dependency order, with provenance. It runs from the npm-release workflow's publish job on a v<version> tag,
 // after the verify job passed. Authentication is the GitHub OIDC trusted publisher: no token is stored or read.
 // With --dry-run, as every CI build runs it, it packs every public package through npm's publish dry run and
-// sends nothing to the registry.
+// sends nothing to the registry. Before launch the held contract pin-path packages (HELD_PACKAGES in
+// scripts/contract-pack/tag.mjs) are left out of the version check, the dry run and the publish.
 import { execFileSync } from 'node:child_process'
 import process from 'node:process'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { HELD_PACKAGES, isHeld, preLaunchOf } from './contract-pack/tag.mjs'
 import { realIo } from './npm-release/io.mjs'
 import { dependencyOrder, readPackages } from './npm-release/order.mjs'
+
+/**
+ * The packages a release checks, packs and publishes: every package under packages/, without the held pin-path
+ * packages while the contract is pre-launch (they stay at 1.0.0 and never go to public npm).
+ */
+export const releasePackages = (root, preLaunch = preLaunchOf(root)) =>
+  readPackages(root).filter((one) => !isHeld(one.dir, preLaunch))
 
 const refuseRepository = ({ tag, verified, io }) => {
   if (verified !== true) {
@@ -34,7 +43,8 @@ const refuseRepository = ({ tag, verified, io }) => {
   }
 }
 
-const refusePackages = (packages, tag) => {
+/** Refuses private packages and any package whose version is not the tag's (held packages are filtered out before). */
+export const refusePackages = (packages, tag, preLaunch) => {
   const priv = packages.filter((one) => one.manifest.private === true)
   if (priv.length > 0) {
     throw new Error(
@@ -45,7 +55,7 @@ const refusePackages = (packages, tag) => {
   const odd = packages.filter((one) => one.manifest.version !== version)
   if (odd.length > 0) {
     throw new Error(
-      `the tag ${tag} does not match the version of ${odd.map((one) => `${one.manifest.name}@${one.manifest.version}`).join(', ')}: set every package to ${version} or tag the version the packages carry.`,
+      `the tag ${tag} does not match the version of ${odd.map((one) => `${one.manifest.name}@${one.manifest.version}`).join(', ')}: set every package to ${version} or tag the version the packages carry.${preLaunch ? ` Before launch ${HELD_PACKAGES.join(', ')} are exempt: they stay at 1.0.0 and are never published.` : ''}`,
     )
   }
 }
@@ -59,8 +69,9 @@ export const refuse = ({ root, tag, verified, io }) => {
       `the deploy pins are not ready: ${pins.join('; ')}. Fill them with node scripts/deploy-pin.mjs fill (an owner step), then tag again.`,
     )
   }
-  const packages = readPackages(root)
-  refusePackages(packages, tag)
+  const preLaunch = preLaunchOf(root)
+  const packages = releasePackages(root, preLaunch)
+  refusePackages(packages, tag, preLaunch)
   if (!io.lockfileCurrent()) {
     throw new Error(
       'package-lock.json is out of date: run npm install, commit the lockfile and tag again.',
@@ -104,7 +115,7 @@ const refuseMissingTargets = (manifest, files) => {
 
 /** Runs npm's publish dry run for every package, in dependency order, so packaging is proven on every build. */
 export const dryRun = ({ root, io = realIo(root) }) => {
-  const packages = readPackages(root)
+  const packages = releasePackages(root)
   const priv = packages.filter((one) => one.manifest.private === true)
   if (priv.length > 0) {
     throw new Error(

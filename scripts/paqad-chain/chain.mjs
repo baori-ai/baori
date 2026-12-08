@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
+import { isHeld, preLaunchOf } from '../contract-pack/tag.mjs'
 import { planRelease } from './notes.mjs'
 import {
   fetchRelease,
@@ -38,6 +39,12 @@ export function publishList(list = PUBLISH) {
 }
 
 /**
+ * The packages a release bumps: the publish list without the held pin-path packages while pre-launch, so the bump,
+ * the changed files and the verified-listing re-list all leave them at 1.0.0.
+ */
+export const releaseList = (list, preLaunch) => list.filter((dir) => !isHeld(dir, preLaunch))
+
+/**
  * Runs the chain. `fetchRelease(version)` returns { tarball, notes, fingerprint, registryIntegrity? }.
  * Returns { action: 'apply' | 'noop', ... } and writes the pin files only for 'apply' when not a dry run.
  */
@@ -51,10 +58,11 @@ export async function runChain({
   ownLevel = 'patch',
   dryRun = false,
   publish = PUBLISH,
+  preLaunch = preLaunchOf(root),
 }) {
   const pinned = readPin(pinFile)
   const decision = pinDecision(pinned.version, version)
-  const list = publishList(publish)
+  const list = releaseList(publishList(publish), preLaunch)
   if (decision !== 'apply') {
     return {
       action: 'noop',
@@ -136,10 +144,10 @@ function runListing(args) {
 
 const out = (text) => process.stdout.write(`${text}\n`)
 
-/** Bumps each published package.json to the planned version and returns the package names. */
-function bumpPackages(result) {
+/** Bumps each published package.json under `at` to the planned version and returns the package names. */
+export function bumpPackages(result, at = root) {
   return result.publish.map((dir) => {
-    const file = join(root, dir, 'package.json')
+    const file = join(at, dir, 'package.json')
     const manifest = JSON.parse(readFileSync(file, 'utf8'))
     writeFileSync(file, `${JSON.stringify({ ...manifest, version: result.plan.next }, null, 2)}\n`)
     return manifest.name

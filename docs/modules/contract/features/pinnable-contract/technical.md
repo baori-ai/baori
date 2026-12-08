@@ -65,6 +65,16 @@ and attaches the tarballs and `pins.json` to the tag's release. Rule RL-720d
 (`.paqad/scripts/rules/baori/contract/011-no-npm-publish.mjs`) fails the build if any workflow, script or package.json
 runs `npm publish`, `pnpm publish`, `yarn publish` or `npm dist-tag`.
 
+## Release rules before launch
+
+Until launch, `PRE_LAUNCH` in `packages/contract/src/pinning/schema-versions.ts` is true; scripts read it only through
+`preLaunchOf` in `scripts/contract-pack/tag.mjs`. While it is true, the held packages (`HELD_PACKAGES`: `@baori/contract`,
+`@baori/view` and `@baori/tokens`) stay at `1.0.0`: the Paqad chain bump (`scripts/paqad-chain/chain.mjs`) skips them,
+and `scripts/npm-release.mjs` leaves them out of its equal-version rule, its publish and its dry run. The signer is
+unchanged. A release candidate is cut by pushing `contract-v1.0.0-rc.<N>` on main. A failed rc number is skipped, never
+reused. At launch the `1.0.0` set is published and the ranges move to `^1.0.0` (TD-01M9A886CV45RW7FADK5J85AAD).
+`test/contract-release-held.test.ts` guards these rules.
+
 ## Tokens
 
 `@baori/tokens` (`packages/tokens`) holds every token value; `packages/view/src/tokens.css` imports
