@@ -5,7 +5,8 @@
  */
 import { readFileSync } from 'node:fs'
 
-import { jobs, type CryptoSuite, type Job, type StillAccepted } from './types.js'
+import { jobs } from './job-names.js'
+import type { CryptoSuite, Job, StillAccepted } from './types.js'
 
 /** A crypto refusal: one sentence naming the job and, when known, the key id. Never key material or a value. */
 export class CryptoRefusal extends Error {

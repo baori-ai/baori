@@ -5,17 +5,7 @@
  */
 import type { KeyObject } from 'node:crypto'
 
-/** The security jobs of the suite, as crypto-suite.json names them. */
-export const jobs = [
-  'transit',
-  'signing.longLived',
-  'signing.request',
-  'sealing',
-  'mac',
-  'keyedDigest',
-  'kdf',
-  'digest',
-] as const
+import type { jobs } from './job-names.js'
 
 /** One security job. */
 export type Job = (typeof jobs)[number]

@@ -1,13 +1,10 @@
 /**
  * The TypeScript signing seam: the DSSE envelope, trusted keys, keyless identities, the trusted root reference,
- * verify options, refusals and the verify result. The payload types, refusal codes and schemes are the enums of
- * schema/common.json; test/common.test.ts fails when a list here differs from common.json by one value or by order.
+ * verify options, refusals and the verify result. The runtime lists and names live in names.ts.
  */
 import type { KeyObject } from 'node:crypto'
 
-import { payloadTypes, refusalCodes, signatureSchemes } from '../types.js'
-
-export { payloadTypes, refusalCodes, signatureSchemes }
+import type { payloadTypes, refusalCodes, signatureSchemes } from '../types.js'
 
 /** The payload type of one signed document. */
 export type PayloadType = (typeof payloadTypes)[number]
@@ -17,12 +14,6 @@ export type RefusalCode = (typeof refusalCodes)[number]
 
 /** How a trusted key signs; only the key entry declares it, never the envelope. */
 export type SignatureScheme = (typeof signatureSchemes)[number]
-
-/** The Fulcio certificate extension naming the source repository by its stable id. */
-export const fulcioSourceRepositoryIdentifier = '1.3.6.1.4.1.57264.1.15'
-
-/** The Fulcio certificate extension naming the source repository owner by its stable id. */
-export const fulcioSourceRepositoryOwnerIdentifier = '1.3.6.1.4.1.57264.1.17'
 
 /** One DSSE signature: the keyid of the trusted key and the base64 signature over the PAE bytes. */
 export interface Signature {

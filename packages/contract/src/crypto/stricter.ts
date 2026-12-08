@@ -3,15 +3,15 @@
  * shipped suite: a higher floor, two locks on request signatures, shorter key change periods. Every weaker setting is
  * refused when the configuration loads, with one sentence naming the line and the allowed values.
  */
+import { jobs } from './job-names.js'
 import { algorithmsOf, compareVersions, loadCryptoSuite } from './suite.js'
-import {
-  jobs,
-  type CompiledCrypto,
-  type CryptoSetting,
-  type CryptoSuite,
-  type Job,
-  type StricterRefusal as Refusal,
-  type StricterResult,
+import type {
+  CompiledCrypto,
+  CryptoSetting,
+  CryptoSuite,
+  Job,
+  StricterRefusal as Refusal,
+  StricterResult,
 } from './types.js'
 
 const VERSION = /^\d{4}\.(0?[1-9]|1[0-2])$/u

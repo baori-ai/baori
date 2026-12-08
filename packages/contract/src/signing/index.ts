@@ -4,7 +4,8 @@
  * Sigstore bundles verified offline against the shipped trusted root and an exact identity. The package root never
  * imports this subpath, so only a consumer that verifies loads @sigstore/verify.
  */
-export * from './types.js'
+export type * from './types.js'
+export * from './names.js'
 export { auditLine, refusalOf, type RefusalAudit } from './refusal.js'
 export {
   keySet,
