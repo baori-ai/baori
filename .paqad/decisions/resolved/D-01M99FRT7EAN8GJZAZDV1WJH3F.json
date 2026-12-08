@@ -1,0 +1,26 @@
+{
+  "id": "D-01M99FRT7EAN8GJZAZDV1WJH3F",
+  "category": "implementation",
+  "title": "Slice W-strict-cli failed its gate after its last attempt",
+  "context": "The slice gate for workstream W-strict-cli failed: typecheck: packages/baori/src/cli/crypto/export-keys-command.ts(95,7): error TS2451: Cannot redeclare block-scoped variable 'appendLog'.; typecheck: packages/baori/src/cli/crypto/export-keys-command.ts(102,16): error TS2393: Duplicate function implementation.; typecheck: packages/baori/src/cli/crypto/export-keys-command.ts(135,23): error TS2323: Cannot redeclare exported variable 'exportKeysCommand'.; typecheck: packages/baori/src/cli/crypto/export-keys-command.ts(135,23): error TS2393: Duplicate function implementation.; typecheck: packages/baori/src/cli/crypto/export-keys-command.ts(154,33): error TS2552: Cannot find name 'url'. Did you mean 'URL'?; typecheck: packages/baori/src/cli/crypto/export-keys-command.ts(162,3): error TS2322: Type 'ExportAnswer' is not assignable to type 'number'.; typecheck: packages/baori/src/cli/crypto/export-keys-command.ts(165,7): error TS2451: Cannot redeclare block-scoped variable 'appendLog'.; typecheck: packages/baori/src/cli/crypto/export-keys-command.ts(172,16): error TS2393: Duplicate function implementation.; typecheck: packages/baori/src/cli/crypto/export-keys-command.ts(189,23): error TS2323: Cannot redeclare exported variable 'exportKeysCommand'.; typecheck: packages/baori/src/cli/crypto/export-keys-command.ts(189,23): error TS2393: Duplicate function implementation.; typecheck: packages/baori/test/cli-crypto-export-keys.test.ts(11,3): error TS2305: Module '\"../src/cli/crypto/export-keys-command.js\"' has no exported member 'exportKeysCommand'.; lint: `npm exec -- eslint packages/baori/src/cli/crypto/export-keys-command.ts packages/baori/src/compile/config/project-config.ts packages/baori/src/project/define-config.ts packages/baori/test/cli-crypto-export-keys.test.ts packages/baori/test/crypto-stricter-config.test.ts` exited 1: 172:1   error  All statementOf signatures should be adjacent                                         @typescript-eslint/adjacent-overload-signatures | 182:1   error  File has too many lines (187). Maximum allowed is 150                                 max-lines | 189:1   error  All exportKeysCommand signatures should be adjacent                                   @typescript-eslint/adjacent-overload-signatures | 189:8   error  Async function 'exportKeysCommand' has a complexity of 11. Maximum allowed is 10      complexity | ✖ 9 problems (9 errors, 0 warnings); tests: `node scripts/slice-tests.mjs packages/baori/test/cli-crypto-export-keys.test.ts packages/baori/test/crypto-stricter-config.test.ts` exited 1: # fail 1 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 210.024125",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-08T00:10:03.375Z",
+  "status": "resolved",
+  "change": "01M99A06WQKJFJACHJSSXE0XX1",
+  "workstream": "W-strict-cli",
+  "chosen": "redispatch",
+  "rationale": "Chief rule: gate failures are fixed by the slice agent and the gate rerun",
+  "resolved_at": "2026-12-08T00:12:58.611Z"
+}

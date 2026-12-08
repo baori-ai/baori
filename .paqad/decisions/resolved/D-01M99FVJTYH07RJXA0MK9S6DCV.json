@@ -1,0 +1,26 @@
+{
+  "id": "D-01M99FVJTYH07RJXA0MK9S6DCV",
+  "category": "implementation",
+  "title": "Slice W-strict-cli failed its gate after its last attempt",
+  "context": "The slice gate for workstream W-strict-cli failed: tests: `node scripts/slice-tests.mjs packages/baori/test/cli-crypto-export-keys.test.ts packages/baori/test/crypto-stricter-config.test.ts` exited 1: # fail 1 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 413.468167",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-08T00:11:34.110Z",
+  "status": "resolved",
+  "change": "01M99A06WQKJFJACHJSSXE0XX1",
+  "workstream": "W-strict-cli",
+  "chosen": "redispatch",
+  "rationale": "Chief rule: gate failures are fixed by the slice agent and the gate rerun",
+  "resolved_at": "2026-12-08T00:13:03.670Z"
+}

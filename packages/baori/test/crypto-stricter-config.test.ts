@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { checkStricter } from '../../contract/src/crypto/stricter.js'
+import type { CryptoSetting, StricterResult } from '../../contract/src/crypto/types.js'
+import { cryptoOf } from '../src/compile/config/project-config.js'
+
+const check = (s: CryptoSetting): StricterResult => checkStricter(s)
+
+void test('AC-74: a stricter setting in defineConfig is compiled into plan.json crypto', () => {
+  // @obligation AC-74
+  const compiled = cryptoOf({ crypto: { requestLocks: 2, rotation: { serverKey: '30d' } } }, check)
+  assert.deepEqual(compiled, { requestLocks: 2, rotation: { serverKey: '30d' } })
+})
+
+void test('AC-74: no setting leaves plan.json without a crypto object', () => {
+  // @obligation AC-74
+  assert.equal(cryptoOf({}, check), undefined)
+  assert.equal(cryptoOf(undefined, check), undefined)
+  assert.equal(cryptoOf({ crypto: {} }, check), undefined)
+})
+
+void test('AC-74: a weaker value fails the build in one sentence', () => {
+  // @obligation AC-74
+  assert.throws(
+    () => cryptoOf({ crypto: { rotation: { serverKey: '9999d' } } }, check),
+    (e: Error) => /^baori\.config\.ts: .*longer than/u.test(e.message) && !e.message.includes('\n'),
+  )
+  assert.throws(() => cryptoOf({ crypto: 'x' as never }, check), /not a setting object/u)
+})

@@ -1,0 +1,26 @@
+{
+  "id": "D-01M99FHJRAN9QF006N9ETGDMHS",
+  "category": "implementation",
+  "title": "Slice W-view failed its gate after its last attempt",
+  "context": "The slice gate for workstream W-view failed: lint: `npm exec -- eslint packages/view/src/components/crypto/ConnectionTable.tsx packages/view/src/components/crypto/CryptoPage.tsx packages/view/src/components/crypto/JobTable.tsx packages/view/src/data/crypto/crypto-api.ts packages/view/src/hooks/crypto/use-crypto.ts packages/view/test/page-crypto.test.ts` exited 1: npm notice run baori-monorepo@0.0.0 npx | npm notice run 'eslint' packages/view/src/components/crypto/ConnectionTable.tsx packages/view/src/components/crypto/CryptoPage.tsx packages/view/src/components/crypto/JobTable.tsx packages/view/src/data/crypto/crypto-api.ts packages/view/src/hooks/crypto/use-crypto.ts packages/view/test/page-crypto.test.ts | /Users/haiderlasani/Desktop/projects/baori/baori/packages/view/test/page-crypto.test.ts | 18:8  error  'CryptoConnection' is defined but never used  @typescript-eslint/no-unused-vars | ✖ 1 problem (1 error, 0 warnings)",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-08T00:06:06.346Z",
+  "status": "resolved",
+  "change": "01M99A06WQKJFJACHJSSXE0XX1",
+  "workstream": "W-view",
+  "chosen": "redispatch",
+  "rationale": "Chief rule: gate failures are fixed by the slice agent and the gate rerun",
+  "resolved_at": "2026-12-08T00:12:55.963Z"
+}
