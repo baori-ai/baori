@@ -3,8 +3,6 @@ package main
 import (
 	"context"
 	"crypto"
-	"crypto/ecdsa"
-	"crypto/x509"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -15,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
@@ -257,24 +256,13 @@ func (w wiring) serveHealth(addr string, handler http.Handler) error {
 	return nil
 }
 
-// imageKeyOf reads the customer's cosign public key. With none set every verify-image is refused.
-func imageKeyOf(pemText string) (*ecdsa.PublicKey, error) {
+// imageKeyOf reads the customer's cosign public key as a key record of the jobs. With none set it is the zero key, and
+// every verify-image is refused.
+func imageKeyOf(pemText string) (cryptojob.PublicKey, error) {
 	if pemText == "" {
-		return nil, nil
+		return cryptojob.PublicKey{}, nil
 	}
-	key, err := imagesig.ParseKey([]byte(pemText))
-	if err != nil {
-		return nil, err
-	}
-	parsed, err := x509.ParsePKIXPublicKey(key.Bytes)
-	if err != nil {
-		return nil, err
-	}
-	public, ok := parsed.(*ecdsa.PublicKey)
-	if !ok {
-		return nil, imagesig.ErrNoKey
-	}
-	return public, nil
+	return imagesig.ParseKey([]byte(pemText))
 }
 
 // pinnedOf pins Egret's document key under its key id with the scheme its key entry declares, and the root key that

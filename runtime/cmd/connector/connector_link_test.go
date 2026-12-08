@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 )
@@ -21,21 +23,23 @@ func TestTheConnectorLinkFailuresAreRefused(t *testing.T) {
 	key := newComposeKey(t)
 	now := time.Unix(1000, 0)
 	body := []byte(`{"environment":"production"}`)
-	sig, err := egret.SignRequest(key, "POST", "/connector/sync", body, now, "once")
+	signer := cryptojob.FromECDSA(key, "")
+	sig, err := egret.SignRequest(signer, egret.Suite(), "POST", "/connector/sync", body, now, "once")
 	if err != nil {
 		t.Fatalf("signing: %v", err)
 	}
+	keys := linkKeys{cryptojob.FromECDSAPublic(&key.PublicKey, "")}
 	guard := egret.NewNonceGuard()
-	if err := egret.VerifyRequest(&key.PublicKey, sig, body, now, guard.Seen); err != nil {
+	if _, err := egret.VerifyRequest(keys, sig, body, now, guard.Seen); err != nil {
 		t.Fatalf("the first call was refused: %v", err)
 	}
-	if err := egret.VerifyRequest(&key.PublicKey, sig, body, now, guard.Seen); err == nil {
+	if _, err := egret.VerifyRequest(keys, sig, body, now, guard.Seen); err == nil {
 		t.Fatalf("a replay was accepted")
 	}
-	if err := egret.VerifyRequest(&key.PublicKey, sig, body, now.Add(2*time.Minute), nil); err == nil {
+	if _, err := egret.VerifyRequest(keys, sig, body, now.Add(2*time.Minute), nil); err == nil {
 		t.Fatalf("a wrong clock was accepted")
 	}
-	if err := egret.VerifyRequest(&key.PublicKey, sig, []byte("tampered"), now, nil); err == nil {
+	if _, err := egret.VerifyRequest(keys, sig, []byte("tampered"), now, nil); err == nil {
 		t.Fatalf("a tampered body was accepted")
 	}
 	connectorLinkDocumentsRefused(t, now)
@@ -67,12 +71,17 @@ func connectorLinkDocumentsRefused(t *testing.T, now time.Time) {
 	if reports[0].Code != egret.CodeActionOffList {
 		t.Fatalf("an unknown action was accepted")
 	}
-	images := egret.Executor{ImageKey: &doc.PublicKey, Runner: nopRunner{}}
+	images := egret.Executor{ImageKey: cryptojob.FromECDSAPublic(&doc.PublicKey, ""), Runner: nopRunner{}}
 	unsigned := egret.DesiredState{ImageDigest: "sha256:abc", Actions: []egret.Action{egret.ActionVerifyImage}}
 	if images.Apply(unsigned)[0].Code != egret.CodeImageRefused {
 		t.Fatalf("an unsigned image was accepted")
 	}
 }
+
+// linkKeys resolves the one request key the test signs with by its key id.
+type linkKeys struct{ key cryptojob.PublicKey }
+
+func (k linkKeys) ByID(id cryptojob.KeyID) (cryptojob.PublicKey, bool) { return k.key, id == k.key.ID }
 
 type nopRunner struct{}
 

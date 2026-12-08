@@ -1,6 +1,7 @@
 {
   "code": "3f9a1c0e7b2d4a6f8e1c3b5d7f9a0c2e",
   "public_key": "fakeServerPublicKeyForEnrolment",
+  "suite": "2026.12",
   "environment": "production",
   "server_origin": "https://runtime.acme-shop.example:8443",
   "server_name": "runtime.acme-shop.example:8443"

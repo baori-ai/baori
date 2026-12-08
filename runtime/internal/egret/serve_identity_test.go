@@ -127,7 +127,7 @@ func TestAC21AChangedOriginOrNameShowsOnTheNextSync(t *testing.T) {
 		http.Error(w, "down", http.StatusServiceUnavailable)
 	}))
 	defer down.Close()
-	client, err := NewClient(down.URL, newKey(t), fixedClock{now: time.Unix(1000, 0)}, down.Client(), nonceSource())
+	client, err := NewClient(down.URL, requestKey(t), fixedClock{now: time.Unix(1000, 0)}, down.Client(), nonceSource())
 	if err != nil {
 		t.Fatalf("building the client: %v", err)
 	}

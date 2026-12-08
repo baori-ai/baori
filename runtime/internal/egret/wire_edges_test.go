@@ -67,7 +67,7 @@ func TestSecretReadsTheNamedValue(t *testing.T) {
 }
 
 func TestWithNoStoreTheSequenceRisesInMemory(t *testing.T) {
-	client, err := NewClient("https://egret.example", newKey(t), fixedClock{now: time.Unix(1000, 0)}, nil,
+	client, err := NewClient("https://egret.example", requestKey(t), fixedClock{now: time.Unix(1000, 0)}, nil,
 		nonceSource())
 	if err != nil {
 		t.Fatal(err)

@@ -253,3 +253,21 @@ func digestOf(data []byte) string {
 	sum := sha256.Sum256(data)
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
+
+// documentKeyOf reads the stand-in's statement key from its PKCS8 DER base64. It is an ECDSA P-256 key, the one the
+// connector pins under egret-1.
+func documentKeyOf(encoded string) (*ecdsa.PrivateKey, error) {
+	der, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return nil, err
+	}
+	parsed, err := x509.ParsePKCS8PrivateKey(der)
+	if err != nil {
+		return nil, err
+	}
+	key, ok := parsed.(*ecdsa.PrivateKey)
+	if !ok {
+		return nil, errors.New("the stand-in document key is not an ECDSA P-256 key")
+	}
+	return key, nil
+}

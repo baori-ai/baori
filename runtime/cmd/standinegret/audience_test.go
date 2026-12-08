@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
 	"github.com/baori-ai/baori/runtime/internal/egret/serverid"
@@ -30,7 +32,7 @@ func enrolAs(t *testing.T, connector map[string]string) (*standIn, *ecdsa.Privat
 	t.Cleanup(server.Close)
 	key := newKey(t)
 	code, _ := post(t, server, "/stand-in/codes", nil)[keyCode].(string)
-	enrolment, _ := egret.NewEnrolmentWithKey(key, code, doc.Public())
+	enrolment, _ := egret.NewEnrolmentWithKey(cryptojob.FromECDSA(key, ""), code, doc.Public())
 	request, _ := enrolment.Request()
 	identity := serverid.Of(lookup(connector))
 	request.ServerOrigin, request.ServerName = identity.Origin, identity.Name

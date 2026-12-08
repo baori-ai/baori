@@ -118,7 +118,7 @@ type standIn struct {
 }
 
 func newStandIn(env func(string) string, now func() time.Time) (*standIn, error) {
-	key, err := egret.ParseKey(env("BAORI_STANDIN_DOCUMENT_KEY"))
+	key, err := documentKeyOf(env("BAORI_STANDIN_DOCUMENT_KEY"))
 	if err != nil {
 		return nil, fmt.Errorf("the stand-in document key does not load: %w", err)
 	}
@@ -149,14 +149,21 @@ func (s *standIn) routes() http.Handler {
 	return mux
 }
 
+// codeEnrolRefused answers an enrol request out of shape or below the floor.
+const codeEnrolRefused = "enrol-refused"
+
 func (s *standIn) enrol(w http.ResponseWriter, r *http.Request) {
 	var request egret.EnrolRequest
 	if err := json.NewDecoder(io.LimitReader(r.Body, egret.MaxBody)).Decode(&request); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{keyCode: "enrol-refused"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{keyCode: codeEnrolRefused})
 		return
 	}
 	if !identityFits(request) {
-		writeJSON(w, http.StatusBadRequest, map[string]string{keyCode: "enrol-refused"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{keyCode: codeEnrolRefused})
+		return
+	}
+	if _, err := request.Agree(); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{keyCode: codeEnrolRefused})
 		return
 	}
 	environment := or(request.Environment, s.environment)

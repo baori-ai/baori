@@ -19,6 +19,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/signing"
@@ -89,7 +91,7 @@ func enrolled(t *testing.T) rig {
 	t.Cleanup(server.Close)
 	connectorKey := newKey(t)
 	code, _ := post(t, server, "/stand-in/codes", nil)[keyCode].(string)
-	enrolment, _ := egret.NewEnrolmentWithKey(connectorKey, code, doc.Public())
+	enrolment, _ := egret.NewEnrolmentWithKey(cryptojob.FromECDSA(connectorKey, ""), code, doc.Public())
 	request, _ := enrolment.Request()
 	if out := post(t, server, "/connector/enrol", request); out["document_fingerprint"] == "" {
 		t.Fatalf("the enrol request was refused: %v", out)
@@ -97,7 +99,8 @@ func enrolled(t *testing.T) rig {
 	if out := post(t, server, "/connector/enrol", request); out[keyCode] != "enrol-code-used" {
 		t.Fatalf("a used code enrolled again: %v", out)
 	}
-	client, _ := egret.NewClient(server.URL, connectorKey, wallClock{}, server.Client(), uniqueNonce())
+	serverKey := cryptojob.FromECDSA(connectorKey, "")
+	client, _ := egret.NewClient(server.URL, serverKey, wallClock{}, server.Client(), uniqueNonce())
 	conn := egret.NewConnector(client, &egret.MemoryStore{}, wallClock{}, nil, nil)
 	if reply, _, _ := conn.Sync(context.Background(), report()); reply.Status() != http.StatusUnauthorized {
 		t.Fatalf("a sync before confirmation was accepted: %d", reply.Status())

@@ -1,8 +1,6 @@
 package egret
 
 import (
-	"crypto/ecdsa"
-	"crypto/x509"
 	"encoding/base64"
 	"errors"
 	"path/filepath"
@@ -147,7 +145,7 @@ func (r *recordingRunner) Run(action Action, _ DesiredState) error {
 
 // cosignImage is a desired state over the imagesig fixtures: a real cosign simple-signing payload and its signature for
 // one digest in one registry, with the customer key that made it.
-func cosignImage(t *testing.T) (*ecdsa.PublicKey, *ecdsa.PublicKey, DesiredState) {
+func cosignImage(t *testing.T) (cryptojob.PublicKey, cryptojob.PublicKey, DesiredState) {
 	t.Helper()
 	read := func(name string) []byte {
 		data, err := fileAt{filepath.Join("..", "imagesig", "testdata", name)}.read()
@@ -169,17 +167,7 @@ func cosignImage(t *testing.T) (*ecdsa.PublicKey, *ecdsa.PublicKey, DesiredState
 		ImagePayload:   base64.StdEncoding.EncodeToString(read("payload.json")),
 		ImageSignature: strings.TrimSpace(string(read("payload.sig"))),
 	}
-	return ecdsaOf(t, key), ecdsaOf(t, other), desired
-}
-
-// ecdsaOf reads the ECDSA key a parsed cosign public key holds, for the executor's image key.
-func ecdsaOf(t *testing.T, key cryptojob.PublicKey) *ecdsa.PublicKey {
-	t.Helper()
-	parsed, err := x509.ParsePKIXPublicKey(key.Bytes)
-	if err != nil {
-		t.Fatalf("reading the key's SPKI: %v", err)
-	}
-	return parsed.(*ecdsa.PublicKey)
+	return key, other, desired
 }
 
 const (
@@ -307,7 +295,7 @@ func TestAc14StartChecksTheImageWithoutVerifyImage(t *testing.T) {
 	unsigned.ImageSignature, unsigned.ImagePayload = "", ""
 	lists := [][]Action{{ActionStart}, {ActionReplace}, {ActionStart, ActionVerifyImage}}
 	images := map[string]struct {
-		key     *ecdsa.PublicKey
+		key     cryptojob.PublicKey
 		desired DesiredState
 	}{"unsigned": {key, unsigned}, "wrong-key": {other, good}}
 	for _, actions := range lists {

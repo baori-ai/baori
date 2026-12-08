@@ -56,7 +56,7 @@ func (rt *recordingTransport) RoundTrip(req *http.Request) (*http.Response, erro
 
 func recordingConnector(t *testing.T, rt *recordingTransport) *Connector {
 	t.Helper()
-	client, err := NewClient("https://egret.example", newKey(t), fixedClock{now: time.Unix(1000, 0)},
+	client, err := NewClient("https://egret.example", requestKey(t), fixedClock{now: time.Unix(1000, 0)},
 		&http.Client{Transport: rt}, nonceSource())
 	if err != nil {
 		t.Fatalf("building the client: %v", err)
@@ -259,7 +259,7 @@ func TestAc9SyncReportsAndRecordsLastSeen(t *testing.T) {
 	}))
 	defer server.Close()
 	clock := fixedClock{now: time.Unix(5000, 0)}
-	client, err := NewClient(server.URL, key, clock, server.Client(), nonceSource())
+	client, err := NewClient(server.URL, jobKey(key), clock, server.Client(), nonceSource())
 	if err != nil {
 		t.Fatalf("building the client: %v", err)
 	}
@@ -277,7 +277,7 @@ func TestAc9SyncReportsAndRecordsLastSeen(t *testing.T) {
 func TestSyncBacksOffAFailedCall(t *testing.T) {
 	key := newKey(t)
 	dead := &http.Client{Timeout: time.Millisecond}
-	client, _ := NewClient("https://127.0.0.1:1", key, fixedClock{}, dead, nonceSource())
+	client, _ := NewClient("https://127.0.0.1:1", jobKey(key), fixedClock{}, dead, nonceSource())
 	conn := NewConnector(client, &MemoryStore{}, fixedClock{}, wakes.Inside{}, noSpread())
 	report := ObservedState{Environment: "p", At: 1}
 	_, wait, err := conn.Sync(context.Background(), report)
