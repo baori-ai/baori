@@ -275,14 +275,13 @@ func (c *captured) WriteHeader(status int)      { c.status = status }
 
 func (c *captured) replay(w http.ResponseWriter) {
 	maps.Copy(w.Header(), c.header)
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(c.status)
 	_, _ = w.Write(c.body.Bytes())
 }
 
 // answer answers a deploy with the location answer: 201 deployed, 200 a repeat of a deploy already done.
 func answer(w http.ResponseWriter, status int, location, environment string) {
-	got := &captured{header: http.Header{}}
-	write(got, answerOf(location, environment, nil))
-	got.status = status
-	got.replay(w)
+	write(w, status, answerOf(location, environment, nil))
 }

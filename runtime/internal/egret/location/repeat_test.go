@@ -117,3 +117,18 @@ func TestAC26TheDeployRouteTakesARootTheMainPipelineRotatedTo(t *testing.T) {
 		t.Fatalf("Driver.Deploy ran %d times, want once after the rotation", len(r.deploy.images))
 	}
 }
+
+// @obligation AC-26
+// AC-26: every deploy answer is typed JSON and not sniffable, so a name the caller sent never reaches a browser as a
+// page: the 201, the repeat's 200 and the road's own refusal all carry application/json and nosniff.
+func TestAC26EveryDeployAnswerIsTypedJSON(t *testing.T) {
+	r := newDeployRig(t, nil)
+	body := r.upload(t, 1, 1)
+	for _, got := range []sent{
+		r.send(t, stagingPath, body), r.send(t, stagingPath, body), r.put(t, stagingPath, "text/html", body),
+	} {
+		if got.header.Get("Content-Type") != "application/json" || got.header.Get("X-Content-Type-Options") != "nosniff" {
+			t.Fatalf("a deploy answered %d with headers %v, want application/json and nosniff", got.status, got.header)
+		}
+	}
+}

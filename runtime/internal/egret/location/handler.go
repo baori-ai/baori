@@ -134,7 +134,7 @@ func (h handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		event = EventEnvironmentAttached
 	}
 	h.audit(c, event, "")
-	write(w, answerOf(c.location, c.environment, names))
+	write(w, http.StatusCreated, answerOf(c.location, c.environment, names))
 }
 
 // check reads the call and checks everything before the replay guard, or gives the refusal code.
