@@ -11,6 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
+
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/transit"
 )
 
 // DatabaseCASetting names the PEM CA certificate of the run database on a cloud install, as the DigitalOcean driver
@@ -56,6 +58,9 @@ func trust(config *pgx.ConnConfig, roots *x509.CertPool) {
 	}
 }
 
+// trusted is the TLS of a database server: a vendor destination, TLS 1.2 or later, its agreement recorded.
 func trusted(host string, roots *x509.CertPool) *tls.Config {
-	return &tls.Config{RootCAs: roots, ServerName: host, MinVersion: tls.VersionTLS12}
+	config := transit.Vendor(roots)
+	config.ServerName = host
+	return transit.Watch(config, transit.ClassVendor, nil)
 }

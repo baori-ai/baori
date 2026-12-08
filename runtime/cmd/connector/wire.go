@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto"
 	"crypto/ecdsa"
+	"crypto/x509"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -261,7 +262,19 @@ func imageKeyOf(pemText string) (*ecdsa.PublicKey, error) {
 	if pemText == "" {
 		return nil, nil
 	}
-	return imagesig.ParseKey([]byte(pemText))
+	key, err := imagesig.ParseKey([]byte(pemText))
+	if err != nil {
+		return nil, err
+	}
+	parsed, err := x509.ParsePKIXPublicKey(key.Bytes)
+	if err != nil {
+		return nil, err
+	}
+	public, ok := parsed.(*ecdsa.PublicKey)
+	if !ok {
+		return nil, imagesig.ErrNoKey
+	}
+	return public, nil
 }
 
 // pinnedOf pins Egret's document key under its key id with the scheme its key entry declares, and the root key that

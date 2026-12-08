@@ -8,7 +8,6 @@ package azure
 
 import (
 	"context"
-	"crypto/ecdsa"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -19,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/drivers/rest"
@@ -80,7 +80,7 @@ type Config struct {
 	// Credentials names where the customer's credentials are read: env, or env:<PREFIX>.
 	Credentials drivers.Credentials
 	// Key is the customer's image signing key; nil refuses every deploy.
-	Key *ecdsa.PublicKey
+	Key cryptojob.PublicKey
 	// BaseImage is the image an app and its jobs hold from attach until the first signed deploy. It is the one image
 	// the driver runs without a signature check, so it must be Baori's own runtime base image.
 	BaseImage string

@@ -6,7 +6,6 @@ package driver
 
 import (
 	"context"
-	"crypto/ecdsa"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -14,6 +13,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
@@ -45,7 +45,7 @@ type Config struct {
 	// Credentials names where the customer's credentials are read: env, or env:<PREFIX>.
 	Credentials drivers.Credentials
 	// Key is the customer's image signing key; nil refuses every deploy.
-	Key *ecdsa.PublicKey
+	Key cryptojob.PublicKey
 	// BaseImage is the image a function holds from attach until its first signed deploy. It is behind no route:
 	// the front door, the WebSocket API, the schedules and the function address all reach the live alias, which
 	// only a signed deploy creates.
@@ -178,7 +178,7 @@ const KeyBaseImage = "BAORI_AWS_BASE_IMAGE"
 // ForDeploy is the driver baori deploy --target aws runs: the customer's own credentials read from the source the
 // --credentials flag names (env, or env:<PREFIX>), the trusted key checked before every deploy, the endpoint seam and
 // the base image read from the environment.
-func ForDeploy(env func(string) string, key *ecdsa.PublicKey, source string) (*Driver, error) {
+func ForDeploy(env func(string) string, key cryptojob.PublicKey, source string) (*Driver, error) {
 	if env == nil {
 		env = func(string) string { return "" }
 	}

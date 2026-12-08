@@ -5,13 +5,14 @@
 package tickets
 
 import (
-	"crypto/hmac"
-	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"strings"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 )
 
 // Path is where the front door routes ticket answers.
@@ -41,7 +42,8 @@ func Mint(key []byte, base string, ref Ref) string {
 	return strings.TrimRight(base, "/") + Path + Token(key, ref)
 }
 
-// Token gives the signed token of a ref, its deadline kept to the second.
+// Token gives the signed token of a ref, its deadline kept to the second. A key the mac job refuses, an empty one,
+// gives a token with no signature, which never opens.
 func Token(key []byte, ref Ref) string {
 	data, _ := json.Marshal(wireRef{Ref: ref, Until: ref.Deadline.Unix()})
 	body := base64.RawURLEncoding.EncodeToString(data)
@@ -52,7 +54,8 @@ func Token(key []byte, ref Ref) string {
 func Open(key []byte, token string, now time.Time) (Ref, error) {
 	body, signature, found := strings.Cut(token, ".")
 	got, err := base64.RawURLEncoding.DecodeString(signature)
-	if !found || err != nil || !hmac.Equal(got, sign(key, body)) {
+	want := sign(key, body)
+	if !found || err != nil || len(want) == 0 || subtle.ConstantTimeCompare(got, want) != 1 {
 		return Ref{}, ErrUnknown
 	}
 	data, err := base64.RawURLEncoding.DecodeString(body)
@@ -79,8 +82,12 @@ func OpenUnder(keys [][]byte, token string, now time.Time) (Ref, error) {
 	return Ref{}, ErrUnknown
 }
 
+// sign is the mac job (HMAC-SHA256) of the body under the ticket key, byte-identical to the stamp it always was. A key
+// the job refuses gives no signature, which Open never accepts.
 func sign(key []byte, body string) []byte {
-	mac := hmac.New(sha256.New, key)
-	mac.Write([]byte(body))
-	return mac.Sum(nil)
+	stamp, err := cryptojob.MAC(cryptojob.RawSecret(key), []byte(body))
+	if err != nil {
+		return nil
+	}
+	return stamp
 }

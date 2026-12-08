@@ -2,12 +2,12 @@ package main
 
 import (
 	"context"
-	"crypto/ecdsa"
 	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/cmd/deploy/agentimage"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	awsdriver "github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
@@ -31,14 +31,14 @@ func fatal(missing string, removing bool) bool {
 type installation struct {
 	image       drivers.ImageRef
 	environment string
-	key         *ecdsa.PublicKey
+	key         cryptojob.PublicKey
 }
 
 // pinned checks the pin and gives what to install: the runtime, and on every target the connector beside it, which
 // serves the policy road. Both pass the same pin and signature check. Nothing is installed when either fails.
 // With --image the runtime's place is taken by the signed agent image, checked against the pin before anything is
 // reached, so a refused agent image creates no function.
-func pinned(f Flags, env func(string) string, key *ecdsa.PublicKey) ([]installation, error) {
+func pinned(f Flags, env func(string) string, key cryptojob.PublicKey) ([]installation, error) {
 	pin, err := targetPin(f, env)
 	if err != nil {
 		return nil, err
@@ -151,7 +151,7 @@ func install(ctx context.Context, target Target, o Options, installs []installat
 	releaseKey := o.Key
 	for i, one := range installs {
 		o.Image, o.Key = one.image, releaseKey
-		if one.key != nil {
+		if one.key.ID != "" {
 			o.Key = one.key
 		}
 		release, err := installOne(ctx, target, o, one, i > 0)

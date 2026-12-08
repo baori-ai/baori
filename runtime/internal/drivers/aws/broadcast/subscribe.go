@@ -2,8 +2,7 @@ package broadcast
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -11,6 +10,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/socketroute"
 	"github.com/baori-ai/baori/runtime/internal/stream"
 	"github.com/baori-ai/baori/runtime/internal/stream/pages"
@@ -25,6 +25,7 @@ const (
 	ticketLife       = 5 * time.Minute
 	errorKey         = "error"
 	actionSubscribe  = "subscribe"
+	noSecret         = "the stream has no ticket secret; set the WebSocket API's ticket secret and ask again"
 )
 
 // Allow says whether the caller of a request may read a run, the check the event stream makes.
@@ -37,10 +38,14 @@ type Ticket struct {
 	Mac     string `json:"ticket"`
 }
 
+// mac is the mac job (HMAC-SHA256) of the run and expiry under the driver's secret, byte-identical to the ticket it
+// always was. A secret the job refuses, an empty one, gives "", which signs and opens no ticket.
 func (d *Driver) mac(run string, expires int64) string {
-	h := hmac.New(sha256.New, d.config.Secret)
-	h.Write([]byte(run + ":" + strconv.FormatInt(expires, 10)))
-	return hex.EncodeToString(h.Sum(nil))
+	stamp, err := cryptojob.MAC(cryptojob.RawSecret(d.config.Secret), []byte(run+":"+strconv.FormatInt(expires, 10)))
+	if err != nil {
+		return ""
+	}
+	return hex.EncodeToString(stamp)
 }
 
 // Tickets signs a subscribe ticket for a run, only for a caller with permission on that run.
@@ -58,7 +63,12 @@ func (d *Driver) Tickets(allow Allow) http.Handler {
 			return
 		}
 		expires := d.config.Now().Add(ticketLife).Unix()
-		answer(w, http.StatusOK, Ticket{Run: asked.Run, Expires: expires, Mac: d.mac(asked.Run, expires)})
+		mac := d.mac(asked.Run, expires)
+		if mac == "" {
+			answer(w, http.StatusInternalServerError, map[string]string{errorKey: noSecret})
+			return
+		}
+		answer(w, http.StatusOK, Ticket{Run: asked.Run, Expires: expires, Mac: mac})
 	})
 }
 
@@ -85,7 +95,8 @@ func (d *Driver) Messages() http.Handler {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		if m.Expires < d.config.Now().Unix() || !hmac.Equal([]byte(m.Mac), []byte(d.mac(m.Run, m.Expires))) {
+		want := d.mac(m.Run, m.Expires)
+		if m.Expires < d.config.Now().Unix() || want == "" || subtle.ConstantTimeCompare([]byte(m.Mac), []byte(want)) != 1 {
 			answer(w, http.StatusForbidden, map[string]string{errorKey: "the ticket is not valid for this run"})
 			return
 		}

@@ -2,8 +2,6 @@ package subjects
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -14,6 +12,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/hooks"
 )
 
@@ -135,11 +134,15 @@ func (s *Service) EraseWithReceipt(ctx context.Context, asked Asked, o ReceiptOp
 }
 
 // Fingerprint is the salted fingerprint a receipt names the subject by: an HMAC of the kind and the subject's digest
-// under the salt, so the receipt cannot be traced back to the person without the salt.
+// under the salt, so the receipt cannot be traced back to the person without the salt. It is the keyedDigest job,
+// byte-identical to the HMAC-SHA256 it always was. EraseWithReceipt refuses an empty salt first; an empty one here is a
+// programming error and panics with the job's sentence rather than give every subject one fingerprint.
 func Fingerprint(salt []byte, kind, digest string) contract.Digest {
-	mac := hmac.New(sha256.New, salt)
-	mac.Write([]byte(kind + "\x00" + digest))
-	return contract.Digest("sha256:" + hex.EncodeToString(mac.Sum(nil)))
+	tag, err := cryptojob.KeyedDigest(cryptojob.RawSecret(salt), []byte(kind+"\x00"+digest))
+	if err != nil {
+		panic("erase receipt fingerprint: " + err.Error()) //nolint:forbidigo // the caller refuses an empty salt first
+	}
+	return contract.Digest("sha256:" + hex.EncodeToString(tag))
 }
 
 // ReceiptParts lists what each part erased under its receipt name, the service's own records first, then the parts in

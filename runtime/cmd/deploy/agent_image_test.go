@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/ecdsa"
 	"encoding/base64"
 	"encoding/json"
 	"net"
@@ -16,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/cmd/deploy/agentimage"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws"
 	awsdriver "github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
@@ -116,9 +116,9 @@ func serveECR(t *testing.T, b *bench) *int {
 type agentFake struct {
 	awsFake
 	missing  []string
-	key      *ecdsa.PublicKey
+	key      cryptojob.PublicKey
 	base     func(string) string
-	keys     []*ecdsa.PublicKey
+	keys     []cryptojob.PublicKey
 	attached []string
 }
 
@@ -292,7 +292,7 @@ func TestAC4AValidSignedAgentImageIsDeployedByDigestFromAttachOn(t *testing.T) {
 	if len(fake.attached) < 1 || fake.attached[0] != agent || strings.Contains(fake.attached[0], ":agent-") {
 		t.Fatalf("AC-4 the function was created from %v, want %s", fake.attached, agent)
 	}
-	if len(fake.keys) != 2 || !fake.keys[0].Equal(customer.Public()) || !fake.keys[1].Equal(b.trusted.Public()) {
+	if len(fake.keys) != 2 || fake.keys[0].ID != customer.Public().ID || fake.keys[1].ID != b.trusted.Public().ID {
 		t.Fatal("AC-4 the agent image was not checked with the customer key and the connector with the release key")
 	}
 }
