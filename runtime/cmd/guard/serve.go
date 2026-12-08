@@ -10,21 +10,25 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
 	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
 	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
+	"github.com/baori-ai/baori/runtime/cmd/guard/cryptowire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/deliverywire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/unblockwire"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/learning/licence"
+	memorywire "github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/tickets"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -42,6 +46,8 @@ import (
 const (
 	headerTimeout   = 5 * time.Second
 	shutdownTimeout = 5 * time.Second
+	// keyChangeEvery is how often the guard checks whether a key fell due, moves sealed values and retires old keys.
+	keyChangeEvery = time.Hour
 )
 
 // serveOptions is what `guard serve` was told.
@@ -165,6 +171,9 @@ func runServe(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
+	if err := cryptowire.Check(os.Getenv); err != nil {
+		return fmt.Errorf("guard serve: %w", err)
+	}
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", options.addr)
 	if err != nil {
 		return fmt.Errorf("guard serve: listening on %s: %w", options.addr, err)
@@ -213,6 +222,9 @@ type serving struct {
 	// licenceClock is the one licence clock; a caller that runs the connector's licence feed in this process hands the
 	// clock it gave the feed. Nil builds one over the guard's clock, kept in the licence folder.
 	licenceClock *licence.Clock
+	// crypto is the started cryptography: the suite with the customer's stricter setting, the key store and the
+	// recorded agreements. Nil until serve starts it; guard wake starts its own.
+	crypto *cryptowire.Wired
 }
 
 // wire builds the guard: the store, the hub, the worker client, the engine and the API over them.
@@ -319,7 +331,7 @@ func serveChecked(ctx context.Context, listener net.Listener, s serving) error {
 	if s.clock == nil {
 		s.clock = guardclock.Guard()
 	}
-	opened, e, api, err := start(ctx, &s)
+	opened, e, api, crypto, err := startServing(ctx, &s)
 	if err != nil {
 		_ = listener.Close()
 		return err
@@ -335,7 +347,7 @@ func serveChecked(ctx context.Context, listener net.Listener, s serving) error {
 		_ = listener.Close()
 		return err
 	}
-	startHeldTicker(watching, &owner, s, e, api)
+	startTickers(watching, &owner, s, crypto, opened.records, func() { startHeldTicker(watching, &owner, s, e, api) })
 	web := &http.Server{
 		Handler:           guardclock.WithTestRoutes(s.clock, api.Handler()),
 		ReadHeaderTimeout: headerTimeout,
@@ -356,4 +368,98 @@ func serveChecked(ctx context.Context, listener net.Listener, s serving) error {
 		return fmt.Errorf("guard serve: shutting down: %w", err)
 	}
 	return nil
+}
+
+// startServing starts the guard's cryptography, then the store and the engine, refuses a key folder that lacks a key
+// stored data names, and serves the crypto routes.
+func startServing(ctx context.Context, s *serving) (kept, *engine.Engine, *server.Server, *cryptowire.Wired, error) {
+	crypto, err := startCrypto(ctx, s)
+	if err != nil {
+		return kept{}, nil, nil, nil, err
+	}
+	opened, e, api, err := start(ctx, s)
+	if err != nil {
+		return kept{}, nil, nil, nil, err
+	}
+	if err := crypto.Verify(ctx, opened.records); err != nil {
+		e.Close()
+		_ = opened.Close()
+		return kept{}, nil, nil, nil, fmt.Errorf("guard serve: %w", err)
+	}
+	mountCrypto(*s, api)
+	return opened, e, api, crypto, nil
+}
+
+// startCrypto starts the guard's cryptography once, before the store and the engine: the suite with the customer's
+// stricter setting from the compiled plans (a weaker one refuses start-up in its sentence), the agreement recorder and
+// the key store beside the store file, with the environment's memory keys imported.
+func startCrypto(ctx context.Context, s *serving) (*cryptowire.Wired, error) {
+	if s.crypto != nil {
+		return s.crypto, nil
+	}
+	withSecrets(s)
+	crypto, err := cryptowire.Start(ctx, cryptowire.Config{
+		Env: s.env, StateDir: cryptoStateDir(s.options), Plans: s.options.plans, Now: s.clockNow(), Log: s.logger,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("guard serve: %w", err)
+	}
+	s.crypto = crypto
+	return crypto, nil
+}
+
+// cryptoStateDir is where the guard keeps its keys and the agreements its connections made: crypto/ beside the store
+// file, which .gitignore lists; none on a guard on --store memory, which keeps both in memory.
+func cryptoStateDir(o serveOptions) string {
+	if o.store == "" || o.store == storeMemory {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(filepath.Clean(o.store)), "crypto")
+}
+
+// startTickers starts the held wakes ticker, then the key changes: it runs the key change schedule, the re-lock sweep and retirement
+// every hour on a guard that keeps memory records, until the guard stops.
+func startTickers(
+	ctx context.Context, owner *sync.WaitGroup, s serving, crypto *cryptowire.Wired, records memorywire.Driver,
+	held func(),
+) {
+	held()
+	if crypto == nil || records == nil {
+		return
+	}
+	targets := cryptowire.Targets(s.options.plans)
+	owner.Go(func() { crypto.Run(ctx, records, targets, keyChangeEvery) })
+}
+
+// mountCrypto serves the crypto report (GET /api/crypto, read only) and the presence-gated key export (POST
+// /api/crypto/export-keys) to a caller with full access: the operator key, a console operator or the dev key.
+func mountCrypto(s serving, api *server.Server) {
+	if s.crypto == nil {
+		return
+	}
+	var records memorywire.Driver
+	if s.kept != nil {
+		records = s.kept.records
+	}
+	feed := framewire.NewPolicyFeed(framewire.Inputs{Env: envOf(s), Now: s.clockNow(), Logger: s.logger})
+	policy := func() (contract.TrustPolicy, bool) {
+		verified, ok := feed.Current()
+		return verified.Policy, ok
+	}
+	api.Mount("GET /api/crypto", adminOnly(api, s.crypto.ReportHandler(records)))
+	api.Mount("POST /api/crypto/export-keys",
+		adminOnly(api, s.crypto.ExportHandler(cryptowire.PolicyPresence(policy))))
+}
+
+// adminOnly refuses a caller without full access in one sentence.
+func adminOnly(api *server.Server, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, full := api.Owner(r); !full {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = io.WriteString(w, `{"error":"the crypto routes need the operator key or a console operator"}`+"\n")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
