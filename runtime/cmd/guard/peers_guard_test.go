@@ -25,7 +25,7 @@ func TestALiveGuardRefusesAgentToolsUntilCallsAreSetUp(t *testing.T) {
 	table := &connections.Table{Connections: map[string]connections.Connection{
 		deskConnection: {Driver: connector.DriverAgent, Settings: map[string]any{urlSetting: "https://desk.example"}},
 	}}
-	live := serving{options: serveOptions{mode: engine.ModeLive}, logger: discard(), env: osEnv}
+	live := serving{options: serveOptions{Mode: engine.ModeLive}, logger: discard(), env: osEnv}
 	called := connectorOf(t.Context(), live, table, nil, peersHeld(live), nil)
 	tool := connections.Tool{Connection: deskConnection, Source: connections.SourceOpenAPI, Path: "/peers/refund"}
 	_, err := called.Call(connector.WithOperation(context.Background(), "op-1"), tool, nil)

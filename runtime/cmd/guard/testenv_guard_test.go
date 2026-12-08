@@ -24,7 +24,7 @@ func TestUE33AGuardWithATestEnvironmentWrapsItsMailAndRefusesHalfASetting(t *tes
 		framewire.PeersEnvironment: "staging", "BAORI_MEMORY_KEY": strings.Repeat("07", 32),
 	}
 	env := func(key string) string { return settings[key] }
-	live := serving{options: serveOptions{mode: engine.ModeLive}, logger: discard(), env: env}
+	live := serving{options: serveOptions{Mode: engine.ModeLive}, logger: discard(), env: env}
 	testEnv, err := framewire.NewTestEnv(framewire.Inputs{Env: env, Now: live.clockNow(), Logger: discard()}, nil)
 	if err != nil || testEnv == nil {
 		t.Fatalf("the test environment gave %v %v", testEnv, err)

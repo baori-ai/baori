@@ -47,18 +47,18 @@ func runWake(ctx context.Context, args []string, in io.Reader, logger *slog.Logg
 	stop, unwire := keyedwire.JobStop(osEnv)
 	defer unwire()
 	s := serving{options: options, logger: logger, clock: guardclock.Guard(), stop: stop}
-	if options.due {
+	if options.Due {
 		_, err = handleWake(ctx, s, wakes.Wake{})
 		return err
 	}
-	payload := []byte(options.wake)
-	if options.wake == "" {
+	payload := []byte(options.Wake)
+	if options.Wake == "" {
 		payload, err = io.ReadAll(io.LimitReader(in, wakeInputLimit))
 		if err != nil {
 			return fmt.Errorf("guard wake: reading the wake: %w", err)
 		}
 	}
-	if options.wakes != wakesEventBridge && options.wakes != wakesHeld {
+	if options.Wakes != wakesEventBridge && options.Wakes != wakesHeld {
 		return errors.New("guard wake runs under --wakes eventbridge only, or held on a cloud install, as its wakes " +
 			"come from outside the guard")
 	}
@@ -109,7 +109,7 @@ func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, err
 	}
 	handler := handlerOf(s, e, api)
 	outcome, stopped, err := inExecution(ctx, s, wake, func(ctx context.Context) (string, error) {
-		if s.options.due {
+		if s.options.Due {
 			err := tickHeld(ctx, s, handler.Handle)
 			keyedwire.WaitOrStop(ctx, e)
 			return wakes.OutcomeSwept, err
@@ -129,7 +129,7 @@ func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, err
 // --wakes eventbridge off the Postgres store before it.
 func start(ctx context.Context, s *serving) (kept, *engine.Engine, *server.Server, error) {
 	withSecrets(s)
-	s.env = unblockwire.WithLicences(s.env, s.options.licences)
+	s.env = unblockwire.WithLicences(s.env, s.options.Licences)
 	phasehwire.RegisterServerStores(s.env)
 	armer, err := wakesOf(*s)
 	if err != nil {
@@ -171,7 +171,7 @@ func inExecution(
 		outcome, err := work(ctx)
 		return outcome, false, err
 	}
-	execution := jobrun.Execution{Started: nowOf(s)(), Timeout: s.options.timeLeft, Stop: s.stop}
+	execution := jobrun.Execution{Started: nowOf(s)(), Timeout: s.options.TimeLeft, Stop: s.stop}
 	var outcome string
 	stopped := false
 	continued := jobrun.Continue(freeLease(s), s.wakes, func() time.Time { return nowOf(s)().Add(runlock.Term) })
@@ -228,7 +228,7 @@ func holderOf(s serving) string {
 
 // handlerOf is the wakes.Handler guard wake and the held wakes ticker fire wakes through.
 func handlerOf(s serving, e *engine.Engine, api *server.Server) wakes.Handler {
-	read := entries.NewSource(s.options.entries).Read
+	read := entries.NewSource(s.options.Entries).Read
 	deliver := deliverywire.Keyed(deliveriesFrom(s, storeOf(s), loaded(read)))
 	return wakes.Handler{
 		Sweep: e, Starter: api.Scheduled(), Claims: storeOf(s), Scheduler: s.wakes, Now: nowOf(s), Logger: s.logger,
@@ -319,7 +319,7 @@ func wakesModeOf(env func(string) string) string {
 
 // startHeld builds the held wakes table under --wakes held, and arms every wake into it.
 func startHeld(ctx context.Context, s *serving) error {
-	if s.options.wakes != wakesHeld {
+	if s.options.Wakes != wakesHeld {
 		return nil
 	}
 	table, scheduler, err := heldOf(ctx, *s)

@@ -84,13 +84,13 @@ var errNoStore = errors.New(
 // openStore opens the store the options choose: memory with --store memory, the Postgres connection config/store.ts
 // names when it was built, and the embedded file otherwise. An empty --store is refused.
 func openStore(ctx context.Context, s serving, table *connections.Table) (kept, error) {
-	if s.options.store == "" {
+	if s.options.Store == "" {
 		return kept{}, errNoStore
 	}
-	if s.options.store == storeMemory {
+	if s.options.Store == storeMemory {
 		return kept{Store: memory.New(), kind: storeMemory, name: storeMemory}, nil
 	}
-	config, found, err := readStoreConfig(s.options.storeConfig)
+	config, found, err := readStoreConfig(s.options.StoreConfig)
 	if err != nil {
 		return kept{}, err
 	}
@@ -103,10 +103,10 @@ func openStore(ctx context.Context, s serving, table *connections.Table) (kept, 
 	if keyedwire.HeldTarget(envOf(s)) {
 		return openCloud(ctx, s)
 	}
-	if err := storewire.CheckIgnored(s.options.store); err != nil {
+	if err := storewire.CheckIgnored(s.options.Store); err != nil {
 		return kept{}, err
 	}
-	opened, err := embedded.Open(ctx, s.options.store)
+	opened, err := embedded.Open(ctx, s.options.Store)
 	if err != nil {
 		return kept{}, fmt.Errorf("guard serve: %w", err)
 	}
@@ -257,7 +257,7 @@ func startStore(ctx context.Context, s *serving) (kept, error) {
 	if s.logger == nil {
 		s.logger = slog.New(slog.DiscardHandler)
 	}
-	table := compiled.Connections(s.options.connections, s.options.mode == engine.ModeLive, s.logger)
+	table := compiled.Connections(s.options.Connections, s.options.Mode == engine.ModeLive, s.logger)
 	opened, err := openStore(ctx, *s, table)
 	if err != nil {
 		return kept{}, err
@@ -295,12 +295,12 @@ type controlledHost struct {
 // file, and in this process on --store memory.
 func runFoldersOf(s serving) runfolder.Folder {
 	switch {
-	case s.options.runFolders != "":
-		return runfolder.Local{Root: s.options.runFolders}
-	case s.options.store == storeMemory || s.options.store == "":
+	case s.options.RunFolders != "":
+		return runfolder.Local{Root: s.options.RunFolders}
+	case s.options.Store == storeMemory || s.options.Store == "":
 		return runfolder.NewInside()
 	}
-	return runfolder.Local{Root: filepath.Join(filepath.Dir(s.options.store), "runs")}
+	return runfolder.Local{Root: filepath.Join(filepath.Dir(s.options.Store), "runs")}
 }
 
 // runFolderOf keeps each run's folder from the run database: its working files sealed under the run input key when the

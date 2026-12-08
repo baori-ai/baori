@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/memorykeys"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -101,13 +102,13 @@ func TestAC8ALivePostgresStoreWithNoMemoryKeyIsRefusedBeforeItIsReached(t *testi
 	writeFile(t, ".baori/store.json", `{"store":1,"connection":"db"}`)
 	writeFile(t, ".baori/connections.json", postgresConnections)
 	s := servingOn(embedded.DefaultPath)
-	s.options.mode = engine.ModeLive
+	s.options.Mode = engine.ModeLive
 	s.env = postgresEnv("postgres://nobody:canary-password@127.0.0.1:1/db?sslmode=disable", "")
 	_, err := startStore(context.Background(), &s)
 	if err == nil || !strings.Contains(err.Error(), memoryrules.KeyEnv) || strings.Contains(err.Error(), "canary") {
 		t.Fatalf("a postgres store with no memory key gave %v", err)
 	}
-	if _, statErr := os.Stat(filepath.Join("storage", inputKeyFile)); statErr == nil {
+	if _, statErr := os.Stat(filepath.Join("storage", memorykeys.InputKeyFile)); statErr == nil {
 		t.Fatal("a host key file was made for a postgres store")
 	}
 }
@@ -180,7 +181,7 @@ func TestAC119ARunsListThatCannotBeReadOrATicketKeyThatCannotStopsTheStart(t *te
 	if err := startSlowTools(serving{logger: s.logger, clock: s.clock}, broken, api); !errors.Is(err, errBroken) {
 		t.Fatalf("a runs list that cannot be read gave %v", err)
 	}
-	writeFile(t, filepath.Join(filepath.Dir(embedded.DefaultPath), inputKeyFile), "not hex")
+	writeFile(t, filepath.Join(filepath.Dir(embedded.DefaultPath), memorykeys.InputKeyFile), "not hex")
 	if err := startSlowTools(s, e, api); err == nil || !strings.Contains(err.Error(), "the ticket key") {
 		t.Fatalf("a ticket key that cannot be read gave %v", err)
 	}
@@ -201,7 +202,7 @@ func TestAStoreFileThatCannotBeOpenedStopsTheGuard(t *testing.T) {
 
 func TestALiveGuardWithAMemoryKeyTooShortIsNotWired(t *testing.T) {
 	opts := options(t)
-	opts.mode = "live"
+	opts.Mode = "live"
 	live := serving{options: opts, env: envWith("short"), logger: slog.New(slog.DiscardHandler)}
 	if _, _, err := wire(context.Background(), live); err == nil {
 		t.Fatal("a live guard with a short memory key was wired")
@@ -266,12 +267,12 @@ func TestAC38ALiveGuardListsTheToolsItCallsAndTheirHosts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	live := serving{options: serveOptions{mode: engine.ModeLive}}
+	live := serving{options: serveOptions{Mode: engine.ModeLive}}
 	got := reachOf(live, table, held)
 	if len(got) != 1 || got[0].Tool != "desk/read" || !slices.Equal(got[0].Hosts, []string{"api.desk.example"}) {
 		t.Errorf("a live guard reaches %+v, want desk/read on api.desk.example only", got)
 	}
-	if reachOf(serving{options: serveOptions{mode: engine.ModeFakes}}, table, held) != nil {
+	if reachOf(serving{options: serveOptions{Mode: engine.ModeFakes}}, table, held) != nil {
 		t.Error("a guard on fakes must reach nothing")
 	}
 	if reachOf(live, table, nil) != nil {

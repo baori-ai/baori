@@ -26,7 +26,7 @@ func TestAC74GuardServePassesTheLicenceFolderToTheLicenceCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	env := unblockwire.WithLicences(func(name string) string { return "from-settings-" + name }, options.licences)
+	env := unblockwire.WithLicences(func(name string) string { return "from-settings-" + name }, options.Licences)
 	if got := licence.FolderFrom(env).Dir; got != "/srv/baori/licences" {
 		t.Fatalf("the licence check reads %q, want the --licences folder", got)
 	}
@@ -78,10 +78,10 @@ func TestAC39ADevGuardServesTheSavedStepTestResultsToTheView(t *testing.T) {
 	}
 	for _, dev := range []bool{true, false} {
 		opts := options(t)
-		if err := os.CopyFS(filepath.Join(baori, "plans"), os.DirFS(opts.plans)); err != nil && dev {
+		if err := os.CopyFS(filepath.Join(baori, "plans"), os.DirFS(opts.Plans)); err != nil && dev {
 			t.Fatal(err)
 		}
-		opts.plans, opts.dev = filepath.Join(baori, "plans"), dev
+		opts.Plans, opts.Dev = filepath.Join(baori, "plans"), dev
 		e, api, err := wire(context.Background(), serving{options: opts, logger: slog.New(slog.DiscardHandler)})
 		if err != nil {
 			t.Fatalf("wire: %v", err)

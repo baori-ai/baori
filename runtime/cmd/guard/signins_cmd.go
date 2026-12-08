@@ -78,7 +78,7 @@ func runSignIns(ctx context.Context, args []string, out io.Writer, env func(stri
 	if options.tokenEnv != "" {
 		options.token = env(options.tokenEnv)
 	}
-	table, err := connections.Load(options.connections)
+	table, err := connections.Load(options.Connections)
 	if err != nil {
 		return fmt.Errorf("guard store sign-in: %w", err)
 	}
@@ -110,11 +110,11 @@ func parseSignIns(args []string) (signInOptions, error) {
 	var options signInOptions
 	flags := flag.NewFlagSet("sign-in", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	flags.StringVar(&options.store, "store", embedded.DefaultPath, "the store file")
-	flags.StringVar(&options.storeConfig, "store-config", ".baori/store.json", "the compiled store choice")
-	flags.StringVar(&options.connections, "connections", ".baori/connections.json", "the compiled connections")
-	flags.StringVar(&options.console, "console", "", "the guard's public address")
-	flags.StringVar(&options.addr, "addr", "127.0.0.1:4317", "the guard's address, when no console is given")
+	flags.StringVar(&options.Store, "store", embedded.DefaultPath, "the store file")
+	flags.StringVar(&options.StoreConfig, "store-config", ".baori/store.json", "the compiled store choice")
+	flags.StringVar(&options.Connections, "connections", ".baori/connections.json", "the compiled connections")
+	flags.StringVar(&options.Console, "console", "", "the guard's public address")
+	flags.StringVar(&options.Addr, "addr", "127.0.0.1:4317", "the guard's address, when no console is given")
 	flags.StringVar(&options.connection, "connection", "", "the connection")
 	flags.StringVar(&options.actor, "actor", "", "whose sign-in, for a connection that belongs to the end user")
 	flags.StringVar(&options.after, "after", "", "list the people after this one")
@@ -176,7 +176,7 @@ func remoteSignIns(
 	}
 	address := strings.TrimSuffix(options.url, "/") + signin.OwnerPrefix + verb
 	if options.url == "" {
-		address = "http://" + options.addr + signin.OwnerPrefix + verb
+		address = "http://" + options.Addr + signin.OwnerPrefix + verb
 	}
 	body, _ := json.Marshal(options.asked())
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, address, //nolint:gosec // the owner's own guard
@@ -224,7 +224,7 @@ type signedIn struct {
 // callersOf reads .baori/signin.json and builds one key set per issuer, each fetched only from its configured
 // address through a fence that reaches that one host. A config that cannot be read trusts no issuer and says so.
 func callersOf(s serving, sessions store.ConsoleSessions) signedIn {
-	config, err := callers.Load(filepath.Join(filepath.Dir(s.options.entries), signInFile), s.env)
+	config, err := callers.Load(filepath.Join(filepath.Dir(s.options.Entries), signInFile), s.env)
 	if err != nil {
 		s.logger.Warn("no issuer is trusted, as the sign-in config cannot be read: run baori build",
 			slog.Any("error", err))

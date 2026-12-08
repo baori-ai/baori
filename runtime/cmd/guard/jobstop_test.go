@@ -55,7 +55,7 @@ func newJobGuard(t *testing.T) *jobGuard {
 	worker := httptest.NewServer(stub.Handler())
 	t.Cleanup(worker.Close)
 	t.Cleanup(g.letGo)
-	g.options.worker, g.options.timeLeft = worker.URL, 30*time.Minute
+	g.options.Worker, g.options.TimeLeft = worker.URL, 30*time.Minute
 	return g
 }
 

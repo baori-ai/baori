@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/memorykeys"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
@@ -20,7 +21,7 @@ func (s *sealedBy) SealInputs(sealer sqlstore.InputSealer) { s.sealer = sealer }
 
 func storeIn(t *testing.T) serving {
 	t.Helper()
-	return serving{options: serveOptions{store: filepath.Join(t.TempDir(), ".baori", "baori.db")}, env: envWith("")}
+	return serving{options: serveOptions{Store: filepath.Join(t.TempDir(), ".baori", "baori.db")}, env: envWith("")}
 }
 
 func TestAC8TheRunInputKeyIsMadeOnceBesideTheStoreAndKeptOwnerOnly(t *testing.T) {
@@ -29,7 +30,7 @@ func TestAC8TheRunInputKeyIsMadeOnceBesideTheStoreAndKeptOwnerOnly(t *testing.T)
 	if err != nil || len(first) != 32 {
 		t.Fatalf("got %d bytes, %v", len(first), err)
 	}
-	path := filepath.Join(filepath.Dir(s.options.store), inputKeyFile)
+	path := filepath.Join(filepath.Dir(s.options.Store), memorykeys.InputKeyFile)
 	info, err := os.Stat(path)
 	if err != nil || info.Mode().Perm() != 0o600 {
 		t.Fatalf("the key file is %v (%v)", info, err)
@@ -43,13 +44,13 @@ func TestAC8TheRunInputKeyIsMadeOnceBesideTheStoreAndKeptOwnerOnly(t *testing.T)
 func TestAC8TheRunInputKeyComesFromBAORIMEMORYKEYWhenItIsSet(t *testing.T) {
 	root := bytes.Repeat([]byte{7}, 32)
 	s := storeIn(t)
-	s.options.mode = engine.ModeLive
+	s.options.Mode = engine.ModeLive
 	s.env = envWith(hex.EncodeToString(root))
 	got, err := inputRoot(s)
 	if err != nil || !bytes.Equal(got, root) {
 		t.Fatalf("got %x, %v", got, err)
 	}
-	if _, err := os.Stat(filepath.Join(filepath.Dir(s.options.store), inputKeyFile)); err == nil {
+	if _, err := os.Stat(filepath.Join(filepath.Dir(s.options.Store), memorykeys.InputKeyFile)); err == nil {
 		t.Fatal("a key file was made while BAORI_MEMORY_KEY is set")
 	}
 	s.env = envWith("short")
@@ -65,14 +66,14 @@ func TestAC8FakesModeSealsRunInputsUnderTheKeyFileAndNeverLoadsTheMemoryKey(t *t
 	if err != nil || len(got) != 32 {
 		t.Fatalf("got %d bytes, %v", len(got), err)
 	}
-	if _, err := os.Stat(filepath.Join(filepath.Dir(s.options.store), inputKeyFile)); err != nil {
+	if _, err := os.Stat(filepath.Join(filepath.Dir(s.options.Store), memorykeys.InputKeyFile)); err != nil {
 		t.Fatalf("fakes mode made no key file: %v", err)
 	}
 }
 
 func TestAC8ABrokenRunInputKeyFileIsRefusedWithASentence(t *testing.T) {
 	s := storeIn(t)
-	path := filepath.Join(filepath.Dir(s.options.store), inputKeyFile)
+	path := filepath.Join(filepath.Dir(s.options.Store), memorykeys.InputKeyFile)
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -99,11 +100,11 @@ func TestAC8TheRunInputKeyCannotBeKeptWhereALinkPointsNowhere(t *testing.T) {
 	if err := os.Symlink(nowhere, filepath.Join(root, "folder")); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(nowhere, filepath.Join(root, inputKeyFile)); err != nil {
+	if err := os.Symlink(nowhere, filepath.Join(root, memorykeys.InputKeyFile)); err != nil {
 		t.Fatal(err)
 	}
 	for _, at := range []string{filepath.Join(root, "folder", "baori.db"), filepath.Join(root, "baori.db")} {
-		s := serving{options: serveOptions{store: at}}
+		s := serving{options: serveOptions{Store: at}}
 		if _, err := inputRoot(s); err == nil || !strings.Contains(err.Error(), "cannot be kept") {
 			t.Fatalf("%s: got %v", at, err)
 		}
@@ -112,7 +113,7 @@ func TestAC8TheRunInputKeyCannotBeKeptWhereALinkPointsNowhere(t *testing.T) {
 
 func TestAC8TheGuardSealsTheRunInputsOfItsEmbeddedStore(t *testing.T) {
 	s := storeIn(t)
-	s.options.storeConfig = filepath.Join(t.TempDir(), "none.json")
+	s.options.StoreConfig = filepath.Join(t.TempDir(), "none.json")
 	opened, err := openStore(t.Context(), s, nil)
 	if err != nil {
 		t.Fatalf("open: %v", err)
@@ -122,7 +123,7 @@ func TestAC8TheGuardSealsTheRunInputsOfItsEmbeddedStore(t *testing.T) {
 		t.Fatalf("create: %v", err)
 	}
 	_ = opened.Close()
-	data, _ := os.ReadFile(s.options.store)
+	data, _ := os.ReadFile(s.options.Store)
 	if bytes.Contains(data, []byte("C-GUARD-CANARY")) {
 		t.Fatal("the run input is in the store file in clear")
 	}
@@ -139,14 +140,14 @@ func TestAC8TheGuardSealsTheRunInputsOfItsEmbeddedStore(t *testing.T) {
 
 func TestAC8AStoreWhoseRunInputKeyIsBrokenDoesNotOpen(t *testing.T) {
 	s := storeIn(t)
-	path := filepath.Join(filepath.Dir(s.options.store), inputKeyFile)
+	path := filepath.Join(filepath.Dir(s.options.Store), memorykeys.InputKeyFile)
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(path, []byte("not a key"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	s.options.storeConfig = filepath.Join(t.TempDir(), "none.json")
+	s.options.StoreConfig = filepath.Join(t.TempDir(), "none.json")
 	if _, err := openStore(t.Context(), s, nil); err == nil || !strings.Contains(err.Error(), "restore it") {
 		t.Fatalf("a store whose input key is broken opened: %v", err)
 	}

@@ -13,6 +13,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
 	"github.com/baori-ai/baori/runtime/cmd/guard/deliverywire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/serveflags"
 	"github.com/baori-ai/baori/runtime/cmd/guard/storewire"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/callback"
@@ -31,9 +32,9 @@ import (
 
 // The commands that read serve's flags, and where a guard keeps its time.
 const (
-	serveCommandName = "serve"
-	wakeCommandName  = "wake"
-	wakesInside      = "inside"
+	serveCommandName = serveflags.Serve
+	wakeCommandName  = serveflags.Wake
+	wakesInside      = serveflags.WakesInside
 	wakesEventBridge = "eventbridge"
 )
 
@@ -53,7 +54,7 @@ var errWakeRefused = errors.New("guard wake: the wake was not handled")
 // wakesOf is where the guard arms its wakes: nowhere under --wakes inside, a test's recorder, or EventBridge Scheduler
 // over the settings in the guard's environment, refused in one sentence naming each one missing.
 func wakesOf(s serving) (wakes.Scheduler, error) {
-	if s.options.wakes != wakesEventBridge {
+	if s.options.Wakes != wakesEventBridge {
 		return nil, nil
 	}
 	if s.wakes != nil {
@@ -90,19 +91,19 @@ func checkWakesStore(s serving) error {
 	if s.waking {
 		command = wakeCommandName
 	}
-	if s.options.wakes == wakesHeld && s.options.store == storeMemory {
+	if s.options.Wakes == wakesHeld && s.options.Store == storeMemory {
 		return fmt.Errorf("guard %s: --wakes held keeps its wakes in the store, and --store memory keeps none; run "+
 			"it on the embedded or Postgres store", command)
 	}
-	if s.options.wakes != wakesEventBridge {
+	if s.options.Wakes != wakesEventBridge {
 		return nil
 	}
-	if s.options.store == storeMemory {
+	if s.options.Store == storeMemory {
 		return fmt.Errorf("guard %s: --wakes eventbridge needs the Postgres store, and --store memory keeps a store "+
 			"guard wake cannot reach; declare a Postgres store in config/store.ts and build again, or use --wakes inside",
 			command)
 	}
-	_, found, err := readStoreConfig(s.options.storeConfig)
+	_, found, err := readStoreConfig(s.options.StoreConfig)
 	if err != nil {
 		return err
 	}
@@ -183,8 +184,8 @@ func deliveriesFrom(s serving, held store.Store, read func() (*entries.Table, er
 // checkedWorker is the client of the guard's worker, after one health check that logs a worker not answering and
 // goes on.
 func checkedWorker(ctx context.Context, s serving) *worker.Client {
-	client := worker.New(s.options.worker)
-	compiled.CheckWorker(ctx, client, s.options.worker, s.logger)
+	client := worker.New(s.options.Worker)
+	compiled.CheckWorker(ctx, client, s.options.Worker, s.logger)
 	return client
 }
 
@@ -242,10 +243,10 @@ func nowOf(s serving) func() time.Time {
 // invocationEnd is when the invocation guard wake runs in ends, as --time-left tells it; zero on a server, where no
 // run splits for time.
 func invocationEnd(s serving) time.Time {
-	if s.options.timeLeft <= 0 {
+	if s.options.TimeLeft <= 0 {
 		return time.Time{}
 	}
-	return nowOf(s)().Add(s.options.timeLeft)
+	return nowOf(s)().Add(s.options.TimeLeft)
 }
 
 // modelWebhooks takes each model connection's webhook at its own address, the connection's signing secret read by
@@ -277,17 +278,17 @@ func deskIn(s serving) frontdesk.Desk {
 
 // checkServe refuses a --mode, --wait-cap, --page-size, --lanes, --wakes or address serve cannot run with.
 func checkServe(options serveOptions) error {
-	if options.mode != engine.ModeFakes && options.mode != engine.ModeLive {
-		return fmt.Errorf("guard serve: --mode is fakes or live, found %q", options.mode)
+	if options.Mode != engine.ModeFakes && options.Mode != engine.ModeLive {
+		return fmt.Errorf("guard serve: --mode is fakes or live, found %q", options.Mode)
 	}
-	if options.waitCap <= 0 || options.waitCap > entrywait.Ceiling {
+	if options.WaitCap <= 0 || options.WaitCap > entrywait.Ceiling {
 		return fmt.Errorf("guard serve: --wait-cap is more than 0s and at most %s, found %s", entrywait.Ceiling,
-			options.waitCap)
+			options.WaitCap)
 	}
-	if options.pageSize < 0 {
-		return fmt.Errorf("guard serve: --page-size is 0 or more, found %d", options.pageSize)
+	if options.PageSize < 0 {
+		return fmt.Errorf("guard serve: --page-size is 0 or more, found %d", options.PageSize)
 	}
-	if _, err := compiled.Lanes(options.lanes); err != nil {
+	if _, err := compiled.Lanes(options.Lanes); err != nil {
 		return fmt.Errorf("guard serve: %w", err)
 	}
 	if err := checkWakes(options); err != nil {
@@ -299,11 +300,11 @@ func checkServe(options serveOptions) error {
 // checkWakes refuses a --wakes that is not inside, eventbridge or held, and --dev beside --allow-remote or a --wakes
 // other than inside.
 func checkWakes(options serveOptions) error {
-	if options.wakes != wakesInside && options.wakes != wakesEventBridge && options.wakes != wakesHeld {
+	if options.Wakes != wakesInside && options.Wakes != wakesEventBridge && options.Wakes != wakesHeld {
 		return fmt.Errorf("guard serve: --wakes is inside or eventbridge, or held on a cloud install, found %q",
-			options.wakes)
+			options.Wakes)
 	}
-	if options.dev && (options.allowRemote || options.wakes != wakesInside) {
+	if options.Dev && (options.AllowRemote || options.Wakes != wakesInside) {
 		return errors.New("guard serve: --dev is for baori dev on this machine, never with --allow-remote or --wakes")
 	}
 	return nil

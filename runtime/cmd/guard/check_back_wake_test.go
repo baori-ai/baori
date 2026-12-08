@@ -38,7 +38,7 @@ func checkedGuard(t *testing.T, ready *atomic.Bool, checks *atomic.Int64) *wakeG
 	})
 	worker := httptest.NewServer(stub.Handler())
 	t.Cleanup(worker.Close)
-	g.options.worker = worker.URL
+	g.options.Worker = worker.URL
 	return g
 }
 

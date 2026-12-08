@@ -31,14 +31,14 @@ func envWith(value string) func(string) string {
 }
 
 func TestMemoryFakesKeepsMemoryForTheSessionUnderASessionKey(t *testing.T) {
-	store, err := memoryOf(serving{options: serveOptions{mode: engine.ModeFakes}, env: envWith("")})
+	store, err := memoryOf(serving{options: serveOptions{Mode: engine.ModeFakes}, env: envWith("")})
 	if err != nil || store == nil || store.Name != fake.Name || store.Real || store.Sealer == nil || len(store.Key) != 32 {
 		t.Fatalf("got %+v, %v", store, err)
 	}
 }
 
 func TestAc70LiveWithNoKeyHasNoSealerAndSaysTheLiveStoreArrivesInRun2(t *testing.T) {
-	store, err := memoryOf(serving{options: serveOptions{mode: engine.ModeLive}, env: envWith("")})
+	store, err := memoryOf(serving{options: serveOptions{Mode: engine.ModeLive}, env: envWith("")})
 	if err != nil || store == nil || store.Driver != nil || store.Sealer != nil || len(store.Key) != 0 ||
 		!strings.Contains(store.NoDriver, "the live store arrives in run 2") {
 		t.Fatalf("got %+v, %v", store, err)
@@ -50,7 +50,7 @@ func TestAc70LiveWithNoKeyHasNoSealerAndSaysTheLiveStoreArrivesInRun2(t *testing
 // derived sealing key.
 func TestAc70LiveSealsUnderTheStoredMemoryKeyAndDigestsWithTheKeyDerivedFromBAORIMEMORYKEY(t *testing.T) {
 	root := bytes.Repeat([]byte{9}, 32)
-	store, err := memoryOf(serving{options: serveOptions{mode: engine.ModeLive}, env: envWith(hex.EncodeToString(root))})
+	store, err := memoryOf(serving{options: serveOptions{Mode: engine.ModeLive}, env: envWith(hex.EncodeToString(root))})
 	if err != nil || store == nil || store.Driver != nil || store.Sealer == nil {
 		t.Fatalf("got %+v, %v", store, err)
 	}
@@ -77,7 +77,7 @@ func TestAc70LiveSealsUnderTheStoredMemoryKeyAndDigestsWithTheKeyDerivedFromBAOR
 }
 
 func TestAc70LiveRefusesABAORIMEMORYKEYThatIsNot32Bytes(t *testing.T) {
-	if _, err := memoryOf(serving{options: serveOptions{mode: engine.ModeLive}, env: envWith("short")}); err == nil ||
+	if _, err := memoryOf(serving{options: serveOptions{Mode: engine.ModeLive}, env: envWith("short")}); err == nil ||
 		!strings.Contains(err.Error(), "BAORI_MEMORY_KEY is not 32 bytes") {
 		t.Fatalf("a bad key gave %v", err)
 	}
@@ -138,11 +138,11 @@ func legacyValue(t *testing.T, key []byte, value any, at mwire.Key, field string
 }
 
 func TestKnowledgeFakesSearchesFoldersOfTheProjectAndLiveHasNoDriverYet(t *testing.T) {
-	if store := knowledgeOf(serving{options: serveOptions{mode: engine.ModeFakes}}); store == nil ||
+	if store := knowledgeOf(serving{options: serveOptions{Mode: engine.ModeFakes}}); store == nil ||
 		store.Folders == nil || store.Name != "fake" {
 		t.Fatalf("got %+v", store)
 	}
-	if store := knowledgeOf(serving{options: serveOptions{mode: engine.ModeLive}}); store != nil {
+	if store := knowledgeOf(serving{options: serveOptions{Mode: engine.ModeLive}}); store != nil {
 		t.Fatalf("live got %+v", store)
 	}
 }
@@ -154,12 +154,12 @@ func TestAC58LiveKnowledgeSearchesTheKeptStoresKnowledgeTables(t *testing.T) {
 	}
 	defer func() { _ = opened.Close() }()
 	held := &kept{Store: opened, knowledge: opened.Knowledge(embedded.Name), kind: embedded.Name}
-	store := knowledgeOf(serving{options: serveOptions{mode: engine.ModeLive}, kept: held})
+	store := knowledgeOf(serving{options: serveOptions{Mode: engine.ModeLive}, kept: held})
 	if store == nil || store.Driver == nil || store.Name != embedded.Name || store.Folders != nil ||
 		!store.Driver.Declare().Durable {
 		t.Fatalf("live got %+v", store)
 	}
-	if none := knowledgeOf(serving{options: serveOptions{mode: engine.ModeLive}, kept: &kept{}}); none != nil {
+	if none := knowledgeOf(serving{options: serveOptions{Mode: engine.ModeLive}, kept: &kept{}}); none != nil {
 		t.Fatalf("a kept store with no knowledge driver gave %+v", none)
 	}
 }
@@ -191,7 +191,7 @@ func TestAC9OnlyTheGuardsOwnModelConnectionsShapeAndNoneInFakesMode(t *testing.T
 	if shaping == nil || shaping.Table != table || len(shaping.Callers) != 1 {
 		t.Fatalf("the live shaping is %+v", shaping)
 	}
-	parts, err := enginePartsOf(serving{options: serveOptions{mode: engine.ModeFakes}, env: func(string) string {
+	parts, err := enginePartsOf(serving{options: serveOptions{Mode: engine.ModeFakes}, env: func(string) string {
 		return ""
 	}}, nil)
 	if err != nil || parts.knowledge == nil || parts.knowledge.Shaping != nil {
@@ -206,7 +206,7 @@ func TestAc27TheEraseDigestsTheSubjectUnderEveryKeyTheKeyStoreKeeps(t *testing.T
 		t.Fatal("a guard with no cryptography read the key store")
 	}
 	root := bytes.Repeat([]byte{9}, 32)
-	s := serving{options: serveOptions{mode: engine.ModeLive}, env: envWith(hex.EncodeToString(root))}
+	s := serving{options: serveOptions{Mode: engine.ModeLive}, env: envWith(hex.EncodeToString(root))}
 	if _, err := startCrypto(t.Context(), &s); err != nil {
 		t.Fatal(err)
 	}

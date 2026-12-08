@@ -138,7 +138,7 @@ func TestAC25GuardStartRefusesADeclaredAddressWhoseSecretIsNotSetAndNamesNoValue
 
 func TestAC25AGuardOnWakesInsideSaysOnceThatDeclaredDeliveriesAreNotSentAndArmsNothing(t *testing.T) {
 	g := deliveryGuard(t)
-	g.options.wakes = wakesInside
+	g.options.Wakes = wakesInside
 	g.recorder = nil
 	s := g.serving()
 	opened, e, _, err := start(context.Background(), &s)

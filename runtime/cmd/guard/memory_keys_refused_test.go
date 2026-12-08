@@ -7,6 +7,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/memorykeys"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
@@ -19,14 +20,14 @@ func digestOf(k memoryrules.Keys) []byte { return k.Digest }
 // TestAMemoryKeyThatDerivesNothingIsRefusedNotPanicked proves the guard's key derivations give the derivation's
 // refusal as an error, never a panic: a store over an empty key, and a pair or list holding one.
 func TestAMemoryKeyThatDerivesNothingIsRefusedNotPanicked(t *testing.T) {
-	if _, err := sealedUnder(&memorystep.Store{}, nil); !errors.Is(err, memoryrules.ErrEmptyKey) {
+	if _, err := memorykeys.SealedUnder(&memorystep.Store{}, nil); !errors.Is(err, memoryrules.ErrEmptyKey) {
 		t.Fatalf("an empty memory key gave %v", err)
 	}
-	if live, before, err := keyPair(digestOf, nil, nil, nil); !errors.Is(err, memoryrules.ErrEmptyKey) ||
+	if live, before, err := memorykeys.Pair(digestOf, nil, nil, nil); !errors.Is(err, memoryrules.ErrEmptyKey) ||
 		live != nil || before != nil {
 		t.Fatalf("an empty live key gave %v", err)
 	}
-	if _, err := labelled(digestOf, [][]byte{bytes.Repeat([]byte{1}, 32), nil}); !errors.Is(err,
+	if _, err := memorykeys.Labelled(digestOf, [][]byte{bytes.Repeat([]byte{1}, 32), nil}); !errors.Is(err,
 		memoryrules.ErrEmptyKey) {
 		t.Fatalf("an empty key in the list gave %v", err)
 	}
@@ -38,12 +39,12 @@ func TestAMemoryKeyThatDerivesNothingIsRefusedNotPanicked(t *testing.T) {
 func TestKeyPairGivesTheLiveAndThePreviousKeyOrTheReadError(t *testing.T) {
 	live, previous := bytes.Repeat([]byte{1}, 32), bytes.Repeat([]byte{2}, 32)
 	want, before := memorytest.Derive(t, live).Digest, memorytest.Derive(t, previous).Digest
-	got, gotBefore, err := keyPair(digestOf, live, previous, nil)
+	got, gotBefore, err := memorykeys.Pair(digestOf, live, previous, nil)
 	if err != nil || !bytes.Equal(got, want) || !bytes.Equal(gotBefore, before) {
 		t.Fatalf("a live and a previous root gave %v", err)
 	}
 	read := errors.New("the previous key could not be read")
-	got, gotBefore, err = keyPair(digestOf, live, previous, read)
+	got, gotBefore, err = memorykeys.Pair(digestOf, live, previous, read)
 	if !errors.Is(err, read) || !bytes.Equal(got, want) || gotBefore != nil {
 		t.Fatalf("a failed previous read gave %v", err)
 	}
@@ -75,7 +76,7 @@ func TestALiveGuardWithAnEmptyMemoryKeyOrABadOlderKeyIsRefusedNotPanicked(t *tes
 	settings := map[string]string{
 		memoryrules.KeyEnv: hex.EncodeToString(rootOf(0xb)), "BAORI_HELD_DIR": t.TempDir(),
 	}
-	s := serving{options: serveOptions{mode: engine.ModeLive}, env: func(name string) string { return settings[name] }}
+	s := serving{options: serveOptions{Mode: engine.ModeLive}, env: func(name string) string { return settings[name] }}
 	if store, err := rotatingUnder(s, &memorystep.Store{}, nil); !errors.Is(err, memoryrules.ErrEmptyKey) ||
 		store != nil {
 		t.Fatalf("an empty live memory key gave %v", err)

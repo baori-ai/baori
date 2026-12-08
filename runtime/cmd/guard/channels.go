@@ -64,7 +64,7 @@ func channelsOf(s serving, table *connections.Table, st store.Store) *channels.S
 		signings[name] = channels.Signing{Scheme: connection.Signing.Scheme, Secret: connection.Signing.Secret, Keys: keys}
 	}
 	fakeSecret := ""
-	if s.options.mode == engine.ModeFakes {
+	if s.options.Mode == engine.ModeFakes {
 		fakeSecret = freshSecret()
 	}
 	return channels.New(channels.Options{
@@ -89,7 +89,7 @@ func channelDriver(s serving, table *connections.Table, name string, now func() 
 }
 
 func slackDriver(s serving, table *connections.Table, name string) channels.Driver {
-	if s.options.mode != engine.ModeLive {
+	if s.options.Mode != engine.ModeLive {
 		return slack.NewFake()
 	}
 	key := tokenKey(table.Connections[name])
@@ -106,7 +106,7 @@ func teamsDriver(s serving, table *connections.Table, name string, now func() ti
 	connection := table.Connections[name]
 	tenant := s.env(envKeyOf(connection, tenantSetting))
 	reach := func(host string) error { return table.ReachHTTP(name, host) }
-	if s.options.mode != engine.ModeLive {
+	if s.options.Mode != engine.ModeLive {
 		if tenant == "" {
 			tenant = fakeTenant
 		}
@@ -148,10 +148,10 @@ func tokenKey(connection connections.Connection) string {
 // consoleOf is the console address a card links to: --console, else the listening address, with localhost for a
 // host left empty or unspecified, since no browser opens http://:8080.
 func consoleOf(options serveOptions) string {
-	if options.console != "" {
-		return options.console
+	if options.Console != "" {
+		return options.Console
 	}
-	addr := strings.TrimPrefix(options.addr, "http://")
+	addr := strings.TrimPrefix(options.Addr, "http://")
 	host, port, err := net.SplitHostPort(addr)
 	if err != nil {
 		return "http://" + addr
@@ -165,12 +165,12 @@ func consoleOf(options serveOptions) string {
 // bound is the options with the port the listener holds, so a free port asked for as :0 reads as the port it got
 // and a signed webhook address or a sign-in back address names a port that answers. The host stays as given.
 func bound(options serveOptions, listener net.Listener) serveOptions {
-	host, _, err := net.SplitHostPort(strings.TrimPrefix(options.addr, "http://"))
+	host, _, err := net.SplitHostPort(strings.TrimPrefix(options.Addr, "http://"))
 	_, port, got := net.SplitHostPort(listener.Addr().String())
 	if err != nil || got != nil {
 		return options
 	}
-	options.addr = net.JoinHostPort(host, port)
+	options.Addr = net.JoinHostPort(host, port)
 	return options
 }
 
@@ -178,7 +178,7 @@ func bound(options serveOptions, listener net.Listener) serveOptions {
 // are signed over the listening address, which a delivery sent to a public address never matches.
 func setEntries(routes *entries.Source, table *entries.Table, s serving) {
 	routes.Set(table)
-	if s.options.mode != engine.ModeLive || s.options.console != "" {
+	if s.options.Mode != engine.ModeLive || s.options.Console != "" {
 		return
 	}
 	var named []string
@@ -227,7 +227,7 @@ func signInsOf(s serving, table *connections.Table) *signin.Service {
 	service, err := signin.New(signin.Config{
 		Table: table, Store: held, Key: key, Env: s.env, Public: consoleOf(s.options),
 		Network: func(name string) http.RoundTripper { return table.Network(name, connections.Fence{}, 1<<20) },
-		Now:     clock.Now, Fakes: s.options.mode == engine.ModeFakes, Record: func(e signin.Event) {
+		Now:     clock.Now, Fakes: s.options.Mode == engine.ModeFakes, Record: func(e signin.Event) {
 			s.logger.Info("connection sign-in", slog.String("kind", e.Kind), slog.String("connection", e.Connection),
 				slog.String("who", e.Who), slog.String("whose", e.Whose), slog.String("reason", e.Reason))
 		},
@@ -250,9 +250,9 @@ func signInKey(s serving) ([]byte, error) {
 
 func signInRoot(s serving) ([]byte, error) {
 	switch {
-	case s.options.mode == engine.ModeFakes && s.env(memoryrules.KeyEnv) == "":
+	case s.options.Mode == engine.ModeFakes && s.env(memoryrules.KeyEnv) == "":
 		return hex.DecodeString(freshSecret())
-	case s.options.mode == engine.ModeFakes, s.options.mode == engine.ModeLive:
+	case s.options.Mode == engine.ModeFakes, s.options.Mode == engine.ModeLive:
 		return memoryrules.LiveKey(s.env)
 	}
 	return nil, errors.New("no sign-in in this mode")
@@ -274,12 +274,12 @@ func signInRoutes(s serving, table *connections.Table) server.SignIns {
 }
 
 func checkAddr(options serveOptions) error {
-	if options.allowRemote || isLoopback(options.addr) {
+	if options.AllowRemote || isLoopback(options.Addr) {
 		return nil
 	}
 	return fmt.Errorf(
 		"guard serve: %s is not a loopback address, use 127.0.0.1 or pass --allow-remote to listen beyond this machine",
-		options.addr)
+		options.Addr)
 }
 
 func isLoopback(addr string) bool {
@@ -296,7 +296,7 @@ func isLoopback(addr string) bool {
 
 // refuseOpenRemote refuses --allow-remote while an open route is held, since a proxy makes outside callers look local.
 func refuseOpenRemote(s serving, routes *entries.Source) error {
-	if s.options.allowRemote && routes.Table().Open() {
+	if s.options.AllowRemote && routes.Table().Open() {
 		return errors.New("guard serve: --allow-remote is refused while entries.json holds an open route, " +
 			"since a proxy on this machine makes outside callers look local; remove .public() and build again")
 	}

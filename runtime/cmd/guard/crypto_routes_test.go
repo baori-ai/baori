@@ -53,7 +53,7 @@ func TestTheGuardStopsWhenItsCryptographyRefusesToStart(t *testing.T) {
 		}
 		return ""
 	}
-	s := serving{options: serveOptions{mode: engine.ModeLive}, logger: slog.New(slog.DiscardHandler), env: env}
+	s := serving{options: serveOptions{Mode: engine.ModeLive}, logger: slog.New(slog.DiscardHandler), env: env}
 	if _, _, _, _, err := startServing(t.Context(), &s); err == nil {
 		t.Fatal("a refused key store started serving")
 	}

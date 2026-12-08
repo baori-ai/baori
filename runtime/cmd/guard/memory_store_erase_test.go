@@ -55,7 +55,7 @@ func rotatedGuard(t *testing.T, salt string) rotated {
 		subjects.Unregister(phasehwire.HeldMessagesPart)
 	})
 	phasehwire.RegisterServerStores(env)
-	s := serving{options: serveOptions{mode: engine.ModeLive}, env: env}
+	s := serving{options: serveOptions{Mode: engine.ModeLive}, env: env}
 	memory, err := rotatingUnder(s, &memorystep.Store{Driver: fake.New(), Name: fake.Name, Durable: true}, b)
 	if err != nil {
 		t.Fatal(err)
@@ -222,7 +222,7 @@ func TestAC28EraseNamesOlderKeysItCouldNotMatch(t *testing.T) {
 // TestThePreviousKeyPartIsOnlyOnALiveKeyedGuard takes the part out on a fakes guard, which has no previous key.
 func TestThePreviousKeyPartIsOnlyOnALiveKeyedGuard(t *testing.T) {
 	rotatedGuard(t, "a salt of our own")
-	subjectsOf(serving{options: serveOptions{mode: engine.ModeFakes}, env: envWith("")}, nil, engineParts{},
+	subjectsOf(serving{options: serveOptions{Mode: engine.ModeFakes}, env: envWith("")}, nil, engineParts{},
 		runfolder.Indexer{}, nil)
 	for _, part := range subjects.Registered() {
 		if part.Name() == memoryerase.PreviousKeyPart {
@@ -245,11 +245,11 @@ func TestThePreviousKeyPartFindsNothingWithNoIDAsked(t *testing.T) {
 // data and writes no receipt, erases its memory records with BAORI_ERASE_SALT unset.
 func TestAFakesGuardErasesWithNoSalt(t *testing.T) {
 	memory := &memorystep.Store{Driver: fake.New(), Name: fake.Name, Key: rootOf(0xc)}
-	s := serving{options: serveOptions{mode: engine.ModeFakes}, env: envWith("")}
+	s := serving{options: serveOptions{Mode: engine.ModeFakes}, env: envWith("")}
 	if got := saltGatedMemory(s, memory); got != memory {
 		t.Fatalf("a fakes guard gated its memory store on the erase salt: %+v", got)
 	}
-	live := saltGatedMemory(serving{options: serveOptions{mode: engine.ModeLive}, env: envWith("")}, memory)
+	live := saltGatedMemory(serving{options: serveOptions{Mode: engine.ModeLive}, env: envWith("")}, memory)
 	if _, gated := live.Driver.(memoryerase.SaltGated); !gated {
 		t.Fatalf("a live guard did not gate its memory store on the erase salt: %T", live.Driver)
 	}

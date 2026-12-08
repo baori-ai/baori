@@ -4,22 +4,20 @@ import (
 	"cmp"
 	"context"
 	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/memoryerase"
+	"github.com/baori-ai/baori/runtime/cmd/guard/memorykeys"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/storewire"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/controls"
-	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/keystore"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/rotation"
 	"github.com/baori-ai/baori/runtime/internal/runfolder"
@@ -61,7 +59,7 @@ func enginePartsOf(s serving, table *connections.Table) (engineParts, error) {
 	if known != nil && remembered != nil {
 		known.Key = remembered.Key
 	}
-	if known != nil && s.options.mode == engine.ModeLive {
+	if known != nil && s.options.Mode == engine.ModeLive {
 		known.Meaning, known.Shaping = meaningOf(models), shapingOf(models)
 	}
 	held, made := controls.New(storeOf(s), s.clock)
@@ -98,7 +96,7 @@ func shapingOf(live *engine.Models) *knowledgestep.Shaping {
 // the knowledge tables of the guard's durable store, filled by baori knowledge:sync; with no durable store a search
 // there fails with a sentence.
 func knowledgeOf(s serving) *knowledgestep.Store {
-	if s.options.mode != engine.ModeLive {
+	if s.options.Mode != engine.ModeLive {
 		return &knowledgestep.Store{Driver: knowledgefake.New(), Name: knowledgefake.Name, Folders: os.DirFS(".")}
 	}
 	if s.kept == nil || s.kept.knowledge == nil {
@@ -113,7 +111,7 @@ func knowledgeOf(s serving) *knowledgestep.Store {
 // with no durable store a memory line there fails with a sentence. A plan whose memory keeps personal fields is
 // refused at load while the key is unset.
 func memoryOf(s serving) (*memorystep.Store, error) {
-	if s.options.mode == engine.ModeLive {
+	if s.options.Mode == engine.ModeLive {
 		store := liveMemory(s)
 		if !liveKeyed(s) {
 			return store, nil
@@ -128,7 +126,7 @@ func memoryOf(s serving) (*memorystep.Store, error) {
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: %w", err)
 	}
-	return sealedUnder(&memorystep.Store{Driver: fake.New(), Name: fake.Name}, root)
+	return memorykeys.SealedUnder(&memorystep.Store{Driver: fake.New(), Name: fake.Name}, root)
 }
 
 // liveMemory is the live memory store over the durable store's memory records, or none until a durable store is kept.
@@ -137,20 +135,6 @@ func liveMemory(s serving) *memorystep.Store {
 		return &memorystep.Store{NoDriver: memorystep.LiveStoreLater}
 	}
 	return &memorystep.Store{Driver: s.kept.records, Name: s.kept.kind, Durable: true}
-}
-
-// sealedUnder gives a store the two keys derived from its memory key: one seals personal fields, one digests subjects.
-func sealedUnder(store *memorystep.Store, root []byte) (*memorystep.Store, error) {
-	keys, err := memoryrules.Derive(root)
-	if err != nil {
-		return nil, fmt.Errorf("guard serve: %w", err)
-	}
-	sealer, err := memoryrules.NewSealer(keys.Seal, rand.Reader)
-	if err != nil {
-		return nil, fmt.Errorf("guard serve: %w", err)
-	}
-	store.Key, store.Sealer = keys.Digest, sealer
-	return store, nil
 }
 
 // rotatingUnder gives a live store its keys: personal fields sealed and opened through the key store's memory keys,
@@ -171,13 +155,6 @@ func rotatingUnder(s serving, store *memorystep.Store, root []byte) (*memorystep
 	return store, nil
 }
 
-// The key ids a run input is sealed under: its key is derived from the memory key for run inputs, so it never shares
-// the memory key's id (one material per key id).
-const (
-	inputLiveKeyID     cryptojob.KeyID = "s1:input-live"
-	inputPreviousKeyID cryptojob.KeyID = "s1:input-previous"
-)
-
 // memoryKeyOf reads the memory key through the secrets reader, its error naming where the reader looked.
 func memoryKeyOf(s serving) ([]byte, error) {
 	withSecrets(&s)
@@ -197,38 +174,8 @@ func liveRotation(s serving, label func(memoryrules.Keys) []byte) memoryrules.Ro
 		}
 		withSecrets(&s)
 		previous, err := memoryrules.PreviousKey(s.secrets.Env)
-		return keyPair(label, root, previous, err)
+		return memorykeys.Pair(label, root, previous, err)
 	}
-}
-
-// keyPair gives the key label derives from the live root and, when there is one, from the previous root, with the
-// error reading the previous root gave; a derivation that cannot run gives its refusal and no key.
-func keyPair(label func(memoryrules.Keys) []byte, live, previous []byte, read error) ([]byte, []byte, error) {
-	roots := [][]byte{live}
-	if previous != nil && read == nil {
-		roots = append(roots, previous)
-	}
-	keys, err := labelled(label, roots)
-	if err != nil {
-		return nil, nil, err
-	}
-	if len(keys) == 1 {
-		return keys[0], nil, read
-	}
-	return keys[0], keys[1], read
-}
-
-// labelled gives the key label derives from each memory key root, in order, or the derivation's refusal.
-func labelled(label func(memoryrules.Keys) []byte, roots [][]byte) ([][]byte, error) {
-	out := make([][]byte, 0, len(roots))
-	for _, root := range roots {
-		keys, err := memoryrules.Derive(root)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, label(keys))
-	}
-	return out, nil
 }
 
 // inputRotation is the rotation of a key derived from the run input root: the memory key live, or the key file.
@@ -240,7 +187,7 @@ func inputRotation(s serving, label func(memoryrules.Keys) []byte) (memoryrules.
 	if err != nil {
 		return nil, err
 	}
-	return func() ([]byte, []byte, error) { return keyPair(label, root, nil, nil) }, nil
+	return func() ([]byte, []byte, error) { return memorykeys.Pair(label, root, nil, nil) }, nil
 }
 
 // withSecrets puts the secrets reader in front of the guard's environment, once: the --secrets folder, or the one
@@ -261,7 +208,7 @@ func withSecrets(s *serving) {
 	if onAWS := storewire.AWSBackends(environment, now).Secrets; onAWS != nil {
 		sources = append(sources, onAWS)
 	}
-	if dir := cmp.Or(s.options.secrets, environment(secrets.DirEnv)); dir != "" {
+	if dir := cmp.Or(s.options.Secrets, environment(secrets.DirEnv)); dir != "" {
 		sources = append(sources, secrets.Dir(dir))
 	}
 	audit := s.logger
@@ -298,10 +245,6 @@ func subjectsOf(
 	return service
 }
 
-// inputKeyFile is the file beside the store file that holds the key a run input is sealed under while
-// BAORI_MEMORY_KEY is unset. It sits in the store's folder, which .gitignore lists, so it is never committed.
-const inputKeyFile = "input.key"
-
 // sealable is a durable store that seals the run inputs it keeps.
 type sealable interface {
 	SealInputs(sealer sqlstore.InputSealer)
@@ -315,7 +258,9 @@ func sealInputs(s serving, st sealable) (*memoryrules.Sealer, error) {
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: %w", err)
 	}
-	sealer, err := memoryrules.NewRotatingAs(inputLiveKeyID, inputPreviousKeyID, rotation, rand.Reader)
+	sealer, err := memoryrules.NewRotatingAs(
+		memorykeys.InputLiveKeyID, memorykeys.InputPreviousKeyID, rotation, rand.Reader,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: %w", err)
 	}
@@ -327,43 +272,12 @@ func inputRoot(s serving) ([]byte, error) {
 	if liveKeyed(s) {
 		return memoryKeyOf(s)
 	}
-	return fileKey(filepath.Join(filepath.Dir(filepath.Clean(s.options.store)), inputKeyFile))
-}
-
-// fileKey reads the key file, or makes it with fresh random bytes readable by its owner only when there is none.
-func fileKey(path string) ([]byte, error) {
-	data, err := os.ReadFile(filepath.Clean(path))
-	if errors.Is(err, os.ErrNotExist) {
-		return madeKey(path)
-	}
-	if err != nil {
-		return nil, fmt.Errorf("the run input key in %s cannot be read: %w", path, err)
-	}
-	key, err := hex.DecodeString(strings.TrimSpace(string(data)))
-	if err != nil || len(key) != 32 {
-		return nil, fmt.Errorf("the run input key in %s is not 32 bytes as 64 hex digits; restore it, since the "+
-			"stored run inputs open only under it", path)
-	}
-	return key, nil
-}
-
-func madeKey(path string) ([]byte, error) {
-	key, err := memoryrules.SessionKey(rand.Reader)
-	if err != nil {
-		return nil, err
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return nil, fmt.Errorf("the run input key cannot be kept in %s: %w", path, err)
-	}
-	if err := os.WriteFile(path, []byte(hex.EncodeToString(key)+"\n"), 0o600); err != nil {
-		return nil, fmt.Errorf("the run input key cannot be kept in %s: %w", path, err)
-	}
-	return key, nil
+	return memorykeys.FileKey(filepath.Join(filepath.Dir(filepath.Clean(s.options.Store)), memorykeys.InputKeyFile))
 }
 
 // liveKeyed says whether this guard seals under BAORI_MEMORY_KEY: in live mode, when it is set.
 func liveKeyed(s serving) bool {
-	if s.options.mode != engine.ModeLive {
+	if s.options.Mode != engine.ModeLive {
 		return false
 	}
 	withSecrets(&s)
@@ -373,7 +287,7 @@ func liveKeyed(s serving) bool {
 // saltGatedMemory is the memory store the subject service erases through: on a live guard, the engine's store with its
 // driver gated on the erase salt, read through the secrets reader on each erase; on any other guard, the store as is.
 func saltGatedMemory(s serving, memory *memorystep.Store) *memorystep.Store {
-	if s.options.mode != engine.ModeLive || memory == nil || memory.Driver == nil {
+	if s.options.Mode != engine.ModeLive || memory == nil || memory.Driver == nil {
 		return memory
 	}
 	salt := func() string {
@@ -421,6 +335,6 @@ func olderDigests(s serving) func() ([][]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		return labelled(func(k memoryrules.Keys) []byte { return k.Digest }, roots)
+		return memorykeys.Labelled(func(k memoryrules.Keys) []byte { return k.Digest }, roots)
 	}
 }
