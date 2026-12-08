@@ -50,6 +50,17 @@ void test('AC-77 refuses a stillAccepted entry added', () => {
     /stillAccepted entry/u,
   )
 })
+void test('AC-59 refuses a floor that is not a version', () => {
+  refused({ floor: 'latest' }, 'crypto.floor', /must be a version such as 2026\.12/u)
+  refused({ floor: 2027 }, 'crypto.floor', /must be a version/u)
+})
+void test('AC-77 refuses a job that is not a job of the suite', () => {
+  refused({ jobs: { quantum: 'ml-kem' } }, 'crypto.jobs.quantum', /not a job of the suite/u)
+})
+void test('AC-77 refuses a key change period that is not days', () => {
+  refused({ rotation: { memoryKey: 'monthly' } }, 'crypto.rotation.memoryKey', /must be days/u)
+  refused({ rotation: { serverKey: 30 } }, 'crypto.rotation.serverKey', /must be days/u)
+})
 void test('AC-59 refuses an unknown line and a floor above the release', () => {
   refused({ lax: true }, 'crypto.lax', /not known/u)
   refused({ floor: '2027.06' }, 'crypto.floor', /above this release/u)

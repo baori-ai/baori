@@ -100,6 +100,12 @@ void test('UE-01: after launch a proper bump passes, and a version that goes bac
   assert.equal(compareVersions('2.0.0', '2.0.0'), 0)
 })
 
+void test('UE-01: a version that is not semver compares as 0.0.0', () => {
+  assert.equal(compareVersions('next', '0.0.0'), 0)
+  assert.ok(compareVersions('0.0.1', 'draft') > 0)
+  assert.ok(compareVersions('', '1.0.0') < 0)
+})
+
 // @obligation AC-4
 void test('AC-4: published rows only grow', () => {
   const removed = Object.fromEntries(Object.entries(record).filter(([n]) => n !== 'plan.json'))
