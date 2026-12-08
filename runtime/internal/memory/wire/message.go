@@ -16,6 +16,8 @@ type Request struct {
 	Now           *time.Time `json:"now,omitempty"`
 	Limit         int        `json:"limit,omitempty"`
 	Of            string     `json:"of,omitempty"`
+	After         string     `json:"after,omitempty"`
+	Replaces      *Key       `json:"replaces,omitempty"`
 }
 
 // Failure is a call a driver could not do. The guard retries it and never takes it as an empty answer.
@@ -35,6 +37,8 @@ type Answer struct {
 	Records []Record `json:"records,omitzero"`
 	Keys    []Key    `json:"keys,omitzero"`
 	Count   *int     `json:"count,omitempty"`
+	Next    string   `json:"next,omitempty"`
+	Done    *bool    `json:"done,omitempty"`
 	Error   *Failure `json:"error,omitempty"`
 }
 
@@ -44,7 +48,26 @@ func (p Put) Request() Request {
 	body := p.Body
 	return Request{
 		Memory: Version, Call: CallPutIfVersion, Key: &p.Key, Expected: &expected, Expires: p.Expires, Body: &body,
+		Replaces: p.Replaces,
 	}
+}
+
+// Request gives the message of a relock scan, its page size bounded.
+func (s RelockScan) Request() Request {
+	return Request{
+		Memory: Version, Call: CallScanRelock, Tenant: s.Tenant, Of: s.Memory, SubjectKind: s.Kind, After: s.After,
+		Limit: s.Bounded(),
+	}
+}
+
+// Answer gives the message of a relock page. Its records are always present, an empty list when there are none.
+func (p RelockPage) Answer() Answer {
+	records := p.Records
+	if records == nil {
+		records = []Record{}
+	}
+	done := p.Done
+	return Answer{Memory: Version, Call: CallScanRelock, Records: records, Next: p.Next, Done: &done}
 }
 
 // Request gives the message of a scan.
