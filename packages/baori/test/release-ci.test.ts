@@ -20,7 +20,7 @@ import {
   shopProject,
   type Scratch,
 } from './release/release-projects.js'
-import { testKey } from './release/release-support.js'
+import { testKey, withReleaseLocks } from './release/release-support.js'
 import { fakeNetwork, origin, type Logged } from './road/road-support.js'
 
 type Behaviour = 'timeout' | 'refused' | number
@@ -101,7 +101,7 @@ async function ciRun(scratch: Scratch, run: Run = {}) {
   const code = await releaseCommand(releaseFlagsOf(['--ci', ...(run.flags ?? [])]), io, {
     ...seams,
     release: { ...seams.release, signer },
-    env: (name) => (run.env ?? githubEnv)[name],
+    env: withReleaseLocks((name) => (run.env ?? githubEnv)[name]),
     fetch: fake.fetch,
     keyless: { net },
     ...server.seams,

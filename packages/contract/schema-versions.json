@@ -71,7 +71,7 @@
   },
   "crypto/crypto-report.schema.json": {
     "version": "1.0.0",
-    "sha256": "24ce7fca2179e238d6b0c734084961e8623e51167a278b2a7e213b9090f2d41c",
+    "sha256": "5b25645af82b1ee2c6d39403feba5a2130472565d54d8599ada311b32a8efc17",
     "mark": "internal"
   },
   "crypto/crypto-suite.json": {

@@ -56,6 +56,7 @@ The published set is the contract other products depend on:
 - `approval-statement`, `policy-upload`
 - the settings of an agent: `code-settings` (the settings table and a code version's settings) and `config-version`,
   with its road `config-upload`
+- the crypto suite: `crypto/crypto-suite` and the schema it is checked against, `crypto/crypto-suite.schema`
 - enrolment: `enrol-request`, with the server's origin and name
 - the location gate: `location-request` and its route `location-upload`
 - the runtime road: `desired-upload`, `trusted-root-upload`, `people-upload`, `rollback-request`, `view-link`,

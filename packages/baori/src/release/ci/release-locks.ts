@@ -104,6 +104,13 @@ const inDate = (validFrom: string, now: Date): void => {
     )
 }
 
+const notSet = `${releaseLockVariable} is not set, so add it to this job as a protected secret holding the release lock keys`
+
+/** Refuses, before anything is signed, a CI release whose job holds no release lock secret: one sentence naming it. */
+export const requireReleaseLocks = (env: Env): void => {
+  if ((env(releaseLockVariable) ?? '').trim() === '') throw releaseSignFailed(notSet)
+}
+
 /**
  * The stored CI release lock generation of the CI environment, or undefined when the secret is not set: exactly one
  * key per lock the suite's signing.longLived names, in date. Nothing it says names key bytes.

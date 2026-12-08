@@ -3,28 +3,25 @@
  * comes from the shipped crypto-suite.json. It never exports a driver, the registry or a way to replace the suite.
  *
  * The request, sealing, stamp, key-splitting and digest jobs resolve through the driver registry (jobs.ts); the
- * long-lived jobs follow the two-lock rule (twolock.ts). The stricter setting (stricter.ts) is still a seam that
- * refuses with a CryptoRefusal.
+ * long-lived jobs follow the two-lock rule (twolock.ts). The stricter setting (stricter.ts) may only tighten the suite.
  */
 import { createHash } from 'node:crypto'
 
 import { jobsFor } from './jobs.js'
-import { CryptoRefusal, loadCryptoSuite } from './suite.js'
+import { loadCryptoSuite } from './suite.js'
 import { shippedTwoLock } from './twolock.js'
 import type {
-  CryptoSetting,
   CryptoSuite,
-  Job,
   KeyRecord,
   Opened,
   SecretKeyRef,
   Signature,
   SigningKey,
-  StricterResult,
 } from './types.js'
 
 export { CryptoRefusal, compareVersions, loadCryptoSuite } from './suite.js'
 export type {
+  CompiledCrypto,
   CryptoReport,
   CryptoSetting,
   CryptoSuite,
@@ -39,13 +36,6 @@ export type {
 
 /** The shipped suite, read and checked once when the module loads. */
 export const cryptoSuite: Readonly<CryptoSuite> = loadCryptoSuite()
-
-const notBuiltText = (job: Job): string =>
-  `The ${job} job is not built in this package yet; join its driver first.`
-
-const notBuilt = (job: Job): never => {
-  throw new CryptoRefusal(job, notBuiltText(job))
-}
 
 /** Signs a long-lived payload with every key of one generation: one signature per suite algorithm (two locks). */
 export const signLongLived: (
@@ -118,6 +108,4 @@ export function keyId(alg: string, publicKey: Uint8Array): string {
 
 export { decodePublicKey, encodePublicKey } from './registry.js'
 
-/** Checks a customer crypto setting: it may only be stricter than the suite (D179). */
-export const checkStricter: (setting: CryptoSetting, suite?: CryptoSuite) => StricterResult = () =>
-  notBuilt('signing.request')
+export { checkStricter } from './stricter.js'

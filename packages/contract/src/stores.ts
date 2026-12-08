@@ -35,7 +35,7 @@ export const storeSchemas: {
 /** The memory wire version the guard speaks: memory: 1. */
 export const memoryFormat = 1
 
-/** The seven calls of the memory wire, in the order the contract lists them. */
+/** The eight calls of the memory wire, in the order the contract lists them. */
 export const memoryCalls = [
   'get',
   'putIfVersion',
@@ -44,6 +44,7 @@ export const memoryCalls = [
   'listSubject',
   'scanExpired',
   'count',
+  'scanRelock',
 ] as const
 
 /** The knowledge wire version the guard speaks: knowledge: 1. */

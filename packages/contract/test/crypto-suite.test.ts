@@ -245,13 +245,13 @@ void test('AC-65 FR-50: @baori/contract/crypto exports exactly the seam, and a r
   assert.match(names, / mac open seal signLongLived signRequest verifyLongLived verifyRequest$/u)
   const bytes = new Uint8Array([1])
   // The two-lock jobs are built: an envelope with no signatures and a generation with no keys refuse.
-  const calls: [string, () => unknown][] = [
-    ['signing.longLived', () => crypto.verifyLongLived([], bytes, [])],
-    ['signing.request', () => crypto.checkStricter({})],
-  ]
-  for (const [job, call] of calls) {
-    assert.throws(call, (error: unknown) => error instanceof CryptoRefusal && error.job === job)
-  }
+  assert.throws(
+    () => crypto.verifyLongLived([], bytes, []),
+    (error: unknown) => error instanceof CryptoRefusal && error.job === 'signing.longLived',
+  )
+  // The stricter check is built: an empty setting is fine and a weaker one is refused with its line.
+  assert.equal(crypto.checkStricter({}).ok, true)
+  assert.equal(crypto.checkStricter({ floor: '2000.01' }).ok, false)
   await assert.rejects(crypto.signLongLived([], bytes), CryptoRefusal)
   assert.equal(crypto.digest(bytes).length, 32)
   assert.throws(() => {

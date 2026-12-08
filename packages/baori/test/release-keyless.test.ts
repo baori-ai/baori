@@ -26,7 +26,7 @@ import {
   recorded,
   type FakeOptions,
 } from './release/keyless-fakes.js'
-import { fixedClock, testKey } from './release/release-support.js'
+import { fixedClock, testKey, withReleaseLocks } from './release/release-support.js'
 import { fakeNetwork, origin, type Logged } from './road/road-support.js'
 
 const githubEnv: Record<string, string> = {
@@ -113,7 +113,7 @@ async function ciRelease(
         return seams.release.signer(scope, project)
       },
     },
-    env: (name) => env[name],
+    env: withReleaseLocks((name) => env[name]),
     fetch: fake.fetch,
     keyless: { net, key: pkcs8(recorded.fakeSignerPkcs8), shippedRoot: root },
     ...(server === undefined ? {} : { road: server.road }),

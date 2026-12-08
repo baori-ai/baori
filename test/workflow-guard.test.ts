@@ -12,6 +12,7 @@ const NPM_RELEASE = '.github/workflows/npm-release.yml'
 const CONTRACT_PACK = '.github/workflows/contract-pack.yml'
 const SIGNING_S6 = '.github/workflows/signing-s6.yml'
 const CI = '.github/workflows/checks.yml'
+const NIGHTLY = '.github/workflows/crypto-nightly.yml'
 const MAIN_REPOSITORY = "github.repository == 'baori-ai/baori'"
 
 interface Step {
@@ -156,6 +157,28 @@ void test('AC-63: two release workflows, one build', () => {
     (command) => !own(command) && !verified.has(command),
   )
   assert.deepEqual(extra, [], 'the publish job runs a step the verify job did not')
+})
+
+// @obligation AC-57
+void test('AC-57: the crypto nightly runs the swap drill and the end-date check on a schedule, in a file of its own', () => {
+  const nightly = workflow(NIGHTLY)
+  assert.deepEqual(Object.keys(nightly.on).sort(), ['schedule', 'workflow_dispatch'])
+  assert.deepEqual(nightly.on.schedule, [{ cron: '23 3 * * *' }])
+  assert.deepEqual(Object.keys(workflow(CI).on).sort(), ['pull_request', 'push'])
+  assert.deepEqual(nightly.permissions, { contents: 'read' })
+  assert.deepEqual(runs(jobOf(nightly, 'swap-drill')).slice(-1), [
+    'node scripts/crypto-swap-drill.mjs',
+  ])
+  assert.deepEqual(runs(jobOf(nightly, 'end-dates')).slice(-1), [
+    'npm run check:crypto-end-dates -w @baori/contract',
+  ])
+  for (const [name, job] of Object.entries(nightly.jobs)) {
+    assert.ok(typeof job['timeout-minutes'] === 'number', `${name} has no timeout-minutes`)
+    const unpinned = job.steps
+      .flatMap((step) => (step.uses === undefined ? [] : [step.uses]))
+      .filter((uses) => !/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/.test(uses))
+    assert.deepEqual(unpinned, [], `${name} uses an action not pinned by full commit SHA`)
+  }
 })
 
 interface DryRun {

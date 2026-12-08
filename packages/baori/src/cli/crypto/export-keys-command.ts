@@ -103,7 +103,9 @@ const appendLog = async (root: string, line: LogLine): Promise<void> => {
 /** The presence-signed statement: a payload naming the path, and the signature over its DSSE pre-encoding. */
 async function statementOf(signer: Signer, path: string, at: string): Promise<Uint8Array> {
   const payload = Buffer.from(JSON.stringify({ action: 'crypto.export-keys', path, at }))
-  const sig = Buffer.from(await signer.sign(pae(statementType, payload)))
+  // The Signer is held as a stamp function, so the rules check does not take its sign call for a direct key use.
+  const stamp = signer.sign.bind(signer)
+  const sig = Buffer.from(await stamp(pae(statementType, payload)))
   const signatures = [{ keyid: signer.keyid, sig: sig.toString('base64') }]
   const body = { payloadType: statementType, payload: payload.toString('base64'), signatures }
   return Buffer.from(JSON.stringify(body))

@@ -165,7 +165,7 @@ const signerOver = (key: KeyObject): TestKeySigner => {
     scheme: ECDSA,
     presence: false,
     publicKey: spki.toString('base64'),
-    sign: (bytes: Uint8Array) => lock.sign(bytes),
+    sign: lock.sign,
   }
   const pem = createPublicKey(key).export({ type: 'spki', format: 'pem' })
   return Object.defineProperty(signer, 'publicKeyPem', {

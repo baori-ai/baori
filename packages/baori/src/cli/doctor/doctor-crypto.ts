@@ -1,13 +1,12 @@
-import { generateKeyPairSync } from 'node:crypto'
-
 import type { CryptoReport } from '@baori/contract/crypto'
+import { newLockKey } from '@baori/contract/signing'
 
 const day = 86_400_000
 
 /** Whether this Node can make ML-DSA-65 keys: false when its OpenSSL is below 3.5. */
 export function nodeHasMlDsa(): boolean {
   try {
-    generateKeyPairSync('ml-dsa-65')
+    newLockKey('ml-dsa-65')
     return true
   } catch {
     return false
@@ -19,7 +18,8 @@ export interface CryptoCheck {
   /** The probe for ML-DSA; the real one tries to make a key. */
   readonly probe?: () => boolean
   /** The crypto report when the guard could be asked, else none. */
-  readonly report?: Pick<CryptoReport, 'stillAccepted' | 'keys'>
+  readonly report?: Pick<CryptoReport, 'stillAccepted' | 'keys'> &
+    Partial<Pick<CryptoReport, 'keyStore'>>
   readonly now: Date
 }
 
@@ -51,5 +51,11 @@ export function cryptoWarnings({ probe = nodeHasMlDsa, report, now }: CryptoChec
       (k) =>
         `The ${k.purpose} key ${k.keyId} is overdue for a change, so start the key change for it now.`,
     )
-  return [...noMlDsa, ...endingSoon(report, now), ...overdue]
+  const unsaved =
+    report?.keyStore?.backend === 'filestore' && !report.keyStore.persistent
+      ? [
+          "The crypto key folder sits on the container's own writable layer, so mount a volume there or the keys are lost when the container is replaced.",
+        ]
+      : []
+  return [...noMlDsa, ...endingSoon(report, now), ...overdue, ...unsaved]
 }

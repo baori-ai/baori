@@ -37,9 +37,18 @@ const first = (name: string): Message => {
   return found
 }
 
-void test('AC-65: the memory wire has exactly the seven calls get, putIfVersion, delete, deleteSubject, listSubject, scanExpired and count', () => {
-  const seven = ['get', 'putIfVersion', 'delete', 'deleteSubject', 'listSubject', 'scanExpired']
-  assert.deepEqual([...memoryCalls], [...seven, 'count'])
+void test('AC-65: the memory wire has exactly the eight calls get, putIfVersion, delete, deleteSubject, listSubject, scanExpired, count and scanRelock', () => {
+  const eight = [
+    'get',
+    'putIfVersion',
+    'delete',
+    'deleteSubject',
+    'listSubject',
+    'scanExpired',
+    'count',
+    'scanRelock',
+  ]
+  assert.deepEqual([...memoryCalls], [...eight])
   assert.deepEqual(defs.memoryCall?.enum, [...memoryCalls])
   assert.deepEqual(callsOf('memoryRequest'), [...memoryCalls])
   assert.deepEqual([...new Set(callsOf('memoryAnswer'))].sort(), ['', ...memoryCalls].sort())

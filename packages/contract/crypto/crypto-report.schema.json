@@ -118,7 +118,7 @@
         ],
         "properties": {
           "purpose": { "enum": ["server-signing", "memory-seal", "link-seal", "held-seal"] },
-          "keyId": { "type": "string", "pattern": "^[A-Za-z0-9:._-]{1,32}$" },
+          "keyId": { "type": "string", "pattern": "^[A-Za-z0-9:._-]{1,35}$" },
           "algorithm": { "$ref": "#/$defs/name" },
           "generation": { "type": "string", "maxLength": 64 },
           "validFrom": { "type": "string", "format": "date-time" },
@@ -136,7 +136,7 @@
       "description": "The re-lock sweep that moves sealed values to the newest memory key.",
       "properties": {
         "running": { "type": "boolean" },
-        "keyId": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9:._-]{1,32}$" },
+        "keyId": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9:._-]{1,35}$" },
         "remaining": { "type": "integer", "minimum": 0 }
       }
     },

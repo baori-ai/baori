@@ -16,7 +16,7 @@ import { writeServerRecord } from '../src/road/record.js'
 import { roadClientFor } from '../src/road/client.js'
 import { keep } from './cli-support.js'
 import { commandSeams, scratchProject, shopProject } from './release/release-projects.js'
-import { testKey } from './release/release-support.js'
+import { testKey, withReleaseLocks } from './release/release-support.js'
 import { fakeNetwork, origin } from './road/road-support.js'
 
 const jwt = (claims: object): string =>
@@ -74,7 +74,7 @@ async function ciRun(env: Record<string, string>, connected = false) {
   try {
     code = await releaseCommand(releaseFlagsOf(['--ci']), io, {
       ...seams,
-      env: envOf(env),
+      env: withReleaseLocks(envOf(env)),
       fetch: noFetch,
       keyless: { command: noCommand },
       ...(connected ? { road } : {}),

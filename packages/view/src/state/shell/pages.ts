@@ -18,6 +18,7 @@ export const PAGES = [
   { id: 'learned', title: 'What Momo learned', icon: 'lesson', hash: '#learned', group: 'rules' },
   { id: 'source', title: 'Source', icon: 'code', hash: '#source', group: 'rules' },
   { id: 'controls', title: 'Controls', icon: 'sliders', hash: '#controls', group: 'system' },
+  { id: 'crypto', title: 'Crypto', icon: 'key', hash: '#crypto', group: 'system' },
   { id: 'settings', title: 'Settings', icon: 'settings', hash: '#settings', group: 'system' },
 ] as const
 

@@ -1,0 +1,53 @@
+name: crypto-nightly
+
+# Every night: the swap drill (each crypto job switched to the test-only drill driver and back, in Go and in Node) and
+# the end-date check (a still-accepted algorithm whose end date has passed fails). The same two checks also run on every
+# change in checks.yml; this one catches a date that passes while nothing is being changed. It is a separate file
+# because checks.yml runs on pushes and pull requests only.
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  swap-drill:
+    if: github.repository == 'baori-ai/baori'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: npm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Swap each crypto job to the test-only drill driver and back, one at a time, in Go and in Node
+        timeout-minutes: 10
+        run: node scripts/crypto-swap-drill.mjs
+
+  end-dates:
+    if: github.repository == 'baori-ai/baori'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: npm
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Fail on a crypto suite stillAccepted entry whose end date has passed
+        run: npm run check:crypto-end-dates -w @baori/contract

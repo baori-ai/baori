@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+import { checkStricter, type CryptoReport } from '@baori/contract/crypto'
+
+import { cryptoLines } from '../packages/baori/src/cli/crypto/crypto-text.js'
+
+const root = fileURLToPath(new URL('..', import.meta.url))
+const RULE = '.paqad/scripts/rules/baori/security-by-default/005-crypto-through-jobs.mjs'
+
+/** Every file in the working tree that is tracked or new and not ignored. */
+const tree = (): string[] =>
+  execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 1 << 28,
+  })
+    .split('\0')
+    .filter((file) => file !== '')
+
+interface Finding {
+  readonly file: string
+  readonly line: number
+  readonly message: string
+}
+
+/** The crypto rule run over the given files, as the rules check runs it. */
+const ruleFindings = (files: string[]): Finding[] => {
+  const input = JSON.stringify({ projectRoot: root, files })
+  const out = execFileSync(process.execPath, [join(root, RULE)], { input, maxBuffer: 1 << 28 })
+  return (JSON.parse(out.toString()) as { findings: Finding[] }).findings
+}
+
+const show = (found: Finding[]): string =>
+  found.map((one) => `${one.file}:${String(one.line)}`).join(', ')
+
+// @obligation AC-6
+void test('AC-6: no non-test file outside the crypto job homes and the vendor list uses a banned crypto import or call', () => {
+  const files = tree()
+  assert.ok(files.length > 1000, 'the tree was listed')
+  const found = ruleFindings(files)
+  assert.deepEqual(found, [], `banned crypto use in ${show(found)}`)
+  // The same scan does see a violation: a banned import outside the homes is flagged, and the job home is not.
+  const scratch = mkdtempSync(join(tmpdir(), 'baori-rule-'))
+  try {
+    for (const file of ['app/leak.go', 'runtime/internal/cryptojob/own.go']) {
+      mkdirSync(join(scratch, file, '..'), { recursive: true })
+      writeFileSync(join(scratch, file), 'package x\n\nimport "crypto/hmac"\n')
+    }
+    const input = JSON.stringify({
+      projectRoot: scratch,
+      files: ['app/leak.go', 'runtime/internal/cryptojob/own.go'],
+    })
+    const out = execFileSync(process.execPath, [join(root, RULE)], { input })
+    const seen = (JSON.parse(out.toString()) as { findings: Finding[] }).findings
+    assert.deepEqual(
+      seen.map((one) => one.file),
+      ['app/leak.go'],
+    )
+  } finally {
+    rmSync(scratch, { recursive: true, force: true })
+  }
+})
+
+// @obligation AC-13
+void test('AC-13: the crypto rule passes on the tree, and its rule id is the registered RL-4301', () => {
+  const script = readFileSync(join(root, RULE), 'utf8')
+  assert.match(script, /^\/\/ rule_id: RL-4301$/mu)
+  assert.match(script, /rule_id: 'RL-4301'/u)
+  assert.deepEqual(ruleFindings(tree()), [])
+})
+
+const BANNED = /quantum[- ]proof|unbreakable|most secure/iu
+
+/** Where customer-readable words live: documents, READMEs, the CLI and view strings, schemas, and Go sentences. */
+const readable = (file: string): boolean => {
+  if (/(^|\/)(node_modules|dist|__fixtures__|\.paqad|\.claude)\//u.test(file)) return false
+  if (/(\.test\.|_test\.go$|(^|\/)test\/)/u.test(file)) return false
+  if (file.startsWith('docs/instructions/')) return false
+  if (/(^|\/)README[^/]*\.md$/u.test(file) || /^docs\/.*\.md$/u.test(file)) return true
+  if (/^packages\/contract\/(schema|crypto)\/.*\.json$/u.test(file)) return true
+  if (/^packages\/(baori\/src\/cli|view\/src)\/.*\.(ts|tsx)$/u.test(file)) return true
+  return /^runtime\/.*\.go$/u.test(file) || file.endsWith('sealed-format.md')
+}
+
+// @obligation AC-76
+void test('AC-76: none of "quantum-proof", "unbreakable" or "most secure" is in customer-readable text', () => {
+  const files = tree().filter(readable)
+  assert.ok(
+    files.some((file) => file.endsWith('sealed-format.md')),
+    'sealed-format.md is scanned',
+  )
+  assert.ok(
+    files.some((file) => file.startsWith('packages/view/src/')),
+    'the view strings are scanned',
+  )
+  const bad = files.filter((file) => BANNED.test(readFileSync(join(root, file), 'utf8')))
+  assert.deepEqual(bad, [])
+})
+
+// @obligation AC-77
+void test('AC-77: a stricter setting is accepted and shows in the crypto output', () => {
+  const result = checkStricter({ floor: '2026.12', requestLocks: 2 })
+  assert.equal(result.ok, true)
+  assert.deepEqual(result.compiled, { floor: '2026.12', requestLocks: 2 })
+  const report = {
+    suite: '2026.12',
+    floor: '2026.12',
+    effectiveFloor: '2026.12',
+    jobs: [],
+    stillAccepted: [],
+    vendorSchemes: [],
+    spare: null,
+    spareText: 'no spare yet',
+    connections: [],
+    keys: [],
+    relock: { running: false, keyId: null, remaining: 0 },
+    singleLockRecords: 0,
+    keyStore: { backend: 'filestore', persistent: true },
+    strict: { floor: '2026.12', requestLocks: 2 },
+    generatedAt: '2026-12-08T00:00:00Z',
+  } satisfies CryptoReport
+  assert.ok(
+    cryptoLines(report).some((line) => line.includes('floor 2026.12, 2 request lock(s)')),
+    'baori crypto shows the stricter setting',
+  )
+})

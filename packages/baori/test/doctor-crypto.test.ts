@@ -50,3 +50,16 @@ void test('AC-52 an overdue key change warns and one on time does not', () => {
   assert.match(w, /memory-seal key m1 is overdue.*start the key change/)
   assert.deepEqual(cryptoWarnings({ probe: () => true, report: key(false), now }), [])
 })
+
+// @obligation AC-52
+void test('AC-52 a key folder on the container layer warns and a kept folder or other store does not', () => {
+  const store = (backend: 'filestore' | 'awssm' | 'memory', persistent: boolean) => ({
+    stillAccepted: [],
+    keys: [],
+    keyStore: { backend, persistent },
+  })
+  const [w = ''] = cryptoWarnings({ probe: () => true, report: store('filestore', false), now })
+  assert.match(w, /key folder.*writable layer.*mount a volume/)
+  assert.deepEqual(cryptoWarnings({ probe: () => true, report: store('filestore', true), now }), [])
+  assert.deepEqual(cryptoWarnings({ probe: () => true, report: store('awssm', true), now }), [])
+})

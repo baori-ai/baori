@@ -139,3 +139,27 @@ export function archivePaths(bytes: Uint8Array): string[] {
   }
   return paths
 }
+
+const lockPair = (alg: 'ec' | 'ml-dsa-65') =>
+  (alg === 'ec'
+    ? generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
+    : generateKeyPairSync('ml-dsa-65')
+  ).privateKey
+    .export({ type: 'pkcs8', format: 'der' })
+    .toString('base64')
+
+/** The protected CI secret BAORI_RELEASE_LOCK_KEYS: one stored lock generation, an ECDSA key and an ML-DSA-65 key. */
+export const releaseLockSecret = (): string =>
+  JSON.stringify({
+    generation: 'release-test',
+    validFrom: '2026-11-01T00:00:00Z',
+    keys: [lockPair('ec'), lockPair('ml-dsa-65')],
+  })
+
+/** An environment reader with the lock secret added to the given values, as a CI release now needs. */
+export const withReleaseLocks =
+  (read: (name: string) => string | undefined) =>
+  (name: string): string | undefined =>
+    name === 'BAORI_RELEASE_LOCK_KEYS' ? (lockSecretOnce ??= releaseLockSecret()) : read(name)
+
+let lockSecretOnce: string | undefined

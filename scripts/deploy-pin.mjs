@@ -5,11 +5,14 @@
 //   node scripts/deploy-pin.mjs fill --runtime <repo@sha256:...> --connector <repo@sha256:...>
 //     then one of: --key <release private key outside the repository> | --keychain <service>
 //                | --runtime-signature <file> --connector-signature <file> [--runtime-payload <file> ...]
+//     and Baori's two release locks, one of: --locks-key <lock keys file outside the repository> | --locks-keychain
+//                <service> (the same JSON as the CI secret BAORI_RELEASE_LOCK_KEYS) | --runtime-locks <file>
+//                --connector-locks <file> (the locks of the signed release)
 //   node scripts/deploy-pin.mjs check [--runtime-digest sha256:... --connector-digest sha256:...]
 //   node scripts/deploy-pin.mjs scan
 //
-// fill verifies each signature against runtime/cmd/deploy/release-key.pub before it writes anything, and writes
-// nothing when one fails. check is the pre-publish check: empty pins and keys fail it, so it runs only before npm
+// fill verifies each signature and both locks against runtime/cmd/deploy/release-key.pub (a list of key records)
+// before it writes anything, and writes nothing when one fails. check is the pre-publish check: empty pins and keys fail it, so it runs only before npm
 // publish. scan is the private key scan alone, run on every push, since the pins stay empty until the owner fills
 // them. No verb prints key material. The helpers live in scripts/deploy-pin.
 import { Buffer } from 'node:buffer'
@@ -28,10 +31,16 @@ import {
   payloadOf,
   privateKeyOf,
   refuse,
-  releaseKey,
   splitRef,
   verifies,
 } from './deploy-pin/sign.mjs'
+import {
+  lockGenerationOf,
+  locksFromFile,
+  locksVerify,
+  releaseKey,
+  signLocks,
+} from './deploy-pin/locks.mjs'
 
 export { check, scanPrivateKeys, PinError, PIN_FILE, RELEASE_KEY_FILE }
 
@@ -53,22 +62,41 @@ const signedPart = ({ root, flags, part, image }) => {
   return { payload, signature: readFileSync(signatureFile) }
 }
 
-/** fill writes the pin once every signature verifies against the committed release key, or writes nothing. */
-export const fill = (root, flags) => {
+/** The two locks of one image payload: signed here with the stored lock generation, or read from the signed release. */
+const locksOf = async ({ root, flags, part, payload }) => {
+  if (flags['locks-key'] !== undefined || flags['locks-keychain'] !== undefined)
+    return signLocks(lockGenerationOf(root, flags), payload)
+  const locksFile = flags[`${part}-locks`]
+  if (locksFile === undefined)
+    refuse(
+      `Give --${part}-locks from the signed release, or --locks-key or --locks-keychain to lock here.`,
+    )
+  return locksFromFile(locksFile, part)
+}
+
+/** fill writes the pin once every signature and both locks verify against the committed release key, or writes nothing. */
+export const fill = async (root, flags) => {
   const key = releaseKey(root)
   const pin = {}
   for (const part of PARTS) {
     const image = splitRef(flags[part], part)
     const signed = signedPart({ root, flags, part, image })
-    if (!verifies(key, image, signed))
+    if (!verifies(key.ecdsa, image, signed))
       refuse(
         `The ${part} signature does not verify against ${RELEASE_KEY_FILE}. Nothing was written. ` +
           `Sign the ${part} image with the release key, then fill again.`,
+      )
+    const locks = await locksOf({ root, flags, part, payload: signed.payload })
+    if (!locksVerify(key.records, signed.payload, locks))
+      refuse(
+        `The ${part} locks do not both verify against ${RELEASE_KEY_FILE}. Nothing was written. ` +
+          `Lock the ${part} image with both of Baori's release lock keys, then fill again.`,
       )
     pin[part] = {
       image: `${image.repository}@${image.digest}`,
       payload: signed.payload.toString('base64'),
       signature: signed.signature.toString('base64'),
+      locks,
     }
   }
   const path = join(root, PIN_FILE)
@@ -99,13 +127,13 @@ const scanned = (root) => {
   return found.length === 0 ? 0 : 1
 }
 
-const main = (argv) => {
+const main = async (argv) => {
   const [verb, ...rest] = argv
   const flags = parseFlags(rest)
   const root = resolve(flags.root ?? join(dirname(fileURLToPath(import.meta.url)), '..'))
   if (verb === 'fill') {
     process.stdout.write(
-      `Wrote ${relative(root, fill(root, flags))} with the runtime and connector pins.\n`,
+      `Wrote ${relative(root, await fill(root, flags))} with the runtime and connector pins.\n`,
     )
     return 0
   }
@@ -126,7 +154,7 @@ if (
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 ) {
   try {
-    process.exitCode = main(process.argv.slice(2))
+    process.exitCode = await main(process.argv.slice(2))
   } catch (error) {
     if (!(error instanceof PinError)) throw error
     process.stderr.write(`${error.message}\n`)

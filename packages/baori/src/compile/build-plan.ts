@@ -6,6 +6,7 @@ import { kebabCase, sentenceCase } from '../names.js'
 import type { Agent } from '../steps/Agent.js'
 import { bindApprovals } from './binds.js'
 import { deadlinesOf } from './config/deadlines.js'
+import { cryptoOf } from './config/project-config.js'
 import { parkThresholdOf, profileOf, runFolderDaysOf } from './config/park-threshold.js'
 import { convertSchema } from './convert-schema.js'
 import { flatLines, linesOf } from './lines.js'
@@ -46,7 +47,7 @@ function promiseOf(manifest: AgentManifest): Fields | undefined {
   })
 }
 
-/** The park threshold, time profile, run folder days and model callback deadline a top plan carries from baori.config.ts. */
+/** The park threshold, time profile, run folder days and model callback deadline and stricter crypto setting a top plan carries from baori.config.ts. */
 function waitsOf(unit: Unit): Fields {
   const { config } = unit.project
   return {
@@ -54,6 +55,7 @@ function waitsOf(unit: Unit): Fields {
     profile: profileOf(config),
     runFolderDays: runFolderDaysOf(config),
     modelCallback: deadlinesOf(config).modelCallback,
+    crypto: cryptoOf(config),
   }
 }
 

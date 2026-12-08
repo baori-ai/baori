@@ -3,9 +3,11 @@ import { useMemo, type ReactElement } from 'react'
 import { useLook } from '../../hooks/shell/use-look.js'
 import { usePage } from '../../hooks/shell/use-page.js'
 import { usePageMoves } from '../../hooks/shell/use-page-moves.js'
+import { guardCrypto } from '../../data/crypto/crypto-api.js'
 import { useControls } from '../../hooks/controls/use-controls.js'
 import { api, controlsApi, useApp } from '../../hooks/use-app.js'
 import { App } from '../App.js'
+import { CryptoPage } from '../crypto/CryptoPage.js'
 import { ControlsPage } from '../controls/page/ControlsPage.js'
 import { LearnedPage } from '../learning/page/LearnedPage.js'
 import { NeedsPage } from '../needs/NeedsPage.js'
@@ -18,6 +20,17 @@ import { SourcePage } from '../source/SourcePage.js'
 import { needsItemsFor, openCount } from '../../state/needs/needs-items.js'
 import { Sidebar } from './Sidebar.js'
 
+const cryptoApi = guardCrypto()
+
+/** The things waiting on the person, from the plan and the run state. */
+function useNeeds(model: ReturnType<typeof useApp>): ReturnType<ReturnType<typeof needsItemsFor>> {
+  const { approvals, parked, runs } = model.state
+  return useMemo(
+    () => needsItemsFor(model.plan)(approvals, parked, runs),
+    [model.plan, approvals, parked, runs],
+  )
+}
+
 /**
  * The standalone console: the sidebar and the page the address names. The Living view stays mounted while another
  * page shows, so its run, stream and player keep their state; Back returns to the same picture.
@@ -27,9 +40,7 @@ export const Console = (): ReactElement => {
   const look = useLook()
   const page = usePage()
   const controls = useControls(controlsApi)
-  const { approvals, parked, runs } = model.state
-  const words = useMemo(() => needsItemsFor(model.plan), [model.plan])
-  const needs = useMemo(() => words(approvals, parked, runs), [words, approvals, parked, runs])
+  const needs = useNeeds(model)
   const search = useRunSearch(api)
   const history = useRunHistory((agent) => (model.state.agent === agent ? model.plan : undefined))
   const waiting = useMemo(() => new Set(needs.map(({ runId }) => runId)), [needs])
@@ -57,6 +68,7 @@ export const Console = (): ReactElement => {
         ) : null}
         {page === 'source' ? <SourcePage state={model.state} /> : null}
         {page === 'controls' ? <ControlsPage controls={controls} keyModel={model.key} /> : null}
+        {page === 'crypto' ? <CryptoPage api={cryptoApi} /> : null}
         {page === 'settings' ? <SettingsPage look={look} /> : null}
       </div>
     </div>
