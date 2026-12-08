@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 
 import { checkStricter, type CryptoReport } from '@baori/contract/crypto'
 
 import { cryptoLines } from '../packages/baori/src/cli/crypto/crypto-text.js'
+
+import { GO_PROOF_LIMIT_MS } from './go-proofs/runner.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const RULE = '.paqad/scripts/rules/baori/security-by-default/005-crypto-through-jobs.mjs'
@@ -134,3 +137,35 @@ void test('AC-77: a stricter setting is accepted and shows in the crypto output'
     'baori crypto shows the stricter setting',
   )
 })
+
+const CRYPTO_PACKAGES = [
+  './internal/cryptojob/...',
+  './internal/dsse/...',
+  './internal/egret/...',
+  './internal/peers/...',
+  './internal/memory/...',
+  './cmd/guard/cryptowire/...',
+]
+
+/** Runs one go command in runtime/ and gives what it printed, or fails with its output. */
+const go = async (...args: string[]): Promise<string> => {
+  const { stdout, stderr } = await promisify(execFile)('go', args, {
+    cwd: join(root, 'runtime'),
+    maxBuffer: 1 << 28,
+    timeout: GO_PROOF_LIMIT_MS,
+  })
+  return `${stdout}${stderr}`
+}
+
+// @obligation AC-11
+void test(
+  'AC-11: every Go package and its tests still compile and the crypto-touched packages pass',
+  { timeout: GO_PROOF_LIMIT_MS * 2 },
+  async () => {
+    await go('vet', './...')
+    const out = await go('test', '-count=1', ...CRYPTO_PACKAGES)
+    assert.doesNotMatch(out, /^(FAIL|--- FAIL|panic:)/mu)
+    for (const want of ['internal/cryptojob', 'internal/dsse', 'internal/memory', 'cryptowire'])
+      assert.match(out, new RegExp(`^ok\\s+\\S*${want}`, 'mu'), `${want} ran and passed`)
+  },
+)
