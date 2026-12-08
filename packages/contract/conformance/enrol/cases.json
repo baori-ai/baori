@@ -1,0 +1,71 @@
+{
+  "description": "Enrolment vectors (FR-25, FR-52) for the Go egret package and baori-ai/egret#111. The proof is the mac job (HMAC-SHA256) under secret over the PKIX DER of request.public_key, a newline and the suite value, as standard base64; proof_input shows those bytes as signed. The verifier recomputes the proof from request.suite, compares in constant time and refuses a missing suite or one below its own floor as below the floor. Test secrets only.",
+  "suite": "2026.12",
+  "floor": "2026.12",
+  "mac": "hmac-sha256",
+  "cases": [
+    {
+      "name": "same-suite",
+      "want": "pass",
+      "secret": "YmFvcmkgZW5yb2wgdGVzdCBzZWNyZXQsIG5ldmVyIHJlYWw=",
+      "request": {
+        "code": "ENROL-same-suite",
+        "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdptzqxXg/TgBvouMCgxt4L536xC36atnNj1OhQQskSVZJ3dd5mQ3oTVrIMWxOutnl/CGgZnViWchVcWJXx72GQ==",
+        "suite": "2026.12",
+        "proof": "tE4SvRt/wKbRlgU2ZcjNHRAm0ZY3NgGAqj7D+NTlOZw="
+      },
+      "proof_input": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdptzqxXg/TgBvouMCgxt4L536xC36atnNj1OhQQskSVZJ3dd5mQ3oTVrIMWxOutnl/CGgZnViWchVcWJXx72GQoyMDI2LjEy"
+    },
+    {
+      "name": "suite-changed-in-transit",
+      "want": "refused",
+      "reason": "proof",
+      "secret": "YmFvcmkgZW5yb2wgdGVzdCBzZWNyZXQsIG5ldmVyIHJlYWw=",
+      "request": {
+        "code": "ENROL-suite-changed-in-transit",
+        "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdptzqxXg/TgBvouMCgxt4L536xC36atnNj1OhQQskSVZJ3dd5mQ3oTVrIMWxOutnl/CGgZnViWchVcWJXx72GQ==",
+        "suite": "2027.03",
+        "proof": "tE4SvRt/wKbRlgU2ZcjNHRAm0ZY3NgGAqj7D+NTlOZw="
+      },
+      "proof_input": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdptzqxXg/TgBvouMCgxt4L536xC36atnNj1OhQQskSVZJ3dd5mQ3oTVrIMWxOutnl/CGgZnViWchVcWJXx72GQoyMDI2LjEy"
+    },
+    {
+      "name": "missing-suite-below-floor",
+      "want": "refused",
+      "reason": "below-floor",
+      "secret": "YmFvcmkgZW5yb2wgdGVzdCBzZWNyZXQsIG5ldmVyIHJlYWw=",
+      "request": {
+        "code": "ENROL-missing-suite-below-floor",
+        "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdptzqxXg/TgBvouMCgxt4L536xC36atnNj1OhQQskSVZJ3dd5mQ3oTVrIMWxOutnl/CGgZnViWchVcWJXx72GQ==",
+        "proof": "Be4OYwRGTRKAexN9KclFTab7jp2sH47u0tjw1k//1bw="
+      },
+      "proof_input": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdptzqxXg/TgBvouMCgxt4L536xC36atnNj1OhQQskSVZJ3dd5mQ3oTVrIMWxOutnl/CGgZnViWchVcWJXx72GQo="
+    },
+    {
+      "name": "suite-below-floor",
+      "want": "refused",
+      "reason": "below-floor",
+      "secret": "YmFvcmkgZW5yb2wgdGVzdCBzZWNyZXQsIG5ldmVyIHJlYWw=",
+      "request": {
+        "code": "ENROL-suite-below-floor",
+        "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdptzqxXg/TgBvouMCgxt4L536xC36atnNj1OhQQskSVZJ3dd5mQ3oTVrIMWxOutnl/CGgZnViWchVcWJXx72GQ==",
+        "suite": "2026.06",
+        "proof": "wFcRXp5+UmDIM79Kv6iCtCZ6aE6B0vVV+mjAgTP61yo="
+      },
+      "proof_input": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdptzqxXg/TgBvouMCgxt4L536xC36atnNj1OhQQskSVZJ3dd5mQ3oTVrIMWxOutnl/CGgZnViWchVcWJXx72GQoyMDI2LjA2"
+    },
+    {
+      "name": "wrong-secret",
+      "want": "refused",
+      "reason": "proof",
+      "secret": "YmFvcmkgZW5yb2wgdGVzdCBzZWNyZXQsIG5ldmVyIHJlYWw=",
+      "request": {
+        "code": "ENROL-wrong-secret",
+        "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdptzqxXg/TgBvouMCgxt4L536xC36atnNj1OhQQskSVZJ3dd5mQ3oTVrIMWxOutnl/CGgZnViWchVcWJXx72GQ==",
+        "suite": "2026.12",
+        "proof": "SXpAcmZHGSdQQ1zwqOEqc7RdPQ6zKOR42ufDOJc+Jsg="
+      },
+      "proof_input": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdptzqxXg/TgBvouMCgxt4L536xC36atnNj1OhQQskSVZJ3dd5mQ3oTVrIMWxOutnl/CGgZnViWchVcWJXx72GQoyMDI2LjEy"
+    }
+  ]
+}

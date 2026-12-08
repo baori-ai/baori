@@ -681,5 +681,313 @@
       "criteria": "AC-27",
       "code": "trusted-root-older"
     }
-  ]
+  ],
+  "locks": {
+    "keys": {
+      "g1-ecdsa": {
+        "alg": "ecdsa-p256-sha256",
+        "generation": "g1",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "valid_to": "2026-07-01T00:00:00Z"
+      },
+      "g1-mldsa": {
+        "alg": "ml-dsa-65",
+        "generation": "g1",
+        "valid_from": "2026-01-01T00:00:00Z",
+        "valid_to": "2026-07-01T00:00:00Z"
+      },
+      "g2-ecdsa": {
+        "alg": "ecdsa-p256-sha256",
+        "generation": "g2",
+        "valid_from": "2026-07-01T00:00:00Z"
+      },
+      "g2-mldsa": {
+        "alg": "ml-dsa-65",
+        "generation": "g2",
+        "valid_from": "2026-07-01T00:00:00Z"
+      },
+      "g3-ecdsa": {
+        "alg": "ecdsa-p256-sha256",
+        "generation": "g3",
+        "valid_from": "2027-06-01T00:00:00Z"
+      },
+      "g3-mldsa": {
+        "alg": "ml-dsa-65",
+        "generation": "g3",
+        "valid_from": "2027-06-01T00:00:00Z"
+      },
+      "g2-ed25519": {
+        "alg": "ed25519",
+        "generation": "g2",
+        "valid_from": "2026-07-01T00:00:00Z"
+      },
+      "outsider-ecdsa": {
+        "alg": "ecdsa-p256-sha256",
+        "generation": "g2",
+        "valid_from": "2026-07-01T00:00:00Z",
+        "unpublished": true
+      },
+      "request-ecdsa": {
+        "alg": "ecdsa-p256-sha256",
+        "generation": "r1",
+        "valid_from": "2026-07-01T00:00:00Z"
+      },
+      "request-other": {
+        "alg": "ecdsa-p256-sha256",
+        "generation": "r1",
+        "valid_from": "2026-07-01T00:00:00Z"
+      }
+    },
+    "two_locks": [
+      {
+        "name": "both-locks-pass",
+        "payload_type": "application/vnd.baori.release.v1+json",
+        "sigs": ["g2-ecdsa", "g2-mldsa"],
+        "want": "pass",
+        "generation": "g2",
+        "covers": "AC-21"
+      },
+      {
+        "name": "ml-dsa-removed-ecdsa-label",
+        "payload_type": "application/vnd.baori.release.v1+json",
+        "sigs": ["g2-ecdsa"],
+        "want": "refused",
+        "payload": {
+          "requiredLocks": ["ecdsa-p256-sha256"],
+          "note": "the label is never read"
+        },
+        "covers": "AC-22"
+      },
+      {
+        "name": "one-valid-lock-in-each-of-two-generations",
+        "payload_type": "application/vnd.baori.release.v1+json",
+        "sigs": ["g1-ecdsa", "g2-mldsa"],
+        "want": "refused",
+        "covers": "AC-23"
+      },
+      {
+        "name": "broken-lock-beside-another-generation-half",
+        "payload_type": "application/vnd.baori.release.v1+json",
+        "sigs": ["g2-ecdsa", "g2-mldsa:flip", "g1-ecdsa"],
+        "want": "refused",
+        "covers": "AC-23"
+      },
+      {
+        "name": "unknown-algorithm-refuses-envelope",
+        "payload_type": "application/vnd.baori.release.v1+json",
+        "sigs": ["g2-ecdsa", "g2-mldsa", "g2-ed25519"],
+        "want": "refused",
+        "covers": "AC-24"
+      },
+      {
+        "name": "duplicate-lock-fails-generation",
+        "payload_type": "application/vnd.baori.release.v1+json",
+        "sigs": ["g2-ecdsa", "g2-ecdsa", "g2-mldsa"],
+        "want": "refused",
+        "covers": "AC-21"
+      },
+      {
+        "name": "tampered-payload",
+        "payload_type": "application/vnd.baori.release.v1+json",
+        "sigs": ["g2-ecdsa", "g2-mldsa"],
+        "want": "refused",
+        "tamper_payload": true,
+        "covers": "AC-21"
+      },
+      {
+        "name": "retired-generation-still-verifies",
+        "payload_type": "application/vnd.baori.release.v1+json",
+        "sigs": ["g1-ecdsa", "g1-mldsa"],
+        "want": "pass",
+        "generation": "g1",
+        "covers": "AC-31"
+      },
+      {
+        "name": "newest-whole-generation-wins",
+        "payload_type": "application/vnd.baori.release.v1+json",
+        "sigs": ["g1-ecdsa", "g1-mldsa", "g2-ecdsa", "g2-mldsa"],
+        "want": "pass",
+        "generation": "g2",
+        "covers": "AC-21"
+      },
+      {
+        "name": "previous-generation-whole-current-broken",
+        "payload_type": "application/vnd.baori.release.v1+json",
+        "sigs": ["g2-ecdsa", "g2-mldsa:flip", "g1-ecdsa", "g1-mldsa"],
+        "want": "pass",
+        "generation": "g1",
+        "covers": "AC-21"
+      },
+      {
+        "name": "generation-not-yet-valid",
+        "payload_type": "application/vnd.baori.release.v1+json",
+        "sigs": ["g3-ecdsa", "g3-mldsa"],
+        "want": "refused",
+        "covers": "AC-21"
+      },
+      {
+        "name": "unknown-key-id-not-counted",
+        "payload_type": "application/vnd.baori.release.v1+json",
+        "sigs": ["g2-ecdsa", "g2-mldsa", "outsider-ecdsa"],
+        "want": "pass",
+        "generation": "g2",
+        "covers": "AC-21"
+      },
+      {
+        "name": "no-signatures",
+        "payload_type": "application/vnd.baori.release.v1+json",
+        "sigs": [],
+        "want": "refused",
+        "covers": "AC-21"
+      },
+      {
+        "name": "audit-record-carries-both-locks",
+        "payload_type": "application/vnd.baori.audit-record.v1+json",
+        "sigs": ["g2-ecdsa", "g2-mldsa"],
+        "want": "pass",
+        "generation": "g2",
+        "payload": {
+          "request": {
+            "method": "POST",
+            "path": "/v1/runs"
+          },
+          "request_signature": "one ECDSA lock, kept as proof"
+        },
+        "covers": "AC-26"
+      },
+      {
+        "name": "audit-record-one-lock-refused",
+        "payload_type": "application/vnd.baori.audit-record.v1+json",
+        "sigs": ["g2-ecdsa"],
+        "want": "refused",
+        "payload": {
+          "request": {
+            "method": "POST",
+            "path": "/v1/runs"
+          }
+        },
+        "covers": "AC-26"
+      }
+    ],
+    "requests": [
+      {
+        "name": "request-one-ecdsa-lock",
+        "key": "request-ecdsa",
+        "want": "pass",
+        "covers": "AC-25"
+      },
+      {
+        "name": "request-ml-dsa-lock-refused",
+        "key": "g2-mldsa",
+        "want": "refused",
+        "covers": "AC-25"
+      },
+      {
+        "name": "request-flipped-signature",
+        "key": "request-ecdsa",
+        "flip": true,
+        "want": "refused",
+        "covers": "AC-25"
+      }
+    ],
+    "signed_request": [
+      {
+        "name": "same-suite",
+        "suite": "2026.12",
+        "want": "pass",
+        "agreed": "2026.12"
+      },
+      {
+        "name": "newer-suite-agrees-on-older",
+        "suite": "2027.03",
+        "want": "pass",
+        "agreed": "2026.12"
+      },
+      {
+        "name": "suite-changed-in-transit",
+        "suite": "2026.12",
+        "sent_suite": "2027.03",
+        "want": "refused",
+        "reason": "signature"
+      },
+      {
+        "name": "missing-suite-below-floor",
+        "suite": "",
+        "want": "refused",
+        "reason": "below-floor"
+      },
+      {
+        "name": "suite-below-floor",
+        "suite": "2026.06",
+        "want": "refused",
+        "reason": "below-floor"
+      },
+      {
+        "name": "unknown-key-id",
+        "suite": "2026.12",
+        "key": "outsider-ecdsa",
+        "want": "refused",
+        "reason": "unknown-key"
+      },
+      {
+        "name": "key-id-swapped",
+        "suite": "2026.12",
+        "sent_kid": "request-other",
+        "want": "refused",
+        "reason": "signature"
+      },
+      {
+        "name": "body-changed",
+        "suite": "2026.12",
+        "sent_body": "{\"run\":\"other\"}",
+        "want": "refused",
+        "reason": "body"
+      },
+      {
+        "name": "clock-off",
+        "suite": "2026.12",
+        "issued_offset": -120,
+        "want": "refused",
+        "reason": "clock"
+      }
+    ],
+    "enrol": [
+      {
+        "name": "same-suite",
+        "suite": "2026.12",
+        "want": "pass"
+      },
+      {
+        "name": "suite-changed-in-transit",
+        "suite": "2026.12",
+        "sent_suite": "2027.03",
+        "want": "refused",
+        "reason": "proof"
+      },
+      {
+        "name": "missing-suite-below-floor",
+        "suite": "",
+        "want": "refused",
+        "reason": "below-floor"
+      },
+      {
+        "name": "suite-below-floor",
+        "suite": "2026.06",
+        "want": "refused",
+        "reason": "below-floor"
+      },
+      {
+        "name": "wrong-secret",
+        "suite": "2026.12",
+        "wrong_secret": true,
+        "want": "refused",
+        "reason": "proof"
+      }
+    ],
+    "descriptions": {
+      "two_locks": "Two-lock conformance (FR-48, FR-49): Go cryptojob/twolock and Node crypto/twolock.ts must give every verdict. Verify each case with every key record of keys, the DSSE PAE of envelope.payloadType and the decoded envelope.payload as the signed bytes, envelope.signatures and the time now. The locks required come from the verifier's own crypto-suite.json signing.longLived, never from the envelope or its payload. A generation passes only when each required algorithm has exactly one signature from a key of that generation and it verifies; a key whose validFrom is after now is not counted, and its validTo does not stop an old signature verifying; a signature whose keyid names no record is not counted; a record of an algorithm the suite does not know refuses the whole envelope. want pass names the generation that passed (the newest whole one). requests are signing.request cases: one ECDSA P-256 lock, verified with the record of kid over the decoded payload. ML-DSA signatures are randomized, so the runners only verify. Test keys only.",
+      "signed_request": "Signed-request vectors (FR-25, FR-51, FR-54, C10, C13) for the Go egret package, the stand-in Egret and baori-ai/egret#111. header is the JSON Baori-Signature header. The signed text is method, path, body_hash (lowercase hex SHA-256 of the body), issued (unix seconds), nonce, \"suite:\" and the suite, \"kid:\" and the key id, joined with a newline; value is the standard base64 ECDSA P-256 SHA-256 ASN.1 DER signature of it, one lock. The verifier resolves kid to exactly one record of keys, runs version agreement against its own floor (a missing suite is below the floor), checks the body hash, a clock within 60 seconds of now and the signature. want pass gives agreed, the older of the verifier's suite and the sent one. reason names the check that refuses. signed_text shows the bytes the signer signed. Test keys only.",
+      "enrol": "Enrolment vectors (FR-25, FR-52) for the Go egret package and baori-ai/egret#111. The proof is the mac job (HMAC-SHA256) under secret over the PKIX DER of request.public_key, a newline and the suite value, as standard base64; proof_input shows those bytes as signed. The verifier recomputes the proof from request.suite, compares in constant time and refuses a missing suite or one below its own floor as below the floor. Test secrets only."
+    }
+  }
 }

@@ -1,0 +1,26 @@
+{
+  "id": "D-01M99E652JEYNCEE3EY44V9VSF",
+  "category": "implementation",
+  "title": "Slice W1M-plumb failed its gate after its last attempt",
+  "context": "The slice gate for workstream W1M-plumb failed: tests: `node scripts/slice-tests.mjs test/crypto-plumbing-go-proof.test.ts` exited 1: # fail 1 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 515.585375",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-07T23:42:23.314Z",
+  "status": "resolved",
+  "change": "01M99A06WQKJFJACHJSSXE0XX1",
+  "workstream": "W1M-plumb",
+  "chosen": "redispatch",
+  "rationale": "Chief lenses: the slice is correct; it fails only because imagesig (W-lock-guard), egret/actions.go (W-egret) and some unowned tests still use the old key type. Re-run the gate after those land (maintenance and security: keep the slice, no criteria dropped; cost: no rework).",
+  "resolved_at": "2026-12-07T23:42:44.745Z"
+}

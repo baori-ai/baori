@@ -1,7 +1,9 @@
 /**
  * The presence helper adapter (ruling Q1): a Signer that asks the external helper to sign PAE bytes after the person
  * confirms on their device, over the signer-helper protocol. Every signature it returns is checked against the
- * expected public key and the exact PAE bytes before use; anything else is refused.
+ * expected public key and the exact PAE bytes before use; anything else is refused. The helper keeps the one device
+ * lock its hardware allows (chief ruling C4): it never signs ML-DSA-65, and a record Baori stores after checking it
+ * carries Baori's own two locks and names this key id.
  */
 import { constants, createPublicKey, verify } from 'node:crypto'
 import type { KeyObject } from 'node:crypto'

@@ -1,18 +1,25 @@
 /**
- * The signed offline docs bundle (I10, AF-D101 item 7, AF-D43). The bundle is a signed envelope over a JSON body with a
- * rising serial and an expiry. It is verified with the docs public key in docs-key.pub, which ships empty: until the
- * owner fills it, every load fails closed with docs_key_unset. The private key never enters the repository; the build
- * script reads it from outside.
+ * The signed offline docs bundle (I10, AF-D101 item 7, AF-D43). The bundle is a DSSE envelope over a JSON body with a
+ * rising serial and an expiry, signed with both long-lived locks (ECDSA P-256 and ML-DSA-65) of one docs key
+ * generation (FR-48). It is verified under the two-lock rule (FR-49) with the docs key records in docs-key.pub, which
+ * ships empty: until the owner fills it, every load fails closed with docs_key_unset. The private keys never enter the
+ * repository; the build script reads them from outside.
  */
 import { Buffer } from 'node:buffer'
-import { createPublicKey, verify, type KeyObject } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+
+import {
+  decodePublicKey,
+  verifyLongLived,
+  type KeyRecord,
+  type Signature,
+} from '@baori/contract/crypto'
 
 /** The payload type the bundle's signature binds. */
 export const DOCS_PAYLOAD_TYPE = 'application/vnd.baori.docs-bundle.v1+json'
 
-/** The committed public key file. From src/docs and dist/docs alike it resolves to src/docs/docs-key.pub. */
+/** The committed key record file (a JSON list of key records). From src/docs and dist/docs it is src/docs/docs-key.pub. */
 export const DOCS_KEY_FILE: string = fileURLToPath(
   new URL('../../src/docs/docs-key.pub', import.meta.url),
 )
@@ -59,19 +66,32 @@ export function pae(payloadType: string, body: Buffer): Buffer {
   return Buffer.concat([Buffer.from(head), body])
 }
 
-/** The docs public key, or docs_key_unset when the file is empty, missing or not an Ed25519 public key. */
-export function docsKey(pem: string): KeyObject {
-  if (pem.trim() === '')
+/**
+ * The docs key records, or docs_key_unset when the file is empty, missing or not a list of key records whose public
+ * keys read as their algorithm.
+ */
+export function docsKey(text: string): KeyRecord[] {
+  if (text.trim() === '')
     throw new DocsRefusal('docs_key_unset', 'The docs public key is empty in this build.')
-  const key = publicKeyOrNone(pem)
-  if (key?.asymmetricKeyType === 'ed25519') return key
-  throw new DocsRefusal('docs_key_unset', 'The docs public key is not an Ed25519 public key.')
+  const records = recordsOrNone(text)
+  if (records !== undefined && records.length > 0) return records
+  throw new DocsRefusal('docs_key_unset', 'The docs public keys are not key records.')
 }
 
-/** The public key in a PEM text, or undefined when it does not read, so an unreadable key fails closed. */
-function publicKeyOrNone(pem: string): KeyObject | undefined {
+const isText = (value: unknown): value is string => typeof value === 'string'
+
+const isRecordShape = (value: unknown): value is KeyRecord =>
+  isRecord(value) &&
+  [value.kid, value.alg, value.pub, value.generation, value.validFrom].every(isText) &&
+  (value.validTo === undefined || isText(value.validTo))
+
+/** The key records in a text, or undefined when one does not read, so an unreadable key fails closed. */
+function recordsOrNone(text: string): KeyRecord[] | undefined {
   try {
-    return createPublicKey(pem)
+    const value = JSON.parse(text) as unknown
+    if (!Array.isArray(value) || !value.every(isRecordShape)) return undefined
+    for (const record of value) decodePublicKey(record)
+    return value
   } catch {
     return undefined
   }
@@ -122,20 +142,26 @@ function parsed(text: string): unknown {
   }
 }
 
-/** The signed envelope checked against the key: its body, or docs_bundle_refused. */
-function verifiedBody(envelopeText: string, key: KeyObject): DocsBundle {
+const isSignature = (value: unknown): value is Signature =>
+  isRecord(value) && isText(value.keyid) && isText(value.sig)
+
+/** The signed envelope checked against the key records under the two-lock rule: its body, or docs_bundle_refused. */
+function verifiedBody(envelopeText: string, keys: KeyRecord[]): DocsBundle {
   const envelope = parsed(envelopeText)
   if (
     !isRecord(envelope) ||
     envelope.payloadType !== DOCS_PAYLOAD_TYPE ||
     typeof envelope.payload !== 'string' ||
-    typeof envelope.signature !== 'string'
+    !Array.isArray(envelope.signatures) ||
+    !envelope.signatures.every(isSignature)
   )
     throw refused('The docs bundle is not a signed docs envelope.')
   const body = Buffer.from(envelope.payload, 'base64')
-  const signature = Buffer.from(envelope.signature, 'base64')
-  if (!verify(null, pae(DOCS_PAYLOAD_TYPE, body), key, signature))
-    throw refused('The docs bundle signature does not verify against the docs key.')
+  try {
+    verifyLongLived(keys, pae(DOCS_PAYLOAD_TYPE, body), envelope.signatures)
+  } catch {
+    throw refused('The docs bundle does not carry both locks of one docs key generation.')
+  }
   return bodyOf(parsed(body.toString('utf8')))
 }
 
@@ -146,9 +172,12 @@ export interface SerialStore {
 }
 
 /** Verifies a bundle and records its serial. A serial lower than the installed one is refused. */
-export function loadBundle(envelopeText: string, pem: string, serials: SerialStore): DocsBundle {
-  const key = docsKey(pem)
-  const body = verifiedBody(envelopeText, key)
+export function loadBundle(
+  envelopeText: string,
+  keyText: string,
+  serials: SerialStore,
+): DocsBundle {
+  const body = verifiedBody(envelopeText, docsKey(keyText))
   const installed = serials.read()
   if (body.serial < installed)
     throw refused(

@@ -23,5 +23,16 @@ export {
 } from './keys.js'
 export { digestOf, matchesDigest, pae, signEnvelope, verifyEnvelope } from './dsse.js'
 export { matchIdentity, refreshTrustedRoot, verifyKeyless } from './keyless.js'
-export { keySigner, signEnvelopeWith, type Signer, type SignerScheme } from './signer.js'
+export {
+  keyRecordOf,
+  keySigner,
+  lockSigner,
+  lockSigningKey,
+  newLockKey,
+  signEnvelopeWith,
+  signLongLivedEnvelope,
+  verifyLongLivedEnvelope,
+  type Signer,
+  type SignerScheme,
+} from './signer.js'
 export { dsseBundleOf, envelopeOfBundle } from './bundle.js'

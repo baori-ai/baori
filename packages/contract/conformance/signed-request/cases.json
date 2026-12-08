@@ -1,0 +1,104 @@
+{
+  "description": "Signed-request vectors (FR-25, FR-51, FR-54, C10, C13) for the Go egret package, the stand-in Egret and baori-ai/egret#111. header is the JSON Baori-Signature header. The signed text is method, path, body_hash (lowercase hex SHA-256 of the body), issued (unix seconds), nonce, \"suite:\" and the suite, \"kid:\" and the key id, joined with a newline; value is the standard base64 ECDSA P-256 SHA-256 ASN.1 DER signature of it, one lock. The verifier resolves kid to exactly one record of keys, runs version agreement against its own floor (a missing suite is below the floor), checks the body hash, a clock within 60 seconds of now and the signature. want pass gives agreed, the older of the verifier's suite and the sent one. reason names the check that refuses. signed_text shows the bytes the signer signed. Test keys only.",
+  "suite": "2026.12",
+  "floor": "2026.12",
+  "keys": [
+    {
+      "kid": "k1:0075a96837fe7162ecaf442e0c40a20e",
+      "alg": "ecdsa-p256-sha256",
+      "pub": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdptzqxXg_TgBvouMCgxt4L536xC36atnNj1OhQQskSVZJ3dd5mQ3oTVrIMWxOutnl_CGgZnViWchVcWJXx72GQ",
+      "generation": "r1",
+      "validFrom": "2026-07-01T00:00:00Z"
+    },
+    {
+      "kid": "k1:ef6baf27501f759bc1fcbd41d156cbe4",
+      "alg": "ecdsa-p256-sha256",
+      "pub": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEvq4_yI4LqXKtgxmvMNtrQWeAJvIyqr9T384_FANnTf53AkEmBwc9Gode3LafeKiZIK5g0stC6D2Qo2EVbcwLwA",
+      "generation": "r1",
+      "validFrom": "2026-07-01T00:00:00Z"
+    }
+  ],
+  "cases": [
+    {
+      "name": "same-suite",
+      "want": "pass",
+      "agreed": "2026.12",
+      "now": 1796688000,
+      "body": "{\"run\":\"r-1\"}",
+      "signed_text": "POST\n/v1/egret/sync\neda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\n1796688000\nn-same-suite\nsuite:2026.12\nkid:k1:0075a96837fe7162ecaf442e0c40a20e",
+      "header": "{\"method\":\"POST\",\"path\":\"/v1/egret/sync\",\"body_hash\":\"eda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\",\"issued\":1796688000,\"nonce\":\"n-same-suite\",\"suite\":\"2026.12\",\"kid\":\"k1:0075a96837fe7162ecaf442e0c40a20e\",\"value\":\"MEYCIQC2iXAIyBv1N59lN1Rzx7Xw8jquqQITZhrAHormXlcXeAIhAKf74qHG3iAyT6mAHIn1PixY+rIMVWnkxi7V1qU2qE+3\"}"
+    },
+    {
+      "name": "newer-suite-agrees-on-older",
+      "want": "pass",
+      "agreed": "2026.12",
+      "now": 1796688000,
+      "body": "{\"run\":\"r-1\"}",
+      "signed_text": "POST\n/v1/egret/sync\neda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\n1796688000\nn-newer-suite-agrees-on-older\nsuite:2027.03\nkid:k1:0075a96837fe7162ecaf442e0c40a20e",
+      "header": "{\"method\":\"POST\",\"path\":\"/v1/egret/sync\",\"body_hash\":\"eda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\",\"issued\":1796688000,\"nonce\":\"n-newer-suite-agrees-on-older\",\"suite\":\"2027.03\",\"kid\":\"k1:0075a96837fe7162ecaf442e0c40a20e\",\"value\":\"MEUCIQD6sRtoqvNM588JNdKi5SNhVSdP76J0K/erc86ymerOPQIgJxamRYy1JG8o85x6/ARiYWnyClElNOI0kahRGWdo5q8=\"}"
+    },
+    {
+      "name": "suite-changed-in-transit",
+      "want": "refused",
+      "reason": "signature",
+      "now": 1796688000,
+      "body": "{\"run\":\"r-1\"}",
+      "signed_text": "POST\n/v1/egret/sync\neda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\n1796688000\nn-suite-changed-in-transit\nsuite:2026.12\nkid:k1:0075a96837fe7162ecaf442e0c40a20e",
+      "header": "{\"method\":\"POST\",\"path\":\"/v1/egret/sync\",\"body_hash\":\"eda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\",\"issued\":1796688000,\"nonce\":\"n-suite-changed-in-transit\",\"suite\":\"2027.03\",\"kid\":\"k1:0075a96837fe7162ecaf442e0c40a20e\",\"value\":\"MEUCIQDol2vnhoWBFelARQpqBF+ugKQNyF1ef/CwxyIkYNhYOwIgS6EaerXqf5mi/FV4CJyKZL+nrHLYKWH8ae2VOLHip+M=\"}"
+    },
+    {
+      "name": "missing-suite-below-floor",
+      "want": "refused",
+      "reason": "below-floor",
+      "now": 1796688000,
+      "body": "{\"run\":\"r-1\"}",
+      "signed_text": "POST\n/v1/egret/sync\neda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\n1796688000\nn-missing-suite-below-floor\nsuite:\nkid:k1:0075a96837fe7162ecaf442e0c40a20e",
+      "header": "{\"method\":\"POST\",\"path\":\"/v1/egret/sync\",\"body_hash\":\"eda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\",\"issued\":1796688000,\"nonce\":\"n-missing-suite-below-floor\",\"kid\":\"k1:0075a96837fe7162ecaf442e0c40a20e\",\"value\":\"MEUCIQCqEbLZOwzE3B7yvyT7Ni7taZti7A6EboZ0bYFpwJaapQIgZHD5kl6WHfA5vJtYtXSLe7WufQyw2DYLtKCosMzKh74=\"}"
+    },
+    {
+      "name": "suite-below-floor",
+      "want": "refused",
+      "reason": "below-floor",
+      "now": 1796688000,
+      "body": "{\"run\":\"r-1\"}",
+      "signed_text": "POST\n/v1/egret/sync\neda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\n1796688000\nn-suite-below-floor\nsuite:2026.06\nkid:k1:0075a96837fe7162ecaf442e0c40a20e",
+      "header": "{\"method\":\"POST\",\"path\":\"/v1/egret/sync\",\"body_hash\":\"eda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\",\"issued\":1796688000,\"nonce\":\"n-suite-below-floor\",\"suite\":\"2026.06\",\"kid\":\"k1:0075a96837fe7162ecaf442e0c40a20e\",\"value\":\"MEYCIQDno8XVc6sixcoV5Ntq3XqKD/tGCya20T8h5oYpmgW8QgIhAKMVI8T8+HfOqkV6fTeDFOVB17xtbmrnFeKh+2DB3txb\"}"
+    },
+    {
+      "name": "unknown-key-id",
+      "want": "refused",
+      "reason": "unknown-key",
+      "now": 1796688000,
+      "body": "{\"run\":\"r-1\"}",
+      "signed_text": "POST\n/v1/egret/sync\neda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\n1796688000\nn-unknown-key-id\nsuite:2026.12\nkid:k1:d0a36f8afde959438db55caf683d9e3f",
+      "header": "{\"method\":\"POST\",\"path\":\"/v1/egret/sync\",\"body_hash\":\"eda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\",\"issued\":1796688000,\"nonce\":\"n-unknown-key-id\",\"suite\":\"2026.12\",\"kid\":\"k1:d0a36f8afde959438db55caf683d9e3f\",\"value\":\"MEQCIB1MCrh4ZaIGRZcK6XHMfXET/gg1wZco+zNb2w2PLcQjAiBnb/Xpzy9TG/xFSGKHnRAxAZgDWNt0WdtUcvRSQiSGSg==\"}"
+    },
+    {
+      "name": "key-id-swapped",
+      "want": "refused",
+      "reason": "signature",
+      "now": 1796688000,
+      "body": "{\"run\":\"r-1\"}",
+      "signed_text": "POST\n/v1/egret/sync\neda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\n1796688000\nn-key-id-swapped\nsuite:2026.12\nkid:k1:0075a96837fe7162ecaf442e0c40a20e",
+      "header": "{\"method\":\"POST\",\"path\":\"/v1/egret/sync\",\"body_hash\":\"eda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\",\"issued\":1796688000,\"nonce\":\"n-key-id-swapped\",\"suite\":\"2026.12\",\"kid\":\"k1:ef6baf27501f759bc1fcbd41d156cbe4\",\"value\":\"MEUCIQCwGmmQglholBIpS7ud1UJYyhkuXoQ+ZD0IRrwjOOcXkQIgTLEPxv7fpZMKkZmG/jWQwS8/ZyNtu15+ZdHUG2o+zx8=\"}"
+    },
+    {
+      "name": "body-changed",
+      "want": "refused",
+      "reason": "body",
+      "now": 1796688000,
+      "body": "{\"run\":\"other\"}",
+      "signed_text": "POST\n/v1/egret/sync\neda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\n1796688000\nn-body-changed\nsuite:2026.12\nkid:k1:0075a96837fe7162ecaf442e0c40a20e",
+      "header": "{\"method\":\"POST\",\"path\":\"/v1/egret/sync\",\"body_hash\":\"eda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\",\"issued\":1796688000,\"nonce\":\"n-body-changed\",\"suite\":\"2026.12\",\"kid\":\"k1:0075a96837fe7162ecaf442e0c40a20e\",\"value\":\"MEUCIQClPRpM4oJdWxaCk2e1Ot3RU7CmmRwOEHpYZMia5oDPPQIgQlhYiqoJE+FBSCYINIkuDXW2qXo+Lnf4Dewu9zvtg40=\"}"
+    },
+    {
+      "name": "clock-off",
+      "want": "refused",
+      "reason": "clock",
+      "now": 1796688000,
+      "body": "{\"run\":\"r-1\"}",
+      "signed_text": "POST\n/v1/egret/sync\neda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\n1796687880\nn-clock-off\nsuite:2026.12\nkid:k1:0075a96837fe7162ecaf442e0c40a20e",
+      "header": "{\"method\":\"POST\",\"path\":\"/v1/egret/sync\",\"body_hash\":\"eda98e4b43f11e724b6c062db62f1fc1b20b9df09f7c5f663088757a4c5283e0\",\"issued\":1796687880,\"nonce\":\"n-clock-off\",\"suite\":\"2026.12\",\"kid\":\"k1:0075a96837fe7162ecaf442e0c40a20e\",\"value\":\"MEUCIQDEKx/pn87N1kJrTsbjHjreuAhBHQYBmM5sKkF+EvwwPwIgHTxhp3jZpKqdKz/LfK1Uuz86cySiO4Zk8tCjB99+FBg=\"}"
+    }
+  ]
+}

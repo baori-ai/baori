@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { generateKeyPairSync, sign } from 'node:crypto'
+import { generateKeyPairSync } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,25 +8,16 @@ import { test } from 'node:test'
 
 import {
   DOCS_KEY_FILE,
-  DOCS_PAYLOAD_TYPE,
   DocsRefusal,
   docsKey,
-  pae,
+  loadBundle,
   type DocsBundle,
   type SerialStore,
 } from '../src/docs/bundle.ts'
 import { docsSearch, fileSerials, realDocsSource, type DocsSource } from '../src/docs/search.ts'
+import { docsLocks } from './tools/docs-locks.ts'
 
 const repo = join(import.meta.dirname, '../../..')
-
-/** A fresh Ed25519 key pair for one test: the test-only override of the committed docs key. */
-function keyPair(): { publicPem: string; privatePem: string } {
-  const pair = generateKeyPairSync('ed25519')
-  return {
-    publicPem: pair.publicKey.export({ type: 'spki', format: 'pem' }),
-    privatePem: pair.privateKey.export({ type: 'pkcs8', format: 'pem' }),
-  }
-}
 
 const pages = Array.from({ length: 7 }, (_, i) => ({
   id: `guide-${String(i)}`,
@@ -36,16 +27,6 @@ const pages = Array.from({ length: 7 }, (_, i) => ({
 
 function body(serial: number, expiresAt = '2027-01-01T00:00:00.000Z'): DocsBundle {
   return { serial, updated_at: '2026-11-20T09:00:00.000Z', expires_at: expiresAt, pages }
-}
-
-function signed(privatePem: string, content: unknown): string {
-  const bytes = Buffer.from(JSON.stringify(content))
-  const signature = sign(null, pae(DOCS_PAYLOAD_TYPE, bytes), privatePem)
-  return JSON.stringify({
-    payloadType: DOCS_PAYLOAD_TYPE,
-    payload: bytes.toString('base64'),
-    signature: signature.toString('base64'),
-  })
 }
 
 function memorySerials(start = 0): SerialStore & { value: () => number } {
@@ -73,43 +54,43 @@ const refusedWith = (code: string) => (error: unknown) =>
 
 // @obligation AC-54
 void test('AC-54 (PI-11): a docs bundle with a lower serial than the installed one is refused', () => {
-  const keys = keyPair()
+  const keys = docsLocks()
   const serials = memorySerials(5)
-  const run = source({ key: keys.publicPem, bundle: signed(keys.privatePem, body(4)), serials })
+  const run = source({ key: keys.keyText, bundle: keys.signed(body(4)), serials })
   assert.throws(() => docsSearch(run, { query: 'release' }), refusedWith('docs_bundle_refused'))
   assert.equal(serials.value(), 5)
 })
 
 // @obligation AC-54
 void test('AC-54 (PI-11): a higher serial is accepted and becomes the installed serial', () => {
-  const keys = keyPair()
+  const keys = docsLocks()
   const serials = memorySerials(5)
-  const run = source({ key: keys.publicPem, bundle: signed(keys.privatePem, body(6)), serials })
+  const run = source({ key: keys.keyText, bundle: keys.signed(body(6)), serials })
   assert.equal(docsSearch(run, { query: 'release' }).answers.length, 5)
   assert.equal(serials.value(), 6)
 })
 
 // @obligation AC-54
 void test('AC-54 (PI-11): a bundle signed by another key or in the wrong shape is refused', () => {
-  const keys = keyPair()
-  const other = keyPair()
+  const keys = docsLocks()
+  const other = docsLocks()
   for (const bundle of [
-    signed(other.privatePem, body(1)),
-    signed(keys.privatePem, { serial: 0, pages: [] }),
+    other.signed(body(1)),
+    keys.signed({ serial: 0, pages: [] }),
     'not json',
-    JSON.stringify({ payloadType: 'text/plain', payload: '', signature: '' }),
+    JSON.stringify({ payloadType: 'text/plain', payload: '', signatures: [] }),
   ])
     assert.throws(
-      () => docsSearch(source({ key: keys.publicPem, bundle }), { query: 'release' }),
+      () => docsSearch(source({ key: keys.keyText, bundle }), { query: 'release' }),
       refusedWith('docs_bundle_refused'),
     )
 })
 
 // @obligation AC-55
 void test('AC-55 (PI-11): past expiry each answer is marked old with its last updated date', () => {
-  const keys = keyPair()
-  const bundle = signed(keys.privatePem, body(1, '2026-11-25T00:00:00.000Z'))
-  const answers = docsSearch(source({ key: keys.publicPem, bundle }), { query: 'release' }).answers
+  const keys = docsLocks()
+  const bundle = keys.signed(body(1, '2026-11-25T00:00:00.000Z'))
+  const answers = docsSearch(source({ key: keys.keyText, bundle }), { query: 'release' }).answers
   assert.ok(answers.length > 0)
   for (const answer of answers) {
     assert.equal(answer.old, true)
@@ -119,9 +100,9 @@ void test('AC-55 (PI-11): past expiry each answer is marked old with its last up
 
 // @obligation AC-55
 void test('AC-55 (PI-11): before expiry answers are not marked old', () => {
-  const keys = keyPair()
-  const bundle = signed(keys.privatePem, body(1))
-  const answers = docsSearch(source({ key: keys.publicPem, bundle }), { query: 'staging' }).answers
+  const keys = docsLocks()
+  const bundle = keys.signed(body(1))
+  const answers = docsSearch(source({ key: keys.keyText, bundle }), { query: 'staging' }).answers
   assert.ok(answers.every((answer) => !answer.old))
 })
 
@@ -131,8 +112,8 @@ void test('AC-56 (PI-11): the committed docs-key.pub ships empty and docs search
   const real = realDocsSource()
   assert.ok(real.now() instanceof Date)
   assert.equal(typeof real.readBundle(), 'string')
-  const keys = keyPair()
-  const run = { ...real, readBundle: () => signed(keys.privatePem, body(1)) }
+  const keys = docsLocks()
+  const run = { ...real, readBundle: () => keys.signed(body(1)) }
   assert.throws(
     () => docsSearch({ ...run, serials: memorySerials() }, { query: 'release' }),
     (error: unknown) =>
@@ -142,17 +123,51 @@ void test('AC-56 (PI-11): the committed docs-key.pub ships empty and docs search
 })
 
 // @obligation AC-56
-void test('AC-56 (PI-11): a key that is not an Ed25519 public key fails closed as unset', () => {
+void test('AC-56 (PI-11): a docs key file that is not a list of key records fails closed as unset', () => {
   assert.throws(() => docsKey('not a key'), refusedWith('docs_key_unset'))
   const rsa = generateKeyPairSync('rsa', { modulusLength: 1024 })
   const pem = rsa.publicKey.export({ type: 'spki', format: 'pem' })
   assert.throws(() => docsKey(pem), refusedWith('docs_key_unset'))
+  assert.throws(() => docsKey('[]'), refusedWith('docs_key_unset'))
+  const [record] = docsLocks().records
+  assert.throws(
+    () => docsKey(JSON.stringify([{ ...record, pub: 'bm90IGEga2V5' }])),
+    refusedWith('docs_key_unset'),
+  )
+})
+
+// @obligation AC-28
+void test('AC-28 FR-11: a docs bundle with only one lock, or locks of two generations, is refused', () => {
+  const keys = docsLocks()
+  const other = docsLocks('docs-other')
+  for (const bundle of [
+    keys.signed(body(1), ['ecdsa-p256-sha256']),
+    keys.signed(body(1), ['ml-dsa-65']),
+  ])
+    assert.throws(
+      () => loadBundle(bundle, keys.keyText, memorySerials()),
+      refusedWith('docs_bundle_refused'),
+    )
+  const ecdsaOnly = JSON.parse(keys.signed(body(1), ['ecdsa-p256-sha256'])) as {
+    signatures: unknown[]
+  }
+  const mldsaOnly = JSON.parse(other.signed(body(1), ['ml-dsa-65'])) as { signatures: unknown[] }
+  const mixed = JSON.stringify({
+    ...ecdsaOnly,
+    signatures: [...ecdsaOnly.signatures, ...mldsaOnly.signatures],
+  })
+  const bothKeys = JSON.stringify([...keys.records, ...other.records])
+  assert.throws(
+    () => loadBundle(mixed, bothKeys, memorySerials()),
+    refusedWith('docs_bundle_refused'),
+  )
+  assert.equal(loadBundle(keys.signed(body(1)), bothKeys, memorySerials()).serial, 1)
 })
 
 // @obligation AC-54
 void test('AC-54 (PI-11): docs search pages its answers and refuses a made-up cursor', () => {
-  const keys = keyPair()
-  const run = source({ key: keys.publicPem, bundle: signed(keys.privatePem, body(1)) })
+  const keys = docsLocks()
+  const run = source({ key: keys.keyText, bundle: keys.signed(body(1)) })
   const first = docsSearch(run, { query: 'release guide' })
   assert.equal(first.answers.length, 5)
   assert.ok(first.next_cursor !== undefined)
@@ -176,28 +191,64 @@ void test('the file serial store starts at zero and keeps the highest serial', (
 })
 
 // @obligation AC-56
-void test('AC-56 (PI-11): the build script signs a bundle with a key from outside the repository and refuses one inside', () => {
+// @obligation AC-28
+void test('AC-28 AC-56 (PI-11): the build script signs a bundle with both locks from keys outside the repository and refuses one inside', () => {
   const folder = mkdtempSync(join(tmpdir(), 'docs-bundle-'))
   try {
-    const keys = keyPair()
+    const keys = docsLocks()
     mkdirSync(join(folder, 'pages'))
     writeFileSync(
       join(folder, 'pages', 'start.md'),
       '# Start here\n\nRelease an agent to staging.\n',
     )
-    writeFileSync(join(folder, 'docs.key'), keys.privatePem)
+    writeFileSync(join(folder, 'ecdsa.key'), keys.privatePems['ecdsa-p256-sha256'])
+    writeFileSync(join(folder, 'mldsa.key'), keys.privatePems['ml-dsa-65'])
     const out = join(folder, 'bundle.json')
+    const records = join(folder, 'docs-key.pub')
     const script = join(repo, 'scripts/docs-bundle.mjs')
     const args = ['--pages', join(folder, 'pages'), '--serial', '3', '--days', '30']
-    execFileSync('node', [script, ...args, '--key', join(folder, 'docs.key'), '--out', out])
-    const run = source({ key: keys.publicPem, bundle: readFileSync(out, 'utf8') })
+    const locks = [
+      '--ecdsa-key',
+      join(folder, 'ecdsa.key'),
+      '--mldsa-key',
+      join(folder, 'mldsa.key'),
+    ]
+    execFileSync('node', [script, ...args, ...locks, '--out', out, '--records', records])
+    const envelope = JSON.parse(readFileSync(out, 'utf8')) as { signatures: { keyid: string }[] }
+    const written = JSON.parse(readFileSync(records, 'utf8')) as { kid: string; alg: string }[]
+    assert.deepEqual(
+      written.map((record) => record.alg),
+      ['ecdsa-p256-sha256', 'ml-dsa-65'],
+    )
+    assert.deepEqual(
+      envelope.signatures.map((sig) => sig.keyid),
+      keys.records.map((record) => record.kid),
+    )
+    assert.deepEqual(
+      written.map((record) => record.kid),
+      keys.records.map((record) => record.kid),
+    )
+    const run = source({ key: keys.keyText, bundle: readFileSync(out, 'utf8') })
     assert.equal(docsSearch(run, { query: 'staging' }).answers[0]?.title, 'Start here')
+    const inside = [
+      '--ecdsa-key',
+      join(repo, 'package.json'),
+      '--mldsa-key',
+      join(folder, 'mldsa.key'),
+    ]
     assert.throws(
-      () =>
-        execFileSync('node', [script, ...args, '--key', join(repo, 'package.json')], {
-          stdio: 'pipe',
-        }),
+      () => execFileSync('node', [script, ...args, ...inside], { stdio: 'pipe' }),
       /inside the repository/,
+    )
+    const swapped = [
+      '--ecdsa-key',
+      join(folder, 'mldsa.key'),
+      '--mldsa-key',
+      join(folder, 'ecdsa.key'),
+    ]
+    assert.throws(
+      () => execFileSync('node', [script, ...args, ...swapped, '--out', out], { stdio: 'pipe' }),
+      /must be a ecdsa-p256-sha256 private key/,
     )
   } finally {
     rmSync(folder, { recursive: true, force: true })
