@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -13,7 +14,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/cryptowire"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/twolock"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
@@ -50,6 +53,9 @@ type wiring struct {
 	environ func() []string
 	ctx     context.Context
 	sweeps  *sync.WaitGroup
+	// crypto is the connector's started cryptography: its key store signs the audit records that store a request.
+	// Nil leaves the audit log without a lock signer, so such a record is refused rather than written with one lock.
+	crypto *cryptowire.Wired
 }
 
 func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
@@ -265,15 +271,15 @@ func imageKeyOf(pemText string) (cryptojob.PublicKey, error) {
 	return imagesig.ParseKey([]byte(pemText))
 }
 
-// pinnedOf pins Egret's document key under its key id with the scheme its key entry declares, and the root key that
-// alone may rotate the set when one is set. The scheme is ecdsa-p256-sha256 unless BAORI_EGRET_DOCUMENT_SCHEME names
-// another; a key that does not fit its scheme stops the connector with the unsupported-key sentence.
+// pinnedOf pins Egret's keys. When Egret publishes its long-lived key records (BAORI_EGRET_KEY_RECORDS, a JSON list
+// of {kid, alg, pub, generation, validFrom}), its documents verify by generation under both locks (FR-48). Otherwise
+// it pins Egret's document key under its key id with the scheme its key entry declares, the one-signature rule of an
+// Egret that publishes no records yet; a customer's and a person's own keys stay plain pins everywhere (C4). The root
+// key that alone may rotate the set is pinned when one is set. The scheme is ecdsa-p256-sha256 unless
+// BAORI_EGRET_DOCUMENT_SCHEME names another; a key that does not fit stops the connector with the unsupported-key
+// sentence.
 func pinnedOf(env func(string) string) (egret.Pinned, error) {
 	scheme := dsse.Scheme(or(env("BAORI_EGRET_DOCUMENT_SCHEME"), string(dsse.SchemeECDSAP256SHA256)))
-	document, err := publicOf(egret.Secret(env, "BAORI_EGRET_DOCUMENT_KEY"))
-	if err != nil {
-		return egret.Pinned{}, err
-	}
 	var root *dsse.Key
 	if encoded := egret.Secret(env, "BAORI_EGRET_ROOT_KEY"); encoded != "" {
 		public, err := publicOf(encoded)
@@ -282,8 +288,32 @@ func pinnedOf(env func(string) string) (egret.Pinned, error) {
 		}
 		root = &dsse.Key{ID: or(env("BAORI_EGRET_ROOT_KID"), defaultRootKid), Scheme: scheme, Public: public}
 	}
+	if published := egret.Secret(env, keyRecordsSetting); published != "" {
+		return lockedPins(root, published)
+	}
+	document, err := publicOf(egret.Secret(env, "BAORI_EGRET_DOCUMENT_KEY"))
+	if err != nil {
+		return egret.Pinned{}, err
+	}
 	kid := or(env("BAORI_EGRET_DOCUMENT_KID"), defaultKid)
 	pinned, err := egret.NewPinnedKeys(root, dsse.Key{ID: kid, Scheme: scheme, Public: document})
+	if err != nil {
+		return egret.Pinned{}, fmt.Errorf("the pinned Egret keys are refused: %s", refusalSentence(err))
+	}
+	return pinned, nil
+}
+
+// keyRecordsSetting holds Egret's published long-lived key records.
+const keyRecordsSetting = "BAORI_EGRET_KEY_RECORDS"
+
+// lockedPins pins Egret's key records, so only a whole generation passes.
+func lockedPins(root *dsse.Key, published string) (egret.Pinned, error) {
+	var records []twolock.KeyRecord
+	if err := json.Unmarshal([]byte(published), &records); err != nil {
+		return egret.Pinned{}, fmt.Errorf("%s is not a JSON list of Egret's key records; copy it from Egret again",
+			keyRecordsSetting)
+	}
+	pinned, err := egret.NewPinnedLocks(root, records)
 	if err != nil {
 		return egret.Pinned{}, fmt.Errorf("the pinned Egret keys are refused: %s", refusalSentence(err))
 	}

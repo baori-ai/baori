@@ -90,6 +90,19 @@ func (s *Schedule) Tick(ctx context.Context) ([]Added, error) {
 	return added, nil
 }
 
+// First adds the first server-signing generation, announced at once, when the store holds none: nothing has seen
+// this server's locks yet, so there is nothing to wait for. A store that holds one is left as it is.
+func (s *Schedule) First(ctx context.Context) ([]Added, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	entries, err := s.Store.List(ctx, keystore.PurposeServerSigning)
+	if err != nil || len(entries) > 0 {
+		return nil, err
+	}
+	now := s.Now()
+	return s.addGeneration(ctx, now, now)
+}
+
 // period is the change period of a purpose.
 func (s *Schedule) period(p keystore.Purpose) time.Duration {
 	if p == keystore.PurposeServerSigning {

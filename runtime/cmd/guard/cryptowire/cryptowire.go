@@ -61,7 +61,7 @@ const (
 // The key export's request shape, as the CLI's crypto:export-keys sends it.
 const (
 	ExportPathHeader    = "x-baori-export-path"
-	ExportStatementType = "application/vnd.baori.crypto-export.v1+json"
+	ExportStatementType = dsse.PayloadTypeCryptoExport // the contract type the presence helper signs
 	exportAction        = "crypto.export-keys"
 	statementFreshness  = 5 * time.Minute
 	maxStatement        = 64 << 10

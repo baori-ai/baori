@@ -7,18 +7,28 @@ import { pae, type Signer } from '@baori/contract/signing'
 import { policyStrictKey, signerChoice, thisLaptop } from '@baori/signer'
 
 import { badFlag } from '../../errors/cli.js'
+import { guardHeaders } from '../guard/guard-call.js'
 import type { Io } from '../io.js'
 
-const usage = 'baori crypto:export-keys --to <a new file path> --url <where the guard answers>'
+const usage =
+  'baori crypto:export-keys --to <a new file path> --url <where the guard answers> [--key <an operator key>]'
 const statementType = 'application/vnd.baori.crypto-export.v1+json'
 const logFile = '.baori/crypto-export.log'
 const needsPresence =
   'the key export needs your presence; confirm it when asked and run it again. Nothing was written'
 
+/** Where the guard answers and the operator key it is called with; the dev key in fakes mode when absent. */
+export interface GuardAt {
+  readonly url: string
+  readonly key?: string | undefined
+}
+
 /** What baori crypto:export-keys was told. */
 export interface ExportKeysFlags {
   readonly to: string
   readonly url: string
+  /** The operator key the guard's key export needs; the dev key in fakes mode when absent. */
+  readonly key?: string
 }
 
 /** What the guard answers once it has verified presence and written the file: who and the key ids. */
@@ -38,31 +48,31 @@ export interface LogLine {
 /** What the command reaches outside itself: the presence signer, the guard, the log and the clock. */
 export interface ExportKeysSeams {
   readonly signer?: (root: string, project: string) => Promise<Signer>
-  /** Sends the signed statement and the path to the guard's key export; refuses with a sentence. */
-  readonly send?: (url: string, statement: Uint8Array, path: string) => Promise<ExportAnswer>
+  /** Sends the signed statement and the path to the guard's key export, under the key given; refuses with a sentence. */
+  readonly send?: (guard: GuardAt, statement: Uint8Array, path: string) => Promise<ExportAnswer>
   /** Records one event with who and key ids only, never material. */
   readonly log?: (root: string, line: LogLine) => Promise<void>
   readonly clock?: () => Date
   readonly project?: string
 }
 
-/** Reads the flags of baori crypto:export-keys: the new file and the guard's address. */
+/** Reads the flags of baori crypto:export-keys: the new file, the guard's address and the operator key. */
 export function exportKeysFlagsOf(
   args: readonly string[],
   env: NodeJS.ProcessEnv = process.env,
 ): ExportKeysFlags {
   const { values } = parseArgs({
     args: [...args],
-    options: { to: { type: 'string' }, url: { type: 'string' } },
+    options: { to: { type: 'string' }, url: { type: 'string' }, key: { type: 'string' } },
     strict: false,
   })
-  const [to, url] = [values.to, values.url ?? env.BAORI_GUARD_URL]
+  const [to, url, key] = [values.to, values.url ?? env.BAORI_GUARD_URL, values.key]
   if (
     typeof to !== 'string' ||
     to === '' ||
-    args.some((a) => !/^--(to|url)$/u.test(a) && a.startsWith('-'))
+    args.some((a) => !/^--(to|url|key)(=.*)?$/u.test(a) && a.startsWith('-'))
   ) {
-    throw badFlag('crypto:export-keys takes --to, a path for the new file, and --url', usage)
+    throw badFlag('crypto:export-keys takes --to, a path for the new file, --url and --key', usage)
   }
   if (typeof url !== 'string' || url === '') {
     throw badFlag(
@@ -70,7 +80,7 @@ export function exportKeysFlagsOf(
       usage,
     )
   }
-  return { to, url }
+  return { to, url, ...(typeof key === 'string' && key !== '' ? { key } : {}) }
 }
 
 const presenceSigner = async (root: string, project: string): Promise<Signer> =>
@@ -80,13 +90,13 @@ const presenceSigner = async (root: string, project: string): Promise<Signer> =>
   })
 
 const sendToGuard = async (
-  url: string,
+  { url, key }: GuardAt,
   statement: Uint8Array,
   path: string,
 ): Promise<ExportAnswer> => {
   const reply = await fetch(`${url.replace(/\/+$/u, '')}/api/crypto/export-keys`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-baori-export-path': path },
+    headers: { ...guardHeaders(key), 'x-baori-export-path': path },
     body: statement as BodyInit,
   }).catch(() => undefined)
   if (reply?.ok !== true)
@@ -148,12 +158,14 @@ export async function exportKeysCommand(
     await refuse('')
     throw badFlag(needsPresence, usage)
   }
-  const answer = await (seams.send ?? sendToGuard)(flags.url, signed.statement, path).catch(
-    async (error: unknown) => {
-      await refuse(signed.signer.keyid)
-      throw error
-    },
-  )
+  const answer = await (seams.send ?? sendToGuard)(
+    { url: flags.url, key: flags.key },
+    signed.statement,
+    path,
+  ).catch(async (error: unknown) => {
+    await refuse(signed.signer.keyid)
+    throw error
+  })
   const { who, keyIds } = answer
   await log(io.cwd, { event: 'crypto.export-keys', at: at(), who, keyIds: [...keyIds] })
   io.out(

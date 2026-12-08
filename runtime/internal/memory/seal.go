@@ -119,6 +119,11 @@ const (
 type Sealer struct {
 	random io.Reader
 	keys   Rotation
+	// ring, when set, is the one ring the sealer seals and opens under: the key store's memory keys, each id naming
+	// exactly the bytes stored under it.
+	ring cryptojob.KeyRing
+	// live and previous are the ids a rotating sealer names its two keys by.
+	live, previous cryptojob.KeyID
 }
 
 // Rotation gives the current key and the previous one, nil when there is none.
@@ -131,32 +136,47 @@ func NewSealer(key []byte, random io.Reader) (*Sealer, error) {
 
 // NewRotating makes a sealer that reads its keys on each use, and checks them once now.
 func NewRotating(keys Rotation, random io.Reader) (*Sealer, error) {
-	s := &Sealer{random: random, keys: keys}
+	return NewRotatingAs(LiveKeyID, PreviousKeyID, keys, random)
+}
+
+// NewRotatingAs is NewRotating with the key ids its tags name, so a sealer whose keys are derived for another use (a
+// run input, a sign-in) never names its bytes by the memory key's id: one material per key id.
+func NewRotatingAs(live, previous cryptojob.KeyID, keys Rotation, random io.Reader) (*Sealer, error) {
+	s := &Sealer{random: random, keys: keys, live: live, previous: previous}
 	if _, err := s.rings(); err != nil {
 		return nil, err
 	}
 	return s, nil
 }
 
+// NewKeyed makes a sealer over a ring of the key store (FR-45): it seals under the ring's current key and opens a
+// tagged value under the key its tag names, a value sealed before the tag under the ring's legacy keys.
+func NewKeyed(ring cryptojob.KeyRing, random io.Reader) *Sealer {
+	return &Sealer{random: random, ring: ring}
+}
+
 // rings gives the ring of the current and previous keys under their ids, then, when there is a previous key, a ring
 // that reads the live id as the previous key: a value sealed under the live key before the keys were rotated.
 func (s *Sealer) rings() ([]cryptojob.KeyRing, error) {
+	if s.ring != nil {
+		return []cryptojob.KeyRing{s.ring}, nil
+	}
 	current, previous, err := s.keys()
 	if err != nil {
 		return nil, err
 	}
-	live, err := keyOf(LiveKeyID, current)
+	live, err := keyOf(s.live, current)
 	if err != nil {
 		return nil, err
 	}
 	if previous == nil {
 		return []cryptojob.KeyRing{sealing.NewRing(live)}, nil
 	}
-	before, err := keyOf(PreviousKeyID, previous)
+	before, err := keyOf(s.previous, previous)
 	if err != nil {
 		return nil, err
 	}
-	rotated, err := keyOf(LiveKeyID, previous)
+	rotated, err := keyOf(s.live, previous)
 	if err != nil {
 		return nil, err
 	}

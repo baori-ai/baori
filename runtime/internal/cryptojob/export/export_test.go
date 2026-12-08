@@ -232,3 +232,29 @@ func TestExportRefusesAStoreOrDiskFailureAndWritesNothing(t *testing.T) {
 		}
 	}
 }
+
+// The export reads a key's material through the key store's export reader; a key with none is refused by key id.
+func TestTheStoreMaterialReaderGivesTheStoredBytesAndRefusesAKeyWithNone(t *testing.T) {
+	store := keystore.Open(keystore.Memory())
+	material := bytes.Repeat([]byte{8}, 32)
+	now := time.Now()
+	if err := store.Add(t.Context(), keystore.Entry{
+		ID: "s1:export-read", Algorithm: exportCipher, Purpose: keystore.PurposeMemorySeal, Generation: "s1:export-read",
+		ValidFrom: now, AnnounceAt: &now,
+	}, material); err != nil {
+		t.Fatal(err)
+	}
+	k, err := store.Get(t.Context(), "s1:export-read")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := storeMaterial(k); err != nil || !bytes.Equal(got, material) {
+		t.Fatalf("the store reader gave %v", err)
+	}
+	if _, err := storeMaterial(keystore.Key{Entry: keystore.Entry{ID: "s1:export-none"}}); !errors.Is(err, ErrMaterial) {
+		t.Fatalf("a key with no material gave %v", err)
+	}
+}
+
+// exportCipher is the cipher of the memory key the store reader test keeps.
+const exportCipher = "aes-256-gcm"

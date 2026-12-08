@@ -15,7 +15,13 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/keystore"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/keystore/envimport"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/rotation"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/sealing"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/suite"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
@@ -51,6 +57,7 @@ func newSecretsGuard(t *testing.T, env map[string]string) *secretsGuard {
 		t.Fatal(err)
 	}
 	read := func(key string) string { return env[key] }
+	parsed.store = filepath.Join(t.TempDir(), "storage", "baori.db") // its key folder is the test's own
 	g.s = serving{options: parsed, logger: slogTo(g.logs), clock: g.clock, env: read}
 	withSecrets(&g.s)
 	return g
@@ -114,31 +121,92 @@ func TestAC35ARotatedModelKeyInTheFileSourceIsUsedAfterFiveMinutesWithNoRestart(
 	g.clean(oldModelKey, newModelKey)
 }
 
-func TestAC35ARotatedMemoryKeyInTheFileSourceSealsAfterFiveMinutesWithNoRestart(t *testing.T) {
+// A memory key changes through the key store's rotation, then a restart: new fields seal under the new stored key
+// alone, a field sealed before the change still opens, and a memory key changed in the file source is refused at the
+// next start rather than silently sealing under other bytes under the same key id.
+func TestAC35ARotatedMemoryKeyInTheKeyStoreSealsAfterARestart(t *testing.T) {
 	g := newSecretsGuard(t, nil)
-	old, current := memoryKeys(t)
+	every := memoryKeyPeriod(t)
+	g.clock.Set(time.Now().Add(-every - rotation.DefaultAnnounceLead - time.Hour)) // the new key is announced by now
+	old, other := memoryKeys(t)
 	g.put(memoryrules.KeyEnv, old)
-	remembered, err := memoryOf(g.s)
+	context := []byte("bound")
+	before, _ := g.started().Sealer.SealValue("ada@example.com", context)
+	g.pass(every)
+	if err := g.s.crypto.Rotate(t.Context(), nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	g.pass(rotation.DefaultAnnounceLead)
+	g.s.crypto = nil // the restart
+	restarted := g.started()
+	rotated := currentMemoryKey(t, g.s.crypto.Store)
+	after := sealed(t, restarted.Sealer)
+	if opensUnder(t, rotated, after, context) != nil || opensUnder(t, storedEnvKey(t, old), after, context) == nil {
+		t.Error("after the rotation a new field is not sealed under the rotated key alone")
+	}
+	if opened, err := restarted.Sealer.OpenValue(before, context); opened != "ada@example.com" || err != nil {
+		t.Errorf("a field sealed before the rotation gave %v %v", opened, err)
+	}
+	g.put(memoryrules.KeyEnv, other)
+	g.pass(secrets.Cache)
+	g.s.crypto = nil
+	if _, err := startCrypto(t.Context(), &g.s); err == nil || !strings.Contains(err.Error(), string(envimport.LiveID)) {
+		t.Errorf("a memory key changed in the file source gave %v", err)
+	}
+	g.clean(old, other)
+}
+
+// memoryKeyPeriod is the shipped suite's memory key change period.
+func memoryKeyPeriod(t *testing.T) time.Duration {
+	t.Helper()
+	shipped, err := suite.Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	context := []byte("bound")
-	before, _ := remembered.Sealer.SealValue("ada@example.com", context)
-	g.put(memoryrules.KeyEnv, current)
-	g.put(memoryrules.PreviousKeyEnv, old)
-	g.pass(secrets.Cache - time.Second)
-	if opensUnder(t, old, before, context) != nil || opensUnder(t, old, sealed(t, remembered.Sealer), context) != nil {
-		t.Error("before 5 minutes the cached key was not kept")
+	return shipped.Rotation.MemoryKey
+}
+
+// currentMemoryKey is the one current memory key of a key store, which must be one its rotation made.
+func currentMemoryKey(t *testing.T, store keystore.Store) keystore.Key {
+	t.Helper()
+	current, err := store.Current(t.Context(), keystore.PurposeMemorySeal, time.Now())
+	if err != nil || len(current) != 1 || current[0].ID == envimport.LiveID {
+		t.Fatalf("after the rotation the current memory key is %+v, %v", current, err)
 	}
-	g.pass(time.Second)
-	after := sealed(t, remembered.Sealer)
-	if opensUnder(t, current, after, context) != nil || opensUnder(t, old, after, context) == nil {
-		t.Error("after 5 minutes a new field is not sealed under the rotated key alone")
+	return current[0]
+}
+
+// started starts the guard's cryptography on its key folder, then its live memory store.
+func (g *secretsGuard) started() *memorystep.Store {
+	g.t.Helper()
+	if _, err := startCrypto(g.t.Context(), &g.s); err != nil {
+		g.t.Fatal(err)
 	}
-	if opened, err := remembered.Sealer.OpenValue(before, context); opened != "ada@example.com" || err != nil {
-		t.Errorf("a field sealed before the rotation gave %v %v", opened, err)
+	store, err := memoryOf(g.s)
+	if err != nil {
+		g.t.Fatal(err)
 	}
-	g.clean(old, current)
+	return store
+}
+
+// storedEnvKey is the key store key envimport makes of an environment memory key: its bytes under s1:env-live.
+func storedEnvKey(t *testing.T, root string) keystore.Key {
+	t.Helper()
+	material, _ := hex.DecodeString(root)
+	store := keystore.Open(keystore.Memory())
+	if _, err := envimport.Import(t.Context(), store, func(name string) string {
+		if name == memoryrules.KeyEnv {
+			return root
+		}
+		return ""
+	}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	k, err := store.Get(t.Context(), envimport.LiveID)
+	if err != nil || !keystore.Holds(k, material) {
+		t.Fatalf("the stored environment key: %v", err)
+	}
+	return k
 }
 
 func sealed(t *testing.T, sealer *memoryrules.Sealer) string {
@@ -150,14 +218,14 @@ func sealed(t *testing.T, sealer *memoryrules.Sealer) string {
 	return text
 }
 
-func opensUnder(t *testing.T, root, text string, context []byte) error {
+// opensUnder opens a sealed value with a sealer over the one key store key given.
+func opensUnder(t *testing.T, k keystore.Key, text string, context []byte) error {
 	t.Helper()
-	key, _ := hex.DecodeString(root)
-	sealer, err := memoryrules.NewSealer(memoryrules.Derive(key).Seal, rand.Reader)
+	secret, err := k.Secret(time.Time{}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = sealer.OpenValue(text, context)
+	_, err = memoryrules.NewKeyed(sealing.NewRing(secret), rand.Reader).OpenValue(text, context)
 	return err
 }
 

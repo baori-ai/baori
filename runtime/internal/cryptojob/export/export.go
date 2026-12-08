@@ -63,11 +63,18 @@ func purposes() []keystore.Purpose {
 	}
 }
 
-// materialOf reads a key's material for the export. The key store keeps material unexported; until it gives an
-// export reader, this refuses, naming the key id only.
+// materialOf reads a key's material for the export through the key store's export reader; a key with none is
+// refused, naming the key id only.
 //
 //nolint:gochecknoglobals // the one seam to the key store's material reader
-var materialOf = defaultMaterial
+var materialOf = storeMaterial
+
+func storeMaterial(k keystore.Key) ([]byte, error) {
+	if material := keystore.ExportMaterial(k); len(material) > 0 {
+		return material, nil
+	}
+	return defaultMaterial(k)
+}
 
 func defaultMaterial(k keystore.Key) ([]byte, error) {
 	return nil, fmt.Errorf("the key store gives no material for key %s; use a build whose key store exports keys: %w",

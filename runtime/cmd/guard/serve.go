@@ -29,6 +29,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -404,6 +405,7 @@ func startCrypto(ctx context.Context, s *serving) (*cryptowire.Wired, error) {
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: %w", err)
 	}
+	egret.SetStricter(crypto.Strict) // version agreement holds every sender to the customer's floor (FR-35)
 	s.crypto = crypto
 	return crypto, nil
 }
@@ -417,8 +419,8 @@ func cryptoStateDir(o serveOptions) string {
 	return filepath.Join(filepath.Dir(filepath.Clean(o.store)), "crypto")
 }
 
-// startTickers starts the held wakes ticker, then the key changes: it runs the key change schedule, the re-lock sweep and retirement
-// every hour on a guard that keeps memory records, until the guard stops.
+// startTickers starts the held wakes ticker, then the key changes: it runs the key change schedule, the re-lock sweep
+// and retirement every hour on a guard that keeps memory records, until the guard stops.
 func startTickers(
 	ctx context.Context, owner *sync.WaitGroup, s serving, crypto *cryptowire.Wired, records memorywire.Driver,
 	held func(),

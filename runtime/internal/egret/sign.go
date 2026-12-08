@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -15,7 +14,9 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/stricter"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/suite"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/version"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 )
 
@@ -216,22 +217,33 @@ func agreeFor(job suite.Job, theirs string) (suite.Version, error) {
 			Reason: "this server's crypto suite does not load; use the shipped suite",
 		})
 	}
-	sent, err := suite.ParseVersion(theirs)
-	if err != nil || sent.Less(own.Floor) {
-		shown := theirs
-		if shown == "" {
-			shown = "none"
-		}
-		return suite.Version{}, refused(&cryptojob.Refusal{
-			Job: job, Err: cryptojob.ErrBelowFloor,
-			Reason: fmt.Sprintf("the other server speaks crypto suite %s, below this server's floor %s; "+
-				"update the older server", shown, own.Floor),
-		})
+	strictMu.RLock()
+	strict := strictSetting
+	strictMu.RUnlock()
+	agreed, err := version.Agree(own.Version, version.Floor(own, strict), theirs)
+	if r := (*cryptojob.Refusal)(nil); errors.As(err, &r) {
+		r.Job = job // the job the refused exchange runs under: a request signature or the enrolment proof
 	}
-	if sent.Less(own.Version) {
-		return sent, nil
+	if err != nil {
+		return suite.Version{}, refused(err)
 	}
-	return own.Version, nil
+	return agreed, nil
+}
+
+// The customer's stricter setting the guard applied at start (FR-35): its floor raises the floor agreement holds a
+// sender to. Nil is the release floor.
+//
+//nolint:gochecknoglobals // set once at start-up by the crypto wiring
+var (
+	strictMu      sync.RWMutex
+	strictSetting *stricter.Setting
+)
+
+// SetStricter gives version agreement the customer's stricter setting, so a higher floor is held on every request.
+func SetStricter(st *stricter.Setting) {
+	strictMu.Lock()
+	defer strictMu.Unlock()
+	strictSetting = st
 }
 
 // NonceSeen records a one-time number at a time and says whether it was seen before. A repeated number is a replay.

@@ -5776,6 +5776,7 @@ export interface SignerHelperRequest {
     | 'application/vnd.baori.licence.v1+json'
     | 'application/vnd.baori.config-version.v1+json'
     | 'application/vnd.baori.location-request.v1+json'
+    | 'application/vnd.baori.crypto-export.v1+json'
   /**
    * The standard base64 of the exact PAE bytes to sign.
    */
@@ -7065,6 +7066,7 @@ export const payloadTypes = [
   'application/vnd.baori.licence.v1+json',
   'application/vnd.baori.config-version.v1+json',
   'application/vnd.baori.location-request.v1+json',
+  'application/vnd.baori.crypto-export.v1+json',
 ] as const
 
 /** $defs.signatureRefusal of schema/common.json, in its order. */

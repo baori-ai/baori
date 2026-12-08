@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -18,6 +19,9 @@ import (
 	"github.com/baori-ai/baori/runtime/cmd/guard/storewire"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/controls"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/keystore"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/rotation"
 	"github.com/baori-ai/baori/runtime/internal/runfolder"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
@@ -28,6 +32,7 @@ import (
 	knowledgefake "github.com/baori-ai/baori/runtime/internal/knowledge/fake"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	memorywire "github.com/baori-ai/baori/runtime/internal/memory/wire"
 	modelcalls "github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/secrets"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
@@ -145,18 +150,26 @@ func sealedUnder(store *memorystep.Store, root []byte) (*memorystep.Store, error
 	return store, nil
 }
 
-// rotatingUnder gives a live store its keys: personal fields sealed under the current memory key read through the
-// secrets reader on each use, and opened under it or BAORI_MEMORY_KEY_PREVIOUS; subjects digested under the key read
-// at start, so a rotation does not lose the records of a subject until the guard restarts under the new key.
+// rotatingUnder gives a live store its keys: personal fields sealed and opened through the key store's memory keys,
+// each tag naming exactly the bytes stored under its id, and values sealed before the tag opened under the key derived
+// from each environment memory key; subjects digested under the key read at start.
 func rotatingUnder(s serving, store *memorystep.Store, root []byte) (*memorystep.Store, error) {
-	sealer, err := memoryrules.NewRotating(liveRotation(s, func(k memoryrules.Keys) []byte { return k.Seal }),
-		rand.Reader)
+	crypto, err := startCrypto(context.Background(), &s)
 	if err != nil {
-		return nil, fmt.Errorf("guard serve: %w", err)
+		return nil, err
 	}
-	store.Key, store.Sealer = memoryrules.Derive(root).Digest, sealer
+	crypto.Derived = keystore.DerivedFrom
+	crypto.SealerKeyed()
+	store.Key, store.Sealer = memoryrules.Derive(root).Digest, memoryrules.NewKeyed(crypto.MemoryRing(), rand.Reader)
 	return store, nil
 }
+
+// The key ids a run input is sealed under: its key is derived from the memory key for run inputs, so it never shares
+// the memory key's id (one material per key id).
+const (
+	inputLiveKeyID     cryptojob.KeyID = "s1:input-live"
+	inputPreviousKeyID cryptojob.KeyID = "s1:input-previous"
+)
 
 // memoryKeyOf reads the memory key through the secrets reader, its error naming where the reader looked.
 func memoryKeyOf(s serving) ([]byte, error) {
@@ -268,7 +281,7 @@ func sealInputs(s serving, st sealable) (*memoryrules.Sealer, error) {
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: %w", err)
 	}
-	sealer, err := memoryrules.NewRotating(rotation, rand.Reader)
+	sealer, err := memoryrules.NewRotatingAs(inputLiveKeyID, inputPreviousKeyID, rotation, rand.Reader)
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: %w", err)
 	}
@@ -349,7 +362,21 @@ func registerOtherKeyRecords(s serving, memory *memorystep.Store) {
 	subjects.Register(memoryerase.PreviousKeyRecords{
 		Driver: memory.Driver, Start: memory.Key,
 		Keys: liveRotation(s, func(k memoryrules.Keys) []byte { return k.Digest }), Older: olderDigests(s),
+		Rotated: rotatedSubjects(s),
 	})
+}
+
+// rotatedSubjects gives a subject as digested under every memory key the key store keeps, the keys its rotation made
+// too, or none on a guard whose cryptography has not started.
+func rotatedSubjects(s serving) func(ctx context.Context, tenant, kind, id string) ([]memorywire.Subject, error) {
+	crypto := s.crypto
+	if crypto == nil {
+		return nil
+	}
+	now := s.clockNow()
+	return func(ctx context.Context, tenant, kind, id string) ([]memorywire.Subject, error) {
+		return rotation.Subjects(ctx, crypto.Store, crypto.DigestKey, now(), tenant, kind, id)
+	}
 }
 
 // olderDigests reads BAORI_MEMORY_KEYS_OLDER through the secrets reader on each use and gives the digest key of each.

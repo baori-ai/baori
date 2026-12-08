@@ -301,6 +301,20 @@ func Holds(k Key, material []byte) bool {
 	return len(k.material) > 0 && subtle.ConstantTimeCompare(k.material, material) == 1
 }
 
+// ExportMaterial gives a copy of a key's material, for the presence-gated key export (FR-36) only. Nothing else
+// reads material out of the store; the caller writes it to the owner-only export file and nowhere else.
+func ExportMaterial(k Key) []byte { return append([]byte(nil), k.material...) }
+
+// DerivedFrom gives what derive makes from a copy of a key's material, such as the subject digest key of a memory
+// key (memory.Derive(root).Digest), so the material itself never leaves the store's side. It is nil for a key with
+// no material.
+func DerivedFrom(k Key, derive func(material []byte) []byte) []byte {
+	if len(k.material) == 0 || derive == nil {
+		return nil
+	}
+	return derive(append([]byte(nil), k.material...))
+}
+
 // ring is the key ring of one purpose over a store. The store is asked on each use, so a key announced or retired by
 // another replica is seen without a restart.
 type ring struct {

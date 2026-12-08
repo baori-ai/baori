@@ -9,6 +9,7 @@ import type { CryptoReport } from '@baori/contract/crypto'
 
 import { cryptoCommand, cryptoFlagsOf, readCryptoReport } from '../src/cli/crypto/crypto-command.js'
 import { connectionText, cryptoLines } from '../src/cli/crypto/crypto-text.js'
+import { keep } from './cli-support.js'
 
 const report = (over: Partial<CryptoReport> = {}): CryptoReport => ({
   suite: '2026.06',
@@ -182,4 +183,41 @@ void test('AC-54 no output holds key material, even from a server that sent extr
     assert.ok(!/BEGIN [A-Z ]*PRIVATE KEY/.test(text))
     assert.ok(!/quantum-proof|unbreakable|most secure/i.test(text))
   }
+})
+
+// @obligation AC-50
+void test('AC-50 baori crypto --key sends the operator key, and no key sends the dev key', async () => {
+  assert.deepEqual(cryptoFlagsOf(['--url', 'http://g', '--key', 'op-key'], {}), {
+    json: false,
+    url: 'http://g',
+    key: 'op-key',
+  })
+  const auth: (string | null)[] = []
+  const original = globalThis.fetch
+  globalThis.fetch = (_: unknown, init?: RequestInit) => {
+    auth.push(new Headers(init?.headers).get('authorization'))
+    return Promise.resolve(new Response(JSON.stringify(report())))
+  }
+  try {
+    await readCryptoReport('http://g', 'op-key')
+    await readCryptoReport('http://g')
+  } finally {
+    globalThis.fetch = original
+  }
+  assert.equal(auth[0], 'Bearer op-key')
+  assert.ok(auth[1] !== null && auth[1] !== 'Bearer op-key', 'no --key sends the dev key')
+  const keys: (string | undefined)[] = []
+  await cryptoCommand(
+    {
+      json: true,
+      url: 'http://g',
+      key: 'op-key',
+      read: (_url, key) => {
+        keys.push(key)
+        return Promise.resolve(report())
+      },
+    },
+    keep('.'),
+  )
+  assert.deepEqual(keys, ['op-key'])
 })

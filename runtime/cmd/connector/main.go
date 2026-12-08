@@ -37,15 +37,17 @@ func runMain(args []string, env func(string) string, stderr io.Writer,
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	if err := startCrypto(ctx, env); err != nil {
+	crypto, err := startCrypto(ctx, env)
+	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "connector: stopped:", err)
 		return 1
 	}
 	sweeps := &sync.WaitGroup{}
 	w := wiring{
 		clock: scheduler.SystemClock{}, log: stderr, listen: listenTCP, environ: os.Environ, ctx: ctx, sweeps: sweeps,
+		crypto: crypto,
 	}
-	err := serve(env, w.wire)
+	err = serve(env, w.wire)
 	cancel()
 	sweeps.Wait()
 	if err != nil {
@@ -69,12 +71,11 @@ func commands() map[string]func(context.Context, local) error {
 
 // startCrypto refuses, before anything listens, a GODEBUG setting that turns off the suite's key exchange, then
 // starts the connector's cryptography: the suite, the agreement recorder and the key store beside its state file.
-func startCrypto(ctx context.Context, env func(string) string) error {
+func startCrypto(ctx context.Context, env func(string) string) (*cryptowire.Wired, error) {
 	if err := cryptowire.Check(env); err != nil {
-		return err
+		return nil, err
 	}
-	_, err := cryptowire.Start(ctx, cryptowire.Config{Env: env, StateDir: cryptoStateDir(env("BAORI_CONNECTOR_STATE"))})
-	return err
+	return cryptowire.Start(ctx, cryptowire.Config{Env: env, StateDir: cryptoStateDir(env("BAORI_CONNECTOR_STATE"))})
 }
 
 // cryptoStateDir is crypto/ beside the connector's state file; none keeps agreements and keys in memory.

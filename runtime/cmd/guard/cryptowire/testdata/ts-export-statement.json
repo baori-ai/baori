@@ -1,0 +1,7 @@
+{
+  "keyid": "sha256:2aea347ea776d292379526da732505081481ed5e70f630e202a8f6105e032c9a",
+  "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE33s/8vaoMLbFQL9vpiGIALImhpwyBAyoYzl1MRuGN2Enfdrv7flK4i+LwDf6t5tZFFCND+Zx51EKT862tth1EQ==",
+  "path": "/baori-export-fixture/keys.json",
+  "at": "2026-12-08T10:00:00.000Z",
+  "statement": "{\"payloadType\":\"application/vnd.baori.crypto-export.v1+json\",\"payload\":\"eyJhY3Rpb24iOiJjcnlwdG8uZXhwb3J0LWtleXMiLCJwYXRoIjoiL2Jhb3JpLWV4cG9ydC1maXh0dXJlL2tleXMuanNvbiIsImF0IjoiMjAyNi0xMi0wOFQxMDowMDowMC4wMDBaIn0=\",\"signatures\":[{\"keyid\":\"sha256:2aea347ea776d292379526da732505081481ed5e70f630e202a8f6105e032c9a\",\"sig\":\"MEUCIQDHnNscGhHnzYzcaoexdVH50kdQZdkTzOpqaAdGpDJ1NQIgKqmC2MT8DZaKHGufrC3Twy0axpqs2waj8O1r3WO2+x0=\"}]}"
+}
