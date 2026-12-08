@@ -1,11 +1,7 @@
 package testenv
 
 import (
-	"crypto/aes"
-	"crypto/cipher"
-	"crypto/hmac"
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -16,6 +12,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/sealing"
 )
 
 // Retention is how long a held message is kept before it is deleted.
@@ -69,44 +68,112 @@ type Day struct {
 	Count int
 }
 
-// Store keeps held messages encrypted with AES-GCM, one file each, in one folder per day.
+// Store keeps held messages sealed through the sealing job, one file each, in one folder per day.
 type Store struct {
 	dir  string
-	aead cipher.AEAD
+	aead heldCipher
 	conn []byte
 	now  func() time.Time
 }
 
-// NewStore opens the store in dir under keys derived from the guard's sealing secret. The folder is made when missing.
+// The key ids a held message names. They are labels, never derived from the key.
+const (
+	heldKeyID    cryptojob.KeyID = "s1:held"
+	heldOldKeyID cryptojob.KeyID = "s1:held-hmac"
+	keySize                      = 32
+	legacyNonce                  = 12
+)
+
+// NewStore opens the store in dir under keys derived from the guard's sealing secret with the kdf job (HKDF-SHA256).
+// A message held before, under the old derivation (HMAC-SHA256 of the label), still opens while the crypto suite
+// accepts untagged values, and is sealed again under the new key when it is next read. The folder is made when
+// missing.
 func NewStore(dir string, secret []byte, now func() time.Time) (*Store, error) {
 	if len(secret) == 0 {
 		return nil, ErrNoKey
 	}
-	block, err := aes.NewCipher(derived(secret, heldLabel))
+	seal, err := derived(secret, heldLabel)
 	if err != nil {
-		return nil, fmt.Errorf("testenv: %w", err)
+		return nil, err
 	}
-	aead, err := cipher.NewGCM(block)
+	conn, err := derived(secret, connLabel)
 	if err != nil {
-		return nil, fmt.Errorf("testenv: %w", err)
+		return nil, err
+	}
+	aead, err := newHeldCipher(secret, seal)
+	if err != nil {
+		return nil, err
 	}
 	if err := os.MkdirAll(dir, dirMode); err != nil {
 		return nil, fmt.Errorf("testenv: the held folder: %w", err)
 	}
-	return &Store{dir: dir, aead: aead, conn: derived(secret, connLabel), now: now}, nil
+	return &Store{dir: dir, aead: aead, conn: conn, now: now}, nil
 }
 
-func derived(secret []byte, label string) []byte {
-	mac := hmac.New(sha256.New, secret)
-	mac.Write([]byte(label))
-	return mac.Sum(nil)
+// derived splits a key for one use out of the sealing secret with the kdf job.
+func derived(secret []byte, label string) ([]byte, error) {
+	key, err := cryptojob.DeriveKey(cryptojob.RawSecret(secret), nil, label, keySize)
+	if err != nil {
+		return nil, fmt.Errorf("testenv: %w", err)
+	}
+	return key, nil
+}
+
+// heldCipher seals held messages under the derived key, and opens those sealed before the tag under the old
+// derivation as legacy.
+type heldCipher struct {
+	ring *sealing.Ring
+}
+
+func newHeldCipher(secret, seal []byte) (heldCipher, error) {
+	current, err := sealing.NewKey(heldKeyID, seal)
+	if err != nil {
+		return heldCipher{}, fmt.Errorf("testenv: %w", err)
+	}
+	material, err := cryptojob.MAC(cryptojob.RawSecret(secret), []byte(heldLabel))
+	if err != nil {
+		return heldCipher{}, fmt.Errorf("testenv: %w", err)
+	}
+	old, err := sealing.NewKey(heldOldKeyID, material)
+	if err != nil {
+		return heldCipher{}, fmt.Errorf("testenv: %w", err)
+	}
+	return heldCipher{ring: sealing.NewRing(current).WithLegacy(old)}, nil
+}
+
+// NonceSize is the shortest a sealed message can be: the nonce of a message sealed before the tag.
+func (c heldCipher) NonceSize() int { return legacyNonce }
+
+// Seal appends to dst plaintext sealed under the current key and bound to ad, as cipher.AEAD does. The sealing job
+// draws its own nonce, so the one given is not used; nothing is appended when it cannot seal.
+func (c heldCipher) Seal(dst, _, plaintext, ad []byte) []byte {
+	sealed, err := c.seal(time.Now(), plaintext, ad)
+	if err != nil {
+		return dst
+	}
+	return append(dst, sealed...)
+}
+
+func (c heldCipher) seal(now time.Time, plaintext, ad []byte) ([]byte, error) {
+	return sealing.Seal(c.ring, now, plaintext, ad)
+}
+
+func (c heldCipher) open(now time.Time, sealed, ad []byte) ([]byte, cryptojob.Opened, error) {
+	return sealing.Open(now, sealed, ad, c.ring)
 }
 
 // ConnectionID is the opaque id a connection is counted under: it never carries the connection's own name.
 func (s *Store) ConnectionID(name string) string {
-	mac := hmac.New(sha256.New, s.conn)
-	mac.Write([]byte(name))
-	return hex.EncodeToString(mac.Sum(nil)[:8])
+	return s.stamp(name, 8)
+}
+
+// stamp is the first n bytes of the mac job over text under the connection key, as hex.
+func (s *Store) stamp(text string, n int) string {
+	sum, err := cryptojob.MAC(cryptojob.RawSecret(s.conn), []byte(text))
+	if err != nil || len(sum) < n {
+		return ""
+	}
+	return hex.EncodeToString(sum[:n])
 }
 
 // referenceLabel keys the reference a step is told for a held message, apart from the connection ids.
@@ -116,9 +183,7 @@ const referenceLabel = "held-reference:"
 // the sealing secret. It names the message in the step's own records but cannot be turned back into the id, so the
 // app or agent that sent the message can never ask for it to be sent on.
 func (s *Store) Reference(id string) string {
-	mac := hmac.New(sha256.New, s.conn)
-	mac.Write([]byte(referenceLabel + id))
-	return hex.EncodeToString(mac.Sum(nil)[:12])
+	return s.stamp(referenceLabel+id, 12)
 }
 
 // Put keeps a message encrypted under today's folder and gives its id.
@@ -134,11 +199,10 @@ func (s *Store) Put(held Held) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("testenv: %w", err)
 	}
-	nonce := make([]byte, s.aead.NonceSize())
-	if _, err := rand.Read(nonce); err != nil {
+	sealed, err := s.aead.seal(at, plain, []byte(held.ID))
+	if err != nil {
 		return "", fmt.Errorf("testenv: %w", err)
 	}
-	sealed := s.aead.Seal(nonce, nonce, plain, []byte(held.ID))
 	folder := filepath.Join(s.dir, day(at))
 	if err := os.MkdirAll(folder, dirMode); err != nil {
 		return "", fmt.Errorf("testenv: %w", err)
@@ -174,7 +238,8 @@ func (s *Store) Get(id string) (Held, error) {
 	if len(sealed) < s.aead.NonceSize() {
 		return Held{}, ErrSealed
 	}
-	plain, err := s.aead.Open(nil, sealed[:s.aead.NonceSize()], sealed[s.aead.NonceSize():], []byte(id))
+	now := s.now()
+	plain, opened, err := s.aead.open(now, sealed, []byte(id))
 	if err != nil {
 		return Held{}, ErrSealed
 	}
@@ -182,7 +247,23 @@ func (s *Store) Get(id string) (Held, error) {
 	if json.Unmarshal(plain, &held) != nil {
 		return Held{}, ErrSealed
 	}
+	if opened.Stale {
+		s.reseal(path, now, plain, id)
+	}
 	return held, nil
+}
+
+// reseal writes a message opened under an old key or the old format again, tagged under the current key. The new
+// file replaces the old one in one rename; when that fails the old one stays and is sealed again on the next read.
+func (s *Store) reseal(path string, now time.Time, plain []byte, id string) {
+	sealed, err := s.aead.seal(now, plain, []byte(id))
+	if err != nil {
+		return
+	}
+	next := path + ".next"
+	if os.WriteFile(next, sealed, fileMode) != nil || os.Rename(next, path) != nil {
+		_ = os.Remove(next)
+	}
 }
 
 // Delete removes a held message.

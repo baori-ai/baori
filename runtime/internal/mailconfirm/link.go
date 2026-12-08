@@ -6,8 +6,6 @@ package mailconfirm
 
 import (
 	"context"
-	"crypto/aes"
-	"crypto/cipher"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
@@ -16,6 +14,9 @@ import (
 	"fmt"
 	"sync"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/sealing"
 )
 
 // KeySize is the length of the key links are sealed with: an AES-256 key.
@@ -51,9 +52,13 @@ func (l Link) Addressee() string {
 	return l.To
 }
 
-// Links seals and opens link tokens with one AES-GCM key.
+// LinkKeyID is the key id a link token names. It is a label, never derived from the key.
+const LinkKeyID cryptojob.KeyID = "s1:link"
+
+// Links seals and opens link tokens with one key through the sealing job. A token starts with the published tag
+// naming its cipher and key id. A token sealed before the tag still opens as legacy while the crypto suite accepts it.
 type Links struct {
-	aead cipher.AEAD
+	ring *sealing.Ring
 }
 
 // NewLinks returns the sealer of one key.
@@ -61,9 +66,11 @@ func NewLinks(key []byte) (*Links, error) {
 	if len(key) != KeySize {
 		return nil, ErrKey
 	}
-	block, _ := aes.NewCipher(key)
-	aead, _ := cipher.NewGCM(block)
-	return &Links{aead: aead}, nil
+	k, err := sealing.NewKey(LinkKeyID, key)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrKey, err)
+	}
+	return &Links{ring: sealing.NewRing(k)}, nil
 }
 
 // Seal writes a link as an opaque token, giving the link a fresh id when it has none.
@@ -75,20 +82,20 @@ func (s *Links) Seal(link Link) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("sealing a link: %w", err)
 	}
-	nonce := make([]byte, s.aead.NonceSize())
-	_, _ = rand.Read(nonce)
-	sealed := s.aead.Seal(nonce, nonce, plain, nil)
+	sealed, err := sealing.Seal(s.ring, time.Now(), plain, nil)
+	if err != nil {
+		return "", fmt.Errorf("sealing a link: %w", err)
+	}
 	return base64.RawURLEncoding.EncodeToString(sealed), nil
 }
 
 // Open reads a token this key sealed, or refuses it with ErrLink.
 func (s *Links) Open(token string) (Link, error) {
 	raw, err := base64.RawURLEncoding.DecodeString(token)
-	if err != nil || len(raw) < s.aead.NonceSize() {
+	if err != nil {
 		return Link{}, ErrLink
 	}
-	size := s.aead.NonceSize()
-	plain, err := s.aead.Open(nil, raw[:size], raw[size:], nil)
+	plain, _, err := sealing.Open(time.Now(), raw, nil, s.ring)
 	if err != nil {
 		return Link{}, ErrLink
 	}
