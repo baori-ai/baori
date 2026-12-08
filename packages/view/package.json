@@ -1,6 +1,6 @@
 {
   "name": "@baori/view",
-  "version": "0.1.1",
+  "version": "1.0.0",
   "description": "The living view: draws an agent's plan and plays its runs. Code draws the screen; AI never does.",
   "license": "MIT",
   "repository": {
