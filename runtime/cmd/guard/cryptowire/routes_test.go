@@ -162,7 +162,7 @@ func TestTheExportIsPresenceGatedBoundToItsNameAndNeverAnswersMaterial(t *testin
 		t.Fatalf("a stale statement gave %d", rec.Code)
 	}
 	rec := exportCall(t, h, name, signedStatement(t, signer, name, time.Now()))
-	exported(t, rec, filepath.Join(state, "crypto", "exports", name),
+	exported(t, rec, filepath.Join(state, "exports", name),
 		func() int { return exportCall(t, h, name, signedStatement(t, signer, name, time.Now())).Code })
 	for _, text := range []string{rec.Body.String(), logged.String()} {
 		if strings.Contains(text, hexKey(7)) || strings.Contains(text, base64.StdEncoding.EncodeToString(
@@ -250,7 +250,7 @@ func TestTheExportRefusesANameThatIsNotAPlainFileNameAndWritesNothing(t *testing
 	if _, err := os.Stat(outside); err == nil {
 		t.Fatal("a refused name wrote outside the exports folder")
 	}
-	if entries, _ := os.ReadDir(filepath.Join(state, "crypto", "exports")); len(entries) != 0 {
+	if entries, _ := os.ReadDir(filepath.Join(state, "exports")); len(entries) != 0 {
 		t.Fatalf("a refused name wrote %d files", len(entries))
 	}
 	memoryOnly := started(t, Config{}).ExportHandler(PolicyPresence(func() (contract.TrustPolicy, bool) {

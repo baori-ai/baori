@@ -9,6 +9,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -367,25 +368,52 @@ func TestExportRefusesAFolderPathThatIsNotAFolder(t *testing.T) {
 }
 
 // A folder the guard cannot open or write refuses the export, logs the attempt and leaves nothing behind. Root reads
-// and writes every folder, so these modes are proven only for an ordinary user.
+// and writes every folder, so for root the same folders take the export, as an owner-only file: every user checks
+// what its modes give.
 func TestExportRefusesAFolderItCannotOpenOrWrite(t *testing.T) {
-	if os.Geteuid() == 0 {
-		return
-	}
+	root := os.Geteuid() == 0
 	f := newFixture(t)
 	parent := t.TempDir()
-	for mode, name := range map[os.FileMode]string{0o000: "closed", 0o500: "read-only"} {
-		dir := filepath.Join(parent, name)
-		if err := os.Mkdir(dir, mode); err != nil {
+	for _, c := range []struct {
+		mode os.FileMode
+		name string
+	}{{0o000, "closed"}, {0o500, "read-only"}} {
+		dir := filepath.Join(parent, c.name)
+		if err := os.Mkdir(dir, c.mode); err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { _ = os.Chmod(dir, 0o700) }) //nolint:gosec // the test's own temp folder
-		if _, err := Export(context.Background(), f.store, []byte("signed-by-a"), present("a"), dir, "keys.json",
-			f.log); err == nil {
+		path, err := Export(context.Background(), f.store, []byte("signed-by-a"), present("a"), dir, "keys.json",
+			f.log)
+		folderModeGave(t, root, c.name, path, err)
+	}
+	want := []string{EventRefused}
+	if root {
+		want = []string{EventExported, EventExported}
+	}
+	got := make([]string, 0, len(f.logs))
+	for _, entry := range f.logs {
+		got = append(got, entry.event)
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("the log is %+v, want %v", f.logs, want)
+	}
+}
+
+// folderModeGave checks one export into a folder of a closed mode: refused for an ordinary user, an owner-only file
+// for root.
+func folderModeGave(t *testing.T, root bool, name, path string, err error) {
+	t.Helper()
+	if !root {
+		if err == nil {
 			t.Fatalf("an export into a %s folder was accepted", name)
 		}
+		return
 	}
-	if len(f.logs) != 1 || f.logs[0].event != EventRefused {
-		t.Fatalf("the log is %+v, want one refused attempt for the read-only folder", f.logs)
+	if err != nil {
+		t.Fatalf("root's export into a %s folder was refused: %v", name, err)
+	}
+	if info, err := os.Stat(path); err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatalf("root's export into a %s folder wrote %q (%v), want an owner-only file", name, path, err)
 	}
 }

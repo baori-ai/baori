@@ -107,8 +107,8 @@ type Wired struct {
 	log      *slog.Logger
 	schedule *rotation.Schedule
 	keyed    bool
-	// exports is the one folder a key export is written into, <state folder>/crypto/exports; empty with no state
-	// folder, where the export is refused.
+	// exports is the one folder a key export is written into, exports/ in the crypto state folder, which is crypto/
+	// beside the store file, so crypto/exports/ there; empty with no state folder, where the export is refused.
 	exports string
 }
 
@@ -117,7 +117,7 @@ type Wired struct {
 func Start(ctx context.Context, cfg Config) (*Wired, error) {
 	w := &Wired{env: cfg.Env, now: cfg.Now, log: cfg.Log}
 	if cfg.StateDir != "" {
-		w.exports = filepath.Join(cfg.StateDir, "crypto", "exports")
+		w.exports = filepath.Join(cfg.StateDir, "exports")
 	}
 	if w.env == nil {
 		w.env = func(string) string { return "" }
