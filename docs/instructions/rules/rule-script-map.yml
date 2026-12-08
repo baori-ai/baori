@@ -1,5 +1,5 @@
 schema_version: 1
-generated_at: 2026-12-08T13:15:29.231Z
+generated_at: 2026-12-08T14:27:36.204Z
 rule_files_hash: sha256-c871c67889a046654306ec411688a69e9d329203380f17d5113e982e823b5eb1
 rules:
   - id: RL-95d9
@@ -1912,7 +1912,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-12-08T13:17:31.911Z
+        last_validated_at: 2026-12-08T14:27:35.854Z
         fixtures_passed: true
   - id: RL-0b2d
     source: docs/instructions/rules/baori/testing.md
