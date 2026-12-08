@@ -59,5 +59,8 @@ void test(
 
 void test(
   'AC-38: each asks block checks its own shape in package asks',
-  goProof('internal/egret/asks/TestAC38EachAsksBlockChecksItsOwnShape'),
+  goProof(
+    'internal/egret/asks/TestAC38EachAsksBlockChecksItsOwnShape',
+    'internal/egret/asks/TestAC38AnApprovalOrConfirmationOffItsShapeIsRefused',
+  ),
 )

@@ -19,6 +19,11 @@ void test(
 )
 
 void test(
+  'AC-18: the settings database stores a batch whole under the company lock',
+  goProof(settings('TestAC18OnPostgresABatchIsStoredWholeUnderTheCompanyLock')),
+)
+
+void test(
   'AC-18: a valid batch is stored whole and confirmed until a later one moves past it',
   goProof(feed('TestAC18AValidBatchIsStoredWholeAndConfirmedUntilALaterOneMovesPast')),
 )
@@ -42,6 +47,11 @@ void test(
 )
 
 void test(
+  'AC-19: each failure of the settings database stores nothing',
+  goProof(settings('TestAC19OnPostgresEachFailureStoresNothing')),
+)
+
+void test(
   'AC-19: each mismatch is refused with its code and stores nothing',
   goProof(
     feed('TestAC19EachMismatchIsRefusedWithItsCodeAndStoresNothing'),
@@ -62,6 +72,7 @@ void test(
     feed('TestAC20AnAsleepAnswerSetsTheSleepNoticeUntilAnAnswerThatIsNot'),
     feed('TestAC20TheSleepNoticeNeedsNoSettingsDatabaseAndARefusedBatchLeavesIt'),
     settings('TestAC20AnUnsetSettingMeansNoSettingsDatabase'),
+    settings('TestAC21OnPostgresEachFailureRefusesTheStartAndCommitsNothing'),
   ),
 )
 
@@ -75,6 +86,8 @@ void test(
   goProof(
     settings('TestAC21TwoRunnersTogetherApplyEachMigrationOnceInVersionOrder'),
     settings('TestAC21AFailedMigrationStopsThereAndTheNextStartGoesOn'),
+    settings('TestAC21OnPostgresTheLockIsTakenAndEachFileAppliesOnceInOneTransaction'),
+    settings('TestAC21OnPostgresEachFailureRefusesTheStartAndCommitsNothing'),
   ),
 )
 
@@ -83,6 +96,7 @@ void test(
   goProof(
     settings('TestAC35AChecksumMismatchRefusesStartNamingTheVersion'),
     feed('TestAC35AChangedMigrationStopsTheStartAndANewerStoreDoesNot'),
+    settings('TestAC35OnPostgresAChangedOrMissingChecksumRefusesAndANewerStoreStays'),
   ),
 )
 

@@ -59,3 +59,48 @@ func TestAC38AskedRolesIsAListAndAnAuditBatchIsBounded(t *testing.T) {
 		t.Fatalf("asked_roles %s, or the batch bound, is wrong", raw)
 	}
 }
+
+// @obligation AC-38
+// TestAC38AnApprovalOrConfirmationOffItsShapeIsRefused proves each approval and audit confirmation check on its own:
+// a bad agent, risk, status, due time or role list fails; no confirmation passes, a whole signed one passes, and one
+// with another contract version or company, or a refusal beside a sequence, fails.
+func TestAC38AnApprovalOrConfirmationOffItsShapeIsRefused(t *testing.T) {
+	approval := ApprovalDetail{Agent: "refunds", Risk: "low", AskedRoles: []string{"finance-lead"}, Status: "expired"}
+	if !approval.Valid() {
+		t.Fatal("a whole approval is refused")
+	}
+	for name, change := range map[string]func(a *ApprovalDetail){
+		"an agent not a code":  func(a *ApprovalDetail) { a.Agent = "Refunds Desk" },
+		"an unknown risk":      func(a *ApprovalDetail) { a.Risk = "severe" },
+		"an unknown status":    func(a *ApprovalDetail) { a.Status = "open" },
+		"a due time past JSON": func(a *ApprovalDetail) { a.DueAt = MaxTime + 1 },
+		"too many roles":       func(a *ApprovalDetail) { a.AskedRoles = make([]string, maxAskedRoles+1) },
+		"a person as a role":   func(a *ApprovalDetail) { a.AskedRoles = []string{"ann@example.com"} },
+	} {
+		a := approval
+		change(&a)
+		if a.Valid() {
+			t.Errorf("%s passed", name)
+		}
+	}
+	signed := AuditConfirmation{
+		ContractVersion: AuditBatchVersion, Company: "01M89HTRXP29V1Q0SWGP814FR5", LastSequence: 7,
+		LastHash: strings.Repeat("e", 64), Signature: "c2lnbmVk",
+	}
+	if !(*AuditConfirmation)(nil).Valid() || !signed.Valid() {
+		t.Fatal("no confirmation, or a whole signed one, is refused")
+	}
+	for name, change := range map[string]func(c *AuditConfirmation){
+		"another contract version": func(c *AuditConfirmation) { c.ContractVersion = "egret.audit.batch.v2" },
+		"a company not a ULID":     func(c *AuditConfirmation) { c.Company = "acme" },
+		"a refusal with a head":    func(c *AuditConfirmation) { c.Refused = "audit-sequence-gap" },
+		"a hash not hex":           func(c *AuditConfirmation) { c.LastHash = "latest" },
+		"a padded signature":       func(c *AuditConfirmation) { c.Signature = "c2lnbmVk=" },
+	} {
+		c := signed
+		change(&c)
+		if c.Valid() {
+			t.Errorf("%s passed", name)
+		}
+	}
+}
