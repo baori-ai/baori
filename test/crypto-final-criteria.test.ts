@@ -157,12 +157,67 @@ const go = async (...args: string[]): Promise<string> => {
   return `${stdout}${stderr}`
 }
 
+/**
+ * Every build tag set the Go files under runtime/ are written for. A file behind a tag is skipped by a plain build, so
+ * each set gets its own go vet or a signature change can leave its tests unbuildable until a tagged CI job runs them.
+ */
+const GO_BUILD_TAG_SETS = [
+  'dockerproofs,s14',
+  'swapdrill',
+  'awssandbox,awssandboxopen',
+  'deploytest',
+  'livesmoke',
+  'testclock',
+] as const
+
+/** Build constraint words that name a platform or toolchain, not a build tag set of ours. */
+const PLATFORM_WORDS = new Set([
+  'unix',
+  'linux',
+  'darwin',
+  'windows',
+  'cgo',
+  'ignore',
+  'amd64',
+  'arm64',
+])
+
+/** Every tag a //go:build line under runtime/ names, platform words and go versions left out. */
+const goBuildTags = (): Set<string> => {
+  const tags = new Set<string>()
+  for (const file of tree().filter((name) => name.startsWith('runtime/') && name.endsWith('.go'))) {
+    const line = /^\/\/go:build (.+)$/mu.exec(readFileSync(join(root, file), 'utf8'))?.[1] ?? ''
+    for (const word of line.match(/[\w.]+/gu) ?? [])
+      if (!PLATFORM_WORDS.has(word) && !/^go1\.\d+$/u.test(word)) tags.add(word)
+  }
+  return tags
+}
+
+// @obligation AC-11
+void test('AC-11: every build tag a Go file under runtime/ uses is in a vetted tag set', () => {
+  const listed = new Set(GO_BUILD_TAG_SETS.flatMap((set) => set.split(',')))
+  const found = goBuildTags()
+  const unlisted = [...found].filter((tag) => !listed.has(tag))
+  assert.deepEqual(
+    unlisted,
+    [],
+    `add the new build tags to GO_BUILD_TAG_SETS: ${unlisted.join(', ')}`,
+  )
+  const unused = [...listed].filter((tag) => !found.has(tag))
+  assert.deepEqual(
+    unused,
+    [],
+    `no Go file uses these listed build tags any more: ${unused.join(', ')}`,
+  )
+})
+
 // @obligation AC-11
 void test(
-  'AC-11: every Go package and its tests still compile and the crypto-touched packages pass',
-  { timeout: GO_PROOF_LIMIT_MS * 2 },
+  'AC-11: every Go package and its tests still compile under every tag set and the crypto-touched packages pass',
+  { timeout: GO_PROOF_LIMIT_MS * (2 + GO_BUILD_TAG_SETS.length) },
   async () => {
     await go('vet', './...')
+    for (const tags of GO_BUILD_TAG_SETS) await go('vet', '-tags', tags, './...')
     const out = await go('test', '-count=1', ...CRYPTO_PACKAGES)
     assert.doesNotMatch(out, /^(FAIL|--- FAIL|panic:)/mu)
     for (const want of ['internal/cryptojob', 'internal/dsse', 'internal/memory', 'cryptowire'])
