@@ -39,7 +39,10 @@ func (b *broken) hit(call string) (bool, error) {
 
 // calls names every call broken can break.
 func calls() []string {
-	return []string{"Declare", "Get", "PutIfVersion", "Delete", "DeleteSubject", "ListSubject", "ScanExpired", "Count"}
+	return []string{
+		"Declare", "Get", "PutIfVersion", "Delete", "DeleteSubject", "ListSubject", "ScanExpired", "Count",
+		"ScanRelock",
+	}
 }
 
 func (b *broken) Declare() wire.Declaration {
@@ -96,4 +99,11 @@ func (b *broken) Count(ctx context.Context, of wire.CountOf) (int, error) {
 		return 0, err
 	}
 	return b.Driver.Count(ctx, of)
+}
+
+func (b *broken) ScanRelock(ctx context.Context, scan wire.RelockScan) (wire.RelockPage, error) {
+	if broke, err := b.hit("ScanRelock"); broke {
+		return wire.RelockPage{}, err
+	}
+	return b.Driver.ScanRelock(ctx, scan)
 }

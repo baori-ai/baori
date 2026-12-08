@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -180,5 +181,23 @@ func TestAC29AZendeskDeliveryWithNoTimestampOrAReserialisedBodyIsRefused(t *test
 	refused(t, again, "zendesk with its JSON body written again")
 	if err := signing.Verify(load(t, zendeskFixture).request(t)); err != nil {
 		t.Fatalf("the raw body as Zendesk signed it was refused: %v", err)
+	}
+}
+
+// @obligation AC-6
+// TestEveryVendorSchemeIsGatedThroughTheVendorList proves a delivery under a scheme the vendor list does not name for
+// this package is refused whole, and that each scheme this package verifies is listed.
+func TestEveryVendorSchemeIsGatedThroughTheVendorList(t *testing.T) {
+	if err := signing.Verify(signing.Request{Scheme: "md5-of-the-body", Secret: "s"}); err == nil {
+		t.Fatal("a scheme the vendor list does not name was verified")
+	}
+	listed := signing.VendorSchemes()
+	for _, name := range []string{
+		signing.SchemeStripe, signing.SchemeSlack, signing.SchemeHMAC, signing.SchemeHubSpot, signing.SchemeGitHub,
+		signing.SchemeTeams, signing.SchemeEd25519, signing.SchemeTwilio,
+	} {
+		if !slices.Contains(listed, name) {
+			t.Fatalf("the scheme %s is verified here but the vendor list does not name it for this package", name)
+		}
 	}
 }

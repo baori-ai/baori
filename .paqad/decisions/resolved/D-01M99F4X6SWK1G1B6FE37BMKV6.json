@@ -1,0 +1,66 @@
+{
+  "id": "D-01M99F4X6SWK1G1B6FE37BMKV6",
+  "category": "architecture-path",
+  "title": "W-drill: the swap drill needs a test-only suite hook in package cryptojob",
+  "context": "The engine reads only suite.Load, which validates against suite.Production, so no build can make the real jobs use a suite naming swap-drill. The drill (FR-33, AC-55/56) must run the real jobs under a drill suite, so package cryptojob needs a hook. No workstream owns one; W-drill owns only drill/drill.go, drill_test.go, the script, checks.yml and the go-proof file.",
+  "options": [
+    {
+      "option_key": "A",
+      "label": "Add runtime/internal/cryptojob/drillhook.go (//go:build swapdrill, package cryptojob) to W-drill's owned files: func UseSuite(s *suite.Suite) (restore func()) swaps the engine's suite; a release build has no such function",
+      "one_line_preview": "Add runtime/internal/cryptojob/drillhook.go (//go:build swapdrill, package cryptojob) to W-drill's owned files: func UseSuite(s *suite.Suite) (restore func()) swaps the engine's suite; a release build has no such function",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "B",
+      "label": "No repo file: the drill test spawns go test -overlay that adds the hook file only at drill time",
+      "one_line_preview": "No repo file: the drill test spawns go test -overlay that adds the hook file only at drill time",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "C",
+      "label": "Drill calls drivers through the registry only, not the jobs (weaker: does not prove the jobs follow the suite)",
+      "one_line_preview": "Drill calls drivers through the registry only, not the jobs (weaker: does not prove the jobs follow the suite)",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "A",
+  "created_at": "2026-12-07T23:59:11.066Z",
+  "status": "resolved",
+  "change": "01M99A06WQKJFJACHJSSXE0XX1",
+  "workstream": "W-drill",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 156
+  },
+  "suggestion": {
+    "earlier_id": "D-01M9007DPQ6A5KKNAQYFZ3MPPT",
+    "option_key": "A",
+    "reason": "Same shape: a needed change sits in a file no workstream owns (here a new swapdrill-tagged file in cryptojob), so no slice collides; the earlier ruling let the workstream that needs it make the edit and report it.",
+    "at": "2026-12-07T23:59:20.483Z"
+  },
+  "chosen": "A",
+  "rationale": "Chief lenses: security - the hook exists only under the swapdrill build tag, so a release build cannot swap suites; effectiveness - the drill exercises the real jobs (C is weaker); maintenance - one small tracked file, simpler than overlay tricks (B); cost - minimal.",
+  "resolved_at": "2026-12-08T00:00:01.393Z",
+  "decision_id": "D-01M99F4X6SWK1G1B6FE37BMKV6",
+  "fingerprint": "sha256:b2aa7e76a9417bf0340b75853d7c4d3ecb01d0f8769d1e5e8b7709d26d8727e5",
+  "question": "W-drill: the swap drill needs a test-only suite hook in package cryptojob",
+  "recommendation_reason": "Same shape: a needed change sits in a file no workstream owns (here a new swapdrill-tagged file in cryptojob), so no slice collides; the earlier ruling let the workstream that needs it make the edit and report it.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M99A06WQKJFJACHJSSXE0XX1",
+  "ttl_until": "2027-03-07T23:59:11.066Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "A",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-08T00:00:01.393Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Chief lenses: security - the hook exists only under the swapdrill build tag, so a release build cannot swap suites; effectiveness - the drill exercises the real jobs (C is weaker); maintenance - one small tracked file, simpler than overlay tricks (B); cost - minimal."
+  }
+}

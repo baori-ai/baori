@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
@@ -58,7 +59,10 @@ func (w wiring) chainOf(env func(string) string, dir string) (chainParts, error)
 	if err != nil {
 		return chainParts{}, err
 	}
-	audit := &chain.AuditLog{W: file}
+	audit, err := w.auditOf(file)
+	if err != nil {
+		return chainParts{}, err
+	}
 	held, err := sources.NewStore(dir)
 	if err != nil {
 		return chainParts{}, err
@@ -83,6 +87,21 @@ func (w wiring) chainOf(env func(string) string, dir string) (chainParts, error)
 		builder: built,
 		layouts: builder.Layouts{Docker: docker},
 	}, nil
+}
+
+// auditOf is the one audit log over the state volume's audit file, signing a record that stores a request with both
+// locks of the connector's key store when its cryptography started.
+func (w wiring) auditOf(file io.Writer) (*chain.AuditLog, error) {
+	audit := &chain.AuditLog{W: file}
+	if w.crypto == nil {
+		return audit, nil
+	}
+	locks, err := w.crypto.LockSigner(w.context())
+	if err != nil {
+		return nil, err
+	}
+	audit.Locks = locks
+	return audit, nil
 }
 
 // releaseGate is the release gate bound to this connector's environment. The application is the project of the

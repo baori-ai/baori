@@ -1,13 +1,12 @@
 package erase
 
 import (
-	"crypto/hmac"
-	"crypto/sha256"
 	"encoding/hex"
 	"log/slog"
 	"slices"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 )
 
 // erasedPart is one part's line on the receipt; a part that failed carries one failed record and the next step.
@@ -41,14 +40,25 @@ func merged(parts []contract.EraseReceiptErasedPartDef) []contract.EraseReceiptE
 	return out
 }
 
-// fingerprint is the salted fingerprint a receipt names the target by: an HMAC under the server's salt of the scope
-// and the case fingerprint, or of the scope and the subject's kind and id.
+// fingerprint is the salted fingerprint a receipt names the target by: the keyedDigest job (HMAC-SHA256) under the
+// server's salt of the scope and the case fingerprint, or of the scope and the subject's kind and id. The bytes are
+// the same as before the jobs. An empty salt is refused before an erase runs, so the job never sees one; if the job
+// cannot run, the receipt names no fingerprint rather than a wrong one.
 func fingerprint(salt []byte, target Target) contract.Digest {
 	named := target.Fingerprint
 	if target.Scope == ScopeSubject {
 		named = target.Subject.Kind + "\x00" + target.Subject.ID
 	}
-	mac := hmac.New(sha256.New, salt)
-	mac.Write([]byte(target.Scope + "\x00" + named))
-	return contract.Digest("sha256:" + hex.EncodeToString(mac.Sum(nil)))
+	sum, err := cryptojob.KeyedDigest(cryptojob.RawSecret(salt), []byte(target.Scope+"\x00"+named))
+	if err != nil {
+		slog.Warn("an erase receipt could not compute its fingerprint; check the erase salt", "request", target.Ref)
+		return ""
+	}
+	return contract.Digest("sha256:" + hex.EncodeToString(sum))
+}
+
+// ReceiptFingerprint is the fingerprint a receipt names target by under salt, so a reader can match a receipt to the
+// case or person it asked about.
+func ReceiptFingerprint(salt []byte, target Target) contract.Digest {
+	return fingerprint(salt, target)
 }

@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 )
 
 // @obligation AC-1
@@ -59,7 +61,7 @@ func TestEnrolKeyIsP256(t *testing.T) {
 	if err != nil {
 		t.Fatalf("enrolling: %v", err)
 	}
-	if enrol.Key().Curve.Params().Name != "P-256" {
+	if enrol.Key().Algorithm() != cryptojob.AlgECDSAP256 {
 		t.Fatalf("the server key was not P-256")
 	}
 }
@@ -129,6 +131,7 @@ func TestEnrolmentCheckedByMachine(t *testing.T) {
 	der, _ := base64.StdEncoding.DecodeString(m.requests[0].PublicKey)
 	mac := hmac.New(sha256.New, m.secret)
 	_, _ = mac.Write(der)
+	_, _ = mac.Write([]byte("\n" + m.requests[0].Suite))
 	if m.requests[0].Proof != base64.StdEncoding.EncodeToString(mac.Sum(nil)) {
 		t.Fatalf("the enrol request does not carry the proof over the server public key")
 	}

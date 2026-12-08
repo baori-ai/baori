@@ -28,7 +28,7 @@ func (c sleepTold) Sleep(ctx context.Context, d time.Duration) error {
 // @obligation AC-63
 func TestAC63ADigitalOceanServeFiresItsHeldWakesEachMinuteAndNoOtherInstallDoes(t *testing.T) {
 	g := deliveryGuard(t)
-	g.options.wakes, g.recorder = wakesHeld, nil
+	g.options.Wakes, g.recorder = wakesHeld, nil
 	s := g.serving()
 	opened, e, api, err := start(context.Background(), &s)
 	if err != nil {
@@ -66,7 +66,7 @@ func TestHeldWakesOffADurableStoreAreRefusedNamingTheStoreToDeclare(t *testing.T
 }
 
 func TestAWakesModeTheGuardDoesNotKnowOrDevBesideHeldIsRefused(t *testing.T) {
-	for _, options := range []serveOptions{{wakes: "cron"}, {wakes: wakesHeld, dev: true}} {
+	for _, options := range []serveOptions{{Wakes: "cron"}, {Wakes: wakesHeld, Dev: true}} {
 		if err := checkWakes(options); err == nil {
 			t.Errorf("the options %+v were taken", options)
 		}
@@ -75,7 +75,7 @@ func TestAWakesModeTheGuardDoesNotKnowOrDevBesideHeldIsRefused(t *testing.T) {
 
 func TestATickOrAStopOnAStoreThatIsGoneGivesTheErrorBack(t *testing.T) {
 	g := deliveryGuard(t)
-	g.options.wakes, g.recorder = wakesHeld, nil
+	g.options.Wakes, g.recorder = wakesHeld, nil
 	s := g.serving()
 	opened, e, _, err := start(context.Background(), &s)
 	if err != nil {

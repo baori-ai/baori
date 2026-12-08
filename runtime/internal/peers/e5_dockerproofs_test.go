@@ -24,7 +24,7 @@ type runtimeOver struct {
 // front door and starts one run.
 func TestCallWithEgretDown(t *testing.T) {
 	callerKey, calleeKey := newKey(t), newKey(t)
-	keys := ring{callerEnv: &callerKey.PublicKey, calleeEnv: &calleeKey.PublicKey}
+	keys := ring{callerEnv: callerKey.Public(), calleeEnv: calleeKey.Public()}
 	callee := &runtimeOver{guard: newGuard(t), list: newList(t, calleeEnv)}
 	callerList := newList(t, callerEnv)
 	for _, list := range []*List{callee.list, callerList} {

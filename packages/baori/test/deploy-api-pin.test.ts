@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { keyRecordOf, pae } from '@baori/contract/signing'
+
 import { DeploySetUpError, setUpServer, type SetUpOptions } from '../src/deploy.js'
 import { checkedRuntime, readShippedPin, type ShippedPin } from '../src/deploy/runtime-pin.js'
 import { runSetUp } from '../src/deploy/set-up.js'
@@ -15,6 +17,23 @@ import { address, pin as offered, repository } from './ship/deploy-aws-image-fac
 const pair = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
 const other = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
 const pem = (key: KeyObject): string => key.export({ type: 'spki', format: 'pem' })
+const lockKey = generateKeyPairSync('ml-dsa-65').privateKey
+const lockDates = { generation: 'release-1', validFrom: '2026-01-01T00:00:00Z' }
+const records = [
+  keyRecordOf('ecdsa-p256-sha256', pair.privateKey, lockDates),
+  keyRecordOf('ml-dsa-65', lockKey, lockDates),
+]
+/** release-key.pub as pin.go reads it: the key records of one release key generation. */
+const releaseKeyText = JSON.stringify(records)
+
+/** Baori's two release locks over the payload; the ECDSA lock is made by the given key. */
+const locksOf = (payload: Buffer, by: KeyObject): { keyid: string; sig: string }[] => {
+  const signed = pae('application/vnd.baori.release.v1+json', payload)
+  return [
+    { keyid: records[0]?.kid ?? '', sig: sign('sha256', signed, by).toString('base64') },
+    { keyid: records[1]?.kid ?? '', sig: sign(null, signed, lockKey).toString('base64') },
+  ]
+}
 const otherDigest = `sha256:${'e'.repeat(64)}`
 
 /** A runtime pin for the image, its simple-signing payload signed by the given private key. */
@@ -31,11 +50,16 @@ function pinFor(image: string, by: KeyObject = pair.privateKey, digest?: string)
     }),
   )
   const der = sign('sha256', payload, { key: by, dsaEncoding: 'der' })
-  const runtime = { image, payload: payload.toString('base64'), signature: der.toString('base64') }
+  const runtime = {
+    image,
+    payload: payload.toString('base64'),
+    signature: der.toString('base64'),
+    locks: locksOf(payload, by),
+  }
   return JSON.stringify({ runtime, connector: { image: '', payload: null, signature: null } })
 }
 
-const shipped = (pinText: string, key = pem(pair.publicKey)): ShippedPin => ({ pin: pinText, key })
+const shipped = (pinText: string, key = releaseKeyText): ShippedPin => ({ pin: pinText, key })
 const refusedPin = (run: () => unknown, said: RegExp): void => {
   assert.throws(run, (error: unknown) => {
     assert.ok(error instanceof DeploySetUpError)
@@ -62,7 +86,20 @@ void test('AC-21: a pin signed by the release key passes, and every other pin is
   refusedPin(() => checkedRuntime(shipped(pinFor(`${repository}:latest`))), /not named by digest/u)
   refusedPin(() => checkedRuntime(shipped('{"runtime":{"image":""}}')), /pins no runtime image/u)
   refusedPin(() => checkedRuntime(shipped('not json')), /not readable/u)
-  refusedPin(() => checkedRuntime(shipped(pinFor(offered), 'not a key')), /not a P-256 public key/u)
+  refusedPin(
+    () => checkedRuntime(shipped(pinFor(offered), 'not a key')),
+    /not a list of key records/u,
+  )
+  refusedPin(
+    () => checkedRuntime(shipped(pinFor(offered), pem(pair.publicKey))),
+    /not a list of key records/u,
+  )
+  const cosignOnly = JSON.parse(pinFor(offered)) as { runtime: Record<string, unknown> }
+  delete cosignOnly.runtime.locks
+  refusedPin(
+    () => checkedRuntime(shipped(JSON.stringify(cosignOnly))),
+    /does not carry both of Baori's release locks/u,
+  )
   assert.equal(checkedRuntime(shipped('{"runtime":{"image":""}}', '')), undefined)
 })
 

@@ -3,9 +3,10 @@
   "compilerOptions": {
     "noEmit": true,
     "rootDir": "..",
+    "jsx": "react-jsx",
     "types": ["node"]
   },
-  "include": ["**/*.ts"],
+  "include": ["**/*.ts", "../packages/view/test/support/crypto-render-support.ts"],
   "exclude": ["__fixtures__/tmp-*"],
   "references": [
     { "path": "../packages/contract" },

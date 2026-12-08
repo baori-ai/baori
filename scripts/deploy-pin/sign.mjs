@@ -2,9 +2,9 @@
 // public key and the one place a private key is read. No function here prints or returns key material.
 import { spawnSync } from 'node:child_process'
 import { Buffer } from 'node:buffer'
-import { createPrivateKey, createPublicKey, verify } from 'node:crypto'
+import { createPrivateKey, verify } from 'node:crypto'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
-import { isAbsolute, join, relative } from 'node:path'
+import { isAbsolute, relative } from 'node:path'
 
 export const PIN_FILE = 'runtime/cmd/deploy/runtime-pin.json'
 export const RELEASE_KEY_FILE = 'runtime/cmd/deploy/release-key.pub'
@@ -74,19 +74,7 @@ export const verifies = (publicKey, image, { payload, signature }) => {
   }
 }
 
-/** The committed release public key; empty or unreadable is refused. */
-export const releaseKey = (root) => {
-  const text = readText(join(root, RELEASE_KEY_FILE))
-  if (text.trim() === '')
-    refuse(`${RELEASE_KEY_FILE} is empty. Commit Baori's release public key first.`)
-  try {
-    return createPublicKey(text)
-  } catch {
-    return refuse(`${RELEASE_KEY_FILE} is not a PEM public key. Commit Baori's release public key.`)
-  }
-}
-
-const loadPrivate = (pem, where) => {
+export const loadPrivate = (pem, where) => {
   try {
     return createPrivateKey(pem)
   } catch {
@@ -96,7 +84,7 @@ const loadPrivate = (pem, where) => {
   }
 }
 
-const inside = (root, path) => {
+export const inside = (root, path) => {
   const from = relative(realpathSync(root), realpathSync(path))
   return from === '' || (!from.startsWith('..') && !isAbsolute(from))
 }

@@ -16,12 +16,17 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 // LinkLife is how long a personal sign-in link and a pending sign-in live.
 const LinkLife = 10 * time.Minute
+
+// SealKeyID is the key id a sign-in's sealed values name. Their key is derived from the memory key for sign-ins, so it
+// never shares the memory key's id (one material per key id).
+const SealKeyID cryptojob.KeyID = "s1:signin-live"
 
 // The paths the guard serves the pages at.
 const (
@@ -92,7 +97,8 @@ func New(cfg Config) (*Service, error) {
 		cfg.Env = func(string) string { return "" }
 	}
 	cfg.Public = strings.TrimSuffix(cfg.Public, "/")
-	sealer, err := memory.NewSealer(cfg.Key, cfg.Random)
+	sealer, err := memory.NewRotatingAs(SealKeyID, "", func() ([]byte, []byte, error) { return cfg.Key, nil, nil },
+		cfg.Random)
 	if err != nil {
 		return nil, err
 	}

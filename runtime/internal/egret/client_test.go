@@ -20,10 +20,10 @@ func TestAc8RefusesANonHTTPSAddress(t *testing.T) {
 	key := newKey(t)
 	clock := fixedClock{now: time.Unix(1000, 0)}
 	nonce := func() string { return "n" }
-	if _, err := NewClient("http://egret.example", key, clock, http.DefaultClient, nonce); err == nil {
+	if _, err := NewClient("http://egret.example", jobKey(key), clock, http.DefaultClient, nonce); err == nil {
 		t.Fatalf("a non-HTTPS address was accepted")
 	}
-	if _, err := NewClient("https://egret.example", key, clock, http.DefaultClient, nonce); err != nil {
+	if _, err := NewClient("https://egret.example", jobKey(key), clock, http.DefaultClient, nonce); err != nil {
 		t.Fatalf("an HTTPS address was refused: %v", err)
 	}
 }
@@ -42,7 +42,7 @@ func TestAc2PostCarriesHeadersAndSignature(t *testing.T) {
 		_, _ = w.Write([]byte(`{"interval_seconds":30,"contract_version":"1"}`))
 	}))
 	defer server.Close()
-	client, err := NewClient(server.URL, key, fixedClock{now: time.Unix(1000, 0)}, server.Client(), nonceSource())
+	client, err := NewClient(server.URL, jobKey(key), fixedClock{now: time.Unix(1000, 0)}, server.Client(), nonceSource())
 	if err != nil {
 		t.Fatalf("building the client: %v", err)
 	}
@@ -68,7 +68,7 @@ func TestAc2PostCarriesHeadersAndSignature(t *testing.T) {
 func TestAc6PostRefusesAnInvalidCall(t *testing.T) {
 	key := newKey(t)
 	clock := fixedClock{now: time.Unix(1, 0)}
-	client, _ := NewClient("https://egret.example", key, clock, http.DefaultClient, nonceSource())
+	client, _ := NewClient("https://egret.example", jobKey(key), clock, http.DefaultClient, nonceSource())
 	if _, err := client.Post(context.Background(), Call{}, "/p"); err == nil {
 		t.Fatalf("an invalid call reached the network")
 	}
@@ -81,7 +81,7 @@ func TestPostRefusesABadReplyBody(t *testing.T) {
 		_, _ = w.Write([]byte(`{not json`))
 	}))
 	defer server.Close()
-	client, _ := NewClient(server.URL, key, fixedClock{now: time.Unix(1, 0)}, server.Client(), nonceSource())
+	client, _ := NewClient(server.URL, jobKey(key), fixedClock{now: time.Unix(1, 0)}, server.Client(), nonceSource())
 	call := Call{IdempotencyKey: "k", ContractVersion: ContractVersion, Body: []byte("{}")}
 	if _, err := client.Post(context.Background(), call, "/p"); err == nil {
 		t.Fatalf("a bad reply body was read as a reply")
@@ -94,7 +94,7 @@ func TestReplyStatus(t *testing.T) {
 		w.WriteHeader(http.StatusTeapot)
 	}))
 	defer server.Close()
-	client, _ := NewClient(server.URL, key, fixedClock{now: time.Unix(1, 0)}, server.Client(), nonceSource())
+	client, _ := NewClient(server.URL, jobKey(key), fixedClock{now: time.Unix(1, 0)}, server.Client(), nonceSource())
 	call := Call{IdempotencyKey: "k", ContractVersion: ContractVersion, Body: []byte("{}")}
 	reply, err := client.Post(context.Background(), call, "/p")
 	if err != nil || reply.Status() != http.StatusTeapot {
@@ -136,7 +136,7 @@ func TestReplyContractVersionMismatchRefused(t *testing.T) {
 		n++
 	}))
 	defer server.Close()
-	client, _ := NewClient(server.URL, newKey(t), fixedClock{now: time.Unix(1, 0)}, server.Client(), nonceSource())
+	client, _ := NewClient(server.URL, requestKey(t), fixedClock{now: time.Unix(1, 0)}, server.Client(), nonceSource())
 	call := Call{IdempotencyKey: "k", ContractVersion: ContractVersion, Body: []byte("{}")}
 	for i := 0; i < 2; i++ {
 		reply, err := client.Post(context.Background(), call, "/connector/sync")
@@ -165,7 +165,7 @@ func TestOldPeerIsToldToUpdate(t *testing.T) {
 	}))
 	defer server.Close()
 	clock := fixedClock{now: time.Unix(1_800_000_000, 0)}
-	client, _ := NewClient(server.URL, newKey(t), clock, server.Client(), nonceSource())
+	client, _ := NewClient(server.URL, requestKey(t), clock, server.Client(), nonceSource())
 	conn := NewConnector(client, &MemoryStore{}, clock, nil, nil)
 	_, wait, err := conn.Sync(context.Background(), ObservedState{Environment: envProduction})
 	if codeOf(err) != string(dsse.CodeJWSRefused) || conn.Outcome() != OutcomeBackoff || wait <= 0 {
@@ -203,7 +203,8 @@ func TestUE14AReplyWithARemovedFieldIsRefused(t *testing.T) {
 		n++
 	}))
 	defer server.Close()
-	client, err := NewClient(server.URL, newKey(t), fixedClock{now: time.Unix(1000, 0)}, server.Client(), nonceSource())
+	client, err := NewClient(server.URL, requestKey(t), fixedClock{now: time.Unix(1000, 0)}, server.Client(),
+		nonceSource())
 	if err != nil {
 		t.Fatalf("building the client: %v", err)
 	}

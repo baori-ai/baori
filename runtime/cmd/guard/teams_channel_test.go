@@ -39,7 +39,7 @@ func tenantEnv(key string) string {
 }
 
 func TestAC36AFakesGuardPlaysATeamsPressThatVerifiesUnderItsOwnKey(t *testing.T) {
-	fakes := serveOptions{mode: engine.ModeFakes, addr: "127.0.0.1:4318"}
+	fakes := serveOptions{Mode: engine.ModeFakes, Addr: "127.0.0.1:4318"}
 	s := serving{options: fakes, env: tenantEnv}
 	cards := channelsOf(s, teamsTable("smba.trafficmanager.net"), memory.New())
 	desk := cards.Desk(nil, nil)
@@ -64,7 +64,7 @@ func TestAC36AFakesGuardPlaysATeamsPressThatVerifiesUnderItsOwnKey(t *testing.T)
 }
 
 func TestAC42ATeamsPressIsCheckedAgainstTheConnectionsOwnHosts(t *testing.T) {
-	s := serving{options: serveOptions{mode: engine.ModeFakes}, env: tenantEnv}
+	s := serving{options: serveOptions{Mode: engine.ModeFakes}, env: tenantEnv}
 	driver, _, _ := channelDriver(s, teamsTable("login.botframework.com"), driverTeams, guardclock.Guard().Now)
 	fake := driver.(*teams.Fake)
 	press := channels.Press{Kind: channels.PressApprove, User: "0b1c2d3e", Approval: teamsApproval, Revision: 1}
@@ -75,7 +75,7 @@ func TestAC42ATeamsPressIsCheckedAgainstTheConnectionsOwnHosts(t *testing.T) {
 
 func TestALiveTeamsChannelFetchesItsKeysThroughTheConnectionsFence(t *testing.T) {
 	s := serving{
-		options: serveOptions{mode: engine.ModeLive}, env: func(string) string { return "" },
+		options: serveOptions{Mode: engine.ModeLive}, env: func(string) string { return "" },
 		logger: slog.New(slog.DiscardHandler),
 	}
 	driver, keys, err := channelDriver(s, teamsTable("smba.trafficmanager.net"), driverTeams, guardclock.Guard().Now)
@@ -96,7 +96,7 @@ func TestALiveTeamsChannelFetchesItsKeysThroughTheConnectionsFence(t *testing.T)
 
 func TestAFakesTeamsChannelWithNoTenantPlaysTheFakeOne(t *testing.T) {
 	table := teamsTable("smba.trafficmanager.net")
-	unset := serving{options: serveOptions{mode: engine.ModeFakes}, env: func(string) string { return "" }}
+	unset := serving{options: serveOptions{Mode: engine.ModeFakes}, env: func(string) string { return "" }}
 	driver, _, _ := channelDriver(unset, table, driverTeams, guardclock.Guard().Now)
 	fake := driver.(*teams.Fake)
 	got, err := fake.Pressed(fake.Body(channels.Press{Kind: channels.PressRefuse, Approval: teamsApproval, Revision: 1}))

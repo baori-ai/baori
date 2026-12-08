@@ -2,7 +2,9 @@
  * Writes the shared signing kit, conformance/signing/index.json, that the TypeScript and Go verifiers both run, from
  * the hand-written case list conformance/signing/cases.json. Keys come from the committed test keys in
  * conformance/signing/test-keys.json (test only, never real keys); a missing one is made once. Keyless cases use the
- * recorded public bundle in keyless/ and roots built from the shipped trust root. Run: npx tsx scripts/make-signing-kit.ts
+ * recorded public bundle in keyless/ and roots built from the shipped trust root. The locks section builds the
+ * two-lock, signed-request and enrolment vectors. Run: npx tsx scripts/make-signing-kit.ts, or with --locks to write
+ * only the lock vectors and test-keys.json.
  */
 import * as crypto from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -10,6 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { format, resolveConfig } from 'prettier'
 
 import { pae, signEnvelope, type PayloadType, type SignatureScheme } from '../src/signing/index.js'
+import { lockKits, type LocksSource } from './lock-kits.js'
 import { makeKey, pemFor, type KeySpec } from './signing-kit-keys.js'
 
 const kitDir = fileURLToPath(new URL('../conformance/signing/', import.meta.url))
@@ -46,6 +49,7 @@ interface Cases {
   keys: Record<string, KeySpec>
   roots: Record<string, RootSpec>
   cases: CaseSource[]
+  locks: LocksSource
 }
 
 const source = read(`${kitDir}cases.json`) as Cases
@@ -59,20 +63,25 @@ const loadKeys = (): Map<string, crypto.KeyObject> => {
     ? (read(keysFile) as { pkcs8: Record<string, string> }).pkcs8
     : {}
   const keys = new Map<string, crypto.KeyObject>()
-  for (const [name, spec] of Object.entries(source.keys)) {
-    const der = stored[name]
-    const key =
-      der === undefined
-        ? makeKey(spec)
-        : crypto.createPrivateKey({ key: Buffer.from(der, 'base64'), format: 'der', type: 'pkcs8' })
-    keys.set(name, key)
+  for (const [name, der] of Object.entries(stored)) {
+    keys.set(
+      name,
+      crypto.createPrivateKey({ key: Buffer.from(der, 'base64'), format: 'der', type: 'pkcs8' }),
+    )
   }
-  const pkcs8 = Object.fromEntries([...keys].map(([name, key]) => [name, derOf(key)]))
-  put(keysFile, json({ description: 'Kit test keys, base64 PKCS8 DER; never real.', pkcs8 }))
+  for (const [name, spec] of Object.entries(source.keys)) {
+    if (!keys.has(name)) keys.set(name, makeKey(spec))
+  }
   return keys
 }
 
 const keys = loadKeys()
+const conformanceDir = fileURLToPath(new URL('../conformance/', import.meta.url))
+for (const [path, kit] of Object.entries(lockKits(source.locks, keys))) {
+  put(`${conformanceDir}${path}`, json(kit))
+}
+const pkcs8 = Object.fromEntries([...keys].map(([name, key]) => [name, derOf(key)]))
+put(keysFile, json({ description: 'Kit test keys, base64 PKCS8 DER; never real.', pkcs8 }))
 const privateOf = (name: string): crypto.KeyObject => {
   const key = keys.get(name)
   if (key === undefined) throw new Error(`Add the test key ${name} to cases.json.`)
@@ -148,14 +157,16 @@ const built = (one: CaseSource): Record<string, unknown> => {
   return { ...rest, input: how.flip_payload_byte === true ? flipPayload(text) : text }
 }
 
-for (const [name, root] of Object.entries(source.roots)) {
+for (const [name, root] of process.argv.includes('--locks') ? [] : Object.entries(source.roots)) {
   put(`${kitDir}roots/${name}.json`, rootFile(root))
 }
 const kitKeys = Object.fromEntries(Object.keys(source.keys).map((name) => [name, entryOf(name)]))
-put(
-  `${kitDir}index.json`,
-  json({ description: source.description, keys: kitKeys, cases: source.cases.map(built) }),
-)
+const kit = () => ({
+  description: source.description,
+  keys: kitKeys,
+  cases: source.cases.map(built),
+})
+if (!process.argv.includes('--locks')) put(`${kitDir}index.json`, json(kit()))
 for (const [path, text] of pending) {
   const options = (await resolveConfig(path)) ?? {}
   writeFileSync(path, await format(text, { ...options, filepath: path }))

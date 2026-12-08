@@ -124,7 +124,7 @@ func syncDyingGuard(t *testing.T, g *wakeGuard) string {
 
 func TestAC6Acceptance20ALargeSyncIsAForEachRunWithCheckpointsThatSurvivesAForcedRestart(t *testing.T) {
 	g := newWakeGuard(t, map[string]string{"helpdesk": syncPlan}, `[]`)
-	g.options.mode = engine.ModeLive
+	g.options.Mode = engine.ModeLive
 	for i := range syncDocs {
 		writeFile(t, fmt.Sprintf("knowledge/policies/part%d/doc%04d.md", i%4, i),
 			fmt.Sprintf("# Policy %d\n\n## Rule\n\nRule %d holds.\n", i, i))

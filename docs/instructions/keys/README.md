@@ -47,3 +47,12 @@ A trust policy that allows a GitHub ref ending in `*` cannot release keylessly: 
 On a live guard the view asks once for a key, holds it for the tab only (never `localStorage`, a cookie or the URL), and asks again after a refusal.
 
 Tests make their keys at test time and docs use plainly fake values such as `bk_fake`, so no committed file holds a key-shaped secret.
+
+## Server keys, memory keys and the key store
+
+Since the swappable cryptography change the keys the server makes for itself (its signing keys and its memory keys) live in a key store that can only add: add a key, announce it, read it and mark it retired. Nothing deletes or replaces a key.
+
+- On Docker and a self-hosted server the store is a folder of write-once files. Put it on a persistent volume and back that volume up. The guard will not start if the folder is not writable or a key the stored data needs is missing, and `baori doctor` warns when the folder is on the container's own layer.
+- On AWS the store is AWS Secrets Manager, one secret per key under `baori/keys/<environment>/`. The guard role may create, tag and read those secrets, and has `ListSecrets` on `*`, because AWS cannot limit that action to a name prefix (it lists names and tags, never values). It has no delete.
+
+Server signing keys change every 90 days and memory keys every 365 days, each announced 7 days ahead. After a memory key changes, a background sweep seals stored values again under the new key, a small batch at a time, and the old key is retired only when nothing is left under it. `baori crypto` shows each key's next change. `baori crypto:export-keys --name <file name>` exports the keys for a move to a new server, into a new owner-only file in the guard's `crypto/exports/` folder beside its store file, and prints where it wrote it. See [the crypto jobs](../../modules/guard/features/cryptojob/technical.md).

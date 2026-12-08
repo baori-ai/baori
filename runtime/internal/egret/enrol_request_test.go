@@ -70,7 +70,7 @@ func TestAC04EnrolRequestCarriesOriginAndName(t *testing.T) {
 	const code = "enrol-code-1"
 	key := pkixBase64(t, newKey(t).Public())
 	request := EnrolRequest{
-		Code: code, PublicKey: key, ServerOrigin: "https://runtime.acme-shop.example:8443",
+		Code: code, PublicKey: key, Suite: Suite(), ServerOrigin: "https://runtime.acme-shop.example:8443",
 		ServerName: "runtime.acme-shop.example:8443",
 	}
 	raw, _ := json.Marshal(request)
@@ -79,7 +79,7 @@ func TestAC04EnrolRequestCarriesOriginAndName(t *testing.T) {
 		!strings.Contains(string(raw), `"server_name":"runtime.acme-shop.example:8443"`) {
 		t.Fatalf("got %s, want both fields sent", raw)
 	}
-	bare := EnrolRequest{Code: code, PublicKey: key}
+	bare := EnrolRequest{Code: code, PublicKey: key, Suite: Suite()}
 	raw, _ = json.Marshal(bare)
 	if bare.Valid() != nil || strings.Contains(string(raw), "server_") {
 		t.Fatalf("got %s, want no identity fields", raw)
@@ -93,7 +93,9 @@ func TestAC04EnrolRequestCarriesOriginAndName(t *testing.T) {
 		{Code: "a b", PublicKey: key},
 		{Code: code, PublicKey: "not base64!"},
 		{Code: code, PublicKey: key, Environment: "Production"},
-		{Code: code, PublicKey: key, Proof: "x"},
+		{Code: code, PublicKey: key, Suite: Suite(), Proof: "x"},
+		{Code: code, PublicKey: key},
+		{Code: code, PublicKey: key, Suite: "2026-12"},
 	} {
 		if bad.Valid() == nil || len(compiled.Validate(asJSONValue(t, bad))) == 0 {
 			t.Errorf("got %+v accepted, want it refused by Valid and the schema", bad)

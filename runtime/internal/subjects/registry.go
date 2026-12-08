@@ -2,8 +2,6 @@ package subjects
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -14,6 +12,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/hooks"
 )
 
@@ -109,10 +108,14 @@ func (s *Service) EraseWithReceipt(ctx context.Context, asked Asked, o ReceiptOp
 	if err != nil {
 		return contract.EraseReceipt{}, err
 	}
+	fingerprint, err := Fingerprint(o.Salt, erased.Kind, erased.Digest)
+	if err != nil {
+		return contract.EraseReceipt{}, err
+	}
 	at := s.now().UTC()
 	receipt := contract.EraseReceipt{
 		SchemaVersion: "1.0.0", DocType: "baori.erase-receipt", RequestRef: o.Ref, Scope: "subject",
-		SubjectFingerprint: Fingerprint(o.Salt, erased.Kind, erased.Digest),
+		SubjectFingerprint: fingerprint,
 		ErasedAt:           contract.UtcTime(at.Format(time.RFC3339Nano)), Parts: ReceiptParts(erased),
 		StillHeld: []contract.EraseReceiptHeldCopyDef{},
 	}
@@ -134,12 +137,28 @@ func (s *Service) EraseWithReceipt(ctx context.Context, asked Asked, o ReceiptOp
 	return receipt, nil
 }
 
+// ErrEmptySalt marks an erase receipt salt with no bytes, which would give every subject one fingerprint.
+var ErrEmptySalt = errors.New("the erase receipt salt is empty; set one before erasing")
+
 // Fingerprint is the salted fingerprint a receipt names the subject by: an HMAC of the kind and the subject's digest
-// under the salt, so the receipt cannot be traced back to the person without the salt.
-func Fingerprint(salt []byte, kind, digest string) contract.Digest {
-	mac := hmac.New(sha256.New, salt)
-	mac.Write([]byte(kind + "\x00" + digest))
-	return contract.Digest("sha256:" + hex.EncodeToString(mac.Sum(nil)))
+// under the salt, so the receipt cannot be traced back to the person without the salt. It is the keyedDigest job,
+// byte-identical to the HMAC-SHA256 it always was. An empty salt gives ErrEmptySalt; a keyedDigest job that cannot
+// run, such as one whose suite is not started, gives that job's own refusal.
+func Fingerprint(salt []byte, kind, digest string) (contract.Digest, error) {
+	return fingerprintWith(cryptojob.KeyedDigest, salt, kind, digest)
+}
+
+func fingerprintWith(
+	keyed func(cryptojob.SecretKey, []byte) ([]byte, error), salt []byte, kind, digest string,
+) (contract.Digest, error) {
+	if len(salt) == 0 {
+		return "", ErrEmptySalt
+	}
+	tag, err := keyed(cryptojob.RawSecret(salt), []byte(kind+"\x00"+digest))
+	if err != nil {
+		return "", fmt.Errorf("the erase receipt fingerprint could not be made: %w", err)
+	}
+	return contract.Digest("sha256:" + hex.EncodeToString(tag)), nil
 }
 
 // ReceiptParts lists what each part erased under its receipt name, the service's own records first, then the parts in

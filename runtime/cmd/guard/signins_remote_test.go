@@ -33,7 +33,7 @@ func heldGuard(t *testing.T, p *signInProject) *httptest.Server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := serving{options: serveOptions{console: guardConsole}, env: func(key string) string { return p.env[key] }}
+	s := serving{options: serveOptions{Console: guardConsole}, env: func(key string) string { return p.env[key] }}
 	service, err := signInService(s, table, opened)
 	if err != nil {
 		t.Fatal(err)

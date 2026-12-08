@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import {
+  dataSchemaOf,
   LAUNCH_TAG,
   launchProblems,
   PRE_LAUNCH,
@@ -13,11 +14,12 @@ import {
   versionedSchemas,
   versionProblems,
   VERSION_KEY,
+  versionedPath,
   type VersionRecords,
 } from '../src/index.js'
 
 const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
-const files = Object.fromEntries(versionedSchemas.map((name) => [name, read(`schema/${name}`)]))
+const files = Object.fromEntries(versionedSchemas.map((name) => [name, read(versionedPath(name))]))
 const record = JSON.parse(read('schema-versions.json')) as VersionRecords
 
 const gitText = (...args: string[]): string | undefined => {
@@ -63,6 +65,8 @@ const publishedSet = [
   'config-upload.json',
   'config-version.json',
   'connector.json',
+  'crypto/crypto-suite.json',
+  'crypto/crypto-suite.schema.json',
   'desired-upload.json',
   'enrol-request.json',
   'entries.json',
@@ -102,10 +106,11 @@ const launchTag = (): boolean => (gitText('tag', '--list', LAUNCH_TAG) ?? '').tr
 // @obligation AC-42
 void test('UE-01 AC-42: every schema is 1.0.0, and schema-versions.json records its version and sha256', () => {
   assert.equal(PRE_LAUNCH, true)
-  assert.equal(versionedSchemas.length, 68)
+  assert.equal(versionedSchemas.length, 73)
   for (const name of versionedSchemas) {
     const text = files[name] ?? ''
-    const version = (JSON.parse(text) as Record<string, unknown>)[VERSION_KEY]
+    const owner = files[dataSchemaOf(name) ?? name] ?? text
+    const version = (JSON.parse(owner) as Record<string, unknown>)[VERSION_KEY]
     assert.equal(version, '1.0.0', name)
     assert.deepEqual(record[name], { version, sha256: sha256Of(text), mark: markOf(name) }, name)
   }

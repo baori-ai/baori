@@ -27,9 +27,14 @@ export interface KitCase {
 export const kitCases = (): KitCase[] =>
   (contractJson('conformance/projection/cases.json') as { cases: KitCase[] }).cases
 
+/** A Signer whose scheme is P-256 or RSA, so its key reference fits a single-lock DSSE check. */
+export type SingleLockSigner = Signer & {
+  readonly scheme: 'ecdsa-p256-sha256' | 'rsa-pkcs1v15-sha256'
+}
+
 /** A test signer over a key held in memory: RSA signatures are deterministic, P-256 ones are not. */
 export interface TestKey {
-  readonly signer: Signer
+  readonly signer: SingleLockSigner
   readonly publicDer: string
   readonly algorithm: string
 }
@@ -43,7 +48,7 @@ export function testKey(kind: 'ec' | 'rsa' = 'ec'): TestKey {
   const keyid = digestOf(der)
   const scheme = kind === 'ec' ? 'ecdsa-p256-sha256' : 'rsa-pkcs1v15-sha256'
   return {
-    signer: keySigner({ keyid, scheme, privateKey: pair.privateKey }),
+    signer: { ...keySigner({ keyid, scheme, privateKey: pair.privateKey }), scheme },
     publicDer: der.toString('base64'),
     algorithm: kind === 'ec' ? 'ecdsa-p256-sha256' : 'rsa-2048-pkcs1-sha256',
   }
@@ -134,3 +139,27 @@ export function archivePaths(bytes: Uint8Array): string[] {
   }
   return paths
 }
+
+const lockPair = (alg: 'ec' | 'ml-dsa-65') =>
+  (alg === 'ec'
+    ? generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
+    : generateKeyPairSync('ml-dsa-65')
+  ).privateKey
+    .export({ type: 'pkcs8', format: 'der' })
+    .toString('base64')
+
+/** The protected CI secret BAORI_RELEASE_LOCK_KEYS: one stored lock generation, an ECDSA key and an ML-DSA-65 key. */
+export const releaseLockSecret = (): string =>
+  JSON.stringify({
+    generation: 'release-test',
+    validFrom: '2026-11-01T00:00:00Z',
+    keys: [lockPair('ec'), lockPair('ml-dsa-65')],
+  })
+
+/** An environment reader with the lock secret added to the given values, as a CI release now needs. */
+export const withReleaseLocks =
+  (read: (name: string) => string | undefined) =>
+  (name: string): string | undefined =>
+    name === 'BAORI_RELEASE_LOCK_KEYS' ? (lockSecretOnce ??= releaseLockSecret()) : read(name)
+
+let lockSecretOnce: string | undefined

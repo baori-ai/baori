@@ -140,6 +140,18 @@ func deniedPlain(ctx context.Context, identity lambda.IAM, role, repository stri
 	return append(denied, onRepository...), err
 }
 
+// keyStorePrefix starts the name of every secret the guard's key store keeps a key in (cryptojob/keystore/awssm). The
+// guard may create such a secret and tag it, which is how a key is added, announced and retired; it is never granted
+// PutSecretValue, UpdateSecret or DeleteSecret, so no key is replaced or removed (D173). ListSecrets takes no resource,
+// so it is granted on every resource; it gives names and tags, never values.
+const keyStorePrefix = "baori/keys/"
+
+// RuntimePolicy is the inline policy of the role the function runs as in the account and region, so a test outside
+// this package can read the key store's grant.
+func RuntimePolicy(account, region string) string {
+	return runtimePolicy(place{account: account, region: region})
+}
+
 // runtimePolicy is the inline policy of the role the function runs as. Its logs statement covers only the log
 // groups Lambda writes the location's functions to, every one named baori-, and lets the function create its own.
 func runtimePolicy(where place) string {
@@ -151,6 +163,9 @@ func runtimePolicy(where place) string {
 		`{"Effect":"Allow","Action":["s3:GetObject","s3:PutObject"],"Resource":"arn:aws:s3:::baori-*/*"},` +
 		`{"Effect":"Allow","Action":"secretsmanager:GetSecretValue","Resource":"arn:aws:secretsmanager:` + scope +
 		`:secret:baori/*"},{"Effect":"Allow","Action":["rds-data:*"],"Resource":"*"},` +
+		`{"Effect":"Allow","Action":["secretsmanager:CreateSecret","secretsmanager:TagResource"],` +
+		`"Resource":"arn:aws:secretsmanager:` + scope + `:secret:` + keyStorePrefix + `*"},` +
+		`{"Effect":"Allow","Action":"secretsmanager:ListSecrets","Resource":"*"},` +
 		`{"Effect":"Allow","Action":["scheduler:CreateSchedule","scheduler:UpdateSchedule","scheduler:DeleteSchedule"],` +
 		`"Resource":"arn:aws:scheduler:` + scope + `:schedule/baori-*"},` +
 		`{"Effect":"Allow","Action":"iam:PassRole","Resource":"` + where.roleARN(RoleScheduler) + `"},` +

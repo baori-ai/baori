@@ -14,7 +14,7 @@ import (
 // scanBatch bounds an expiry scan that names no limit, so a retention pass never reads the whole store.
 const scanBatch = 1000
 
-// Memory is the memory records driver over the same database: the seven calls of memory: 1, every one filtered by
+// Memory is the memory records driver over the same database: the eight calls of memory: 1, every one filtered by
 // tenant inside the query. It only ever receives personal fields sealed.
 type Memory struct {
 	s    *Store
@@ -46,17 +46,28 @@ func (m *Memory) Get(ctx context.Context, key wire.Key) (wire.Record, bool, erro
 
 // PutIfVersion stores a body when the record's version is still the expected one, as a true compare-and-set in one
 // transaction on disk before it answers: a first write inserts only when no record exists and a later write updates
-// only the expected version, so of two writers on one version exactly one wins on every backend.
+// only the expected version, so of two writers on one version exactly one wins on every backend. A put that replaces
+// another key deletes that record in the same transaction, whether it stored or the newer record won.
 func (m *Memory) PutIfVersion(ctx context.Context, put wire.Put) (wire.PutResult, error) {
+	replaces, err := put.CheckReplaces()
+	if err != nil {
+		return wire.PutResult{}, err
+	}
 	body, err := encode(put.Body)
 	if err != nil {
 		return wire.PutResult{}, err
 	}
 	var result wire.PutResult
+	removed := false
 	err = m.s.tx(ctx, true, func(tx *sql.Tx) error {
 		written, err := m.compareAndSet(ctx, tx, put, body)
 		if err != nil {
 			return err
+		}
+		if replaces {
+			if removed, err = m.dropReplaced(ctx, tx, *put.Replaces); err != nil {
+				return err
+			}
 		}
 		if written {
 			result = wire.PutResult{Outcome: wire.OutcomeStored, Version: put.Expected + 1}
@@ -66,7 +77,22 @@ func (m *Memory) PutIfVersion(ctx context.Context, put wire.Put) (wire.PutResult
 		result = wire.PutResult{Outcome: wire.OutcomeConflict, Version: current}
 		return err
 	})
+	if err == nil && removed {
+		err = m.s.compact()
+	}
 	return result, err
+}
+
+// dropReplaced deletes the record a re-keying put replaces, inside the put's transaction.
+func (m *Memory) dropReplaced(ctx context.Context, tx *sql.Tx, key wire.Key) (bool, error) {
+	result, err := tx.ExecContext(ctx, m.s.q(`DELETE FROM memory_records
+		WHERE tenant = ? AND memory = ? AND kind = ? AND digest = ?`), key.Tenant, key.Memory, key.SubjectKind,
+		key.SubjectDigest)
+	if err != nil {
+		return false, writeErr(err)
+	}
+	removed, err := result.RowsAffected()
+	return removed > 0, writeErr(err)
 }
 
 // compareAndSet writes the next version and says whether it did: an insert that does nothing when the record exists,
@@ -168,6 +194,18 @@ func (m *Memory) Count(ctx context.Context, of wire.CountOf) (int, error) {
 	err := m.s.db.QueryRowContext(ctx, m.s.q(`SELECT COUNT(*) FROM memory_records
 		WHERE tenant = ? AND (CAST(? AS TEXT) = '' OR memory = ?)`), of.Tenant, of.Memory, of.Memory).Scan(&n)
 	return n, readErr(err)
+}
+
+// ScanRelock gives one page of a memory and subject kind in a tenant by the primary key, in digest order after the
+// cursor: one bounded range read, whatever the size of the table.
+func (m *Memory) ScanRelock(ctx context.Context, scan wire.RelockScan) (wire.RelockPage, error) {
+	found, err := m.records(ctx, `SELECT `+recordColumns+` FROM memory_records
+		WHERE tenant = ? AND memory = ? AND kind = ? AND digest > ? ORDER BY digest LIMIT ?`,
+		scan.Tenant, scan.Memory, scan.Kind, scan.After, scan.Bounded()+1)
+	if err != nil {
+		return wire.RelockPage{}, err
+	}
+	return wire.PageOf(scan, found), nil
 }
 
 func readErr(err error) error {

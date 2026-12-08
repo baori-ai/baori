@@ -4,6 +4,8 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/x509"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -61,8 +63,15 @@ func TestAStandInWithAKeyOtherThanP256StartsNothing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := newDocuments(wrong, "production", time.Now); err == nil {
+	der, err := x509.MarshalPKCS8PrivateKey(wrong)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := documentKeyOf(base64.StdEncoding.EncodeToString(der)); err == nil {
 		t.Fatal("a P-384 document key was taken for the statement signer")
+	}
+	if _, err := newDocuments(nil, "production", time.Now); err == nil {
+		t.Fatal("no statement key made a statement signer")
 	}
 	env, _ := standInEnv(t)
 	cert, key, _ := tlsPair(t)

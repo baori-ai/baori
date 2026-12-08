@@ -6,7 +6,6 @@ package server
 
 import (
 	"context"
-	"crypto/ecdsa"
 	"errors"
 	"fmt"
 	"io"
@@ -16,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 )
@@ -57,7 +57,7 @@ var (
 // Config is what the driver runs on. Key is the customer's trusted image key: there is no default, and with none every
 // deploy is refused.
 type Config struct {
-	Key       *ecdsa.PublicKey
+	Key       cryptojob.PublicKey
 	Engine    Engine
 	Controls  Controls
 	Scheduler wakes.Scheduler
@@ -113,7 +113,7 @@ func (d *Driver) VerifyAccess(context.Context, drivers.Credentials) (drivers.Acc
 	if d.cfg.Engine == nil {
 		missing = append(missing, "container engine")
 	}
-	if d.cfg.Key == nil {
+	if d.cfg.Key.ID == "" {
 		missing = append(missing, "trusted image key")
 	}
 	if d.cfg.Controls == nil {

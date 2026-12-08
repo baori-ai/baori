@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 
-import { payloadTypes, refusalCodes, signatureSchemes } from '../src/signing/types.js'
+import { payloadTypes, refusalCodes, signatureSchemes } from '../src/signing/names.js'
 
 type Node = Record<string, unknown>
 interface Def extends Node {

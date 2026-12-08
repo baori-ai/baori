@@ -5,14 +5,13 @@ package picture
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"sync"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 )
 
@@ -122,13 +121,16 @@ func (k *Keyring) made(ctx context.Context, tenant string, bound []byte) ([]byte
 }
 
 // Digest is what the picture keeps of a personal key value: the HMAC-SHA256 of its name and value under the tenant's
-// key, so one value has one digest in a tenant and the value cannot be read back.
+// key, so one value has one digest in a tenant and the value cannot be read back. It is the keyedDigest job,
+// byte-identical to the HMAC-SHA256 it always was.
 func (k *Keyring) Digest(ctx context.Context, tenant, name, value string) (string, error) {
 	key, err := k.keyOf(ctx, tenant)
 	if err != nil {
 		return "", err
 	}
-	mac := hmac.New(sha256.New, key)
-	mac.Write([]byte(name + "\x00" + value))
-	return digestPrefix + hex.EncodeToString(mac.Sum(nil)), nil
+	tag, err := cryptojob.KeyedDigest(cryptojob.RawSecret(key), []byte(name+"\x00"+value))
+	if err != nil {
+		return "", fmt.Errorf("the picture digest of tenant %s: %w", tenant, err)
+	}
+	return digestPrefix + hex.EncodeToString(tag), nil
 }

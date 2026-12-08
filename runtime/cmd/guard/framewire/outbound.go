@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/suite"
 	"github.com/baori-ai/baori/runtime/internal/peers/outbound"
 )
 
@@ -21,12 +22,25 @@ func (p *Peers) Seam(table *connections.Table) *outbound.Seam {
 	if p == nil {
 		return seam
 	}
-	fence := connections.Fence{Roots: p.roots}
+	fence, err := baoriFence(p.roots)
+	if err != nil {
+		return seam
+	}
 	seam.List, seam.Environment, seam.Key = p.list, p.environment, p.signer
 	seam.Network = func(name string, server connections.Server) http.RoundTripper {
 		return table.Exact(name, fence, maxPeerReply, server)
 	}
 	return seam
+}
+
+// baoriFence is the fence of a call to another Baori agent, declared by the caller (C12): TLS 1.3 only with the
+// suite's key exchange, never the vendor settings.
+func baoriFence(roots *x509.CertPool) (connections.Fence, error) {
+	s, err := suite.Load()
+	if err != nil {
+		return connections.Fence{}, err
+	}
+	return connections.Fence{Roots: roots}.ForBaori(s)
 }
 
 // rootsOf reads the extra certificates the guard trusts for a callee's HTTPS front door, beside the system's. An unset

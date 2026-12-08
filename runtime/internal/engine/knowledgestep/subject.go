@@ -28,6 +28,10 @@ func (s *Store) about(line Line, query *knowledge.Query) error {
 	if len(s.Key) == 0 {
 		return fmt.Errorf("%w: %s is searched about a %s; set %s", ErrNoKey, line.Step.Set, kind, memory.KeyEnv)
 	}
-	query.SubjectKind, query.SubjectDigest = kind, memory.Digest(s.Key, kind, id)
+	digest, err := memory.Digest(s.Key, kind, id)
+	if err != nil {
+		return err
+	}
+	query.SubjectKind, query.SubjectDigest = kind, digest
 	return nil
 }

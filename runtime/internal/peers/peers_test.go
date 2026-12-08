@@ -101,7 +101,7 @@ func TestReplyMustMatchItsStatusAndKey(t *testing.T) {
 	var restatused *pair
 	restatused = fakeCallee(t, func(w http.ResponseWriter, r *http.Request) {
 		sig, _ := readSignature(r.Header)
-		signed, _ := egret.SignRequest(restatused.callee.Signer, replyMethod(http.StatusAccepted), sig.Path,
+		signed, _ := egret.SignRequest(restatused.callee.Signer, egret.Suite(), replyMethod(http.StatusAccepted), sig.Path,
 			[]byte(`{}`), clock(), sig.Nonce)
 		writeSignature(w.Header(), signed)
 		w.WriteHeader(http.StatusOK)
@@ -112,7 +112,8 @@ func TestReplyMustMatchItsStatusAndKey(t *testing.T) {
 	}
 	wrongKey := fakeCallee(t, func(w http.ResponseWriter, r *http.Request) {
 		sig, _ := readSignature(r.Header)
-		signed, _ := egret.SignRequest(newKey(t), replyMethod(http.StatusOK), sig.Path, []byte(`{}`), clock(), sig.Nonce)
+		signed, _ := egret.SignRequest(newKey(t), egret.Suite(), replyMethod(http.StatusOK), sig.Path, []byte(`{}`),
+			clock(), sig.Nonce)
 		writeSignature(w.Header(), signed)
 		_, _ = w.Write([]byte(`{}`))
 	})
@@ -252,7 +253,8 @@ func TestInboundRefusals(t *testing.T) {
 	if got := send(http.Header{EnvironmentHeader: {callerEnv}, SignatureHeader: {"not json"}}); got != 401 {
 		t.Fatalf("an unreadable signature gave %d", got)
 	}
-	sig, _ := egret.SignRequest(p.caller.Key, http.MethodPost, target(calleeEnv, refundEntry), []byte(`{}`), clock(), "n")
+	sig, _ := egret.SignRequest(p.caller.Key, egret.Suite(), http.MethodPost, target(calleeEnv, refundEntry),
+		[]byte(`{}`), clock(), "n")
 	header := http.Header{EnvironmentHeader: {callerEnv}}
 	writeSignature(header, sig)
 	if got := send(header); got != http.StatusBadRequest {

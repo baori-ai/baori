@@ -32,7 +32,7 @@ func TestAC1203ExtraOfGivesTheConfirmPageTheViewFoldersTokenStylesheet(t *testin
 		}
 		return ""
 	}
-	s := serving{options: serveOptions{view: view}, logger: slog.New(slog.DiscardHandler), env: env}
+	s := serving{options: serveOptions{View: view}, logger: slog.New(slog.DiscardHandler), env: env}
 	held, hub := memory.New(), events.NewHub()
 	wired, err := extraOf(context.Background(), s, held, hub, nil, signedIn{}, nil, nil)
 	if err != nil {

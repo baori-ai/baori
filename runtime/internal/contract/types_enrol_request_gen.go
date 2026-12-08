@@ -14,4 +14,5 @@ type EnrolRequest struct {
 	PublicKey    string  `json:"public_key"`
 	ServerName   *string `json:"server_name,omitempty"`
 	ServerOrigin *string `json:"server_origin,omitempty"`
+	Suite        string  `json:"suite"`
 }

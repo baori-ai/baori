@@ -1,0 +1,26 @@
+{
+  "id": "D-01M99E9MK69PBN7BQ6VBS1TDEN",
+  "category": "implementation",
+  "title": "Slice W-lock-node failed its gate after its last attempt",
+  "context": "The slice gate for workstream W-lock-node failed: typecheck: packages/signer/src/local-key.ts(14,10): error TS2305: Module '\"@baori/contract/signing\"' has no exported member 'keyRecordOf'.; typecheck: packages/signer/src/local-key.ts(14,23): error TS2724: '\"@baori/contract/signing\"' has no exported member named 'lockSigningKey'. Did you mean 'SigningKey'?; typecheck: packages/signer/src/local-key.ts(14,39): error TS2305: Module '\"@baori/contract/signing\"' has no exported member 'newLockKey'.; lint: `npm exec -- eslint packages/contract/conformance/enrol/cases.json packages/contract/conformance/signed-request/cases.json packages/contract/conformance/signing/cases.json packages/contract/conformance/signing/test-keys.json packages/contract/conformance/signing/two-locks/cases.json packages/contract/scripts/make-signing-kit.ts packages/contract/scripts/signing-kit-keys.ts packages/contract/src/crypto/twolock.ts packages/contract/src/signing/signer.ts packages/contract/test/crypto-twolock.test.ts packages/mcp/src/docs/bundle.ts packages/signer/src/local-key.ts packages/signer/src/presence.ts` exited 1: 212:44  error  Unsafe call of a type that could not be resolved                                                                                                                                            @typescript-eslint/no-unsafe-call | 213:5   error  Unsafe assignment of type `any[]` to a variable of type `KeyRecord[]`                                                                                                                       @typescript-eslint/no-unsafe-assignment | 213:41  error  Unsafe return of a value of type error                                                                                                                                                      @typescript-eslint/no-unsafe-return | 213:41  error  Unsafe call of a type that could not be resolved                                                                                                                                            @typescript-eslint/no-unsafe-call | ✖ 24 problems (19 errors, 5 warnings)",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-07T23:44:17.510Z",
+  "status": "resolved",
+  "change": "01M99A06WQKJFJACHJSSXE0XX1",
+  "workstream": "W-lock-node",
+  "chosen": "redispatch",
+  "rationale": "Chief lenses: keep the slice (security and maintenance); a fix agent adds the export line and the docs-bundle and signer wiring, then the lead reruns the gate (cost: minimal rework).",
+  "resolved_at": "2026-12-07T23:45:40.742Z"
+}

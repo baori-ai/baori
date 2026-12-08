@@ -1,4 +1,4 @@
-// Package conformance is the memory suite of design section 5.6: nine checks any driver passes on the seven calls of
+// Package conformance is the memory suite of design section 5.6: eleven checks any driver passes on the eight calls of
 // memory: 1, and ten checks of the guard run once against the fake driver. Each check is a named subtest.
 package conformance
 
@@ -6,11 +6,8 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"reflect"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -69,7 +66,7 @@ func put(t suite.T, d wire.Driver, key wire.Key, expected int, expires *time.Tim
 	return result
 }
 
-// Driver runs the nine driver checks.
+// Driver runs the eleven driver checks.
 func Driver(t *testing.T, h Harness) {
 	t.Helper()
 	driverAll(suite.Of(t), h)
@@ -90,6 +87,12 @@ func driverAll(t suite.T, h Harness) {
 	t.Run("7 count is correct per memory and per tenant", func(t suite.T) { counted(t, h.Fresh()) })
 	t.Run("8 a durable driver keeps everything across a restart", func(t suite.T) { restarted(t, h) })
 	t.Run("9 the driver never receives a personal field in clear", func(t suite.T) { neverClear(t, h.Fresh()) })
+	t.Run("10 scan relock pages one memory in digest order and resumes after its cursor", func(t suite.T) {
+		scanRelock(t, h.Fresh())
+	})
+	t.Run("11 a put that replaces a key moves the record in one step and the newer version wins", func(t suite.T) {
+		replaces(t, h.Fresh())
+	})
 }
 
 func putComesBack(t suite.T, d wire.Driver) {
@@ -100,68 +103,6 @@ func putComesBack(t suite.T, d wire.Driver) {
 	if err != nil || !found || stored.Outcome != wire.OutcomeStored || record.Version != stored.Version ||
 		!reflect.DeepEqual(record.Body, bodyOf(agentName)) {
 		t.Fatalf("got %+v found %v err %v after %+v", record, found, err, stored)
-	}
-}
-
-// writerRounds is how many times the writers race, every round on a fresh key behind one barrier.
-const writerRounds = 100
-
-func oneWriterWins(t suite.T, d wire.Driver) {
-	t.Helper()
-	for round := range writerRounds {
-		key := keyOf(tenantA, notes, fmt.Sprintf("d%d", round))
-		first := raceWriters(t, d, key, 0)
-		raceWriters(t, d, key, first)
-	}
-}
-
-// raceWriters releases two writers on one expected version together and checks exactly one stored, the other got a
-// conflict, and the record holds the winner's body. It gives the version the winner stored.
-func raceWriters(t suite.T, d wire.Driver, key wire.Key, expected int) int {
-	t.Helper()
-	var results [2]wire.PutResult
-	var errs [2]error
-	var started, done sync.WaitGroup
-	barrier := make(chan struct{})
-	for who := range 2 {
-		started.Add(1)
-		done.Go(func() {
-			started.Done()
-			<-barrier
-			results[who], errs[who] = d.PutIfVersion(context.Background(), wire.Put{
-				Key: key, Expected: expected, Body: bodyOf(fmt.Sprintf("writer-%d", who)),
-			})
-		})
-	}
-	started.Wait()
-	close(barrier)
-	done.Wait()
-	if err := errors.Join(errs[0], errs[1]); err != nil {
-		t.Fatalf("%s from %d: a writer failed: %v", key.SubjectDigest, expected, err)
-	}
-	winner, won := winnerOf(results)
-	if !won {
-		t.Fatalf("%s from %d: want one stored and one conflict, got %+v", key.SubjectDigest, expected, results)
-	}
-	record, found, err := d.Get(context.Background(), key)
-	if err != nil || !found || record.Version != results[winner].Version ||
-		!reflect.DeepEqual(record.Body, bodyOf(fmt.Sprintf("writer-%d", winner))) {
-		t.Fatalf("%s from %d: the record is %+v (found %v, err %v), want the body of writer %d", key.SubjectDigest,
-			expected, record, found, err, winner)
-	}
-	return results[winner].Version
-}
-
-// winnerOf says which of two writers stored, when exactly one stored and the other got a conflict.
-func winnerOf(results [2]wire.PutResult) (int, bool) {
-	first, second := results[0].Outcome, results[1].Outcome
-	switch {
-	case first == wire.OutcomeStored && second == wire.OutcomeConflict:
-		return 0, true
-	case first == wire.OutcomeConflict && second == wire.OutcomeStored:
-		return 1, true
-	default:
-		return 0, false
 	}
 }
 

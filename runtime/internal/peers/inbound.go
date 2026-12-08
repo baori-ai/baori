@@ -2,7 +2,6 @@ package peers
 
 import (
 	"bytes"
-	"crypto/ecdsa"
 	"encoding/json"
 	"errors"
 	"io"
@@ -10,6 +9,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 )
@@ -30,7 +30,7 @@ const (
 // front door's answer.
 type Inbound struct {
 	Environment string
-	Signer      *ecdsa.PrivateKey
+	Signer      cryptojob.PrivateKey
 	AgentKey    string
 	List        *List
 	Front       http.Handler
@@ -91,8 +91,13 @@ func (in *Inbound) check(caller, entry string, sig egret.Signature, body []byte)
 	case err != nil:
 		return http.StatusForbidden, NotListedSentence, true
 	}
-	if sig.Method != http.MethodPost || sig.Path != target(in.Environment, entry) ||
-		egret.VerifyRequest(public, sig, body, in.Clock(), in.Nonces.Seen) != nil {
+	if sig.Method != http.MethodPost || sig.Path != target(in.Environment, entry) {
+		return http.StatusUnauthorized, BadCallSentence, true
+	}
+	if _, err := egret.VerifyRequest(public, sig, body, in.Clock(), in.Nonces.Seen); err != nil {
+		if errors.Is(err, cryptojob.ErrBelowFloor) {
+			in.Logger.Warn("a call between agents was refused", slog.String("caller", caller), slog.String("why", err.Error()))
+		}
 		return http.StatusUnauthorized, BadCallSentence, true
 	}
 	return 0, "", false
@@ -126,9 +131,9 @@ func (in *Inbound) reply(w http.ResponseWriter, sig egret.Signature, status int,
 			w.Header().Set(name, value)
 		}
 	}
-	signed, err := egret.SignRequest(in.Signer, replyMethod(status), sig.Path, body, in.Clock(), sig.Nonce)
+	signed, err := egret.SignRequest(in.Signer, egret.Suite(), replyMethod(status), sig.Path, body, in.Clock(), sig.Nonce)
 	if err == nil {
-		writeSignature(w.Header(), signed)
+		_ = signed.SetHeaders(w.Header())
 	}
 	w.Header().Set(EnvironmentHeader, in.Environment)
 	out := w

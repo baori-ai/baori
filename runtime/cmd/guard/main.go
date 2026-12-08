@@ -131,9 +131,9 @@ func runStore(ctx context.Context, args []string, out io.Writer, env func(string
 	var options serveOptions
 	flags := flag.NewFlagSet("store", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	flags.StringVar(&options.store, "store", embedded.DefaultPath, "the store file, or memory")
-	flags.StringVar(&options.storeConfig, "store-config", ".baori/store.json", "the compiled store choice")
-	flags.StringVar(&options.connections, "connections", ".baori/connections.json", "the compiled connections")
+	flags.StringVar(&options.Store, "store", embedded.DefaultPath, "the store file, or memory")
+	flags.StringVar(&options.StoreConfig, "store-config", ".baori/store.json", "the compiled store choice")
+	flags.StringVar(&options.Connections, "connections", ".baori/connections.json", "the compiled connections")
 	if err := flags.Parse(args); err != nil {
 		return fmt.Errorf("guard store: %w, it takes --store, --store-config and --connections", err)
 	}
@@ -150,7 +150,7 @@ func runStore(ctx context.Context, args []string, out io.Writer, env func(string
 }
 
 func storeLineOf(ctx context.Context, options serveOptions, env func(string) string) (storeLine, error) {
-	if options.store == storeMemory {
+	if options.Store == storeMemory {
 		return storeLine{
 			Kind: storeMemory, At: storeMemory,
 			Health:    embedded.Health{OK: true, Reason: "nothing is kept across a restart"},
@@ -158,19 +158,19 @@ func storeLineOf(ctx context.Context, options serveOptions, env func(string) str
 			Knowledge: driverLine{Driver: storeMemory, MeaningOff: noKeeping},
 		}, nil
 	}
-	config, found, err := readStoreConfig(options.storeConfig)
+	config, found, err := readStoreConfig(options.StoreConfig)
 	if err != nil {
 		return storeLine{}, err
 	}
 	if !found {
 		return storeLine{
-			Kind: embedded.Name, At: options.store, Health: embedded.Inspect(ctx, options.store),
+			Kind: embedded.Name, At: options.Store, Health: embedded.Inspect(ctx, options.Store),
 			Memory:    driverLine{Driver: embedded.Name, Durable: true},
 			Knowledge: driverLine{Driver: embedded.Name, Durable: true, MeaningOff: sqlstore.WordsOnly},
 		}, nil
 	}
 	line := storeLine{Kind: postgres.Name, At: config.Connection}
-	table, _ := connections.Load(options.connections)
+	table, _ := connections.Load(options.Connections)
 	s := serving{options: options, env: env}
 	address, err := postgresURL(s, table, config.Connection)
 	looked := postgres.Looked{MeaningOff: unreached}
@@ -203,16 +203,16 @@ func runTools(args []string, out io.Writer) error {
 	var options serveOptions
 	flags := flag.NewFlagSet("tools", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	flags.StringVar(&options.connections, "connections", ".baori/connections.json", "the compiled connections")
-	flags.StringVar(&options.tools, "tools", ".baori/tools.json", "the compiled connector tools")
+	flags.StringVar(&options.Connections, "connections", ".baori/connections.json", "the compiled connections")
+	flags.StringVar(&options.Tools, "tools", ".baori/tools.json", "the compiled connector tools")
 	if err := flags.Parse(args); err != nil {
 		return fmt.Errorf("guard tools: %w, it takes --connections and --tools", err)
 	}
-	table, err := connections.Load(options.connections)
+	table, err := connections.Load(options.Connections)
 	if err != nil {
 		return fmt.Errorf("guard tools: %w", err)
 	}
-	tools, err := connections.LoadTools(options.tools)
+	tools, err := connections.LoadTools(options.Tools)
 	if err != nil {
 		return fmt.Errorf("guard tools: %w", err)
 	}
@@ -241,7 +241,7 @@ func samplesOf(folder string) fs.FS {
 
 // loadEntries routes from the entries file, or routes nothing and says so in one sentence.
 func loadEntries(s serving) *entries.Source {
-	routes := entries.NewSource(s.options.entries)
+	routes := entries.NewSource(s.options.Entries)
 	table, err := routes.Read()
 	if err != nil {
 		s.logger.Warn("nothing is routed, as the entries file cannot be read: run baori build", slog.Any("error", err))
@@ -253,7 +253,7 @@ func loadEntries(s serving) *entries.Source {
 
 // lanesOf is the lanes setting guard serve was given, checked by checkServe.
 func lanesOf(options serveOptions) slice.Lanes {
-	lanes, _ := compiled.Lanes(options.lanes)
+	lanes, _ := compiled.Lanes(options.Lanes)
 	return lanes
 }
 
@@ -266,13 +266,13 @@ func phaseOf(
 	if tables == nil {
 		return nil, nil
 	}
-	learned, brained, err := phasehwire.ReadSettings(filepath.Dir(s.options.connections))
-	usage, usageErr := homes.Read(filepath.Dir(s.options.connections))
+	learned, brained, err := phasehwire.ReadSettings(filepath.Dir(s.options.Connections))
+	usage, usageErr := homes.Read(filepath.Dir(s.options.Connections))
 	in := phasehwire.Inputs{
 		Tables: tables, Store: held, Memory: p.memory, Knowledge: p.knowledge, Tools: tools,
-		People: approvers.File{Path: s.options.approvers}, Learning: learned, Brain: brained,
+		People: approvers.File{Path: s.options.Approvers}, Learning: learned, Brain: brained,
 		Usage: usage, Driver: homes.DriversOf(table), Tenant: tenantIn(s), Clock: s.clockNow(), IDs: freshSecret,
-		Env: s.env, Dev: s.options.dev,
+		Env: s.env, Dev: s.options.Dev,
 	}
 	if live != nil {
 		in.Live = live
@@ -295,7 +295,7 @@ func liveOf(live engine.Connector, router phasehwire.Router) engine.Connector {
 // partsOf reads the guard's secrets, its connections table and the parts the engine is built from.
 func partsOf(ctx context.Context, s *serving) (*connections.Table, engineParts, error) {
 	withSecrets(s)
-	table := compiled.Connections(s.options.connections, s.options.mode == engine.ModeLive, s.logger)
+	table := compiled.Connections(s.options.Connections, s.options.Mode == engine.ModeLive, s.logger)
 	p, err := enginePartsOf(*s, table)
 	if err != nil {
 		return table, p, err

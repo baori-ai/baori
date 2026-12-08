@@ -63,9 +63,11 @@ services:
     ports:
       - '4332:4317'
 
-  # The same nginx image the AWS proofs route with. It looks desk up on every call, so desk's restart is followed.
+  # Desk's HTTPS front door, as a deployment's is. Shop's guard reaches a peer with TLS 1.3 and the suite's post-quantum
+  # key exchange only (X25519MLKEM768), so the front needs nginx on OpenSSL 3.5 or later and offers that group alone.
+  # It looks desk up on every call, so desk's restart is followed.
   peers-desk-front:
-    image: nginx:1.27-alpine
+    image: nginx:1.29-alpine
     networks:
       default:
         aliases:
@@ -85,6 +87,8 @@ configs:
         server_name example.com;
         ssl_certificate /etc/nginx/front/cert.pem;
         ssl_certificate_key /etc/nginx/front/key.pem;
+        ssl_protocols TLSv1.3;
+        ssl_ecdh_curve X25519MLKEM768;
         location / {
           set $$desk http://peers-desk:4317;
           proxy_pass $$desk;

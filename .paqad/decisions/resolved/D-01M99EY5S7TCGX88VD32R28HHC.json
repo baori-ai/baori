@@ -1,0 +1,26 @@
+{
+  "id": "D-01M99EY5S7TCGX88VD32R28HHC",
+  "category": "implementation",
+  "title": "Slice W-lock-guard failed its gate after its last attempt",
+  "context": "The slice gate for workstream W-lock-guard failed: tests: `node scripts/slice-tests.mjs runtime/internal/cryptojob/twolock/twolock_test.go runtime/internal/imagesig/twolock_test.go test/crypto-twolock-go-proof.test.ts` exited 1: # fail 0 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 2105.751666",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-07T23:55:30.471Z",
+  "status": "resolved",
+  "change": "01M99A06WQKJFJACHJSSXE0XX1",
+  "workstream": "W-lock-guard",
+  "chosen": "redispatch",
+  "rationale": "Chief lenses: zero failing tests, the gate run exited 1 from a cross-slice build break (cmd/connector) being fixed now; keep the slice and rerun the gate.",
+  "resolved_at": "2026-12-07T23:56:42.975Z"
+}

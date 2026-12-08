@@ -3,7 +3,6 @@ package peers
 import (
 	"bytes"
 	"context"
-	"crypto/ecdsa"
 	"encoding/base64"
 	"errors"
 	"log/slog"
@@ -11,14 +10,15 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 )
 
 // @obligation AC-94 UE-33
 func TestFailClosedAndLastVerifiedList(t *testing.T) {
 	front := &counting{}
 	p := newPair(t, front, quiet())
-	calleeKey := p.callee.Signer.Public()
-	p.caller.PeerKey = func(string) (*ecdsa.PublicKey, bool) { return calleeKey.(*ecdsa.PublicKey), true }
+	calleeKey := single{p.callee.Signer.Public()}
+	p.caller.PeerKey = func(string) (cryptojob.PublicKeys, bool) { return calleeKey, true }
 	p.list.Close()
 	reply, err := p.call(t, "k-1")
 	if err != nil || reply.Status != http.StatusServiceUnavailable || front.reached.Load() != 0 {
@@ -41,7 +41,7 @@ func TestFailClosedAndLastVerifiedList(t *testing.T) {
 //nolint:gocyclo // one scenario, read top to bottom
 func TestSetKeepsOrderAndNamesOnlyListedKeys(t *testing.T) {
 	caller := newKey(t)
-	keys := ring{callerEnv: &caller.PublicKey}
+	keys := ring{callerEnv: caller.Public()}
 	list := newList(t, calleeEnv)
 	if err := list.Set(grantCalls(keys), 5); err != nil {
 		t.Fatal(err)
@@ -61,7 +61,7 @@ func TestSetKeepsOrderAndNamesOnlyListedKeys(t *testing.T) {
 	if _, found := list.KeyOf("nobody"); found {
 		t.Fatal("a key was found for an environment the list does not name")
 	}
-	if key, found := list.KeyOf(callerEnv); !found || !key.Equal(&caller.PublicKey) {
+	if key, found := list.KeyOf(callerEnv); !found || !sameKey(key, caller.Public()) {
 		t.Fatal("the key the calls name for an environment was not given")
 	}
 	list.Close()
@@ -133,10 +133,10 @@ func TestClosingAnOpenListIsLogged(t *testing.T) {
 func TestAKeyOnlyEnvironmentNamesTheCalleeKeyAndAdmitsNothing(t *testing.T) {
 	caller, callee := newKey(t), newKey(t)
 	list := newList(t, callerEnv)
-	if err := list.Set(grantCalls(ring{callerEnv: &caller.PublicKey, calleeEnv: &callee.PublicKey}), 1); err != nil {
+	if err := list.Set(grantCalls(ring{callerEnv: caller.Public(), calleeEnv: callee.Public()}), 1); err != nil {
 		t.Fatal(err)
 	}
-	if key, found := list.KeyOf(calleeEnv); !found || !key.Equal(&callee.PublicKey) {
+	if key, found := list.KeyOf(calleeEnv); !found || !sameKey(key, callee.Public()) {
 		t.Fatal("the calls did not name the callee key")
 	}
 	if _, err := list.Allow(calleeEnv, refundEntry); !errors.Is(err, ErrNotListed) {
@@ -158,7 +158,7 @@ func TestMayCallIsTheCallersOwnCheck(t *testing.T) {
 	if err := list.MayCall(calleeEnv, refundEntry); !errors.Is(err, ErrNoList) {
 		t.Fatalf("no list gave %v", err)
 	}
-	if err := list.Set(grantCalls(ring{callerEnv: &newKey(t).PublicKey}), 1); err != nil {
+	if err := list.Set(grantCalls(ring{callerEnv: newKey(t).Public()}), 1); err != nil {
 		t.Fatal(err)
 	}
 	if err := list.MayCall(calleeEnv, "/"+refundEntry+"/"); err != nil {
@@ -176,7 +176,7 @@ func TestMayCallIsTheCallersOwnCheck(t *testing.T) {
 // the list, a closed feed closes it at once, an older feed closes it, and a newer one opens it again.
 func TestTheListReadsTheFeedBeforeEveryDecision(t *testing.T) {
 	caller := newKey(t)
-	calls, sequence, open := grantCalls(ring{callerEnv: &caller.PublicKey}), int64(3), true
+	calls, sequence, open := grantCalls(ring{callerEnv: caller.Public()}), int64(3), true
 	list, err := NewList(ListConfig{
 		Environment: calleeEnv,
 		Feed:        func() ([]contract.TrustPolicyCallsItem, int64, bool) { return calls, sequence, open },

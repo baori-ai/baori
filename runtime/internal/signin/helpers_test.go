@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	storememory "github.com/baori-ai/baori/runtime/internal/store/memory"
 )
@@ -96,7 +97,7 @@ func (r *rig) service(tab *connections.Table) *Service {
 	})
 	env := map[string]string{"CAL_ID": "client-id", "CAL_SECRET": o.Secret}
 	s, err := New(Config{
-		Table: tab, Store: r.store, Key: memory.Derive(bytes.Repeat([]byte{3}, 32)).SignIn,
+		Table: tab, Store: r.store, Key: memorytest.Derive(r.t, bytes.Repeat([]byte{3}, 32)).SignIn,
 		Env:     func(key string) string { return env[key] },
 		Network: func(name string) http.RoundTripper { return tab.Network(name, fence, 1<<20) },
 		Public:  public + "/", Now: r.clock.Now,

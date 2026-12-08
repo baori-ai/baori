@@ -3,7 +3,7 @@
   "$id": "https://baori.ai/schema/memory-driver.json",
   "x-baori-contract-version": "1.0.0",
   "title": "Baori memory driver wire",
-  "description": "The wire between the guard and a memory driver, version memory: 1. A driver is simple storage: a versioned key-value store with seven calls. Every rule lives in the guard: it merges, counts, appends, caps, labels trust, stamps the tenant, encrypts personal fields and dates the record before a driver sees it. The conformance suite tests this wire.",
+  "description": "The wire between the guard and a memory driver, version memory: 1. A driver is simple storage: a versioned key-value store with eight calls. Every rule lives in the guard: it merges, counts, appends, caps, labels trust, stamps the tenant, encrypts personal fields and dates the record before a driver sees it. The conformance suite tests this wire.",
   "oneOf": [
     {
       "$ref": "#/$defs/memoryDriver"
@@ -43,9 +43,10 @@
         "deleteSubject",
         "listSubject",
         "scanExpired",
-        "count"
+        "count",
+        "scanRelock"
       ],
-      "description": "The seven calls of the wire."
+      "description": "The eight calls of the wire."
     },
     "memoryKey": {
       "type": "object",
@@ -248,7 +249,7 @@
       "type": "object",
       "required": ["memory", "call", "key", "expected", "body"],
       "additionalProperties": false,
-      "description": "Store a record only when its version is still the expected one. Of two writers on one version, exactly one wins.",
+      "description": "Store a record only when its version is still the expected one. Of two writers on one version, exactly one wins. With replaces, the old-key record is removed in the same transaction.",
       "properties": {
         "memory": {
           "const": 1
@@ -270,6 +271,10 @@
         },
         "body": {
           "$ref": "#/$defs/memoryBody"
+        },
+        "replaces": {
+          "$ref": "#/$defs/memoryKey",
+          "description": "Set only by the re-lock sweep when it re-keys a subject digest under a newer memory key: in one transaction the store inserts the record at key and deletes the record at replaces. When a record at key already exists, the newer version wins and the replaced record is still deleted."
         }
       }
     },
@@ -383,6 +388,40 @@
         }
       }
     },
+    "memoryScanRelock": {
+      "type": "object",
+      "required": ["memory", "call", "tenant", "of", "subjectKind", "limit"],
+      "additionalProperties": false,
+      "description": "Page through the records of one memory and subject kind in one tenant, in subject digest order, for the re-lock sweep that moves sealed values to the newest memory key. A bounded page: its cost does not grow with the table.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "call": {
+          "const": "scanRelock"
+        },
+        "tenant": {
+          "$ref": "plan.json#/$defs/tenant"
+        },
+        "of": {
+          "$ref": "plan.json#/$defs/memoryName",
+          "description": "The memory to page through."
+        },
+        "subjectKind": {
+          "$ref": "plan.json#/$defs/subjectKind"
+        },
+        "after": {
+          "$ref": "plan.json#/$defs/subjectDigest",
+          "description": "The cursor: only records whose subject digest sorts after this one. Absent starts at the first record."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "The most records one page returns."
+        }
+      }
+    },
     "memoryRequest": {
       "oneOf": [
         {
@@ -405,6 +444,9 @@
         },
         {
           "$ref": "#/$defs/memoryCount"
+        },
+        {
+          "$ref": "#/$defs/memoryScanRelock"
         }
       ],
       "description": "A call the guard sends to a driver."
@@ -546,6 +588,34 @@
         }
       }
     },
+    "memoryRelocked": {
+      "type": "object",
+      "required": ["memory", "call", "records", "done"],
+      "additionalProperties": false,
+      "description": "The answer to scanRelock: one page of records in subject digest order.",
+      "properties": {
+        "memory": {
+          "const": 1
+        },
+        "call": {
+          "const": "scanRelock"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/memoryRecord"
+          }
+        },
+        "next": {
+          "$ref": "plan.json#/$defs/subjectDigest",
+          "description": "The cursor for the next page: the subject digest of the last record returned. Absent when done."
+        },
+        "done": {
+          "type": "boolean",
+          "description": "True when no record sorts after this page."
+        }
+      }
+    },
     "memoryFailed": {
       "type": "object",
       "required": ["memory", "call", "error"],
@@ -597,6 +667,9 @@
         },
         {
           "$ref": "#/$defs/memoryCounted"
+        },
+        {
+          "$ref": "#/$defs/memoryRelocked"
         },
         {
           "$ref": "#/$defs/memoryFailed"

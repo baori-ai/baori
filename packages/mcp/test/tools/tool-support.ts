@@ -1,5 +1,3 @@
-import { Buffer } from 'node:buffer'
-import { generateKeyPairSync, sign } from 'node:crypto'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -7,10 +5,11 @@ import { PassThrough } from 'node:stream'
 
 import * as realApi from 'baori/api'
 
-import { DOCS_PAYLOAD_TYPE, pae } from '../../src/docs/bundle.ts'
 import type { DocsSource } from '../../src/docs/search.ts'
 import { serve } from '../../src/server.ts'
 import type { ToolDeps } from '../../src/tools.ts'
+
+import { docsLocks } from './docs-locks.ts'
 
 export const origin = 'https://runtime.example.test'
 export const canary = 'CANARY-KEY-0123456789'
@@ -55,29 +54,21 @@ export const countingFetch =
       ),
     )
 
-/** A docs source with a per-test generated key pair and a bundle of two pages. */
+/** A docs source with a per-test docs key generation and a bundle of two pages signed with both locks. */
 export function docsSource(expiresAt = '2027-06-01T00:00:00.000Z'): DocsSource {
-  const pair = generateKeyPairSync('ed25519')
-  const body = Buffer.from(
-    JSON.stringify({
-      serial: 2,
-      updated_at: '2026-11-20T09:00:00.000Z',
-      expires_at: expiresAt,
-      pages: [
-        { id: 'release', title: 'Release', text: 'Release an agent to staging first.' },
-        { id: 'cases', title: 'Cases', text: 'Save a case before you release.' },
-      ],
-    }),
-  )
-  const signature = sign(null, pae(DOCS_PAYLOAD_TYPE, body), pair.privateKey)
-  const bundle = JSON.stringify({
-    payloadType: DOCS_PAYLOAD_TYPE,
-    payload: body.toString('base64'),
-    signature: signature.toString('base64'),
+  const locks = docsLocks()
+  const bundle = locks.signed({
+    serial: 2,
+    updated_at: '2026-11-20T09:00:00.000Z',
+    expires_at: expiresAt,
+    pages: [
+      { id: 'release', title: 'Release', text: 'Release an agent to staging first.' },
+      { id: 'cases', title: 'Cases', text: 'Save a case before you release.' },
+    ],
   })
   let serial = 0
   return {
-    readKey: () => pair.publicKey.export({ type: 'spki', format: 'pem' }),
+    readKey: () => locks.keyText,
     readBundle: () => bundle,
     serials: {
       read: () => serial,

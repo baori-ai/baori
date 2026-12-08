@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -18,6 +17,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
@@ -89,7 +90,7 @@ func enrolled(t *testing.T) rig {
 	t.Cleanup(server.Close)
 	connectorKey := newKey(t)
 	code, _ := post(t, server, "/stand-in/codes", nil)[keyCode].(string)
-	enrolment, _ := egret.NewEnrolmentWithKey(connectorKey, code, doc.Public())
+	enrolment, _ := egret.NewEnrolmentWithKey(cryptojob.FromECDSA(connectorKey, ""), code, doc.Public())
 	request, _ := enrolment.Request()
 	if out := post(t, server, "/connector/enrol", request); out["document_fingerprint"] == "" {
 		t.Fatalf("the enrol request was refused: %v", out)
@@ -97,7 +98,8 @@ func enrolled(t *testing.T) rig {
 	if out := post(t, server, "/connector/enrol", request); out[keyCode] != "enrol-code-used" {
 		t.Fatalf("a used code enrolled again: %v", out)
 	}
-	client, _ := egret.NewClient(server.URL, connectorKey, wallClock{}, server.Client(), uniqueNonce())
+	serverKey := cryptojob.FromECDSA(connectorKey, "")
+	client, _ := egret.NewClient(server.URL, serverKey, wallClock{}, server.Client(), uniqueNonce())
 	conn := egret.NewConnector(client, &egret.MemoryStore{}, wallClock{}, nil, nil)
 	if reply, _, _ := conn.Sync(context.Background(), report()); reply.Status() != http.StatusUnauthorized {
 		t.Fatalf("a sync before confirmation was accepted: %d", reply.Status())
@@ -121,6 +123,7 @@ func report() egret.ObservedState {
 // sequence; a rotation through Pinned.Rotate. It gives "applied" or the code.
 type receiver struct {
 	pinned egret.Pinned
+	kid    string
 	ledger egret.Ledger
 }
 
@@ -155,7 +158,7 @@ func (r *receiver) check(t *testing.T, mode, want string, reply egret.Reply) {
 	}
 	if mode == modeGood {
 		if _, rotated, err := r.pinned.Rotate(reply.KeyRotation, time.Now(), 0); err != nil ||
-			rotated.Key.KeyID != pinnedKid {
+			rotated.Key.KeyID != r.kid {
 			t.Fatalf("a good reply's key rotation did not apply to the statement key: %v", err)
 		}
 	}
@@ -171,8 +174,8 @@ func (r *receiver) check(t *testing.T, mode, want string, reply egret.Reply) {
 // by its ledger.
 func TestStandInEnrolsSyncsAndServesEachMode(t *testing.T) {
 	r := enrolled(t)
-	server, conn, doc := r.server, r.conn, r.doc
-	connector := &receiver{pinned: egret.NewPinned(nil, map[string]crypto.PublicKey{pinnedKid: doc.Public()})}
+	server, conn := r.server, r.conn
+	connector := receiverFor(t, r.stand.docs)
 	want := []struct{ mode, code string }{
 		{modeGood, applied},
 		{modeWrongSignature, string(dsse.CodeChangedBytes)},
@@ -251,6 +254,19 @@ func TestServeLoadsTheTLSPairAndKeys(t *testing.T) {
 		t.Fatalf("a bad document key was served")
 	}
 	probes(t, addr)
+}
+
+// TestServeRefusesGODEBUGThatTurnsOffTheSuiteKeyExchange proves serve stops before running when GODEBUG turns off the
+// post-quantum key exchange, naming the setting.
+func TestServeRefusesGODEBUGThatTurnsOffTheSuiteKeyExchange(t *testing.T) {
+	env, _ := standInEnv(t)
+	cert, key, _ := tlsPair(t)
+	env["BAORI_STANDIN_TLS_CERT"], env[keyTLSKey], env["GODEBUG"] = cert, key, "tlsmlkem=0"
+	ran := false
+	err := serve(lookup(env), func(*http.Server) error { ran = true; return nil })
+	if err == nil || !strings.Contains(err.Error(), "tlsmlkem=0") || ran {
+		t.Fatalf("GODEBUG=tlsmlkem=0 gave %v (ran %v), want a refusal naming it", err, ran)
+	}
 }
 
 func probes(t *testing.T, addr string) {

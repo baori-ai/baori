@@ -136,8 +136,8 @@ func (g *unblockGuard) wire() {
 		g.e.Close()
 	}
 	opts := serveOptions{
-		plans: g.plans, entries: g.entries, worker: g.worker, mode: engine.ModeFakes,
-		store: storeMemory,
+		Plans: g.plans, Entries: g.entries, Worker: g.worker, Mode: engine.ModeFakes,
+		Store: storeMemory,
 	}
 	e, api, err := wire(context.Background(), serving{options: opts, logger: slog.New(slog.DiscardHandler), env: g.env()})
 	if err != nil {

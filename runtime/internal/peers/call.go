@@ -3,15 +3,16 @@ package peers
 import (
 	"bytes"
 	"context"
-	"crypto/ecdsa"
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 )
@@ -36,11 +37,13 @@ var (
 // entries for a callee that never calls, so the one trust root is the list Egret signs (D-01M7Z788E4DCHFCQZH1ED8AJ1N).
 type Caller struct {
 	Environment string
-	Key         *ecdsa.PrivateKey
+	Key         cryptojob.PrivateKey
 	Client      *http.Client
 	Clock       func() time.Time
 	Nonce       func() string
-	PeerKey     func(environment string) (*ecdsa.PublicKey, bool)
+	PeerKey     func(environment string) (cryptojob.PublicKeys, bool)
+	// Logger is told the sentence when a reply is refused for its suite version. Nil logs nothing.
+	Logger *slog.Logger
 }
 
 // Peer is a runtime to call: its environment and its HTTPS origin.
@@ -85,7 +88,8 @@ func (c *Caller) Call(ctx context.Context, peer Peer, entry string, body []byte,
 	if !known {
 		return Reply{}, ErrNoPeer
 	}
-	sig, err := egret.SignRequest(c.Key, http.MethodPost, target(peer.Environment, entry), body, c.Clock(), c.Nonce())
+	sig, err := egret.SignRequest(c.Key, egret.Suite(), http.MethodPost, target(peer.Environment, entry), body,
+		c.Clock(), c.Nonce())
 	if err != nil {
 		return Reply{}, err
 	}
@@ -105,10 +109,10 @@ func (c *Caller) headers(header http.Header, sig egret.Signature, key string) {
 	header.Set("Prefer", "wait=25")
 	header.Set(EnvironmentHeader, c.Environment)
 	header.Set(door.IdempotencyKey, key)
-	writeSignature(header, sig)
+	_ = sig.SetHeaders(header)
 }
 
-func (c *Caller) send(request *http.Request, public *ecdsa.PublicKey, sig egret.Signature) (Reply, error) {
+func (c *Caller) send(request *http.Request, public cryptojob.PublicKeys, sig egret.Signature) (Reply, error) {
 	response, err := c.Client.Do(request)
 	if err != nil {
 		return Reply{}, err
@@ -119,6 +123,9 @@ func (c *Caller) send(request *http.Request, public *ecdsa.PublicKey, sig egret.
 		return Reply{}, err
 	}
 	if err := verifyReply(public, response.Header, response.StatusCode, body, sig, c.Clock()); err != nil {
+		if c.Logger != nil && errors.Is(err, cryptojob.ErrBelowFloor) {
+			c.Logger.Warn("a reply between agents was refused", slog.String("callee", sig.Path), slog.String("why", err.Error()))
+		}
 		return Reply{}, err
 	}
 	return Reply{

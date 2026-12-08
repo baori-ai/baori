@@ -1,0 +1,26 @@
+{
+  "id": "D-01M99FGYT2T11P8MF2G6B4QNWW",
+  "category": "implementation",
+  "title": "Slice W-view failed its gate after its last attempt",
+  "context": "The slice gate for workstream W-view failed: lint: `npm exec -- eslint packages/view/src/components/crypto/ConnectionTable.tsx packages/view/src/components/crypto/CryptoPage.tsx packages/view/src/components/crypto/JobTable.tsx packages/view/src/data/crypto/crypto-api.ts packages/view/src/hooks/crypto/use-crypto.ts packages/view/test/page-crypto.test.ts` exited 1: 19:8   error  'CryptoKey' is defined but never used         @typescript-eslint/no-unused-vars | 172:16  error  Forbidden non-null assertion                  @typescript-eslint/no-non-null-assertion | 173:18  error  Forbidden non-null assertion                  @typescript-eslint/no-non-null-assertion | 180:27  error  Forbidden non-null assertion                  @typescript-eslint/no-non-null-assertion | ✖ 5 problems (5 errors, 0 warnings)",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-08T00:05:45.922Z",
+  "status": "resolved",
+  "change": "01M99A06WQKJFJACHJSSXE0XX1",
+  "workstream": "W-view",
+  "chosen": "redispatch",
+  "rationale": "Chief rule: lint findings are mechanical; the W-view agent fixes them and reruns the gate",
+  "resolved_at": "2026-12-08T00:06:04.161Z"
+}

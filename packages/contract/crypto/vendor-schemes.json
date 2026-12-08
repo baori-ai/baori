@@ -1,0 +1,160 @@
+[
+  {
+    "name": "stripe",
+    "algorithm": "hmac-sha256",
+    "kind": "vendor",
+    "reason": "Stripe, and vendors that copy its format such as Calendly, sign webhooks with HMAC-SHA256 over the timestamp and body; Baori only checks what the vendor sends.",
+    "files": ["runtime/internal/signing/schemes.go"]
+  },
+  {
+    "name": "slack",
+    "algorithm": "hmac-sha256",
+    "kind": "vendor",
+    "reason": "Slack signs requests with HMAC-SHA256 over v0, the timestamp and the body; Baori only checks what Slack sends.",
+    "files": ["runtime/internal/signing/schemes.go"]
+  },
+  {
+    "name": "hubspot-v3",
+    "algorithm": "hmac-sha256",
+    "kind": "vendor",
+    "reason": "HubSpot signs webhooks with its v3 format, a base64 HMAC-SHA256; Baori only checks what HubSpot sends.",
+    "files": ["runtime/internal/signing/hubspot.go"]
+  },
+  {
+    "name": "github",
+    "algorithm": "hmac-sha256",
+    "kind": "vendor",
+    "reason": "GitHub signs webhooks in X-Hub-Signature-256 with HMAC-SHA256 of the body; Baori only checks what GitHub sends.",
+    "files": ["runtime/internal/signing/github.go"]
+  },
+  {
+    "name": "twilio",
+    "algorithm": "hmac-sha1",
+    "kind": "vendor",
+    "reason": "Twilio signs requests in X-Twilio-Signature with HMAC-SHA1 and names a SHA-256 of JSON bodies; the vendor fixes both, Baori only checks them.",
+    "files": ["runtime/internal/signing/twilio.go"]
+  },
+  {
+    "name": "teams",
+    "algorithm": "rsa-pkcs1-sha256",
+    "kind": "vendor",
+    "reason": "Microsoft Teams (Bot Framework) sends RS256 tokens signed with Microsoft's RSA keys; Baori only checks them.",
+    "files": ["runtime/internal/signing/teams.go"]
+  },
+  {
+    "name": "ed25519",
+    "algorithm": "ed25519",
+    "kind": "vendor",
+    "reason": "Some vendors, such as HighLevel, sign webhooks with Ed25519 under their own public key; Baori only checks what the vendor sends.",
+    "files": ["runtime/internal/signing/ed25519.go"]
+  },
+  {
+    "name": "hmac-sha256",
+    "algorithm": "hmac-sha256",
+    "kind": "vendor",
+    "reason": "Vendor webhooks that sign with a shared secret and HMAC-SHA256 (HMAC-SHA1 only when a connector package names it), such as Zendesk, Standard Webhooks and the secret-header scheme; the vendor picks the algorithm, Baori only checks it.",
+    "files": [
+      "runtime/internal/signing/schemes.go",
+      "runtime/internal/signing/signing.go",
+      "runtime/internal/signing/secretheader.go",
+      "runtime/internal/models/openai/webhook.go"
+    ]
+  },
+  {
+    "name": "s3-content-md5",
+    "algorithm": "md5",
+    "kind": "vendor",
+    "reason": "The Amazon S3 API asks for a Content-MD5 header on some calls; it is a checksum the protocol names, never a secret or a signature.",
+    "files": ["runtime/internal/drivers/aws/s3/s3.go"]
+  },
+  {
+    "name": "pusher-body-md5",
+    "algorithm": "md5",
+    "kind": "vendor",
+    "reason": "The Pusher HTTP protocol names a body_md5 checksum beside its HMAC-SHA256 request signature; both are fixed by Pusher.",
+    "files": ["runtime/internal/stream/pusher/pusher.go"]
+  },
+  {
+    "name": "websocket-sha1",
+    "algorithm": "sha1",
+    "kind": "vendor",
+    "reason": "The WebSocket handshake (RFC 6455) fixes SHA-1 for Sec-WebSocket-Accept; it proves the handshake, it protects nothing.",
+    "files": ["runtime/internal/stream/wsclient/wsclient.go"]
+  },
+  {
+    "name": "oidc-jwks",
+    "algorithm": "rsa-pkcs1-sha256,ecdsa-p256-sha256",
+    "kind": "protocol",
+    "reason": "Sign-in providers publish their keys as a JWKS and sign ID tokens with RSA or ECDSA under OpenID Connect; Baori only checks the tokens they issue.",
+    "files": ["runtime/internal/signing/jwt.go", "runtime/internal/signing/keyset.go"]
+  },
+  {
+    "name": "aws-sigv4",
+    "algorithm": "hmac-sha256",
+    "kind": "protocol",
+    "reason": "Every AWS API call is signed with Signature Version 4, which AWS fixes as HMAC-SHA256.",
+    "files": ["runtime/internal/sigv4/sigv4.go"]
+  },
+  {
+    "name": "google-rs256",
+    "algorithm": "rsa-pkcs1-sha256",
+    "kind": "protocol",
+    "reason": "A Google Cloud service account signs its token request with its RSA key as RS256; Google fixes the algorithm.",
+    "files": ["runtime/internal/drivers/gcp/auth.go"]
+  },
+  {
+    "name": "webauthn-es256",
+    "algorithm": "ecdsa-p256-sha256",
+    "kind": "protocol",
+    "reason": "Passkeys (WebAuthn) sign with the ES256 key the person's device holds; the device and the standard fix the algorithm.",
+    "files": [
+      "runtime/internal/egret/passkey/cose.go",
+      "runtime/internal/egret/passkey/store.go",
+      "runtime/internal/egret/passkey/verifier.go"
+    ]
+  },
+  {
+    "name": "local-ca",
+    "algorithm": "ecdsa-p256-sha256",
+    "kind": "protocol",
+    "reason": "The builder's egress proxy makes short-lived local certificates that only the build sandbox trusts; X.509 and TLS fix how they are signed.",
+    "files": ["runtime/internal/egret/builder/egressproxy/tls.go"]
+  },
+  {
+    "name": "customer-held-keys",
+    "algorithm": "rsa-pkcs1-sha256,rsa-pss-sha256,ecdsa-p256-sha256",
+    "kind": "protocol",
+    "reason": "People and customer CI systems sign with the RSA or ECDSA key their hardware or provider holds; Baori checks that one lock and stores the record under its own two locks.",
+    "files": [
+      "runtime/internal/dsse/keys.go",
+      "runtime/internal/dsse/sign.go",
+      "runtime/internal/dsse/verify.go",
+      "runtime/internal/egret/gate/keys.go",
+      "packages/signer/src/presence.ts",
+      "packages/baori/src/cli/crypto/export-keys-command.ts",
+      "packages/contract/src/signing/keys.ts"
+    ]
+  },
+  {
+    "name": "sigstore-trusted-root",
+    "algorithm": "ecdsa-p256-sha256",
+    "kind": "protocol",
+    "reason": "Sigstore keyless signing and its trusted root are fixed by the Sigstore protocol; Baori adds its own two locks beside them on every release.",
+    "files": [
+      "packages/contract/trust/sigstore-trusted-root.json",
+      "packages/contract/src/signing/keyless.ts",
+      "packages/baori/src/release/keyless/fulcio.ts",
+      "packages/baori/src/release/keyless/signer.ts"
+    ]
+  },
+  {
+    "name": "aws-teardown-delete-memory-key",
+    "algorithm": "key-deletion",
+    "kind": "protocol",
+    "reason": "Removing a whole AWS environment deletes its memory key through the setup and teardown role; the key store never calls it, so a running Baori never deletes a key.",
+    "files": [
+      "runtime/internal/drivers/aws/secrets/secrets.go",
+      "runtime/internal/drivers/aws/driver/location.go"
+    ]
+  }
+]

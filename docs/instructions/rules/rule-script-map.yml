@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-11-27T16:29:13.389Z
-rule_files_hash: sha256-69c90242c16940207bcb29496b1cadf382f279b5bcdf1250ca1c31d6d8a49bb3
+generated_at: 2026-12-08T14:27:36.204Z
+rule_files_hash: sha256-c871c67889a046654306ec411688a69e9d329203380f17d5113e982e823b5eb1
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -1900,6 +1900,20 @@ rules:
       kind: heuristic
     enforced_by: []
     scripts: []
+  - id: RL-4301
+    source: docs/instructions/rules/baori/security-by-default.md
+    text: "Cryptography goes through the crypto jobs. In non-test Go and TypeScript, MUST NOT import `crypto/ecdsa`, `crypto/ed25519`, `crypto/rsa`, `crypto/aes`, `crypto/cipher`, `crypto/hmac`, `crypto/hkdf`, `crypto/mldsa`, `crypto/md5` or `crypto/sha1`, and MUST NOT call `createSign`, `createVerify`, `sign(`, `verify(`, `createCipheriv`, `createDecipheriv`, `createHmac`, `generateKeyPair*`, `hkdf` or `subtle.*` directly: ask the signing, sealing, mac, keyedDigest, kdf or digest job instead. Allowed only in `runtime/internal/cryptojob/`, `packages/contract/src/crypto/`, a file named with a reason in `packages/contract/crypto/vendor-schemes.json`, the explicit test-helper paths listed in the rule script, and a Go file behind the `swapdrill` build tag; a new path is added to a list by review, never by a pattern."
+    text_hash: d1c25f8301805364f6f6df3857ad1102c59c5076130f26f10900c5d5bda733d8
+    verifiability:
+      kind: heuristic
+    enforced_by: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/security-by-default/005-crypto-through-jobs.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-12-08T14:27:35.854Z
+        fixtures_passed: true
   - id: RL-0b2d
     source: docs/instructions/rules/baori/testing.md
     text: Coverage is at least 95% for lines, branches and functions in every package. TypeScript runs `node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**'` (Node 22.8 or later); Go runs `go test -race -covermode=atomic -coverprofile` and the gate fails when `go tool cover -func` reports a package below 95%. Generated files, examples, scripts and Go `main()` functions are excluded. By the owner's ruling, `packages/view` gates `src/state`, `src/diagram` and `src/data` only and leaves out `src/components`, `src/hooks` and `src/main.tsx`, which get render tests and the browser walk with no number. The floor never goes down.

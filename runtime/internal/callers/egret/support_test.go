@@ -25,6 +25,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/callers/console"
 	"github.com/baori-ai/baori/runtime/internal/callers/egret"
 	"github.com/baori-ai/baori/runtime/internal/callers/stepup"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	baoriegret "github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/signin"
@@ -103,7 +104,7 @@ func (f *fakeEgret) RoundTrip(r *http.Request) (*http.Response, error) {
 	_ = json.Unmarshal(body, &req)
 	f.calls = append(f.calls, req)
 	refuse := &http.Response{StatusCode: http.StatusBadRequest, Body: io.NopCloser(strings.NewReader(`{}`))}
-	if baoriegret.VerifyRequest(f.connector, sig, body, f.now(), f.seen.Seen) != nil || sig.Path != r.URL.Path {
+	if verifyConnector(f.connector, sig, body, f.now(), f.seen.Seen) != nil || sig.Path != r.URL.Path {
 		return refuse, nil
 	}
 	g, found := f.codes[req.Code]
@@ -199,9 +200,9 @@ type world struct {
 	key      *ecdsa.PrivateKey
 }
 
-func (w *world) issuerKey(t *testing.T) *ecdsa.PrivateKey {
+func (w *world) issuerKey(t *testing.T) cryptojob.PrivateKey {
 	t.Helper()
-	return w.key
+	return cryptojob.FromECDSA(w.key, "")
 }
 
 func runDB(t *testing.T, path string) (*sql.DB, *consoletable.Table) {
@@ -220,6 +221,18 @@ func runDB(t *testing.T, path string) (*sql.DB, *consoletable.Table) {
 	return db, consoletable.New(consoletable.Dialect{DB: db, Q: func(q string) string { return q }})
 }
 
+// verifyConnector checks a signed exchange against the one connector key, by its key id.
+func verifyConnector(key *ecdsa.PublicKey, sig baoriegret.Signature, body []byte, now time.Time,
+	seen baoriegret.NonceSeen,
+) error {
+	_, err := baoriegret.VerifyRequest(keySet{cryptojob.FromECDSAPublic(key, "")}, sig, body, now, seen)
+	return err
+}
+
+type keySet struct{ key cryptojob.PublicKey }
+
+func (k keySet) ByID(id cryptojob.KeyID) (cryptojob.PublicKey, bool) { return k.key, id == k.key.ID }
+
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	token, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -234,7 +247,7 @@ func newWorld(t *testing.T) *world {
 	w.gate = stepup.New(stepup.Config{Environment: environment}, stepup.NewMemoryStore(), w.clock,
 		stepup.SignedConfirmations{Issuer: egretURL, Name: "egret", Keys: w.egret.keys})
 	w.issuer = egret.New(egret.Options{
-		Console: cfg, Keys: w.egret.keys, Key: connector, Network: w.egret, Now: w.clock.Now,
+		Console: cfg, Keys: w.egret.keys, Key: cryptojob.FromECDSA(connector, ""), Network: w.egret, Now: w.clock.Now,
 		Snapshot: func() string { return "5" }, Holder: w.gate,
 		Digest: func(id string) (string, error) {
 			record, err := w.gate.Bound(context.Background(), id)

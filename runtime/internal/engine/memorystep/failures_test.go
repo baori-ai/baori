@@ -9,6 +9,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
@@ -71,7 +72,7 @@ func TestMemoryGuard6ASubjectWithTheMarkerIsNotWritten(t *testing.T) {
 	driver := fake.New()
 	store := storeOn(t, driver, false)
 	subject := wire.Subject{
-		Tenant: memory.DefaultTenant, SubjectKind: customer, SubjectDigest: memory.Digest(store.Key, customer, c42),
+		Tenant: memory.DefaultTenant, SubjectKind: customer, SubjectDigest: memorytest.Digest(t, store.Key, customer, c42),
 	}
 	if err := memory.Mark(context.Background(), driver, subject, line("", "").Writer.Now); err != nil {
 		t.Fatal(err)

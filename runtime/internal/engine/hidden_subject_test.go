@@ -11,7 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/events"
-	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
@@ -37,7 +37,7 @@ func TestAc20MemoryGuard8NoEventOrLogLineOfAFakesRunCarriesTheSubjectId(t *testi
 		failingWith(b, keepID)
 		failed := b.runToRest(decodePlan(t, notesPlan(bothGrants)), input)
 		expect(t, "the second run", b.status(failed), "failed")
-		digest := memory.Digest(store.Key, "customer", customerID)
+		digest := memorytest.Digest(t, store.Key, "customer", customerID)
 		for _, runID := range []string{done, failed} {
 			assertDigestOnly(t, b.events(runID), digest)
 		}
@@ -55,7 +55,7 @@ func TestMemoryRule13TheGuardTagsARunWithTheSubjectItTouched(t *testing.T) {
 		aboutReads(b, recallID, "input.customerId")
 		aboutReads(b, keepID, "input.customerId")
 		runID := b.runToRest(decodePlan(t, notesPlan(bothGrants)), map[string]any{customerKey: customerID})
-		tagged, err := b.store.RunsAbout("customer:" + memory.Digest(store.Key, "customer", customerID))
+		tagged, err := b.store.RunsAbout("customer:" + memorytest.Digest(t, store.Key, "customer", customerID))
 		if err != nil || len(tagged) != 1 || tagged[0].ID != runID {
 			t.Fatalf("got %v %v", tagged, err)
 		}

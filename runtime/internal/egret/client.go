@@ -3,8 +3,6 @@ package egret
 import (
 	"bytes"
 	"context"
-	"crypto/ecdsa"
-	"crypto/tls"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
@@ -17,6 +15,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/transit"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 )
@@ -48,7 +48,7 @@ type Client struct {
 
 // NewClient returns a client over an HTTPS base address. A non-HTTPS address is refused: the connector is outbound over
 // HTTPS alone.
-func NewClient(base string, key *ecdsa.PrivateKey, clock seams.Clock, httpClient *http.Client,
+func NewClient(base string, key cryptojob.PrivateKey, clock seams.Clock, httpClient *http.Client,
 	nonce func() string,
 ) (*Client, error) {
 	parsed, err := url.Parse(base)
@@ -329,9 +329,38 @@ func retryAfter(header string) int {
 	return seconds
 }
 
-// egretClient is the HTTPS client Egret is reached with: the system roots, or the one CA a deployment pins, given as
-// PEM or as base64 of the PEM.
+// NewHTTPClient is the HTTPS client the Baori server reaches Egret with (egretClient), for a caller outside this
+// package that sends to Egret, such as the enrol part.
+func NewHTTPClient(ca string) (*http.Client, error) {
+	return egretClient(ca)
+}
+
+// egretClient is the HTTPS client Egret is reached with, built through the Baori fence constructor (transit.ForBaori,
+// C12): TLS 1.3 only with the suite's key exchange, so an Egret offering less fails at the handshake instead of
+// downgrading, and each connection's agreement is recorded as a Baori destination. It trusts the system roots, or the
+// one CA a deployment pins, given as PEM or as base64 of the PEM.
 func egretClient(ca string) (*http.Client, error) {
+	pool, err := egretRoots(ca)
+	if err != nil {
+		return nil, err
+	}
+	s, err := loadSuite()
+	if err != nil {
+		return nil, fmt.Errorf("the crypto suite does not load, so the Egret client cannot be set up: %w", err)
+	}
+	config, err := transit.ForBaori(s, pool)
+	if err != nil {
+		return nil, err
+	}
+	transport := &http.Transport{
+		Proxy: http.ProxyFromEnvironment, TLSClientConfig: transit.Watch(config, transit.ClassBaori, nil),
+		ForceAttemptHTTP2: true,
+	}
+	return &http.Client{Transport: transport, Timeout: 30 * time.Second}, nil
+}
+
+// egretRoots is the one CA a deployment pins, or nil for the system roots.
+func egretRoots(ca string) (*x509.CertPool, error) {
 	if ca == "" {
 		return nil, nil
 	}
@@ -347,6 +376,5 @@ func egretClient(ca string) (*http.Client, error) {
 	if !pool.AppendCertsFromPEM(pemBytes) {
 		return nil, fmt.Errorf("the Egret CA holds no certificate")
 	}
-	transport := &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}}
-	return &http.Client{Transport: transport, Timeout: 30 * time.Second}, nil
+	return pool, nil
 }

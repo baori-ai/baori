@@ -1,12 +1,12 @@
 package framewire
 
 import (
-	"crypto/ecdsa"
 	"crypto/x509"
 	"fmt"
 	"net/http"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/peers"
 )
@@ -38,7 +38,7 @@ const (
 type Peers struct {
 	list        *peers.List
 	environment string
-	signer      *ecdsa.PrivateKey
+	signer      cryptojob.PrivateKey
 	agentKey    string
 	roots       *x509.CertPool
 }

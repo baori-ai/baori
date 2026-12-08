@@ -152,6 +152,8 @@ fills them before `contract-v1.0.0-rc.2`. Until then every run, an estimate too,
 point `BAORI_DEPLOY_PIN_FILE` and `BAORI_DEPLOY_PIN_KEY_FILE` at a test pin and key. Either one makes deploy print one
 stderr line saying a test override is in effect, and its JSON line carries `"override": true`.
 
+Since the swappable cryptography change `release-key.pub` and the runtime pin are lists of key records, one per lock, and a pinned release must carry both of Baori's locks (ECDSA P-256 and ML-DSA-65, in `release.locks.json`) from the current key generation; a release signed only by Sigstore or cosign is refused.
+
 On a server, deploy also installs the connector as environment `<env>-connector`. It serves the policy upload route.
 
 ### Server settings
@@ -161,7 +163,7 @@ The install command carries every setting the connector reads, and this table is
 A setting with a file form also reads `<NAME>_FILE`, a file holding the value; the two forms are the same setting.
 A test (`test/connector-settings-contract.test.ts`) keeps this table equal to the settings the connector's code reads.
 
-The TLS front (nginx or the cloud front door) can carry a certificate from any certificate authority, Google Trust Services included, by configuration. Baori builds no certificate ordering code; issuing the certificate is Egret's step 14.5, not Baori's.
+The TLS front (nginx or the cloud front door) can carry a certificate from any certificate authority, Google Trust Services included, by configuration. Baori builds no certificate ordering code; issuing the certificate is Egret's step 14.5, not Baori's. Another Baori agent's guard calls this server with TLS 1.3 and the post-quantum key exchange X25519MLKEM768 only, so the front must offer it: for nginx, a build on OpenSSL 3.5 or later (nginx 1.29 Alpine images are), with `ssl_protocols TLSv1.3;` and `ssl_ecdh_curve X25519MLKEM768;`.
 
 | Setting                             | Install command             | File form (`_FILE`) | What it does                                                                                                                                                                                                                             |
 | ----------------------------------- | --------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -175,6 +177,7 @@ The TLS front (nginx or the cloud front door) can carry a certificate from any c
 | `BAORI_EGRET_DOCUMENT_KEY`          | Required                    | yes                 | The public key that checks Egret's signed documents (base64)                                                                                                                                                                             |
 | `BAORI_EGRET_DOCUMENT_KID`          | Optional                    | no                  | The key id of the document key                                                                                                                                                                                                           |
 | `BAORI_EGRET_DOCUMENT_SCHEME`       | Optional                    | no                  | The signature scheme of Egret's documents. Default `ecdsa-p256-sha256`                                                                                                                                                                   |
+| `BAORI_EGRET_KEY_RECORDS`           | Optional                    | yes                 | The key list Egret publishes, copied from Egret as it is. Set, every Egret document must carry both of its signatures from one key set, and the document key settings are not used                                                       |
 | `BAORI_EGRET_ROOT_KEY`              | Optional                    | yes                 | The public key of Egret's root, when the connector is to check against one                                                                                                                                                               |
 | `BAORI_EGRET_ROOT_KID`              | Optional                    | no                  | The key id of the root key                                                                                                                                                                                                               |
 | `BAORI_EXPECT_SERVER_FINGERPRINT`   | Optional                    | yes                 | The fingerprint the Egret server's certificate must have                                                                                                                                                                                 |

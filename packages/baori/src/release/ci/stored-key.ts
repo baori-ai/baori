@@ -4,16 +4,19 @@
  * signs test releases only. The key id is the digest of the public key, the same id the trust policy lists. The private
  * key never leaves this file: no sentence, return value or log names its bytes or its base64, and a failed read or
  * a failed signing says the same fixed words whatever went wrong.
+ * It signs through the signing job's ECDSA P-256 driver; Baori's two release locks go beside its signature
+ * (release-locks.ts) when the CI holds the stored release lock generation.
  */
-import { createPrivateKey, createPublicKey, sign, type KeyObject } from 'node:crypto'
+import { createPrivateKey, createPublicKey, type KeyObject } from 'node:crypto'
 
-import { digestOf, type Signer } from '@baori/contract/signing'
+import { digestOf, lockSigningKey, type Signer } from '@baori/contract/signing'
 
 import type { SignerChoice } from '../../seams/signer.js'
 import { releaseSignFailed } from '../release-errors.js'
 import { runRelease, type ReleaseRun } from '../run-release.js'
 import type { CiOrigin } from './identity.js'
 import type { CiReleased, CiSigner } from './release-ci.js'
+import { lockRelease, releaseLocksOf } from './release-locks.js'
 
 type Env = (name: string) => string | undefined
 
@@ -60,17 +63,16 @@ export function storedKeyOf(env: Env): StoredKey | undefined {
   if (value === undefined || value.trim() === '') return undefined
   const key = parsed(value)
   const spki = createPublicKey(key).export({ type: 'spki', format: 'der' })
+  const { sign: signedWithKey } = lockSigningKey('ecdsa-p256-sha256', key, 'stored-ci')
   const signer: Signer = {
     keyid: digestOf(spki),
     scheme: 'ecdsa-p256-sha256',
     presence: false,
-    sign: (bytes: Uint8Array) => {
+    sign: async (bytes: Uint8Array) => {
       try {
-        return Promise.resolve(new Uint8Array(sign('sha256', bytes, { key, dsaEncoding: 'der' })))
+        return await signedWithKey(bytes)
       } catch {
-        return Promise.reject(
-          releaseSignFailed(`the stored CI signing key in ${storedKeyVariable} could not sign`),
-        )
+        throw releaseSignFailed(`the stored CI signing key in ${storedKeyVariable} could not sign`)
       }
     },
   }
@@ -120,13 +122,15 @@ const laptopWords = "This release is signed by this laptop's test key"
 
 /**
  * Runs one CI release signed by the stored key, which also signs the desired state. The key is not this laptop's test
- * key, so that sentence of the release run is dropped.
+ * key, so that sentence of the release run is dropped. With the stored release lock generation set, Baori's two
+ * release locks are written beside the release's signature.
  */
 export async function storedKeyRelease(
   run: ReleaseRun & { readonly fromCi: true },
   env: Env,
   stored: StoredKey,
 ): Promise<CiReleased> {
+  const locks = releaseLocksOf(env, run.clock())
   const origin = originOf(env)
   const desiredSigner: SignerChoice = () => Promise.resolve(stored.signer)
   const say = (line: string): void => {
@@ -138,6 +142,7 @@ export async function storedKeyRelease(
     signer: desiredSigner,
     say,
   } as ReleaseRun)
+  if (locks !== undefined) await lockRelease(released.folder, locks)
   const signer: CiSigner = {
     kind: 'stored-key',
     keyid: stored.signer.keyid,

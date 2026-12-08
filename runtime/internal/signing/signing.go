@@ -69,13 +69,14 @@ type Headers struct {
 
 // Verify checks a delivery under its scheme: the timestamp within the window and a signature that matches the HMAC of
 // the timestamp and the raw body, compared in constant time. Any failure is ErrRefused. During a rotation a delivery
-// signed with the previous secret verifies too, each secret checked the same constant-time way.
+// signed with the previous secret verifies too, each secret checked the same constant-time way. Every scheme but the
+// plain secret header must be one vendor-schemes.json lists for this package, else the delivery is refused.
 func Verify(r Request) error {
 	if r.Secret == "" {
 		return ErrRefused
 	}
 	verify, known := verifiers()[r.Scheme]
-	if !known {
+	if !known || (r.Scheme != SchemeSecretHeader && !vendorListed(r.Scheme)) {
 		return ErrRefused
 	}
 	if listed(r) {

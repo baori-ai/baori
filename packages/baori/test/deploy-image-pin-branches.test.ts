@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { generateKeyPairSync, sign } from 'node:crypto'
 import { test } from 'node:test'
 
+import { keyRecordOf, pae } from '@baori/contract/signing'
+
 import type { DeploySeams } from '../src/cli/deploy/deploy-command.js'
 import type { Steps } from '../src/cli/deploy/image/aws-steps.js'
 import { checkedRuntime } from '../src/deploy/runtime-pin.js'
@@ -97,7 +99,26 @@ const pair = generateKeyPairSync('ec', {
   namedCurve: 'prime256v1',
   publicKeyEncoding: { type: 'spki', format: 'pem' },
 })
-const keyText = pair.publicKey
+const lockKey = generateKeyPairSync('ml-dsa-65').privateKey
+const lockDates = { generation: 'release-1', validFrom: '2026-01-01T00:00:00Z' }
+const records = [
+  keyRecordOf('ecdsa-p256-sha256', pair.privateKey, lockDates),
+  keyRecordOf('ml-dsa-65', lockKey, lockDates),
+]
+/** release-key.pub as pin.go reads it: the key records of one release key generation. */
+const keyText = JSON.stringify(records)
+
+/** Baori's two release locks over the payload, as the release pipeline writes them into the pin. */
+const locksOf = (payload: Buffer): { keyid: string; sig: string }[] => {
+  const signed = pae('application/vnd.baori.release.v1+json', payload)
+  return [
+    {
+      keyid: records[0]?.kid ?? '',
+      sig: sign('sha256', signed, pair.privateKey).toString('base64'),
+    },
+    { keyid: records[1]?.kid ?? '', sig: sign(null, signed, lockKey).toString('base64') },
+  ]
+}
 const imageDigest = `sha256:${'9'.repeat(64)}`
 const shippedImage = `registry.example:5000/baori/runtime@${imageDigest}`
 
@@ -124,7 +145,12 @@ function shippedWith(
 }
 
 function signedRuntime(payload: Buffer, signature: string): Record<string, unknown> {
-  return { image: shippedImage, payload: payload.toString('base64'), signature }
+  return {
+    image: shippedImage,
+    payload: payload.toString('base64'),
+    signature,
+    locks: locksOf(payload),
+  }
 }
 
 void test('AC-23: an unfilled shipped pin gives no runtime and a half filled or unreadable one is refused', () => {
@@ -145,15 +171,15 @@ void test('AC-23: an unfilled shipped pin gives no runtime and a half filled or 
   )
 })
 
-void test('AC-23: a release key that is not a P-256 public key is refused', () => {
+void test('AC-23: a release key that is not a list of key records is refused', () => {
   const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 }).publicKey.export({
     type: 'spki',
     format: 'pem',
   })
-  for (const key of ['not a key', rsa])
+  for (const key of ['not a key', rsa, pair.publicKey])
     assert.throws(
       () => checkedRuntime(shippedWith(signedRuntime(payloadOf(), 'x'), key)),
-      /not a P-256 public key/u,
+      /not a list of key records/u,
     )
 })
 

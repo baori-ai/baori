@@ -8,7 +8,6 @@ package gcp
 
 import (
 	"context"
-	"crypto/ecdsa"
 	"errors"
 	"fmt"
 	"net/http"
@@ -16,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/drivers/rest"
@@ -65,7 +65,7 @@ type Config struct {
 	// RunAs is the service account the services and jobs run as; empty is the key's own account.
 	RunAs string
 	// Key is the customer's image signing key; nil refuses every deploy.
-	Key *ecdsa.PublicKey
+	Key cryptojob.PublicKey
 	// BaseImage is what a service and its jobs run from attach until the first signed deploy.
 	BaseImage string
 	// Pinned gives the image digests runs of the environment still pin; nil pins nothing.

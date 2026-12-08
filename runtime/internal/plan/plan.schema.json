@@ -90,6 +90,10 @@
       "$ref": "#/$defs/knowledgeGrants",
       "description": "The knowledge sets the agent may search, copied from agent.yaml by the compiler. The guard refuses a knowledge step whose set is not granted here."
     },
+    "crypto": {
+      "$ref": "#/$defs/cryptoSetting",
+      "description": "The project's stricter crypto setting, compiled from defineConfig crypto after the compiler checked it is only stricter than the shipped crypto suite (D179). The guard applies it: a higher floor to suite version agreement, shorter key change periods and two locks on request signatures. Absent means the suite's own values."
+    },
     "steps": {
       "$ref": "#/$defs/steps",
       "description": "The steps, in order. The top level is a sequence."
@@ -1279,6 +1283,41 @@
         "dataClass": {
           "$ref": "#/$defs/dataClass",
           "description": "A class stricter than the set's. A looser one is refused."
+        }
+      }
+    },
+    "cryptoSetting": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "A stricter crypto setting: only values stricter than the shipped crypto suite are ever compiled here.",
+      "properties": {
+        "floor": {
+          "type": "string",
+          "pattern": "^[0-9]{4}\\.(0?[1-9]|1[0-2])$",
+          "description": "The lowest suite version this project accepts from another server, YYYY.MM; never below the suite's floor."
+        },
+        "requestLocks": {
+          "enum": [1, 2],
+          "description": "How many locks a request signature carries: 2 adds the second long-lived algorithm to request signatures."
+        },
+        "rotation": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "description": "Shorter key change periods.",
+          "properties": {
+            "serverKey": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,3}d$",
+              "description": "A key change period in days, such as 30d; never longer than the suite's."
+            },
+            "memoryKey": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,3}d$",
+              "description": "A key change period in days, such as 30d; never longer than the suite's."
+            }
+          }
         }
       }
     }

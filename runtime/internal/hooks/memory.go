@@ -153,3 +153,9 @@ func (d memoryDriver) ScanExpired(ctx context.Context, scan memwire.Scan) ([]mem
 func (d memoryDriver) Count(ctx context.Context, of memwire.CountOf) (int, error) {
 	return d.h.memory.Count(ctx, of)
 }
+
+// ScanRelock gives the re-lock sweep its page as the store holds it, waiting records too: a sealed value is moved to
+// the newest memory key whatever its learning state.
+func (d memoryDriver) ScanRelock(ctx context.Context, scan memwire.RelockScan) (memwire.RelockPage, error) {
+	return d.h.memory.ScanRelock(ctx, scan)
+}

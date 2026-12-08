@@ -16,6 +16,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	mwire "github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
@@ -179,12 +180,12 @@ func TestAc73ARecordSealedUnderAnotherKeyFailsTheRecallAndIsNotOverwritten(t *te
 	}
 	subject := mwire.Subject{
 		Tenant: memory.DefaultTenant, SubjectKind: subjectKind,
-		SubjectDigest: memory.Digest(keyOf("first key"), subjectKind, customerID),
+		SubjectDigest: memorytest.Digest(t, keyOf("first key"), subjectKind, customerID),
 	}
 	run("first key", finishedRun)
 	before, _ := driver.ListSubject(context.Background(), subject)
 	moved := subject
-	moved.SubjectDigest = memory.Digest(keyOf("other key"), subjectKind, customerID)
+	moved.SubjectDigest = memorytest.Digest(t, keyOf("other key"), subjectKind, customerID)
 	for _, record := range before {
 		record.Key.SubjectDigest = moved.SubjectDigest
 		if _, err := driver.PutIfVersion(context.Background(), mwire.Put{Key: record.Key, Body: record.Body}); err != nil {

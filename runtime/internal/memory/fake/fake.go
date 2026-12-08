@@ -39,10 +39,18 @@ func (d *Driver) Get(_ context.Context, key wire.Key) (wire.Record, bool, error)
 	return record, found, nil
 }
 
-// PutIfVersion stores a record when its version is still the expected one, 0 meaning not yet stored.
+// PutIfVersion stores a record when its version is still the expected one, 0 meaning not yet stored. A put that
+// replaces another key removes that record under the same lock, whether it stored or the newer record won.
 func (d *Driver) PutIfVersion(_ context.Context, put wire.Put) (wire.PutResult, error) {
+	replaces, err := put.CheckReplaces()
+	if err != nil {
+		return wire.PutResult{}, err
+	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if replaces {
+		defer delete(d.records, *put.Replaces)
+	}
 	current := d.records[put.Key].Version
 	if current != put.Expected {
 		return wire.PutResult{Outcome: wire.OutcomeConflict, Version: current}, nil
@@ -118,6 +126,21 @@ func (d *Driver) Count(_ context.Context, of wire.CountOf) (int, error) {
 		}
 	}
 	return n, nil
+}
+
+// ScanRelock gives one page of a memory and subject kind in a tenant, in digest order after the cursor.
+func (d *Driver) ScanRelock(_ context.Context, scan wire.RelockScan) (wire.RelockPage, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	var found []wire.Record
+	for key, record := range d.records {
+		if key.Tenant == scan.Tenant && key.Memory == scan.Memory && key.SubjectKind == scan.Kind &&
+			key.SubjectDigest > scan.After {
+			found = append(found, record)
+		}
+	}
+	slices.SortFunc(found, func(a, b wire.Record) int { return compareKeys(a.Key, b.Key) })
+	return wire.PageOf(scan, found[:min(len(found), scan.Bounded()+1)]), nil
 }
 
 func about(key wire.Key, subject wire.Subject) bool {

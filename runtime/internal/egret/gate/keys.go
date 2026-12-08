@@ -137,6 +137,30 @@ func ciPin(identity contract.TrustPolicyCIIdentitiesItem) string {
 	return string(raw)
 }
 
+// StoreStatement keeps a signed statement from a person or a customer's CI key in the audit log (C4, FR-14). It
+// verifies the bundle under the key set as given: a person's or customer's key keeps the one lock their hardware
+// allows, so under a plain set one signature of a listed key passes. The record that stores it is then written with
+// Baori's two locks (the log's signer) and names the signer's key id, so the stored record is two-locked from
+// acceptance on. It gives the key ids that signed; a bundle no key of the set signed stores nothing.
+func StoreStatement(log *chain.AuditLog, at time.Time, event string, bundle []byte, set *dsse.KeySet,
+	payloadType dsse.PayloadType,
+) ([]string, error) {
+	ids, err := signedUnder(bundle, set, payloadType)
+	if err != nil {
+		return nil, err
+	}
+	if len(ids) == 0 {
+		return nil, egret.Refusal{Code: string(dsse.CodeWrongKey)}
+	}
+	record := chain.AuditRecord{
+		At: at, Event: event, KeyID: ids[0], Digest: chain.DigestOf(bundle), Stored: string(bundle),
+	}
+	if err := log.Record(record); err != nil {
+		return nil, err
+	}
+	return ids, nil
+}
+
 // ciKeySet is the key set of the CI identities that sign with a key and that ciTrusted keeps. The identity names no
 // algorithm, so the scheme follows the key: ECDSA P-256, or RSA of at least 2048 bits with PKCS#1 v1.5, the one RSA
 // scheme of the signer contract. An identity whose key_id is not the digest of its public key is left out.

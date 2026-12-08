@@ -1,14 +1,13 @@
 package memory
 
 import (
-	"crypto/hmac"
-	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
 )
 
@@ -23,11 +22,22 @@ const NoSubject = "-"
 var ErrSubject = errors.New("the memory subject is refused")
 
 // Digest is what events, logs and keys carry instead of a subject id (rule 5): an HMAC of the kind and the id under
-// the guard's key, so the same subject has the same digest and the id cannot be read back.
-func Digest(key []byte, kind, id string) string {
-	mac := hmac.New(sha256.New, key)
-	mac.Write([]byte(kind + "\x00" + id))
-	return "hmac-sha256:" + hex.EncodeToString(mac.Sum(nil))
+// the guard's key, so the same subject has the same digest and the id cannot be read back. It is the keyedDigest job,
+// byte-identical to the HMAC-SHA256 it always was. An empty key gives ErrEmptyKey rather than give every subject one
+// digest; a keyedDigest job that cannot run, such as one whose suite is not started, gives that job's own refusal.
+func Digest(key []byte, kind, id string) (string, error) {
+	return digestWith(cryptojob.KeyedDigest, key, kind, id)
+}
+
+func digestWith(keyed macJob, key []byte, kind, id string) (string, error) {
+	if len(key) == 0 {
+		return "", ErrEmptyKey
+	}
+	tag, err := keyed(cryptojob.RawSecret(key), []byte(kind+"\x00"+id))
+	if err != nil {
+		return "", fmt.Errorf("the memory subject digest could not be made: %w", err)
+	}
+	return "hmac-sha256:" + hex.EncodeToString(tag), nil
 }
 
 // KeyOf is the key of a record, the tenant stamped by the guard.

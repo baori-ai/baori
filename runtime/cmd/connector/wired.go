@@ -13,6 +13,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	awsdriver "github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
 	"github.com/baori-ai/baori/runtime/internal/egret"
@@ -178,7 +179,7 @@ func (w wiring) unblockOf(env func(string) string, dir string) (unblockParts, er
 	switch target := env(locationDriverSetting); target {
 	case "":
 	case awsdriver.Target:
-		aws, err := awsdriver.ForDeploy(env, nil, "env")
+		aws, err := awsdriver.ForDeploy(env, cryptojob.PublicKey{}, "env")
 		if err != nil {
 			return unblockParts{}, fmt.Errorf("the location driver could not start: %w", err)
 		}

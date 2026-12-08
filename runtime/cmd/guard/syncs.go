@@ -83,7 +83,7 @@ func sourcesOf(s serving, table *connections.Table, tools *connections.Tools) *l
 	if table == nil {
 		return nil
 	}
-	if s.options.mode != engine.ModeLive {
+	if s.options.Mode != engine.ModeLive {
 		return &liveSources{table: table, fakes: &guardsync.WorkerSource{Dial: guardsync.DialWorker}}
 	}
 	return &liveSources{table: table, executor: &connector.Executor{
@@ -179,8 +179,8 @@ func withRuns(service *syncs.Service, runs store.Store, book checkpoints.Book, e
 }
 
 func doorOf(s serving, held store.Store, fetch door.Fetcher) *door.Door {
-	live, public, limiter := s.options.mode == engine.ModeLive, consoleOf(s.options), door.NewStoredLimiter(held)
-	return &door.Door{Keys: keys.NewStore(s.options.keys), Limiter: limiter, Live: live, Public: public, Fetch: fetch}
+	live, public, limiter := s.options.Mode == engine.ModeLive, consoleOf(s.options), door.NewStoredLimiter(held)
+	return &door.Door{Keys: keys.NewStore(s.options.Keys), Limiter: limiter, Live: live, Public: public, Fetch: fetch}
 }
 
 // extraOf builds what the guard serves for Egret and the live-update drivers, each off when its settings are not set.
@@ -197,8 +197,8 @@ func extraOf(
 	}
 	return framewire.Build(framewire.Inputs{
 		Env: s.env, Now: s.clockNow(), Logger: s.logger, Store: held, Hub: hub, Answers: e,
-		People: approvers.File{Path: s.options.approvers}, Gate: in.gate, Spent: spent, Fence: fenceTo, Peers: calls,
-		TestEnv: testEnv, Secrets: known, Context: ctx, Tokens: viewOf(s.options.view),
+		People: approvers.File{Path: s.options.Approvers}, Gate: in.gate, Spent: spent, Fence: fenceTo, Peers: calls,
+		TestEnv: testEnv, Secrets: known, Context: ctx, Tokens: viewOf(s.options.View),
 	})
 }
 
@@ -236,7 +236,7 @@ func connectorOf(
 	ctx context.Context, s serving, table *connections.Table, tools *connections.Tools, calls *framewire.Peers,
 	testEnv *framewire.TestEnv,
 ) engine.Connector {
-	if s.options.mode != engine.ModeLive {
+	if s.options.Mode != engine.ModeLive {
 		return nil
 	}
 	source := connector.Source{Table: table, Env: s.env, Logger: s.logger}
@@ -270,7 +270,7 @@ func hintFetcher(live engine.Connector, tools *connections.Tools) door.Fetcher {
 // reachOf lists, for a live guard, the connector tools the executor expresses and their hosts, from the same answer
 // guard tools gives. On fakes a run reaches nothing.
 func reachOf(s serving, table *connections.Table, tools *connections.Tools) []server.Reach {
-	if s.options.mode != engine.ModeLive || tools == nil {
+	if s.options.Mode != engine.ModeLive || tools == nil {
 		return nil
 	}
 	reach := []server.Reach{}

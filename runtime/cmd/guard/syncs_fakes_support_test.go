@@ -159,7 +159,7 @@ func newFakesBench(t *testing.T) *fakesBench {
 	}))
 	t.Cleanup(live.Close)
 	held := newLibrary()
-	sources := sourcesOf(serving{options: serveOptions{mode: engine.ModeFakes}}, libraryTable(live.URL), nil)
+	sources := sourcesOf(serving{options: serveOptions{Mode: engine.ModeFakes}}, libraryTable(live.URL), nil)
 	sources.fakes.Dial = func(address string) guardsync.ToolRunner {
 		held.dialled = append(held.dialled, address)
 		return held

@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
-	"github.com/baori-ai/baori/runtime/internal/dsse"
 )
 
 // ErrNotTaken marks a renewed licence that was not taken into the licence folder; match it with errors.Is. Its text
@@ -103,25 +102,11 @@ func (r Renewer) signed(envelope []byte) (string, contract.Licence, bool) {
 	return "", contract.Licence{}, false
 }
 
-// read verifies the envelope under the agent's own key and reads its licence, which must name that key.
+// read verifies the envelope's two locks under the agent's own key generation and reads its licence, which must name
+// that generation.
 func (f KeyFile) read(agent string, envelope []byte) (contract.Licence, bool) {
-	key, ok := f.key(agent)
-	if !ok {
-		return contract.Licence{}, false
-	}
-	set, err := dsse.NewKeySet(key)
-	if err != nil {
-		return contract.Licence{}, false
-	}
-	payload, err := dsse.NewVerifier(set).Verify(envelope, dsse.PayloadTypeLicence)
-	if err != nil {
-		return contract.Licence{}, false
-	}
-	doc, ok := readLicence(payload)
-	if !ok || string(doc.KeyID) != key.ID {
-		return contract.Licence{}, false
-	}
-	return doc, true
+	doc, reason := f.opened(agent, envelope, time.Now())
+	return doc, reason == ""
 }
 
 // newer tells whether the licence was issued after the one held. A held file that is missing or no longer verifies

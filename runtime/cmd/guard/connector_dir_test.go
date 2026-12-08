@@ -27,7 +27,7 @@ func started(t *testing.T, values map[string]string, dev bool) (string, engine.O
 	t.Helper()
 	var logged bytes.Buffer
 	s := serving{
-		options: serveOptions{dev: dev}, logger: slog.New(slog.NewTextHandler(&logged, nil)),
+		options: serveOptions{Dev: dev}, logger: slog.New(slog.NewTextHandler(&logged, nil)),
 		env: func(name string) string { return values[name] },
 	}
 	o := unblocked(engine.Options{}, s)

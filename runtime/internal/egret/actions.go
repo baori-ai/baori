@@ -1,13 +1,13 @@
 package egret
 
 import (
-	"crypto/ecdsa"
 	"encoding/base64"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
@@ -93,9 +93,10 @@ type ReleaseImages interface {
 // Executor applies a desired state through the closed action list: the customer's cosign image key the image signature
 // is checked against, the allowed registries, the connector's own directory, the runner the on-list actions go to, the
 // clock the audit times by, and the local audit log every action is recorded in. Releases, when bound, is the trust
-// policy's say over the image: the single image key check gives way to it.
+// policy's say over the image: the single image key check gives way to it. A zero ImageKey (no key id) refuses every
+// verify-image.
 type Executor struct {
-	ImageKey   *ecdsa.PublicKey
+	ImageKey   cryptojob.PublicKey
 	Registries map[string]bool
 	Dir        string
 	Runner     Runner
@@ -183,6 +184,9 @@ func (e Executor) verifyImage(desired DesiredState) bool {
 		return false
 	}
 	signature := []byte(desired.ImageSignature)
+	if e.ImageKey.ID == "" {
+		return false
+	}
 	return imagesig.CheckImage(e.ImageKey, desired.Registry, desired.ImageDigest, payload, signature) == nil
 }
 

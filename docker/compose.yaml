@@ -98,6 +98,8 @@ services:
       BAORI_STANDIN_TLS_CERT: '${BAORI_TEST_STANDIN_TLS_CERT:-}'
       BAORI_STANDIN_TLS_KEY: '${BAORI_TEST_STANDIN_TLS_KEY:-}'
       BAORI_STANDIN_DOCUMENT_KEY: '${BAORI_TEST_STANDIN_DOCUMENT_KEY:-}'
+      # The ML-DSA-65 lock of the document key's generation: the stand-in signs every statement under both locks.
+      BAORI_STANDIN_LOCK_KEY: '${BAORI_TEST_STANDIN_LOCK_KEY:-}'
       # The environment the stand-in enrols and signs its Egret statement for: the same as the connector's. The
       # stand-in serves only the Egret statement and statement-key rotation (C9 trimmed); releases, approvals and
       # desired state come to the connector over the runtime road, from the laptop.
@@ -130,6 +132,8 @@ services:
       BAORI_ENROL_CODE_FILE: '/run/secrets/enrol_code'
       BAORI_EGRET_DOCUMENT_KEY_FILE: '/run/secrets/egret_document_key'
       BAORI_EGRET_DOCUMENT_SCHEME: '${BAORI_TEST_EGRET_DOCUMENT_SCHEME:-ecdsa-p256-sha256}'
+      # Egret's long-lived key records, both locks of the stand-in's generation: its statements pass only whole.
+      BAORI_EGRET_KEY_RECORDS: '${BAORI_TEST_EGRET_KEY_RECORDS:-}'
       BAORI_EGRET_ROOT_KID: '${BAORI_TEST_EGRET_ROOT_KID:-egret-root}'
       BAORI_IMAGE_KEY_FILE: '/run/secrets/image_key'
       BAORI_GUARD_API_KEY_FILE: '/run/secrets/guard_api_key'

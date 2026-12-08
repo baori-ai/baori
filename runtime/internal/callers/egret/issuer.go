@@ -11,7 +11,6 @@
 package egret
 
 import (
-	"crypto/ecdsa"
 	"errors"
 	"io"
 	"net/http"
@@ -22,6 +21,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/callers"
 	"github.com/baori-ai/baori/runtime/internal/callers/console"
 	"github.com/baori-ai/baori/runtime/internal/callers/stepup"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	baoriegret "github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/signing"
@@ -89,7 +89,7 @@ type Statement struct {
 type Options struct {
 	Console  callers.Console
 	Keys     signing.KeyLookup
-	Key      *ecdsa.PrivateKey
+	Key      cryptojob.PrivateKey
 	Network  http.RoundTripper
 	Now      func() time.Time
 	Snapshot func() string

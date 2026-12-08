@@ -7,7 +7,6 @@ package outbound
 
 import (
 	"context"
-	"crypto/ecdsa"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -20,6 +19,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/peers"
 )
 
@@ -46,7 +46,7 @@ type Seam struct {
 	Table       *connections.Table
 	List        *peers.List
 	Environment string
-	Key         *ecdsa.PrivateKey
+	Key         cryptojob.PrivateKey
 	Network     Network
 	Clock       func() time.Time
 	Nonce       func() string

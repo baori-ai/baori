@@ -51,6 +51,7 @@ func newSecretsGuard(t *testing.T, env map[string]string) *secretsGuard {
 		t.Fatal(err)
 	}
 	read := func(key string) string { return env[key] }
+	parsed.Store = filepath.Join(t.TempDir(), "storage", "baori.db")
 	g.s = serving{options: parsed, logger: slogTo(g.logs), clock: g.clock, env: read}
 	withSecrets(&g.s)
 	return g
@@ -114,85 +115,6 @@ func TestAC35ARotatedModelKeyInTheFileSourceIsUsedAfterFiveMinutesWithNoRestart(
 	g.clean(oldModelKey, newModelKey)
 }
 
-func TestAC35ARotatedMemoryKeyInTheFileSourceSealsAfterFiveMinutesWithNoRestart(t *testing.T) {
-	g := newSecretsGuard(t, nil)
-	old, current := memoryKeys(t)
-	g.put(memoryrules.KeyEnv, old)
-	remembered, err := memoryOf(g.s)
-	if err != nil {
-		t.Fatal(err)
-	}
-	context := []byte("bound")
-	before, _ := remembered.Sealer.SealValue("ada@example.com", context)
-	g.put(memoryrules.KeyEnv, current)
-	g.put(memoryrules.PreviousKeyEnv, old)
-	g.pass(secrets.Cache - time.Second)
-	if opensUnder(t, old, before, context) != nil || opensUnder(t, old, sealed(t, remembered.Sealer), context) != nil {
-		t.Error("before 5 minutes the cached key was not kept")
-	}
-	g.pass(time.Second)
-	after := sealed(t, remembered.Sealer)
-	if opensUnder(t, current, after, context) != nil || opensUnder(t, old, after, context) == nil {
-		t.Error("after 5 minutes a new field is not sealed under the rotated key alone")
-	}
-	if opened, err := remembered.Sealer.OpenValue(before, context); opened != "ada@example.com" || err != nil {
-		t.Errorf("a field sealed before the rotation gave %v %v", opened, err)
-	}
-	g.clean(old, current)
-}
-
-func sealed(t *testing.T, sealer *memoryrules.Sealer) string {
-	t.Helper()
-	text, err := sealer.SealValue("bo@example.com", []byte("bound"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return text
-}
-
-func opensUnder(t *testing.T, root, text string, context []byte) error {
-	t.Helper()
-	key, _ := hex.DecodeString(root)
-	sealer, err := memoryrules.NewSealer(memoryrules.Derive(key).Seal, rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = sealer.OpenValue(text, context)
-	return err
-}
-
-func TestAC41ATicketAndARunInputFromBeforeAMemoryKeyRotationStillOpenAfterIt(t *testing.T) {
-	g := newSecretsGuard(t, nil)
-	old, current := memoryKeys(t)
-	g.put(memoryrules.KeyEnv, old)
-	g.s.kept = &kept{kind: embedded.Name}
-	keys, err := ticketKeys(g.s)
-	if err != nil {
-		t.Fatal(err)
-	}
-	ref := tickets.Ref{RunID: "run_1", Path: "verify", Attempt: 1, Deadline: g.clock.Now().Add(time.Hour)}
-	token := tickets.Token(keys()[0], ref)
-	inputs, err := inputRotation(g.s, func(k memoryrules.Keys) []byte { return k.Input })
-	if err != nil {
-		t.Fatal(err)
-	}
-	sealer, _ := memoryrules.NewRotating(inputs, rand.Reader)
-	input, _ := sealer.SealValue(map[string]any{"orderId": "o-1"}, []byte("run_1"))
-	g.put(memoryrules.KeyEnv, current)
-	g.put(memoryrules.PreviousKeyEnv, old)
-	g.pass(secrets.Cache)
-	if len(keys()) != 2 {
-		t.Fatalf("after the rotation there are %d ticket keys", len(keys()))
-	}
-	if opened, err := tickets.OpenUnder(keys(), token, g.clock.Now()); err != nil || opened.RunID != ref.RunID {
-		t.Errorf("the ticket gave %+v %v", opened, err)
-	}
-	if opened, err := sealer.OpenValue(input, []byte("run_1")); err != nil || opened == nil {
-		t.Errorf("the run input gave %v %v", opened, err)
-	}
-	g.clean(old, current)
-}
-
 func TestAC43AC45ALivePostgresGuardRefusesToStartNamingTheMemoryKeyAndWhereItLooked(t *testing.T) {
 	cases := map[string]func(g *secretsGuard){
 		"missing from both": func(*secretsGuard) {},
@@ -209,8 +131,8 @@ func TestAC43AC45ALivePostgresGuardRefusesToStartNamingTheMemoryKeyAndWhereItLoo
 			writeFile(t, ".baori/store.json", `{"store":1,"connection":"db"}`)
 			writeFile(t, ".baori/connections.json", postgresConnections)
 			g := newSecretsGuard(t, map[string]string{"DB_URL": canaryURL})
-			g.s.options.store, g.s.options.storeConfig = embedded.DefaultPath, storeChoice
-			g.s.options.connections, g.s.options.mode = connectionsFile, engine.ModeLive
+			g.s.options.Store, g.s.options.StoreConfig = embedded.DefaultPath, storeChoice
+			g.s.options.Connections, g.s.options.Mode = connectionsFile, engine.ModeLive
 			arrange(g)
 			_, err := startStore(context.Background(), &g.s)
 			where := filepath.Join(g.dir, memoryrules.KeyEnv)
@@ -230,9 +152,9 @@ func TestAC43AC45ALivePostgresGuardRefusesToStartNamingTheMemoryKeyAndWhereItLoo
 func plantedGuard(t *testing.T, planted map[string]string) (*wakeGuard, chan workerwire.Ticket) {
 	t.Helper()
 	g := newWakeGuard(t, map[string]string{"slow": slowPlan}, routesOf(slowRoute))
-	g.options.secrets = t.TempDir()
+	g.options.Secrets = t.TempDir()
 	for name, value := range planted {
-		if err := os.WriteFile(filepath.Join(g.options.secrets, name), []byte(value), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(g.options.Secrets, name), []byte(value), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -248,7 +170,7 @@ func plantedGuard(t *testing.T, planted map[string]string) (*wakeGuard, chan wor
 	})
 	worker := httptest.NewServer(stub.Handler())
 	t.Cleanup(worker.Close)
-	g.options.worker = worker.URL
+	g.options.Worker = worker.URL
 	return g, held
 }
 

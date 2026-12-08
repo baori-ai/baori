@@ -1,0 +1,26 @@
+{
+  "id": "D-01M99ETC377DYGBR4CH88TR9V5",
+  "category": "implementation",
+  "title": "Slice W-seal failed its gate after its last attempt",
+  "context": "The slice gate for workstream W-seal failed: tests: `node scripts/slice-tests.mjs runtime/internal/cryptojob/sealing/format_doc_test.go runtime/internal/cryptojob/sealing/sealing_test.go runtime/internal/mailconfirm/link_tag_test.go runtime/internal/memory/seal_tag_test.go runtime/internal/testenv/held_hkdf_test.go test/crypto-sealing-go-proof.test.ts` exited 1: # fail 6 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 2363.413167",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-07T23:53:25.863Z",
+  "status": "resolved",
+  "change": "01M99A06WQKJFJACHJSSXE0XX1",
+  "workstream": "W-seal",
+  "chosen": "redispatch",
+  "rationale": "Chief lenses: fix the one egret line now (cost: smallest change unblocking several slices; maintenance: W-egret later converts the rest; security: no behaviour change, same key), then rerun the gate; no override of gates.",
+  "resolved_at": "2026-12-07T23:53:52.298Z"
+}

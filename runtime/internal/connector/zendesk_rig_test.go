@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	storememory "github.com/baori-ai/baori/runtime/internal/store/memory"
 )
@@ -88,7 +89,7 @@ func newZendesk(t *testing.T) *zendesk {
 		Roots: z.oauth.Roots(),
 	}
 	z.tokens, err = signin.New(signin.Config{
-		Table: table, Store: storememory.NewSignIns(), Key: memory.Derive(bytes.Repeat([]byte{5}, 32)).SignIn,
+		Table: table, Store: storememory.NewSignIns(), Key: memorytest.Derive(t, bytes.Repeat([]byte{5}, 32)).SignIn,
 		Env: env, Public: zendeskGuard + "/", Record: func(event signin.Event) { z.events = append(z.events, event) },
 		Network: func(name string) http.RoundTripper { return table.Network(name, signInFence, 1<<20) },
 	})

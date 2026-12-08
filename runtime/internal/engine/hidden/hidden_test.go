@@ -6,7 +6,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/events"
-	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
@@ -27,7 +27,7 @@ func notesPlan() *plan.Plan {
 
 func TestTheRunInputSubjectIsShownAsItsDigestInEveryPartOfAnEvent(t *testing.T) {
 	set := hidden.New(notesPlan(), []byte(secret), map[string]any{"customerId": cust})
-	digest := memory.Digest([]byte(secret), "customer", cust)
+	digest := memorytest.Digest(t, []byte(secret), "customer", cust)
 	got := set.Event(events.Event{
 		Input: map[string]any{"id": cust}, Output: []any{cust}, Result: cust,
 		Value: map[string]any{"who": cust}, Error: "no notes for " + cust, Message: cust,
@@ -48,7 +48,7 @@ func TestAWholeNumberSubjectIsHiddenAndOtherValuesPassUnchanged(t *testing.T) {
 	set.Learn("order", map[string]any{"id": float64(77123)})
 	set.Learn("other", "cust-9")
 	set.Add("customer", map[string]any{"not": "an id"})
-	digest := memory.Digest([]byte(secret), "order", "77123")
+	digest := memorytest.Digest(t, []byte(secret), "order", "77123")
 	got := set.Event(events.Event{Output: map[string]any{
 		"id": float64(77123), "half": 1.5, "other": float64(5), "ok": true, "none": nil,
 		"typed": struct{ ID string }{ID: "77123"}, "odd": make(chan int),
@@ -69,7 +69,7 @@ func TestAShortIdIsHiddenAloneButNotInsideALongerWord(t *testing.T) {
 	set := hidden.New(notesPlan(), []byte(secret), nil)
 	set.Add("customer", "c42")
 	set.Add("customer", "c42")
-	digest := memory.Digest([]byte(secret), "customer", "c42")
+	digest := memorytest.Digest(t, []byte(secret), "customer", "c42")
 	got := set.Event(events.Event{Result: "c42", Error: "abc42 failed"})
 	if got.Result != digest || got.Error != "abc42 failed" {
 		t.Errorf("got %v and %q", got.Result, got.Error)
@@ -126,7 +126,8 @@ func expectText(t *testing.T, got, want string) {
 
 func TestAnIdThatIsThePrefixOfAnotherIsReplacedLongestFirstOnEveryRun(t *testing.T) {
 	short, long := "c-42", "c-421"
-	want := memory.Digest([]byte(secret), "customer", long) + " and " + memory.Digest([]byte(secret), "customer", short)
+	want := memorytest.Digest(t, []byte(secret), "customer", long) + " and " +
+		memorytest.Digest(t, []byte(secret), "customer", short)
 	for range 50 {
 		set := hidden.New(notesPlan(), []byte(secret), nil)
 		set.Add("customer", short)
@@ -140,7 +141,7 @@ func TestAnIdThatIsThePrefixOfAnotherIsReplacedLongestFirstOnEveryRun(t *testing
 func TestAShortIdIsHiddenWhereItStandsAsAWholeTokenInASentence(t *testing.T) {
 	set := hidden.New(notesPlan(), []byte(secret), nil)
 	set.Add("customer", "42")
-	digest := memory.Digest([]byte(secret), "customer", "42")
+	digest := memorytest.Digest(t, []byte(secret), "customer", "42")
 	got := set.Text("customer 42 asked, then 42. not 142, 42a or c-42")
 	if got != "customer "+digest+" asked, then "+digest+". not 142, 42a or c-42" {
 		t.Errorf("got %q", got)

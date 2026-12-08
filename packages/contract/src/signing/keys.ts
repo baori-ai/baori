@@ -6,15 +6,9 @@
  */
 import { constants, createHash, createPublicKey, sign, verify, type KeyObject } from 'node:crypto'
 
+import { signatureSchemes } from './names.js'
 import { refuse } from './refusal.js'
-import {
-  signatureSchemes,
-  type PublicKeyRef,
-  type Refusal,
-  type SignatureScheme,
-  type SigningKey,
-  type TrustedRootRef,
-} from './types.js'
+import type { PublicKeyRef, Refusal, SignatureScheme, SigningKey, TrustedRootRef } from './types.js'
 
 /** A trusted key after its checks: its id, its declared scheme and the parsed public key. */
 export interface TrustedKey {

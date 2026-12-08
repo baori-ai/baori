@@ -9,7 +9,6 @@ package digitalocean
 
 import (
 	"context"
-	"crypto/ecdsa"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -19,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/rest"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
@@ -60,7 +60,7 @@ type Config struct {
 	// Credentials names where the token is read: env, or env:<PREFIX> for <PREFIX>DIGITALOCEAN_ACCESS_TOKEN.
 	Credentials drivers.Credentials
 	// Key is the customer's image signing key; nil refuses every deploy.
-	Key *ecdsa.PublicKey
+	Key cryptojob.PublicKey
 	// BaseImage is the image the app holds from attach until its first signed deploy, named
 	// registry.digitalocean.com/<registry>/<repository>@sha256:<digest>. It must be pinned by digest.
 	BaseImage string

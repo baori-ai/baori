@@ -26,9 +26,9 @@ func TestAGuardStartingOnAMistypedPlanListsTheRefusalAndStartsNoRun(t *testing.T
 		t.Fatalf("reading the example plan: %v", err)
 	}
 	opts := options(t)
-	opts.plans = t.TempDir()
+	opts.Plans = t.TempDir()
 	broken := strings.Replace(string(data), `"access": "write"`, `"access": "wirte"`, 1)
-	if err := os.WriteFile(filepath.Join(opts.plans, "refund.json"), []byte(broken), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(opts.Plans, "refund.json"), []byte(broken), 0o600); err != nil {
 		t.Fatalf("writing the plan: %v", err)
 	}
 	e, api, err := wire(context.Background(), serving{options: opts, logger: slog.New(slog.DiscardHandler)})
@@ -65,7 +65,7 @@ func TestServeSweepsSoAnUnansweredApprovalStopsItsRun(t *testing.T) {
 	if err := os.WriteFile(routes, []byte(timedRoute), 0o600); err != nil {
 		t.Fatalf("writing the routes: %v", err)
 	}
-	opts := serveOptions{plans: dir, entries: routes, worker: worker.URL, mode: "fakes", store: storeMemory}
+	opts := serveOptions{Plans: dir, Entries: routes, Worker: worker.URL, Mode: "fakes", Store: storeMemory}
 	owner.Go(func() { _ = serve(ctx, listener, serving{options: opts, logger: discard()}) })
 	defer owner.Wait()
 	defer cancel()
@@ -107,16 +107,16 @@ const openRoute = `{"entries":1,"routes":[{"kind":"http","address":"/status","ag
 
 func TestFR42AllowRemoteRefusesToStartWithAnOpenRoute(t *testing.T) {
 	opts := options(t)
-	opts.entries = filepath.Join(t.TempDir(), "entries.json")
-	if err := os.WriteFile(opts.entries, []byte(openRoute), 0o600); err != nil {
+	opts.Entries = filepath.Join(t.TempDir(), "entries.json")
+	if err := os.WriteFile(opts.Entries, []byte(openRoute), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	opts.allowRemote = true
+	opts.AllowRemote = true
 	if _, _, err := wire(context.Background(), serving{options: opts, logger: discard()}); err == nil ||
 		!strings.Contains(err.Error(), "--allow-remote is refused while entries.json holds an open route") {
 		t.Errorf("got %v, want the refusal", err)
 	}
-	opts.allowRemote = false
+	opts.AllowRemote = false
 	e, _, err := wire(context.Background(), serving{options: opts, logger: discard()})
 	if err != nil {
 		t.Fatalf("a local guard with an open route: %v", err)
@@ -135,7 +135,7 @@ func liveFlags(t *testing.T, flag string) serveOptions {
 
 func TestAc9TheGuardLoadsTheConnectionsFileAndHoldsNoneWhenItIsMissing(t *testing.T) {
 	parsed := liveFlags(t, "--connections="+filepath.Join(t.TempDir(), "missing.json"))
-	if table := compiled.Connections(parsed.connections, parsed.mode == engine.ModeLive, discard()); table != nil {
+	if table := compiled.Connections(parsed.Connections, parsed.Mode == engine.ModeLive, discard()); table != nil {
 		t.Fatalf("a missing connections file given to the guard must hold no connections, got %+v", table)
 	}
 }
@@ -143,22 +143,22 @@ func TestAc9TheGuardLoadsTheConnectionsFileAndHoldsNoneWhenItIsMissing(t *testin
 func TestTheGuardLoadsTheToolsFileAndHoldsNoneWhenItCannotBeRead(t *testing.T) {
 	folder := t.TempDir()
 	parsed := liveFlags(t, "--tools="+folder)
-	if table := compiled.Tools(parsed.tools, parsed.mode == engine.ModeLive, discard()); table != nil {
+	if table := compiled.Tools(parsed.Tools, parsed.Mode == engine.ModeLive, discard()); table != nil {
 		t.Fatalf("a tools file the guard cannot read must hold no tools, got %+v", table)
 	}
 	parsed = liveFlags(t, "--tools="+filepath.Join(folder, "missing.json"))
-	table := compiled.Tools(parsed.tools, parsed.mode == engine.ModeLive, discard())
+	table := compiled.Tools(parsed.Tools, parsed.Mode == engine.ModeLive, discard())
 	if table == nil || len(table.Tools) != 0 {
 		t.Fatalf("a missing tools file given to the guard must be the empty table, got %+v", table)
 	}
 }
 
 func TestOnlyALiveGuardBuildsWhatCallsTheMcpConnections(t *testing.T) {
-	fakes := serving{options: serveOptions{mode: engine.ModeFakes}, logger: discard(), env: osEnv}
+	fakes := serving{options: serveOptions{Mode: engine.ModeFakes}, logger: discard(), env: osEnv}
 	if connectorOf(t.Context(), fakes, nil, nil, nil, nil) != nil {
 		t.Error("a guard on fakes must build nothing that reaches a server")
 	}
-	live := serving{options: serveOptions{mode: engine.ModeLive}, logger: discard(), env: osEnv}
+	live := serving{options: serveOptions{Mode: engine.ModeLive}, logger: discard(), env: osEnv}
 	if connectorOf(t.Context(), live, nil, nil, nil, nil) == nil {
 		t.Error("a live guard must build its callers")
 	}

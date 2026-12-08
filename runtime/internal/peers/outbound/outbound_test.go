@@ -5,7 +5,6 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
-	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -18,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/peers"
 )
@@ -29,26 +29,25 @@ const (
 	connected = "desk"
 )
 
-func newKey(t *testing.T) *ecdsa.PrivateKey {
+func newKey(t *testing.T) cryptojob.PrivateKey {
 	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return key
+	return cryptojob.FromECDSA(key, "")
 }
 
 // listFor is the signed list under which shop may call desk's refund entry under its key, and desk names its own key so
 // shop checks its replies.
-func listFor(t *testing.T, shopKey, deskKey *ecdsa.PrivateKey, environment string) *peers.List {
+func listFor(t *testing.T, shopKey, deskKey cryptojob.PrivateKey, environment string) *peers.List {
 	t.Helper()
 	list, err := peers.NewList(peers.ListConfig{Environment: environment})
 	if err != nil {
 		t.Fatal(err)
 	}
-	spki := func(key *ecdsa.PrivateKey) string {
-		der, _ := x509.MarshalPKIXPublicKey(&key.PublicKey)
-		return base64.StdEncoding.EncodeToString(der)
+	spki := func(key cryptojob.PrivateKey) string {
+		return base64.StdEncoding.EncodeToString(key.Public().Bytes)
 	}
 	calls := []contract.TrustPolicyCallsItem{
 		{CallerEnvironment: shop, CalleeEnvironment: desk, Entries: []string{"refund"}, CallerKey: spki(shopKey)},

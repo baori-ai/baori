@@ -36,10 +36,10 @@ func TestAc11VerifyAndApplyRefusalsAreErrRefused(t *testing.T) {
 	if err := ledger.Admit("e1", verified, now); !errors.Is(err, ErrRefused) {
 		t.Fatalf("a replayed document did not refuse with ErrRefused: %v", err)
 	}
-	key := newKey(t)
+	key := requestKey(t)
 	body := []byte("x")
-	sig, _ := SignRequest(key, "POST", "/p", body, now, "n1")
-	if err := VerifyRequest(&newKey(t).PublicKey, sig, body, now, nil); !errors.Is(err, ErrRefused) {
+	sig, _ := SignRequest(key, Suite(), "POST", "/p", body, now, "n1")
+	if _, err := VerifyRequest(keysOf(requestKey(t).Public()), sig, body, now, nil); !errors.Is(err, ErrRefused) {
 		t.Fatalf("a wrong request key did not refuse with ErrRefused: %v", err)
 	}
 	if (State{}).Accepts(DesiredStream, 1) {

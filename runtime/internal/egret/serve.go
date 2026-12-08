@@ -3,8 +3,6 @@ package egret
 import (
 	"context"
 	"crypto"
-	"crypto/ecdsa"
-	"crypto/elliptic"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
@@ -18,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/egret/serverid"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
@@ -128,7 +127,7 @@ func buildConnector(ctx context.Context, cfg serveConfig, clock seams.Clock) (*C
 	if err != nil {
 		return nil, err
 	}
-	key, err := loadOrMakeKey(prior)
+	key, encoded, err := loadOrMakeKey(prior)
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +135,7 @@ func buildConnector(ctx context.Context, cfg serveConfig, clock seams.Clock) (*C
 	if err != nil {
 		return nil, err
 	}
-	state, err := confirmTrust(prior, enrol, key, cfg)
+	state, err := confirmTrust(prior, enrol, encoded, cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -155,11 +154,7 @@ func buildConnector(ctx context.Context, cfg serveConfig, clock seams.Clock) (*C
 	return connectorOf(cfg, enrol, store, state, clock)
 }
 
-func confirmTrust(prior State, enrol *Enrolment, key *ecdsa.PrivateKey, cfg serveConfig) (State, error) {
-	encoded, err := MarshalKey(key)
-	if err != nil {
-		return State{}, err
-	}
+func confirmTrust(prior State, enrol *Enrolment, encoded string, cfg serveConfig) (State, error) {
 	server, document := enrol.Fingerprints()
 	prior.ServerKey = encoded
 	fmt.Fprintf(os.Stderr, "connector: server fingerprint %s\nconnector: document fingerprint %s\n", server, document)
@@ -181,11 +176,17 @@ func confirmTrust(prior State, enrol *Enrolment, key *ecdsa.PrivateKey, cfg serv
 	return prior, nil
 }
 
-func loadOrMakeKey(prior State) (*ecdsa.PrivateKey, error) {
-	if prior.ServerKey != "" {
-		return ParseKey(prior.ServerKey)
+// loadOrMakeKey reads the saved server key, or makes one through the signing.request job, with the PKCS8 DER base64
+// encoding the state keeps.
+func loadOrMakeKey(prior State) (cryptojob.PrivateKey, string, error) {
+	if prior.ServerKey == "" {
+		return NewServerKey()
 	}
-	return ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	key, err := ParseKey(prior.ServerKey)
+	if err != nil {
+		return nil, "", err
+	}
+	return key, prior.ServerKey, nil
 }
 
 func connectorOf(cfg serveConfig, enrol *Enrolment, store Store, state State, clock seams.Clock) (*Connector, error) {

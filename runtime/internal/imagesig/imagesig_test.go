@@ -15,6 +15,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
@@ -25,7 +27,7 @@ import (
 const signedRepository = "registry.example.test/acme/agent"
 
 type fixture struct {
-	key, other         *ecdsa.PublicKey
+	key, other         cryptojob.PublicKey
 	digest             string
 	payload, signature []byte
 }
@@ -39,7 +41,7 @@ func read(t *testing.T, name string) []byte {
 	return data
 }
 
-func keyOf(t *testing.T, name string) *ecdsa.PublicKey {
+func keyOf(t *testing.T, name string) cryptojob.PublicKey {
 	t.Helper()
 	key, err := imagesig.ParseKey(read(t, name))
 	if err != nil {
@@ -74,7 +76,7 @@ func TestVerifyCosignFixtures(t *testing.T) {
 	other := "sha256:" + strings.Repeat("0", 64)
 	cases := []struct {
 		name               string
-		key                *ecdsa.PublicKey
+		key                cryptojob.PublicKey
 		digest             string
 		payload, signature []byte
 		want               error
@@ -86,7 +88,7 @@ func TestVerifyCosignFixtures(t *testing.T) {
 		{"a payload that is not JSON", f.key, f.digest, []byte("{"), f.signature, imagesig.ErrTampered},
 		{"another digest", f.key, other, f.payload, f.signature, imagesig.ErrDigestMismatch},
 		{"a digest that is not sha256", f.key, "sha256:abc", f.payload, f.signature, imagesig.ErrDigestMismatch},
-		{"no key", nil, f.digest, f.payload, f.signature, imagesig.ErrNoKey},
+		{"no key", cryptojob.PublicKey{}, f.digest, f.payload, f.signature, imagesig.ErrNoKey},
 		{"no signature", f.key, f.digest, f.payload, []byte("bm90IGEgc2lnbmF0dXJl"), imagesig.ErrSignatureUnreadable},
 	}
 	for _, c := range cases {
@@ -174,11 +176,11 @@ func TestCheckImageIsTheOneDeployCheck(t *testing.T) {
 	}
 	cases := []struct {
 		name   string
-		key    *ecdsa.PublicKey
+		key    cryptojob.PublicKey
 		digest string
 		want   error
 	}{
-		{"no key", nil, f.digest, imagesig.ErrNoKey},
+		{"no key", cryptojob.PublicKey{}, f.digest, imagesig.ErrNoKey},
 		{"no digest", f.key, "", imagesig.ErrTagOnly},
 		{"a tag", f.key, "latest", imagesig.ErrTagOnly},
 		{"another key", f.other, f.digest, imagesig.ErrWrongKey},

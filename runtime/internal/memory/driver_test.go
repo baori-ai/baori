@@ -63,6 +63,10 @@ func (d *mapDriver) ListSubject(context.Context, wire.Subject) ([]wire.Record, e
 	return nil, nil
 }
 
+func (d *mapDriver) ScanRelock(context.Context, wire.RelockScan) (wire.RelockPage, error) {
+	return wire.RelockPage{Done: true}, nil
+}
+
 func (d *mapDriver) ScanExpired(_ context.Context, scan wire.Scan) ([]wire.Key, error) {
 	if d.failScan {
 		return nil, errDown

@@ -28,6 +28,10 @@
       "types": "./dist/signing/index.d.ts",
       "import": "./dist/signing/index.js"
     },
+    "./crypto": {
+      "types": "./dist/crypto/index.d.ts",
+      "import": "./dist/crypto/index.js"
+    },
     "./conformance": {
       "types": "./dist/pinning/conformance.d.ts",
       "import": "./dist/pinning/conformance.js"
@@ -45,7 +49,8 @@
       "import": "./dist/controls/table.js"
     },
     "./conformance/*": "./conformance/*",
-    "./schema-versions.json": "./schema-versions.json"
+    "./schema-versions.json": "./schema-versions.json",
+    "./crypto/*": "./crypto/*"
   },
   "files": [
     "dist",
@@ -56,6 +61,7 @@
     "mcp-standard",
     "examples",
     "trust",
+    "crypto",
     "README.md"
   ],
   "scripts": {
@@ -63,7 +69,8 @@
     "generate:readers": "tsx scripts/generate-readers.ts",
     "make:c9-kit": "tsx scripts/make-c9-kit.ts",
     "build": "npm run generate && npm run generate:readers && tsc -p tsconfig.json",
-    "test": "tsx --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**' --test-coverage-exclude='src/types.ts' --test-coverage-exclude='test/**' --test-coverage-exclude='dist/**' test/*.test.ts"
+    "test": "tsx --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**' --test-coverage-exclude='src/types.ts' --test-coverage-exclude='src/crypto/types.ts' --test-coverage-exclude='src/signing/types.ts' --test-coverage-exclude='test/**' --test-coverage-exclude='dist/**' test/*.test.ts",
+    "check:crypto-end-dates": "tsx -e \"import('./src/crypto/suite.ts').then((m) => { process.exitCode = m.endDateCheck(process.env.BAORI_TODAY ?? new Date().toISOString().slice(0, 10), (line) => { console.error(line) }) })\""
   },
   "dependencies": {
     "@sigstore/bundle": "5.0.1",

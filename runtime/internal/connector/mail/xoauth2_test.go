@@ -17,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	storememory "github.com/baori-ai/baori/runtime/internal/store/memory"
 )
@@ -245,7 +246,7 @@ func TestTD01M7HQ1AAC51ARevokedGrantShowsInDoctorAsNeedingSignIn(t *testing.T) {
 	env := map[string]string{"MAIL_ID": "client-id", "MAIL_SECRET": "planted-client-secret"}
 	tokenAddress := &vendor{}
 	service, err := signin.New(signin.Config{
-		Table: r.table, Store: storememory.NewSignIns(), Key: memory.Derive(bytes.Repeat([]byte{5}, 32)).SignIn,
+		Table: r.table, Store: storememory.NewSignIns(), Key: memorytest.Derive(t, bytes.Repeat([]byte{5}, 32)).SignIn,
 		Env:     func(key string) string { return env[key] },
 		Network: func(string) http.RoundTripper { return tokenAddress },
 		Public:  "https://guard.example/", Now: func() time.Time { return time.Date(2026, 11, 17, 9, 0, 0, 0, time.UTC) },

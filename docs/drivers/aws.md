@@ -153,7 +153,7 @@ five retries. A queue is a later item.
 
 ### Secret store
 
-Secrets Manager holds each environment's secrets under the path `baori/<environment>`. Attach creates the memory key
+Secrets Manager holds each environment's secrets under the path `baori/<environment>`. Since the swappable cryptography change it also holds the server's own keys, one secret per key under `baori/keys/<environment>/`: the guard role may create, tag and read them, and has `secretsmanager:ListSecrets` on `*` because AWS cannot limit that action to a name prefix (it returns names and tags, never values). The role cannot put, update or delete a key. Attach creates the memory key
 once, as 32 random bytes in 64 hex digits, with an idempotency token derived from its id, so a retried attach never
 makes a second secret and never replaces the key. A re-attach restores a memory key that is scheduled for deletion. The guard reads secrets through `secrets.Source`
 (`runtime/internal/drivers/aws/secrets`), selected by `runtime/cmd/guard/storewire` on AWS. No value is logged, put in

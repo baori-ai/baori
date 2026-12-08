@@ -72,7 +72,7 @@ func TestLoopSyncsOnceThenReturns(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	clock := newCancelClock(time.Unix(1000, 0), cancel)
-	client, err := NewClient(server.URL, newKey(t), clock, server.Client(), func() string { return "nonce" })
+	client, err := NewClient(server.URL, requestKey(t), clock, server.Client(), func() string { return "nonce" })
 	if err != nil {
 		t.Fatalf("building the client: %v", err)
 	}
@@ -203,7 +203,7 @@ func TestAc20WaitingRunOpensFastWindow(t *testing.T) {
 	defer server.Close()
 	ctx, cancel := context.WithCancel(context.Background())
 	clock := newCancelClock(time.Unix(1000, 0), cancel)
-	client, err := NewClient(server.URL, newKey(t), clock, server.Client(), func() string { return "n" })
+	client, err := NewClient(server.URL, requestKey(t), clock, server.Client(), func() string { return "n" })
 	if err != nil {
 		t.Fatalf("building the client: %v", err)
 	}
@@ -291,7 +291,8 @@ func TestLoopAppliesEachReplyAndRecordsAContractRefusal(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"statement": tokenABC, keyContract: versions[(n-1)%2]})
 	}))
 	defer server.Close()
-	client, err := NewClient(server.URL, newKey(t), fixedClock{now: time.Unix(1000, 0)}, server.Client(), nonceSource())
+	client, err := NewClient(server.URL, requestKey(t), fixedClock{now: time.Unix(1000, 0)}, server.Client(),
+		nonceSource())
 	if err != nil {
 		t.Fatalf("building the client: %v", err)
 	}

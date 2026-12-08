@@ -17,6 +17,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/licencefeed"
 	"github.com/baori-ai/baori/runtime/internal/learning/licence"
@@ -175,7 +177,7 @@ func TestAC43ABadLicenceNeverFailsTheWholeSync(t *testing.T) {
 	}
 	n := 0
 	nonce := func() string { n++; return "n" + strconv.Itoa(n) }
-	client, err := egret.NewClient(server.URL, key, r.at, server.Client(), nonce)
+	client, err := egret.NewClient(server.URL, cryptojob.FromECDSA(key, ""), r.at, server.Client(), nonce)
 	if err != nil {
 		t.Fatal(err)
 	}

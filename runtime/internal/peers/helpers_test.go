@@ -1,11 +1,11 @@
 package peers
 
 import (
+	"bytes"
 	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
-	"crypto/x509"
 	"encoding/base64"
 	"io/fs"
 	"log/slog"
@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/entries"
@@ -43,22 +44,27 @@ const fixedUnix = 1_800_000_000
 
 func clock() time.Time { return time.Unix(fixedUnix, 0) }
 
-func newKey(t *testing.T) *ecdsa.PrivateKey {
+func newKey(t *testing.T) cryptojob.PrivateKey {
 	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return key
+	return cryptojob.FromECDSA(key, "")
+}
+
+// sameKey says whether the key set holds exactly want under its own id.
+func sameKey(keys cryptojob.PublicKeys, want cryptojob.PublicKey) bool {
+	got, ok := keys.ByID(want.ID)
+	return ok && bytes.Equal(got.Bytes, want.Bytes)
 }
 
 // ring is the runtime keys the policy's calls name, one per environment.
-type ring map[string]*ecdsa.PublicKey
+type ring map[string]cryptojob.PublicKey
 
 // spki is the caller_key of a key: the base64 of its DER SPKI.
-func spki(key *ecdsa.PublicKey) string {
-	der, _ := x509.MarshalPKIXPublicKey(key)
-	return base64.StdEncoding.EncodeToString(der)
+func spki(key cryptojob.PublicKey) string {
+	return base64.StdEncoding.EncodeToString(key.Bytes)
 }
 
 // grantCalls is the policy's calls letting the caller call the refund entry of the callee, under the caller's key in
@@ -108,7 +114,7 @@ func newPair(t *testing.T, front http.Handler, logger *slog.Logger) *pair {
 	t.Helper()
 	p := &pair{}
 	callerKey, calleeKey := newKey(t), newKey(t)
-	p.keys = ring{callerEnv: &callerKey.PublicKey, calleeEnv: &calleeKey.PublicKey}
+	p.keys = ring{callerEnv: callerKey.Public(), calleeEnv: calleeKey.Public()}
 	p.list = newList(t, calleeEnv)
 	if err := p.list.Set(grantCalls(p.keys), 1); err != nil {
 		t.Fatal(err)

@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/learning/licence"
 	"github.com/baori-ai/baori/runtime/internal/learning/licence/licencetest"
@@ -30,7 +32,7 @@ func TestAC91TheStandInTakesTheServerIdentityOnEnrolAndRefusesABadOne(t *testing
 	r := rig{stand: stand, doc: doc, server: httptest.NewTLSServer(stand.routes())}
 	t.Cleanup(r.server.Close)
 	code, _ := post(t, r.server, "/stand-in/codes", nil)[keyCode].(string)
-	enrolment, _ := egret.NewEnrolmentWithKey(newKey(t), code, doc.Public())
+	enrolment, _ := egret.NewEnrolmentWithKey(cryptojob.FromECDSA(newKey(t), ""), code, doc.Public())
 	request, _ := enrolment.Request()
 	request.ServerOrigin, request.ServerName = "https://guard.example.com/path", "prod-eu"
 	if status, out := send(t, r.server, http.MethodPost, "/connector/enrol", request); status != http.StatusBadRequest ||

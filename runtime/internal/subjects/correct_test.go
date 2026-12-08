@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	mwire "github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
@@ -51,7 +52,7 @@ func (k kept) memoryHolds(t *testing.T, text string) bool {
 	t.Helper()
 	subject := mwire.Subject{
 		Tenant: memory.DefaultTenant, SubjectKind: customer,
-		SubjectDigest: memory.Digest(k.service.Memory.Key, customer, c42),
+		SubjectDigest: memorytest.Digest(t, k.service.Memory.Key, customer, c42),
 	}
 	stored, err := k.service.Memory.Driver.ListSubject(context.Background(), subject)
 	if err != nil {

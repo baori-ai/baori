@@ -330,6 +330,7 @@ export type AgentStep = Common & {
     connections?: ConnectionGrants
     memory?: MemoryGrants
     knowledge?: KnowledgeGrants
+    crypto?: CryptoSetting
     steps: Steps
     onFailed?: FailureAction1
     /**
@@ -593,6 +594,7 @@ export interface Plan {
   connections?: ConnectionGrants
   memory?: MemoryGrants
   knowledge?: KnowledgeGrants
+  crypto?: CryptoSetting
   steps: Steps
   onFailed?: FailureAction1
   /**
@@ -668,6 +670,32 @@ export interface PlanManifest {
   success?: string[]
   never?: string[]
   riskDrivers?: string[]
+}
+/**
+ * The project's stricter crypto setting, compiled from defineConfig crypto after the compiler checked it is only stricter than the shipped crypto suite (D179). The guard applies it: a higher floor to suite version agreement, shorter key change periods and two locks on request signatures. Absent means the suite's own values.
+ */
+export interface CryptoSetting {
+  /**
+   * The lowest suite version this project accepts from another server, YYYY.MM; never below the suite's floor.
+   */
+  floor?: string
+  /**
+   * How many locks a request signature carries: 2 adds the second long-lived algorithm to request signatures.
+   */
+  requestLocks?: 1 | 2
+  /**
+   * Shorter key change periods.
+   */
+  rotation?: {
+    /**
+     * A key change period in days, such as 30d; never longer than the suite's.
+     */
+    serverKey?: string
+    /**
+     * A key change period in days, such as 30d; never longer than the suite's.
+     */
+    memoryKey?: string
+  }
 }
 export interface Common {
   id: StepId
@@ -3479,7 +3507,7 @@ export interface Console {
 }
 
 /**
- * The wire between the guard and a memory driver, version memory: 1. A driver is simple storage: a versioned key-value store with seven calls. Every rule lives in the guard: it merges, counts, appends, caps, labels trust, stamps the tenant, encrypts personal fields and dates the record before a driver sees it. The conformance suite tests this wire.
+ * The wire between the guard and a memory driver, version memory: 1. A driver is simple storage: a versioned key-value store with eight calls. Every rule lives in the guard: it merges, counts, appends, caps, labels trust, stamps the tenant, encrypts personal fields and dates the record before a driver sees it. The conformance suite tests this wire.
  */
 export type MemoryWire = MemoryDriver | MemoryRequest | MemoryAnswer
 /**
@@ -3493,6 +3521,7 @@ export type MemoryRequest =
   | MemoryListSubject
   | MemoryScanExpired
   | MemoryCount
+  | MemoryScanRelock
 /**
  * The personal fields the guard encrypted, bound to the tenant, the memory, the subject digest and the field name.
  */
@@ -3504,12 +3533,20 @@ export type MemoryAnswer =
   | MemoryListed
   | MemoryExpired
   | MemoryCounted
+  | MemoryRelocked
   | MemoryFailed
 /**
- * The seven calls of the wire.
+ * The eight calls of the wire.
  */
 export type MemoryCall =
-  'get' | 'putIfVersion' | 'delete' | 'deleteSubject' | 'listSubject' | 'scanExpired' | 'count'
+  | 'get'
+  | 'putIfVersion'
+  | 'delete'
+  | 'deleteSubject'
+  | 'listSubject'
+  | 'scanExpired'
+  | 'count'
+  | 'scanRelock'
 
 /**
  * What a driver declares when the guard starts it: the wire version it speaks, its name, and whether it keeps records across a restart. The guard refuses a driver whose version it does not know.
@@ -3552,7 +3589,7 @@ export interface MemoryKey {
   subjectDigest: string
 }
 /**
- * Store a record only when its version is still the expected one. Of two writers on one version, exactly one wins.
+ * Store a record only when its version is still the expected one. Of two writers on one version, exactly one wins. With replaces, the old-key record is removed in the same transaction.
  */
 export interface MemoryPutIfVersion {
   memory: 1
@@ -3564,6 +3601,7 @@ export interface MemoryPutIfVersion {
   expected: number
   expires?: string
   body: MemoryBody
+  replaces?: MemoryKey1
 }
 /**
  * What the driver stores for a record, opaque to it: the developer's fields, personal ones sealed, and the guard's envelope.
@@ -3636,6 +3674,27 @@ export interface MemoryLearning {
    * The entry's version, raised by every learned or person write and every undo.
    */
   entryVersion?: number
+}
+/**
+ * What makes a record unique: the tenant the guard stamps, the memory by its grant name, and the subject's kind and digest. A memory with no subject uses the reserved kind installation.
+ */
+export interface MemoryKey1 {
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * A memory by its class name in kebab-case, with one package prefix when it comes from a package: customer-notes, jira/customer-notes. The name conversation is reserved for the first-party Conversation memory a chat entry fills.
+   */
+  memory: string
+  /**
+   * What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject.
+   */
+  subjectKind: string
+  /**
+   * A subject id as the guard keys it, an HMAC under a key only the guard holds. Events, logs and drivers carry this, never the id.
+   */
+  subjectDigest: string
 }
 /**
  * Remove one record.
@@ -3713,6 +3772,33 @@ export interface MemoryCount {
    * A memory by its class name in kebab-case, with one package prefix when it comes from a package: customer-notes, jira/customer-notes. The name conversation is reserved for the first-party Conversation memory a chat entry fills.
    */
   of?: string
+}
+/**
+ * Page through the records of one memory and subject kind in one tenant, in subject digest order, for the re-lock sweep that moves sealed values to the newest memory key. A bounded page: its cost does not grow with the table.
+ */
+export interface MemoryScanRelock {
+  memory: 1
+  call: 'scanRelock'
+  /**
+   * The tenant the guard stamps on every memory record and every passage. One fixed value per installation, default, until multi-tenancy ships; never supplied by the worker.
+   */
+  tenant: string
+  /**
+   * A memory by its class name in kebab-case, with one package prefix when it comes from a package: customer-notes, jira/customer-notes. The name conversation is reserved for the first-party Conversation memory a chat entry fills.
+   */
+  of: string
+  /**
+   * What a memory or a filtered search is about, as the class states it: customer, order. The kind thread is reserved for a conversation, and installation for a memory with no subject.
+   */
+  subjectKind: string
+  /**
+   * A subject id as the guard keys it, an HMAC under a key only the guard holds. Events, logs and drivers carry this, never the id.
+   */
+  after?: string
+  /**
+   * The most records one page returns.
+   */
+  limit: number
 }
 /**
  * The answer to get.
@@ -3800,6 +3886,22 @@ export interface MemoryCounted {
   memory: 1
   call: 'count'
   count: number
+}
+/**
+ * The answer to scanRelock: one page of records in subject digest order.
+ */
+export interface MemoryRelocked {
+  memory: 1
+  call: 'scanRelock'
+  records: MemoryRecord1[]
+  /**
+   * A subject id as the guard keys it, an HMAC under a key only the guard holds. Events, logs and drivers carry this, never the id.
+   */
+  next?: string
+  /**
+   * True when no record sorts after this page.
+   */
+  done: boolean
 }
 /**
  * A call the driver could not do. The guard retries it like any step and never takes it as an empty answer.
@@ -5674,6 +5776,7 @@ export interface SignerHelperRequest {
     | 'application/vnd.baori.licence.v1+json'
     | 'application/vnd.baori.config-version.v1+json'
     | 'application/vnd.baori.location-request.v1+json'
+    | 'application/vnd.baori.crypto-export.v1+json'
   /**
    * The standard base64 of the exact PAE bytes to sign.
    */
@@ -6491,7 +6594,7 @@ export interface ConfigVersion {
  * One setting value, in full: its key, the step or host it is for, its type and the value in the shape its type names. A code version settings document lists the starting values in this shape and a config version lists the values set in Egret. Whether the type and the value fit the key's declaration (its type and inclusive bounds) is checked by code against the settings table.
  */
 /**
- * What a fresh connector sends Egret to enrol (POST /connector/enrol): the enrolment code from the install command, the server public key, and, when known, this server's public origin and name. The origin and name are the same pair observed state carries, so Egret shows the server by the name its viewing links and statements are checked against. Both are optional: a server with no public origin still enrols. Never a secret, a private key or a person.
+ * What a fresh connector sends Egret to enrol (POST /connector/enrol): the enrolment code from the install command, the server public key, the crypto suite version it speaks, and, when known, this server's public origin and name. The origin and name are the same pair observed state carries, so Egret shows the server by the name its viewing links and statements are checked against. Both are optional: a server with no public origin still enrols. Never a secret, a private key or a person.
  */
 export interface EnrolRequest {
   /**
@@ -6503,11 +6606,15 @@ export interface EnrolRequest {
    */
   public_key: string
   /**
+   * The crypto suite version this server speaks, YYYY.MM, from its own crypto-suite.json. It is covered by the enrolment proof, so it cannot be changed in transit; Egret refuses a version below its floor, and a request without it.
+   */
+  suite: string
+  /**
    * The environment the code was issued for, which Egret's attempt limit counts by.
    */
   environment?: string
   /**
-   * The enrolment proof: HMAC-SHA256 under the install command's enrolment proof secret, over the server public key as PKIX DER, as standard base64. Never the secret itself.
+   * The enrolment proof: HMAC-SHA256 under the install command's enrolment proof secret, over the server public key as PKIX DER followed by a line with the suite value, as standard base64. Never the secret itself.
    */
   proof?: string
   /**
@@ -6959,6 +7066,7 @@ export const payloadTypes = [
   'application/vnd.baori.licence.v1+json',
   'application/vnd.baori.config-version.v1+json',
   'application/vnd.baori.location-request.v1+json',
+  'application/vnd.baori.crypto-export.v1+json',
 ] as const
 
 /** $defs.signatureRefusal of schema/common.json, in its order. */
