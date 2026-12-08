@@ -57,6 +57,9 @@ The published set is the contract other products depend on:
 - the settings of an agent: `code-settings` (the settings table and a code version's settings) and `config-version`,
   with its road `config-upload`
 - the crypto suite: `crypto/crypto-suite` and the schema it is checked against, `crypto/crypto-suite.schema`
+- the vendor and protocol list: `crypto/vendor-schemes` and its schema, every place a vendor or protocol fixes the algorithm, with a reason
+- the crypto report: `crypto/crypto-report.schema`, the shape `baori crypto` and the Crypto page read from `GET /api/crypto`
+- the sealed-value format: [`crypto/sealed-format.md`](crypto/sealed-format.md). See [the crypto suite page](../../docs/modules/contract/features/crypto-suite/technical.md)
 - enrolment: `enrol-request`, with the server's origin and name
 - the location gate: `location-request` and its route `location-upload`
 - the runtime road: `desired-upload`, `trusted-root-upload`, `people-upload`, `rollback-request`, `view-link`,

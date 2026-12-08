@@ -119,3 +119,7 @@ The guard writes each learned entry as one document in the set's folder only, ca
 - Migrate connections: move each connection from `baori.config.ts` to `config/connections.ts`, drop its tools list, add `static readonly connection` to each tool that used it and the grant to each agent, and build.
 
 The Anthropic model driver is built: a connection with `driver: 'anthropic'` serves [models](../models/README.md). Later work, each a tech-debt item: the cache usage family ([TD-01M80CEWXFV5D3FV9RJSGKD7N2](../tech-debt/TD-01M80CEWXFV5D3FV9RJSGKD7N2.md)), connection dots on the living view ([TD-01M70H548W7G7P6ARKD2EFTNX0](../tech-debt/TD-01M70H548W7G7P6ARKD2EFTNX0.md)), live egress beyond the host list ([TD-01M70H54Z36AZN3H3CT0Z9SHPJ](../tech-debt/TD-01M70H54Z36AZN3H3CT0Z9SHPJ.md)) and a live-mode refusal in `baori dev` ([TD-01M70H55N7S53CZ5KQ5CHD0QBT](../tech-debt/TD-01M70H55N7S53CZ5KQ5CHD0QBT.md)).
+
+## How connections are protected
+
+Between Baori parts (guard, connector, peers and Egret) every connection uses TLS 1.3 with the X25519MLKEM768 key exchange, which adds a post-quantum part, and Baori's own listeners accept TLS 1.3 only. A vendor connection keeps the TLS the vendor offers, which may be TLS 1.2; Baori records what was agreed for each connection, and `baori crypto` shows it, for example "TLS 1.2, no post-quantum". A connection not used yet shows "not yet seen".

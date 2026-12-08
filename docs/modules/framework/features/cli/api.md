@@ -93,6 +93,8 @@ Writes one class into the folder of its layer: `app/memory/` or `app/knowledge/`
 
 Runs the local gate, builds, checks the release rules, signs through the chosen signer and writes the signed release bundle to `.baori/ship/<n>/`. It posts nothing: handing the bundle on is Egret's client's step. Without `--image` the bundle names the source and the server builds it in its sandbox; `--image` builds and signs the image on this machine instead. `--sign` picks the signer scope: `test` (the default) or `strict`.
 
+`baori release --ci` needs the protected CI secret `BAORI_RELEASE_LOCK_KEYS`, which holds the release lock keys, and refuses in one sentence naming it when it is missing. A release then carries Baori's own two locks, ECDSA P-256 and ML-DSA-65, in `release.locks.json` beside the Sigstore or cosign signature, and the runtime pin refuses a release with only the Sigstore or cosign signature, one lock, or a lock from another key generation. The release keys change every 90 days.
+
 ## `baori ship`
 
 The alias of `baori release` for one minor version: it prints one pointer line, then runs the same release with the same flags. It is removed in the next minor version.
@@ -108,3 +110,15 @@ Saves a real case under `.baori/cases/`, which it adds to the project's `.gitign
 ## `baori erase case <case id> [--yes]`
 
 Removes the case, its made-up copy and case test, every test, eval, fixture and local receipt naming it, and its freeze entry, then says what it removed and lists any other file that still names the case. It never prints what a file holds and does not touch git history. Signed release bundles keep the case id and fingerprint, never the content. With a terminal it asks first; without one it needs `--yes`. Nothing naming the case stops it with `case-not-found`.
+
+## `baori crypto [--url <a running guard>]`
+
+Shows what protects this server, in plain words: the suite version, the floor and the floor in use, each crypto job and its algorithm, older algorithms still accepted and their end dates, the vendor schemes, the key store, each key by id with its next change date (or "overdue, was due"), the re-lock sweep, how many stored records carry a single customer lock, and for each connection what TLS was agreed, such as "TLS 1.3, post-quantum (X25519MLKEM768)" or, for a vendor, "TLS 1.2, no post-quantum"; a connection not used yet reads "not yet seen". It says "no spare yet" for the spare signature, because Go has no SLH-DSA yet (issue #117). It reads one `GET /api/crypto` from the guard named by `--url` or `BAORI_GUARD_URL`, sends nothing and writes nothing, and never prints key material. The living view's Crypto page shows the same report.
+
+## `baori crypto:export-keys <path>`
+
+Exports this server's keys to a new file, for a move to another server. It refuses a path that already exists, asks for your presence on a strict key every run, writes an owner-only file, and logs who exported, when, and the key ids only (to `.baori/crypto-export.log`). A declined or timed-out presence check sends nothing.
+
+## Crypto warnings in `baori doctor`
+
+After its usual checks `baori doctor` prints crypto warnings, each one sentence naming the fix: this Node cannot make ML-DSA-65 signatures; an older algorithm reaches its end date within 30 days; a key change is overdue; and the key folder sits on the container's own writable layer, so the keys would be lost when the container is replaced. Read from a running guard with `--console <address>`. With `--json` the warnings go to stderr. The exit code does not change.

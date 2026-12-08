@@ -25,3 +25,5 @@ The journey is [a person looks at the Business Brain's See board](../../../site-
 - Egret sees only codes, numbers, identifiers and timestamps: the status of the picture, never a thing or a happening.
 
 **Phase I (27 November 2026):** the pilot project lives in `examples/pilot-brain/agents` (AF-D165).
+
+Change 01M99A06WQKJFJACHJSSXE0XX1 (8 December 2026, epic #118): the picture keys now come from the crypto jobs instead of direct cipher calls. No behaviour change.

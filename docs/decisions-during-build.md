@@ -3927,3 +3927,34 @@ Status: accepted. The High Table chief ruled OQ-1 to OQ-9 in the change's spec, 
 - **Cost:** An idle environment costs storage only, since its database pauses.
 - **Security:** The owner needs both the approvers mark and a strict presence key; the memory key never leaves the gate; keyless CircleCI and Buildkite bind the pipeline, not the branch.
 - **Usability:** A new server takes Egret's next config version without a manual reset.
+
+## 2026-12-08: swappable cryptography with post-quantum locks (change 01M99A06WQKJFJACHJSSXE0XX1)
+
+Status: accepted. The High Table chief ruled C1 to C14 inside settled decisions D168 to D183, and the lead added one ruling during the build. None of them changes D168 to D183.
+
+- **Issue:** the epic needed rulings on the vendor list, legacy sealed values, release signing, customer keys, key storage, connection classes, the Egret signed-byte change, the re-lock sweep and the export command name.
+- **Chosen (the chief's rulings):**
+  - C1: `vendor-schemes.json` keeps the 11 vendor entries and adds one entry per protocol-fixed use, each with name, algorithm, reason and kind (vendor or protocol). The rule allows only listed entries.
+  - C2: the suite ships one still-accepted entry, sealing `aes-256-gcm-untagged`, ending 2027-06-30. A legacy read seals the value again with a header; doctor warns 30 days ahead and CI fails after the date.
+  - C3: Sigstore and cosign stay as the protocol needs; Baori adds its own ECDSA P-256 and ML-DSA-65 signatures from a stored CI key. A Sigstore-only release fails the pin.
+  - C4: a person's or customer's signature keeps the one lock their hardware allows; Baori stores the record with its own two locks naming that key, and `baori crypto` counts these records.
+  - C5: the schema version scan covers `packages/contract/crypto/`, so a suite change bumps a version in CI.
+  - C6: test code is an explicit list of paths, never a pattern; the drill driver stays behind the `swapdrill` build tag and a release build refuses it.
+  - C7: the key store has no delete. Whole-environment teardown stays a separate path on the setup role.
+  - C8: the plan counts from the code (5 files in `packages/baori/src`, 12 signing files overall).
+  - C9: the export command is `crypto:export-keys`, with presence on every run, an owner-only file, no overwrite and a log of who, when and key ids.
+  - C10: request signatures add signed lines for the suite version and key id, still one ECDSA P-256 lock.
+  - C11: Docker and self-hosted servers keep keys in a folder of write-once files on a persistent volume; AWS uses Secrets Manager. A customer vault is not built now.
+  - C12: the caller declares whether a destination is a Baori part or a vendor; Baori parts use TLS 1.3 with X25519MLKEM768 and Baori listeners accept TLS 1.3 only.
+  - C13: one signed-request format, no dual-accept window. The stand-in Egret moves now; egret#111 must pass the new conformance vectors before this release runs against a real Egret.
+  - C14: the re-lock sweep uses one bounded, resumable scan per memory driver; the old key retires only after a pass counts zero values under it.
+  - Also ruled: the frozen key store interface (add, announce, get, list, current, mark retired), the sealed-value header layout, and criteria AC-76 (no "quantum-proof", "unbreakable" or "most secure" in customer text) and AC-77 (each weaker setting refused in one sentence).
+- **Chosen (the lead's ruling):** `baori release --ci` refuses without `BAORI_RELEASE_LOCK_KEYS`, in one sentence naming the secret and the doc page, so a release fails at release time instead of at deploy.
+- **Not done:** the spare signature (#117). Go has no SLH-DSA yet, so `spare` is `null` and `baori crypto` says "no spare yet".
+- **Open owner step:** the crypto rule script id must be changed to `RL-4301` by the owner.
+- **Supersedes or amends:** supersedes nothing.
+- **Scalability:** one suite file and one interface serve every job, backend and language.
+- **Maintenance:** an algorithm changes in one file, proven by the swap drill each night.
+- **Cost:** one CI secret and background re-sealing spread over time.
+- **Security:** lasting records carry two locks, connections between Baori parts use a post-quantum key exchange, and keys are never deleted or overwritten.
+- **Usability:** `baori crypto` and the Crypto page show what protects the server in plain words.
