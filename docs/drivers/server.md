@@ -152,7 +152,7 @@ fills them before `contract-v1.0.0-rc.2`. Until then every run, an estimate too,
 point `BAORI_DEPLOY_PIN_FILE` and `BAORI_DEPLOY_PIN_KEY_FILE` at a test pin and key. Either one makes deploy print one
 stderr line saying a test override is in effect, and its JSON line carries `"override": true`.
 
-Since epic #118 `release-key.pub` and the runtime pin are lists of key records, one per lock, and a pinned release must carry both of Baori's locks (ECDSA P-256 and ML-DSA-65, in `release.locks.json`) from the current key generation; a release signed only by Sigstore or cosign is refused.
+Since the swappable cryptography change `release-key.pub` and the runtime pin are lists of key records, one per lock, and a pinned release must carry both of Baori's locks (ECDSA P-256 and ML-DSA-65, in `release.locks.json`) from the current key generation; a release signed only by Sigstore or cosign is refused.
 
 On a server, deploy also installs the connector as environment `<env>-connector`. It serves the policy upload route.
 

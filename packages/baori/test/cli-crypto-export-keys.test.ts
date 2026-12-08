@@ -58,8 +58,8 @@ const setup = () => {
   return { root, logs, sent, seams }
 }
 
+// @obligation AC-60
 void test('AC-60: with presence the guard exports and the event logs who and key ids only', async () => {
-  // @obligation AC-60
   const { root, logs, sent, seams } = setup()
   const code = await exportKeysCommand(flags(root), keep(root), seams)
   assert.equal(code, 0)
@@ -69,8 +69,8 @@ void test('AC-60: with presence the guard exports and the event logs who and key
   assert.deepEqual(only(logs).keyIds, ['k1:aa', 'k1:bb'])
 })
 
+// @obligation AC-60
 void test('AC-60: missing presence writes nothing, sends nothing and logs a refusal', async () => {
-  // @obligation AC-60
   const { root, logs, sent, seams } = setup()
   await assert.rejects(
     exportKeysCommand(flags(root), keep(root), { ...seams, signer: () => Promise.resolve(absent) }),
@@ -89,8 +89,8 @@ void test('AC-60: missing presence writes nothing, sends nothing and logs a refu
   assert.deepEqual(only(logs).keyIds, [])
 })
 
+// @obligation AC-60
 void test('AC-60: an existing path is refused before presence is asked', async () => {
-  // @obligation AC-60
   const { root, logs, sent, seams } = setup()
   writeFileSync(join(root, 'keys.json'), 'x')
   let asked = false
@@ -108,8 +108,8 @@ void test('AC-60: an existing path is refused before presence is asked', async (
   assert.equal(sent.length + logs.length, 0)
 })
 
+// @obligation AC-60
 void test('AC-60: a guard refusal is logged as refused and the error is passed on', async () => {
-  // @obligation AC-60
   const { root, logs, seams } = setup()
   await assert.rejects(
     exportKeysCommand(flags(root), keep(root), {
@@ -121,15 +121,15 @@ void test('AC-60: a guard refusal is logged as refused and the error is passed o
   assert.equal(only(logs).event, 'crypto.export-keys.refused')
 })
 
+// @obligation AC-60
 void test('AC-60: the flags need a new path and the guard address', () => {
-  // @obligation AC-60
   assert.throws(() => exportKeysFlagsOf(['--url', 'u'], {}), /takes --to/u)
   assert.throws(() => exportKeysFlagsOf(['--to', 'f'], {}), /needs --url/u)
   assert.throws(() => exportKeysFlagsOf(['--to', 'f', '--x'], {}), /takes --to/u)
 })
 
+// @obligation AC-60
 void test('AC-60: --key reaches the guard as the operator key beside the export path header', async () => {
-  // @obligation AC-60
   const root = mkdtempSync(join(tmpdir(), 'baori-export-keys-'))
   const given = exportKeysFlagsOf(
     ['--to', join(root, 'keys.json'), '--url', 'http://guard.test', '--key', 'op-key'],
@@ -222,8 +222,8 @@ const signatureIn = (fixture: Fixture): Buffer | undefined => {
   return sig === undefined ? undefined : Buffer.from(sig, 'base64')
 }
 
+// @obligation AC-60
 void test('AC-60: the presence helper may sign the export statement and the Go export reads exactly what the CLI signs', async () => {
-  // @obligation AC-60
   const fixture = existsSync(fixtureFile)
     ? (JSON.parse(readFileSync(fixtureFile, 'utf8')) as Fixture)
     : undefined

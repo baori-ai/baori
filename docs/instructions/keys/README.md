@@ -50,7 +50,7 @@ Tests make their keys at test time and docs use plainly fake values such as `bk_
 
 ## Server keys, memory keys and the key store
 
-Since epic #118 the keys the server makes for itself (its signing keys and its memory keys) live in a key store that can only add: add a key, announce it, read it and mark it retired. Nothing deletes or replaces a key.
+Since the swappable cryptography change the keys the server makes for itself (its signing keys and its memory keys) live in a key store that can only add: add a key, announce it, read it and mark it retired. Nothing deletes or replaces a key.
 
 - On Docker and a self-hosted server the store is a folder of write-once files. Put it on a persistent volume and back that volume up. The guard will not start if the folder is not writable or a key the stored data needs is missing, and `baori doctor` warns when the folder is on the container's own layer.
 - On AWS the store is AWS Secrets Manager, one secret per key under `baori/keys/<environment>/`. The guard role may create, tag and read those secrets, and has `ListSecrets` on `*`, because AWS cannot limit that action to a name prefix (it lists names and tags, never values). It has no delete.

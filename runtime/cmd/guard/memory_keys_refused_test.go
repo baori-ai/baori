@@ -3,9 +3,11 @@ package main
 import (
 	"bytes"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
@@ -62,5 +64,24 @@ func TestOlderDigestsGivesTheDigestKeyOfEachOlderMemoryKey(t *testing.T) {
 	if err != nil || len(got) != 2 || !bytes.Equal(got[0], memorytest.Derive(t, first).Digest) ||
 		!bytes.Equal(got[1], memorytest.Derive(t, second).Digest) {
 		t.Fatalf("the older keys gave %d digest keys, %v", len(got), err)
+	}
+}
+
+// @obligation AC-6
+// TestALiveGuardWithAnEmptyMemoryKeyOrABadOlderKeyIsRefusedNotPanicked proves the two other refusal paths of the
+// guard's memory keys: a live store whose cryptography started but whose memory key is empty, and an older key list
+// holding an entry that is not a key. Each gives an error and nothing derived.
+func TestALiveGuardWithAnEmptyMemoryKeyOrABadOlderKeyIsRefusedNotPanicked(t *testing.T) {
+	settings := map[string]string{
+		memoryrules.KeyEnv: hex.EncodeToString(rootOf(0xb)), "BAORI_HELD_DIR": t.TempDir(),
+	}
+	s := serving{options: serveOptions{mode: engine.ModeLive}, env: func(name string) string { return settings[name] }}
+	if store, err := rotatingUnder(s, &memorystep.Store{}, nil); !errors.Is(err, memoryrules.ErrEmptyKey) ||
+		store != nil {
+		t.Fatalf("an empty live memory key gave %v", err)
+	}
+	settings[memoryrules.OlderKeysEnv] = "not-a-key"
+	if got, err := olderDigests(s)(); err == nil || got != nil {
+		t.Fatalf("an older key that is not a key gave %d digest keys, %v", len(got), err)
 	}
 }

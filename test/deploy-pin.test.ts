@@ -17,7 +17,7 @@ import {
   runtimeRef,
   signatureFile,
   tempDir,
-} from './deploy-pin-support.js'
+} from './deploy-clouds/pin-support.js'
 
 interface PinFile {
   runtime: { image: string }

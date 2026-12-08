@@ -26,4 +26,4 @@ The journey is [a person looks at the Business Brain's See board](../../../site-
 
 **Phase I (27 November 2026):** the pilot project lives in `examples/pilot-brain/agents` (AF-D165).
 
-Change 01M99A06WQKJFJACHJSSXE0XX1 (8 December 2026, epic #118): the picture keys now come from the crypto jobs instead of direct cipher calls. No behaviour change.
+Change 01M99A06WQKJFJACHJSSXE0XX1 (8 December 2026, swappable cryptography): the picture keys now come from the crypto jobs instead of direct cipher calls. No behaviour change.

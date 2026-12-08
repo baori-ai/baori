@@ -3950,7 +3950,7 @@ Status: accepted. The High Table chief ruled C1 to C14 inside settled decisions 
   - C14: the re-lock sweep uses one bounded, resumable scan per memory driver; the old key retires only after a pass counts zero values under it.
   - Also ruled: the frozen key store interface (add, announce, get, list, current, mark retired), the sealed-value header layout, and criteria AC-76 (no "quantum-proof", "unbreakable" or "most secure" in customer text) and AC-77 (each weaker setting refused in one sentence).
 - **Chosen (the lead's ruling):** `baori release --ci` refuses without `BAORI_RELEASE_LOCK_KEYS`, in one sentence naming the secret and the doc page, so a release fails at release time instead of at deploy.
-- **Not done:** the spare signature (#117). Go has no SLH-DSA yet, so `spare` is `null` and `baori crypto` says "no spare yet".
+- **Not done:** the spare signature. Go has no SLH-DSA yet, so `spare` is `null` and `baori crypto` says "no spare yet".
 - **Open owner step:** the crypto rule script id must be changed to `RL-4301` by the owner.
 - **Supersedes or amends:** supersedes nothing.
 - **Scalability:** one suite file and one interface serve every job, backend and language.

@@ -8,4 +8,4 @@ Each suite has a version and a floor: a Baori server refuses messages from a ser
 
 A project may only make the settings stricter, never weaker; a weaker setting stops the build with one sentence that says what is allowed.
 
-Go, the language the server is written in, has no SLH-DSA yet, so there is no spare signature: `baori crypto` says "no spare yet" until issue #117 is done.
+Go, the language the server is written in, has no SLH-DSA yet, so there is no spare signature: `baori crypto` says "no spare yet" until Go ships SLH-DSA and the spare signature is added.

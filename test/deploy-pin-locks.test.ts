@@ -13,7 +13,7 @@ import {
   runtimeRef,
   signatureFile,
   tempDir,
-} from './deploy-pin-support.js'
+} from './deploy-clouds/pin-support.js'
 
 // @obligation AC-12
 void test('AC-12: fill also takes the signatures and locks of the signed release, and refuses a key inside the repository', async () => {

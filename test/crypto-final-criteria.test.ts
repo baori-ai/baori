@@ -76,11 +76,16 @@ void test('AC-13: the crypto rule passes on the tree, and its rule id is the reg
 
 const BANNED = /quantum[- ]proof|unbreakable|most secure/iu
 
-/** Where customer-readable words live: documents, READMEs, the CLI and view strings, schemas, and Go sentences. */
+/**
+ * Where customer-readable words live: documents, READMEs, the CLI and view strings, schemas, and Go sentences. The
+ * build instructions and the decision log are written for the people who build Baori, and the log quotes the banned
+ * words when it records this very criterion.
+ */
 const readable = (file: string): boolean => {
   if (/(^|\/)(node_modules|dist|__fixtures__|\.paqad|\.claude)\//u.test(file)) return false
   if (/(\.test\.|_test\.go$|(^|\/)test\/)/u.test(file)) return false
-  if (file.startsWith('docs/instructions/')) return false
+  if (file.startsWith('docs/instructions/') || file === 'docs/decisions-during-build.md')
+    return false
   if (/(^|\/)README[^/]*\.md$/u.test(file) || /^docs\/.*\.md$/u.test(file)) return true
   if (/^packages\/contract\/(schema|crypto)\/.*\.json$/u.test(file)) return true
   if (/^packages\/(baori\/src\/cli|view\/src)\/.*\.(ts|tsx)$/u.test(file)) return true

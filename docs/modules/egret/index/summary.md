@@ -74,4 +74,4 @@ The connector no longer applies desired state, the trusted root, release or appr
 
 The connector serves the config version road, the location gate, the compare and samples routes, takes licences from the sync reply and checks each statement's audience. [The server driver](../../../drivers/server.md#the-egret-framework-pieces-change-01m985kk65dz04kqkhy6e2m1x5-7-december-2026) describes them and their settings.
 
-Change 01M99A06WQKJFJACHJSSXE0XX1 (8 December 2026, epic #118): the stand-in Egret signs its documents with both locks (ECDSA P-256 and ML-DSA-65), listens on TLS 1.3 only, and signed requests carry the suite version and key id. This release must not run against a real Egret until baori-ai/egret#111 passes the new conformance vectors and is deployed.
+Change 01M99A06WQKJFJACHJSSXE0XX1 (8 December 2026, swappable cryptography): the stand-in Egret signs its documents with both locks (ECDSA P-256 and ML-DSA-65), listens on TLS 1.3 only, and signed requests carry the suite version and key id. This release must not run against a real Egret until baori-ai/egret#111 passes the new conformance vectors and is deployed.

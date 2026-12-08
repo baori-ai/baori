@@ -1,8 +1,8 @@
 # The crypto jobs in the guard and the connector
 
-**State:** built (epic #118, change 01M99A06WQKJFJACHJSSXE0XX1), except the spare signature (#117). **Proven by:** the Go tests under `runtime/internal/cryptojob/`, `runtime/cmd/guard/secrets_test.go`, `test/crypto-version-go-proof.test.ts` and the swap drill.
+**State:** built (swappable cryptography, change 01M99A06WQKJFJACHJSSXE0XX1), except the spare signature. **Proven by:** the Go tests under `runtime/internal/cryptojob/`, `runtime/cmd/guard/secrets_test.go`, `test/crypto-version-go-proof.test.ts` and the swap drill.
 
-Added by change 01M99A06WQKJFJACHJSSXE0XX1, epic #118, 8 December 2026. The suite they follow is described in [the crypto suite page](../../../contract/features/crypto-suite/technical.md).
+Added by change 01M99A06WQKJFJACHJSSXE0XX1, swappable cryptography, 8 December 2026. The suite they follow is described in [the crypto suite page](../../../contract/features/crypto-suite/technical.md).
 
 ## What they do
 
@@ -37,4 +37,4 @@ The swap drill proves each job can be switched. It switches every job, one at a 
 
 ## Spare signature
 
-Go has no SLH-DSA yet, so the suite has no spare signature: `spare` is `null`, and `baori crypto` and the Crypto page say "no spare yet". Issue #117 stays open until Go ships it.
+Go has no SLH-DSA yet, so the suite has no spare signature: `spare` is `null`, and `baori crypto` and the Crypto page say "no spare yet". The spare signature stays open until Go ships SLH-DSA.

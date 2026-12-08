@@ -8,7 +8,7 @@ import { after } from 'node:test'
 import { encodePublicKey, keyId } from '@baori/contract/crypto'
 import { lockSigningKey, signLongLivedEnvelope } from '@baori/contract/signing'
 
-export const repo = join(import.meta.dirname, '..')
+export const repo = join(import.meta.dirname, '..', '..')
 const tool = join(repo, 'scripts', 'deploy-pin.mjs')
 export const PIN = 'runtime/cmd/deploy/runtime-pin.json'
 

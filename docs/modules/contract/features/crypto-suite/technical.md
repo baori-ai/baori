@@ -1,8 +1,8 @@
 # The crypto suite
 
-**State:** built (epic #118, change 01M99A06WQKJFJACHJSSXE0XX1), except the spare signature (#117). **Proven by:** `test/crypto-rule-script.test.ts`, `packages/baori/test/crypto-stricter-config.test.ts` and the swap drill (`scripts/crypto-swap-drill.mjs`).
+**State:** built (swappable cryptography, change 01M99A06WQKJFJACHJSSXE0XX1), except the spare signature. **Proven by:** `test/crypto-rule-script.test.ts`, `packages/baori/test/crypto-stricter-config.test.ts` and the swap drill (`scripts/crypto-swap-drill.mjs`).
 
-Added by change 01M99A06WQKJFJACHJSSXE0XX1, epic #118, 8 December 2026.
+Added by change 01M99A06WQKJFJACHJSSXE0XX1, swappable cryptography, 8 December 2026.
 
 ## What it is
 
@@ -21,7 +21,7 @@ Baori does its cryptography through a small set of named jobs instead of calling
 | Digest             | SHA-256                                                      |
 | Spare signature    | None yet (`null`)                                            |
 
-Go has no SLH-DSA yet, so the suite has no spare signature: `spare` is `null`, and `baori crypto` and the Crypto page say "no spare yet". Issue #117 stays open until Go ships it.
+Go has no SLH-DSA yet, so the suite has no spare signature: `spare` is `null`, and `baori crypto` and the Crypto page say "no spare yet". The spare signature stays open until Go ships SLH-DSA.
 
 ## Versions and the floor
 

@@ -8,21 +8,21 @@ import { compile } from './__fixtures__/compile.js'
 
 const check = (s: CryptoSetting): StricterResult => checkStricter(s)
 
+// @obligation AC-74
 void test('AC-74: a stricter setting in defineConfig is compiled into plan.json crypto', () => {
-  // @obligation AC-74
   const compiled = cryptoOf({ crypto: { requestLocks: 2, rotation: { serverKey: '30d' } } }, check)
   assert.deepEqual(compiled, { requestLocks: 2, rotation: { serverKey: '30d' } })
 })
 
+// @obligation AC-74
 void test('AC-74: no setting leaves plan.json without a crypto object', () => {
-  // @obligation AC-74
   assert.equal(cryptoOf({}, check), undefined)
   assert.equal(cryptoOf(undefined, check), undefined)
   assert.equal(cryptoOf({ crypto: {} }, check), undefined)
 })
 
+// @obligation AC-74
 void test('AC-74: a weaker value fails the build in one sentence', () => {
-  // @obligation AC-74
   assert.throws(
     () => cryptoOf({ crypto: { rotation: { serverKey: '9999d' } } }, check),
     (e: Error) => /^baori\.config\.ts: .*longer than/u.test(e.message) && !e.message.includes('\n'),
