@@ -1,9 +1,0 @@
-[
-  {
-    "name": "stripe",
-    "algorithm": "hmac-sha256",
-    "kind": "vendor",
-    "reason": "Stripe fixes this signature scheme.",
-    "files": ["runtime/internal/signing/stripe.go"]
-  }
-]

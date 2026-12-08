@@ -1,5 +1,5 @@
 schema_version: 1
-generated_at: 2026-12-07T23:21:41.024Z
+generated_at: 2026-12-08T13:15:29.231Z
 rule_files_hash: sha256-c871c67889a046654306ec411688a69e9d329203380f17d5113e982e823b5eb1
 rules:
   - id: RL-95d9
@@ -1907,7 +1907,13 @@ rules:
     verifiability:
       kind: heuristic
     enforced_by: []
-    scripts: []
+    scripts:
+      - path: .paqad/scripts/rules/baori/security-by-default/005-crypto-through-jobs.mjs
+        kind: deterministic
+        runtime: node
+        scope: changed-files
+        last_validated_at: 2026-12-08T13:17:31.911Z
+        fixtures_passed: true
   - id: RL-0b2d
     source: docs/instructions/rules/baori/testing.md
     text: Coverage is at least 95% for lines, branches and functions in every package. TypeScript runs `node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**'` (Node 22.8 or later); Go runs `go test -race -covermode=atomic -coverprofile` and the gate fails when `go tool cover -func` reports a package below 95%. Generated files, examples, scripts and Go `main()` functions are excluded. By the owner's ruling, `packages/view` gates `src/state`, `src/diagram` and `src/data` only and leaves out `src/components`, `src/hooks` and `src/main.tsx`, which get render tests and the browser walk with no number. The floor never goes down.
