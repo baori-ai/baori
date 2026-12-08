@@ -1,6 +1,6 @@
 {
   "name": "@baori/signer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Baori signer: the laptop's signing keys and the trust policy builder, shared by the CLI and the Egret console.",
   "license": "MIT",
   "repository": {
