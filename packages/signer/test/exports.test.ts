@@ -44,6 +44,9 @@ const frozen = new Set([
   'removePolicyKey',
   'AddKeyOptions',
   'RemoveKeyOptions',
+  'addPolicyEnvironment',
+  'AddEnvironmentOptions',
+  'AddedEnvironment',
 ])
 
 /** The names exported by live (not commented) lines of the index. */

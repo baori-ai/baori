@@ -12,6 +12,12 @@ const signer = await testKeySigner({ root: process.cwd(), id: 'P-01M89HTRXP29V1Q
 `addPolicyKey` and `removePolicyKey` add or remove one device key and return the next trust policy for the caller to
 sign; they never sign, and the environments and people digests stay unchanged.
 
+`addPolicyEnvironment(current, { project, environment, rules?, issuedAt, previousBytes? })` returns
+`{ policy, peopleDocument }`: the next trust policy with one more environment (its rules, `test` unless you say
+`strict`, and the digest of its own people document) and that people document's exact bytes. Every other environment
+entry and its people digest stay byte-identical. It throws a sentence when the name is already there or when the
+policy's `limits.max_environments` is already reached; a policy with no limits has no cap. It never signs.
+
 The presence helper signs a release, a trust policy, an approval statement, an erase request or a config version.
 A config version is signed only when its exact payload bytes pass `checkConfigVersion` from `@baori/contract`.
 

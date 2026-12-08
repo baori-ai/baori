@@ -27,3 +27,8 @@ export {
   type AddKeyOptions,
   type RemoveKeyOptions,
 } from './policy/key-change.ts'
+export {
+  addPolicyEnvironment,
+  type AddEnvironmentOptions,
+  type AddedEnvironment,
+} from './policy/add-environment.ts'
