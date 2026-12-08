@@ -17,7 +17,7 @@ void test(
   'AC-35: acceptance test 11, a rotated model key and memory key in the file source are used after 5 minutes',
   goProof(
     `${guard}TestAC35ARotatedModelKeyInTheFileSourceIsUsedAfterFiveMinutesWithNoRestart`,
-    `${guard}TestAC35ARotatedMemoryKeyInTheFileSourceSealsAfterFiveMinutesWithNoRestart`,
+    `${guard}TestAC35ARotatedMemoryKeyInTheKeyStoreSealsAfterARestart`,
     `${secrets}TestAC35ARotatedFileValueIsUsedAfterFiveMinutesAndTheCachedOneBefore`,
     `${secrets}TestAC35AThingBuiltFromASecretIsBuiltAgainOnlyOnceItsValueChanged`,
   ),

@@ -37,7 +37,7 @@ func inProject(t *testing.T, ignore string) string {
 
 func servingOn(path string) serving {
 	return serving{
-		options: serveOptions{store: path, storeConfig: ".baori/store.json", connections: ".baori/connections.json"},
+		options: serveOptions{Store: path, StoreConfig: ".baori/store.json", Connections: ".baori/connections.json"},
 		logger:  slog.New(slog.DiscardHandler), clock: fixedClock{}, env: func(string) string { return "" },
 	}
 }

@@ -13,8 +13,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	"github.com/baori-ai/baori/runtime/internal/keys"
-	"github.com/baori-ai/baori/runtime/internal/memory"
 	memoryfake "github.com/baori-ai/baori/runtime/internal/memory/fake"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
@@ -105,7 +105,7 @@ func TestAc69ShowAndEraseRefuseANonAdminKeyAndAuditEachRunByTheDigestOnly(t *tes
 	}
 	records := strings.Split(strings.TrimSpace(audit.String()), "\n")
 	expect(t, "audit records", len(records), 2)
-	digest := memory.Digest(key, "customer", "c-42")
+	digest := memorytest.Digest(t, key, "customer", "c-42")
 	for i, action := range subjectActions() {
 		var record map[string]any
 		if err := json.Unmarshal([]byte(records[i]), &record); err != nil {

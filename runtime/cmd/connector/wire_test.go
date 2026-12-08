@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/cmd/connector/egretpins"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 )
 
@@ -151,19 +152,19 @@ func TestPinnedKeysDeclareTheirScheme(t *testing.T) {
 	const documentKey, rootKey = "BAORI_EGRET_" + "DOCUMENT_KEY", "BAORI_EGRET_" + "ROOT_KEY"
 	env := map[string]string{documentKey: encode(document), rootKey: encode(root)}
 	lookup := func(name string) string { return env[name] }
-	if _, err := pinnedOf(lookup); err != nil {
+	if _, err := egretpins.Pinned(lookup); err != nil {
 		t.Fatalf("got %v for P-256 keys, want them pinned", err)
 	}
 	env["BAORI_EGRET_DOCUMENT_SCHEME"] = "rsa-pss-sha256"
-	if _, err := pinnedOf(lookup); err == nil || !strings.Contains(err.Error(), "P-256") {
+	if _, err := egretpins.Pinned(lookup); err == nil || !strings.Contains(err.Error(), "P-256") {
 		t.Fatalf("got %v for a P-256 key declaring an RSA scheme, want the unsupported-key sentence", err)
 	}
 	delete(env, "BAORI_EGRET_DOCUMENT_SCHEME")
 	env[rootKey] = "not base64!"
-	if _, err := pinnedOf(lookup); err == nil {
+	if _, err := egretpins.Pinned(lookup); err == nil {
 		t.Fatal("an unreadable root key was pinned")
 	}
-	if _, err := pinnedOf(func(string) string { return "" }); err == nil {
+	if _, err := egretpins.Pinned(func(string) string { return "" }); err == nil {
 		t.Fatal("a connector with no document key pinned nothing and went on")
 	}
 }

@@ -19,7 +19,7 @@ func handbookSet() *plan.Step {
 }
 
 func TestAFakesGuardReadsAConnectionSourceThroughTheWorkerAndBuildsNoLiveExecutor(t *testing.T) {
-	fakes := sourcesOf(serving{options: serveOptions{mode: engine.ModeFakes}}, libraryTable("https://far.example"), nil)
+	fakes := sourcesOf(serving{options: serveOptions{Mode: engine.ModeFakes}}, libraryTable("https://far.example"), nil)
 	if fakes == nil || fakes.executor != nil || fakes.fakes == nil {
 		t.Fatalf("a fakes guard got %+v: want the worker source and no live executor", fakes)
 	}
@@ -35,7 +35,7 @@ func TestAFakesGuardReadsAConnectionSourceThroughTheWorkerAndBuildsNoLiveExecuto
 	if syncsOf(serving{}, nil, engineParts{knowledge: known}, fakes) == nil || known.AtSource != nil {
 		t.Fatalf("a fakes guard asks at the source through %#v: want nothing", known.AtSource)
 	}
-	if sourcesOf(serving{options: serveOptions{mode: engine.ModeFakes}}, nil, nil) != nil {
+	if sourcesOf(serving{options: serveOptions{Mode: engine.ModeFakes}}, nil, nil) != nil {
 		t.Fatal("a guard with no connections table reads connection sources")
 	}
 }

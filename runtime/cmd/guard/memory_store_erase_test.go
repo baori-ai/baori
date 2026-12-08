@@ -16,6 +16,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	memorywire "github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/runfolder"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
@@ -54,7 +55,7 @@ func rotatedGuard(t *testing.T, salt string) rotated {
 		subjects.Unregister(phasehwire.HeldMessagesPart)
 	})
 	phasehwire.RegisterServerStores(env)
-	s := serving{options: serveOptions{mode: engine.ModeLive}, env: env}
+	s := serving{options: serveOptions{Mode: engine.ModeLive}, env: env}
 	memory, err := rotatingUnder(s, &memorystep.Store{Driver: fake.New(), Name: fake.Name, Durable: true}, b)
 	if err != nil {
 		t.Fatal(err)
@@ -93,14 +94,15 @@ func (g *rotated) seed(t *testing.T, dir string) {
 	}
 }
 
-func subjectUnder(root []byte, id string) memorywire.Subject {
-	digest := memoryrules.Digest(memoryrules.Derive(root).Digest, erasedKind, id)
+func subjectUnder(t *testing.T, root []byte, id string) memorywire.Subject {
+	t.Helper()
+	digest := memorytest.Digest(t, memorytest.Derive(t, root).Digest, erasedKind, id)
 	return memorywire.Subject{Tenant: memoryrules.DefaultTenant, SubjectKind: erasedKind, SubjectDigest: digest}
 }
 
 func (g *rotated) remember(t *testing.T, root []byte, id string) {
 	t.Helper()
-	subject := subjectUnder(root, id)
+	subject := subjectUnder(t, root, id)
 	key := memorywire.Key{
 		Tenant: subject.Tenant, Memory: "notes", SubjectKind: subject.SubjectKind, SubjectDigest: subject.SubjectDigest,
 	}
@@ -112,7 +114,7 @@ func (g *rotated) remember(t *testing.T, root []byte, id string) {
 
 func (g *rotated) records(t *testing.T, root []byte, id string) int {
 	t.Helper()
-	found, err := g.driver.ListSubject(context.Background(), subjectUnder(root, id))
+	found, err := g.driver.ListSubject(context.Background(), subjectUnder(t, root, id))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +222,7 @@ func TestAC28EraseNamesOlderKeysItCouldNotMatch(t *testing.T) {
 // TestThePreviousKeyPartIsOnlyOnALiveKeyedGuard takes the part out on a fakes guard, which has no previous key.
 func TestThePreviousKeyPartIsOnlyOnALiveKeyedGuard(t *testing.T) {
 	rotatedGuard(t, "a salt of our own")
-	subjectsOf(serving{options: serveOptions{mode: engine.ModeFakes}, env: envWith("")}, nil, engineParts{},
+	subjectsOf(serving{options: serveOptions{Mode: engine.ModeFakes}, env: envWith("")}, nil, engineParts{},
 		runfolder.Indexer{}, nil)
 	for _, part := range subjects.Registered() {
 		if part.Name() == memoryerase.PreviousKeyPart {
@@ -243,11 +245,11 @@ func TestThePreviousKeyPartFindsNothingWithNoIDAsked(t *testing.T) {
 // data and writes no receipt, erases its memory records with BAORI_ERASE_SALT unset.
 func TestAFakesGuardErasesWithNoSalt(t *testing.T) {
 	memory := &memorystep.Store{Driver: fake.New(), Name: fake.Name, Key: rootOf(0xc)}
-	s := serving{options: serveOptions{mode: engine.ModeFakes}, env: envWith("")}
+	s := serving{options: serveOptions{Mode: engine.ModeFakes}, env: envWith("")}
 	if got := saltGatedMemory(s, memory); got != memory {
 		t.Fatalf("a fakes guard gated its memory store on the erase salt: %+v", got)
 	}
-	live := saltGatedMemory(serving{options: serveOptions{mode: engine.ModeLive}, env: envWith("")}, memory)
+	live := saltGatedMemory(serving{options: serveOptions{Mode: engine.ModeLive}, env: envWith("")}, memory)
 	if _, gated := live.Driver.(memoryerase.SaltGated); !gated {
 		t.Fatalf("a live guard did not gate its memory store on the erase salt: %T", live.Driver)
 	}

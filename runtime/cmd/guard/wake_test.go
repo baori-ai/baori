@@ -97,9 +97,9 @@ func newWakeGuard(t *testing.T, plans map[string]string, routes string) *wakeGua
 	return &wakeGuard{
 		t: t, clock: scheduler.NewManualClock(slotAt(9)), recorder: &wakestest.Recorder{}, logs: &lockedBuffer{},
 		options: serveOptions{
-			plans: ".baori/plans", entries: ".baori/entries.json", worker: worker.URL, mode: engine.ModeFakes,
-			store: filepath.Join(dir, embedded.DefaultPath), storeConfig: storeChoice, connections: connectionsFile,
-			approvers: ".baori/approvers.json", wakes: wakesEventBridge, waitCap: time.Second,
+			Plans: ".baori/plans", Entries: ".baori/entries.json", Worker: worker.URL, Mode: engine.ModeFakes,
+			Store: filepath.Join(dir, embedded.DefaultPath), StoreConfig: storeChoice, Connections: connectionsFile,
+			Approvers: ".baori/approvers.json", Wakes: wakesEventBridge, WaitCap: time.Second,
 		},
 	}
 }

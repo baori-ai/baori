@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	storememory "github.com/baori-ai/baori/runtime/internal/store/memory"
 )
@@ -141,7 +142,7 @@ func (w *workspace) signInService(table *connections.Table) *signin.Service {
 		Roots: w.oauth.Roots(),
 	}
 	tokens, err := signin.New(signin.Config{
-		Table: table, Store: storememory.NewSignIns(), Key: memory.Derive(bytes.Repeat([]byte{7}, 32)).SignIn,
+		Table: table, Store: storememory.NewSignIns(), Key: memorytest.Derive(w.t, bytes.Repeat([]byte{7}, 32)).SignIn,
 		Env: w.rig.env, Public: wsGuard + "/", Record: func(event signin.Event) { w.events = append(w.events, event) },
 		Network: func(name string) http.RoundTripper { return table.Network(name, fence, 1<<20) },
 		Now:     func() time.Time { return w.now },

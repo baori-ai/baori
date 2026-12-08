@@ -23,6 +23,7 @@ import (
 	kwire "github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/shadow"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -98,7 +99,7 @@ func seededService(t *testing.T, g *guardSide) *subjects.Service {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g.digest = memory.Digest(key, emailKind, anaEmail)
+	g.digest = memorytest.Digest(t, key, emailKind, anaEmail)
 	notes := &memorystep.Store{Driver: fake.New(), Name: fake.Name, Key: key}
 	documents := knowledgefake.New()
 	runs := storememory.New()

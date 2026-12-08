@@ -30,6 +30,9 @@ examples/*/agents/storage/
 # Copies of fixture projects the tests make beside them and remove when done.
 **/test/__fixtures__/tmp-*/
 
+# The store and key folder a guard or connector run from its package folder leaves (a test that forgets t.TempDir()).
+runtime/cmd/*/storage/
+
 # Local overrides hold keys and settings for one machine only (RL-e9be).
 *.local
 
@@ -48,3 +51,5 @@ packages/view/test-results/
 # paqad session files written when a tool runs from inside a package
 packages/*/.paqad/
 runtime/.paqad/
+# A plain `go build` in runtime/cmd/standinegret leaves this binary; never committed.
+/runtime/cmd/standinegret/standinegret

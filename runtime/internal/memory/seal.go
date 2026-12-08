@@ -1,9 +1,6 @@
 package memory
 
 import (
-	"bytes"
-	"crypto/aes"
-	"crypto/cipher"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -13,8 +10,10 @@ import (
 	"maps"
 	"slices"
 	"strings"
-	"sync"
+	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/sealing"
 	"github.com/baori-ai/baori/runtime/internal/memory/wire"
 )
 
@@ -33,7 +32,10 @@ const OlderKeysEnv = "BAORI_MEMORY_KEYS_OLDER"
 // MaxOlderKeys bounds the list in OlderKeysEnv.
 const MaxOlderKeys = 8
 
-const keySize = 32
+const (
+	keySize   = 32
+	nonceSize = 12
+)
 
 // ErrKey marks a memory key that cannot be used, or a sealed field that does not open under the key the guard holds.
 var ErrKey = errors.New("the memory key")
@@ -100,78 +102,96 @@ func keyIn(text, name string) ([]byte, error) {
 	return nil, fmt.Errorf("%w in %s is not 32 bytes as 64 hex digits or as base64", ErrKey, name)
 }
 
+// LiveKeyID and PreviousKeyID are the key ids a sealed field names for the current and the previous memory key
+// (FR-19). They are labels, never derived from the key.
+const (
+	LiveKeyID     cryptojob.KeyID = "s1:env-live"
+	PreviousKeyID cryptojob.KeyID = "s1:env-previous"
+)
+
 // Sealer seals the personal fields of a record before a driver sees them and opens them after (ruling C). Each sealed
 // value is bound to the tenant, the memory, the subject digest and the field name, so it cannot be moved to another.
+// It seals through the sealing job, so each value starts with the published tag naming its cipher and key id.
 //
-// A rotating sealer reads its keys on each use: it seals under the current key and opens under the current key, then
-// the previous one, rebuilding a cipher only when its key changed.
+// A rotating sealer reads its keys on each use: it seals under the current key and opens under the key a value
+// names, the current or the previous one. A value sealed before the tag opens as legacy under the current key, then
+// the previous one, and is sealed with a tag on its next write.
 type Sealer struct {
 	random io.Reader
 	keys   Rotation
-	mu     sync.Mutex
-	held   [2]keyed
+	// ring, when set, is the one ring the sealer seals and opens under: the key store's memory keys, each id naming
+	// exactly the bytes stored under it.
+	ring cryptojob.KeyRing
+	// live and previous are the ids a rotating sealer names its two keys by.
+	live, previous cryptojob.KeyID
 }
 
 // Rotation gives the current key and the previous one, nil when there is none.
 type Rotation func() (current, previous []byte, err error)
 
-type keyed struct {
-	key  []byte
-	aead cipher.AEAD
-}
-
-// NewSealer makes a sealer with a 32 byte key and the source of each nonce.
+// NewSealer makes a sealer with a 32 byte key and the source of randomness it checks before each seal.
 func NewSealer(key []byte, random io.Reader) (*Sealer, error) {
 	return NewRotating(func() ([]byte, []byte, error) { return key, nil, nil }, random)
 }
 
 // NewRotating makes a sealer that reads its keys on each use, and checks them once now.
 func NewRotating(keys Rotation, random io.Reader) (*Sealer, error) {
-	s := &Sealer{random: random, keys: keys}
-	if _, err := s.ciphers(); err != nil {
+	return NewRotatingAs(LiveKeyID, PreviousKeyID, keys, random)
+}
+
+// NewRotatingAs is NewRotating with the key ids its tags name, so a sealer whose keys are derived for another use (a
+// run input, a sign-in) never names its bytes by the memory key's id: one material per key id.
+func NewRotatingAs(live, previous cryptojob.KeyID, keys Rotation, random io.Reader) (*Sealer, error) {
+	s := &Sealer{random: random, keys: keys, live: live, previous: previous}
+	if _, err := s.rings(); err != nil {
 		return nil, err
 	}
 	return s, nil
 }
 
-// ciphers gives the cipher of the current key, then of the previous one when there is one.
-func (s *Sealer) ciphers() ([]cipher.AEAD, error) {
+// NewKeyed makes a sealer over a ring of the key store (FR-45): it seals under the ring's current key and opens a
+// tagged value under the key its tag names, a value sealed before the tag under the ring's legacy keys.
+func NewKeyed(ring cryptojob.KeyRing, random io.Reader) *Sealer {
+	return &Sealer{random: random, ring: ring}
+}
+
+// rings gives the ring of the current and previous keys under their ids, then, when there is a previous key, a ring
+// that reads the live id as the previous key: a value sealed under the live key before the keys were rotated.
+func (s *Sealer) rings() ([]cryptojob.KeyRing, error) {
+	if s.ring != nil {
+		return []cryptojob.KeyRing{s.ring}, nil
+	}
 	current, previous, err := s.keys()
 	if err != nil {
 		return nil, err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	found := []cipher.AEAD{}
-	for at, key := range [][]byte{current, previous} {
-		if key == nil && at > 0 {
-			continue
-		}
-		if !bytes.Equal(s.held[at].key, key) || s.held[at].aead == nil {
-			aead, err := aeadOf(key)
-			if err != nil {
-				return nil, err
-			}
-			s.held[at] = keyed{key: bytes.Clone(key), aead: aead}
-		}
-		found = append(found, s.held[at].aead)
+	live, err := keyOf(s.live, current)
+	if err != nil {
+		return nil, err
 	}
-	return found, nil
+	if previous == nil {
+		return []cryptojob.KeyRing{sealing.NewRing(live)}, nil
+	}
+	before, err := keyOf(s.previous, previous)
+	if err != nil {
+		return nil, err
+	}
+	rotated, err := keyOf(s.live, previous)
+	if err != nil {
+		return nil, err
+	}
+	return []cryptojob.KeyRing{sealing.NewRing(live, before), sealing.NewRing(rotated).WithLegacy()}, nil
 }
 
-func aeadOf(key []byte) (cipher.AEAD, error) {
-	block, err := aes.NewCipher(key)
-	if err == nil && len(key) != keySize {
-		err = errors.New("it is not 32 bytes")
+func keyOf(id cryptojob.KeyID, material []byte) (cryptojob.SecretKey, error) {
+	if len(material) != keySize {
+		return nil, fmt.Errorf("%w cannot be used: it is not 32 bytes", ErrKey)
 	}
+	k, err := sealing.NewKey(id, material)
 	if err != nil {
 		return nil, fmt.Errorf("%w cannot be used: %w", ErrKey, err)
 	}
-	aead, err := cipher.NewGCM(block)
-	if err != nil {
-		return nil, fmt.Errorf("%w cannot be used: %w", ErrKey, err)
-	}
-	return aead, nil
+	return k, nil
 }
 
 // Seal replaces each personal field of a body with its sealed text and names those fields on the envelope.
@@ -219,40 +239,43 @@ func (s *Sealer) opened(value any, key wire.Key, name string) (any, error) {
 }
 
 // SealValue seals any value as text, bound to the context given, so it opens only under the same key and context.
+// The sealer first draws a nonce's worth from its random source, so a guard whose randomness fails refuses to seal.
 func (s *Sealer) SealValue(value any, context []byte) (string, error) {
 	plain, err := json.Marshal(value)
 	if err != nil {
 		return "", err
 	}
-	aeads, err := s.ciphers()
+	rings, err := s.rings()
 	if err != nil {
 		return "", err
 	}
-	nonce := make([]byte, aeads[0].NonceSize())
-	if _, err := io.ReadFull(s.random, nonce); err != nil {
+	if _, err := io.ReadFull(s.random, make([]byte, nonceSize)); err != nil {
 		return "", err
 	}
-	return base64.StdEncoding.EncodeToString(aeads[0].Seal(nonce, nonce, plain, context)), nil
+	sealed, err := sealing.Seal(rings[0], time.Now(), plain, context)
+	if err != nil {
+		return "", fmt.Errorf("%w cannot seal: %w", ErrKey, err)
+	}
+	return base64.StdEncoding.EncodeToString(sealed), nil
 }
 
-// OpenValue gives back a value SealValue sealed under the same context, under the current key or the previous one.
+// OpenValue gives back a value SealValue sealed under the same context, under the key it names, or a value sealed
+// before the tag under the current key or the previous one.
 func (s *Sealer) OpenValue(text string, context []byte) (any, error) {
-	aeads, err := s.ciphers()
+	rings, err := s.rings()
 	if err != nil {
 		return nil, err
 	}
 	data, err := base64.StdEncoding.DecodeString(text)
-	if err != nil || len(data) < aeads[0].NonceSize() {
+	if err != nil || len(data) < nonceSize {
 		return nil, errors.New("not sealed text")
 	}
-	for _, aead := range aeads {
-		plain, err := aead.Open(nil, data[:aead.NonceSize()], data[aead.NonceSize():], context)
-		if err == nil {
-			var opened any
-			return opened, json.Unmarshal(plain, &opened)
-		}
+	plain, _, err := sealing.Open(time.Now(), data, context, rings...)
+	if err != nil {
+		return nil, fmt.Errorf("%w opens it under neither the current nor the previous key: %w", ErrKey, err)
 	}
-	return nil, fmt.Errorf("%w opens it under neither the current nor the previous key", ErrKey)
+	var opened any
+	return opened, json.Unmarshal(plain, &opened)
 }
 
 func bound(key wire.Key, name string) []byte {

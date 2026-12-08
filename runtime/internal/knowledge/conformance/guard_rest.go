@@ -14,6 +14,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	memoryfake "github.com/baori-ai/baori/runtime/internal/memory/fake"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	storememory "github.com/baori-ai/baori/runtime/internal/store/memory"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
@@ -31,7 +32,7 @@ func subjectSet() *plan.Step {
 func eventShape(t suite.T, d wire.Driver) {
 	t.Helper()
 	s := &knowledgestep.Store{Driver: d, Name: d.Declare().Driver, Key: []byte("session key")}
-	digest := memory.Digest(s.Key, kind, c42)
+	digest := memorytest.Digest(t, s.Key, kind, c42)
 	stored(t, d, knowledge.Tenant, about(documentOf(contract, "drive", "c42.md", "the refund contract text"), digest))
 	outcome, err := knowledgestep.Run(context.Background(), s, knowledgestep.Line{
 		Step: subjectSet(), Question: "refund contract", Subject: c42,
@@ -113,7 +114,7 @@ func erased(t suite.T, d wire.Driver) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	digest := memory.Digest(key, kind, c42)
+	digest := memorytest.Digest(t, key, kind, c42)
 	stored(t, d, knowledge.Tenant, about(documentOf(contract, "drive", "c42.md", "refund contract"), digest),
 		about(documentOf(contract, "drive", "c43.md", "refund contract"), "other"))
 	service := &subjects.Service{

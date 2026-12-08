@@ -1,7 +1,6 @@
 package agentimage
 
 import (
-	"crypto/ecdsa"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -9,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	dockerengine "github.com/baori-ai/baori/runtime/internal/egret/engine"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
@@ -35,7 +35,7 @@ type Files struct {
 // Signed is a read agent image: the image to deploy, with its payload and signature, and the customer's key.
 type Signed struct {
 	Image drivers.ImageRef
-	Key   *ecdsa.PublicKey
+	Key   cryptojob.PublicKey
 }
 
 // Read reads the payload, signature and key files of image, repository@sha256:<64 hex>.

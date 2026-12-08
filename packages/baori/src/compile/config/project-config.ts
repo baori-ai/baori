@@ -2,6 +2,8 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { checkStricter, type CryptoSetting, type StricterResult } from '@baori/contract/crypto'
+
 import { withEnvironment } from '../../config.js'
 import { connectionsInConfig } from '../../errors/config/connections.js'
 import { configNotData, configReadsEnv } from '../../errors/config/project.js'
@@ -48,6 +50,35 @@ function watchedEnvironment(file: string): { env: NodeJS.ProcessEnv; read: Set<s
   return { env, read }
 }
 
+/** The checked setting as plan.json `crypto` carries it. */
+export type PlanCrypto = NonNullable<StricterResult['compiled']>
+
+/** One sentence for the first weaker line, with what is allowed. */
+function sentenceOf(result: StricterResult): string {
+  const first = result.refusals[0]
+  const allowed = first === undefined ? '' : ` Allowed: ${first.allowed}.`
+  return `baori.config.ts: ${first?.sentence ?? 'the crypto setting is weaker.'}${allowed}`
+}
+
+/**
+ * The stricter crypto setting baori.config.ts carries, checked and ready for plan.json `crypto`, or none.
+ * A weaker value stops the build with one sentence naming the line and the allowed values.
+ */
+export function cryptoOf(
+  config: BaoriConfig | undefined,
+  check: (setting: CryptoSetting) => StricterResult = (setting) => checkStricter(setting),
+): PlanCrypto | undefined {
+  const value: unknown = config?.crypto
+  if (value === undefined) return undefined
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error('baori.config.ts sets crypto, but it is not a setting object.')
+  }
+  const result = check(value)
+  if (!result.ok) throw new Error(sentenceOf(result))
+  const compiled = result.compiled ?? {}
+  return Object.keys(compiled).length === 0 ? undefined : compiled
+}
+
 /**
  * Reads baori.config.ts in this sealed child with no environment, and gives its config export as
  * checked JSON. A read of any environment variable stops the build naming it, so the file can
@@ -74,5 +105,6 @@ export async function readProjectConfig(root: string): Promise<BaoriConfig | und
   parkThresholdOf(read)
   profileOf(read)
   runFolderDaysOf(read)
+  cryptoOf(read)
   return read
 }

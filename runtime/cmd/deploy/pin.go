@@ -1,7 +1,6 @@
 package main
 
 import (
-	"crypto/ecdsa"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -9,9 +8,13 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/cmd/deploy/agentimage"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/twolock"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
@@ -28,18 +31,21 @@ const PinFileKey = "BAORI_DEPLOY_PIN_FILE"
 // StepPin is the step that reads and checks the runtime pin.
 const StepPin = "check the runtime pin"
 
-// Pin is the runtime and connector images this build installs, each by digest with its cosign simple-signing payload
-// and signature.
+// Pin is the runtime and connector images this build installs, each by digest with its cosign simple-signing payload,
+// its cosign signature and Baori's two release locks over that payload.
 type Pin struct {
 	Runtime   PinnedImage `json:"runtime"`
 	Connector PinnedImage `json:"connector"`
 }
 
-// PinnedImage is one pinned image: repository@sha256:<64 hex>, and its payload and signature as base64.
+// PinnedImage is one pinned image: repository@sha256:<64 hex>, its payload and cosign signature as base64, and the
+// release root's two locks (C3, FR-15): one DSSE signature {keyid, sig} per suite signing.longLived algorithm over the
+// PAE of imagesig.LockPayloadType and the payload, each by a key of the release key generation.
 type PinnedImage struct {
-	Image     string `json:"image"`
-	Payload   []byte `json:"payload"`
-	Signature []byte `json:"signature"`
+	Image     string                  `json:"image"`
+	Payload   []byte                  `json:"payload"`
+	Signature []byte                  `json:"signature"`
+	Locks     []twolock.WireSignature `json:"locks,omitempty"`
 }
 
 const updateBaori = "Update Baori, then run baori deploy again."
@@ -65,10 +71,11 @@ func readPin(env func(string) string) (Pin, error) {
 	return pin, nil
 }
 
-// check gives the pinned image once its digest form and signature pass. Any digest other than the one the signed
-// payload names, and any payload whose signature does not verify with the release key, is a pin mismatch; an image
-// named by tag is never fetched.
-func (p PinnedImage) check(key *ecdsa.PublicKey) (drivers.ImageRef, error) {
+// check gives the pinned image once its digest form, its signature and both its release locks pass. Any digest other
+// than the one the signed payload names, any payload whose signature does not verify with the release key, and any
+// payload without both locks of the release key generation (a cosign- or Sigstore-only release, or one lock) is a pin
+// mismatch; an image named by tag is never fetched.
+func (p PinnedImage) check(key cryptojob.PublicKey) (drivers.ImageRef, error) {
 	if p.Image == "" {
 		return drivers.ImageRef{}, pinRefusal(errors.New("this build of deploy pins no runtime image"))
 	}
@@ -83,6 +90,15 @@ func (p PinnedImage) check(key *ecdsa.PublicKey) (drivers.ImageRef, error) {
 	if err != nil {
 		return drivers.ImageRef{}, pinRefusal(fmt.Errorf("the pinned image's signature does not verify with "+
 			"Baori's release key: %w", err))
+	}
+	locks, ok := releaseLocks(key.ID)
+	if !ok {
+		return drivers.ImageRef{}, pinRefusal(errors.New("the release key is not a whole generation of Baori's " +
+			"release locks"))
+	}
+	if _, err := imagesig.CheckLocks(locks, repository, digest, p.Payload, p.Locks, time.Now()); err != nil {
+		return drivers.ImageRef{}, pinRefusal(fmt.Errorf("the pinned image does not carry both of Baori's release "+
+			"locks: %w", err))
 	}
 	return drivers.ImageRef{Repository: repository, Digest: digest, Payload: p.Payload, Signature: p.Signature}, nil
 }
@@ -118,8 +134,9 @@ func overrideOf(env func(string) string, key string) string {
 	return env(key)
 }
 
-// embeddedReleaseKey is Baori's own release public key, the one the runtime pin is signed with. Baori's release
-// pipeline writes it beside runtime-pin.json; the customer gives no key.
+// embeddedReleaseKey is Baori's release key generation, the one the runtime pin is signed with: a JSON list of the
+// key records (FR-48) of one generation, one key per suite signing.longLived algorithm. Baori's release pipeline
+// writes it beside runtime-pin.json; the customer gives no key.
 //
 //go:embed release-key.pub
 var embeddedReleaseKey []byte
@@ -130,23 +147,68 @@ const PinKeyFileKey = "BAORI_DEPLOY_PIN_KEY_FILE"
 
 const noReleaseKey = "Update Baori to a version that carries its release key, then run baori deploy again."
 
-// releaseKey reads Baori's release public key: the embedded one, or the local file the test-only setting names.
-func releaseKey(env func(string) string) (*ecdsa.PublicKey, error) {
+// generations holds each release key generation releaseKey read, by the id of its ECDSA P-256 key, so the pin check
+// finds the locks of the key it was given.
+var generations sync.Map //nolint:gochecknoglobals // filled only by releaseKey from the embedded or test key file
+
+// releaseLocks is the release key generation releaseKey read for the key id.
+func releaseLocks(id cryptojob.KeyID) (twolock.Keys, bool) {
+	keys, ok := generations.Load(id)
+	if !ok {
+		return nil, false
+	}
+	locks, ok := keys.(twolock.Keys)
+	return locks, ok
+}
+
+// releaseKey reads Baori's release key generation, the embedded one or the local file the test-only setting names,
+// and gives its ECDSA P-256 key: the key the cosign signature beside each pinned image verifies with. The generation
+// must hold exactly one key of each suite signing.longLived algorithm, all of one generation.
+func releaseKey(env func(string) string) (cryptojob.PublicKey, error) {
 	data := embeddedReleaseKey
 	if path := overrideOf(env, PinKeyFileKey); path != "" {
 		read, err := os.ReadFile(filepath.Clean(path))
 		if err != nil {
-			return nil, refuse(StepKey, CodeKeyUnreadable, noReleaseKey,
+			return cryptojob.PublicKey{}, refuse(StepKey, CodeKeyUnreadable, noReleaseKey,
 				errors.New("the local release key file could not be read"))
 		}
 		data = read
 	}
-	key, err := imagesig.ParseKey(data)
-	if errors.Is(err, imagesig.ErrNoKey) {
-		return nil, refuse(StepKey, CodeKeyUnset, noReleaseKey, errors.New("this build of deploy carries no release key"))
+	if strings.TrimSpace(string(data)) == "" {
+		return cryptojob.PublicKey{}, refuse(StepKey, CodeKeyUnset, noReleaseKey,
+			errors.New("this build of deploy carries no release key"))
 	}
+	keys, err := twolock.ParseRecords(data)
 	if err != nil {
-		return nil, refuse(StepKey, CodeKeyUnreadable, noReleaseKey, err)
+		return cryptojob.PublicKey{}, refuse(StepKey, CodeKeyUnreadable, noReleaseKey,
+			errors.New("the release key is not a list of key records"))
 	}
+	key, err := wholeGeneration(keys)
+	if err != nil {
+		return cryptojob.PublicKey{}, refuse(StepKey, CodeKeyUnreadable, noReleaseKey, err)
+	}
+	generations.Store(key.ID, keys)
 	return key, nil
+}
+
+// wholeGeneration gives the ECDSA P-256 key of a release key generation holding exactly one key of each required
+// lock, all of one generation.
+func wholeGeneration(keys twolock.Keys) (cryptojob.PublicKey, error) {
+	byAlg := map[string]cryptojob.PublicKey{}
+	generation := ""
+	for _, k := range keys {
+		if _, twice := byAlg[k.Algorithm]; twice || (generation != "" && k.Generation != generation) {
+			return cryptojob.PublicKey{}, errors.New("the release key holds more than one generation")
+		}
+		generation, byAlg[k.Algorithm] = k.Generation, k
+	}
+	for _, alg := range twolock.Required() {
+		if _, ok := byAlg[alg]; !ok {
+			return cryptojob.PublicKey{}, errors.New("the release key has no " + alg + " key")
+		}
+	}
+	if len(byAlg) != len(twolock.Required()) {
+		return cryptojob.PublicKey{}, errors.New("the release key holds a key of an algorithm the suite does not sign with")
+	}
+	return byAlg[cryptojob.AlgECDSAP256], nil
 }

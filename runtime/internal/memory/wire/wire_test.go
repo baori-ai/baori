@@ -76,8 +76,10 @@ func TestAc78ADriverOfAnotherWireVersionIsRefusedWithASentence(t *testing.T) {
 }
 
 const (
-	tenant = "default"
-	email  = "email"
+	tenant        = "default"
+	email         = "email"
+	customerNotes = "customer-notes"
+	customerKind  = "customer"
 )
 
 func record() wire.Record {
@@ -85,7 +87,7 @@ func record() wire.Record {
 	expires := written.AddDate(1, 0, 0)
 	return wire.Record{
 		Key: wire.Key{
-			Tenant: tenant, Memory: "customer-notes", SubjectKind: "customer",
+			Tenant: tenant, Memory: customerNotes, SubjectKind: customerKind,
 			SubjectDigest: "hmac-sha256:" + strings.Repeat("3c", 32),
 		},
 		Version: 1, Expires: &expires,
@@ -111,7 +113,8 @@ func requests() map[string]wire.Request {
 		wire.CallDeleteSubject: subject.Request(wire.CallDeleteSubject),
 		wire.CallListSubject:   subject.Request(wire.CallListSubject),
 		wire.CallScanExpired:   wire.Scan{Tenant: tenant, Now: r.Body.Envelope.Written, Limit: 10}.Request(),
-		wire.CallCount:         wire.CountOf{Tenant: tenant, Memory: "customer-notes"}.Request(),
+		wire.CallCount:         wire.CountOf{Tenant: tenant, Memory: customerNotes}.Request(),
+		wire.CallScanRelock:    wire.RelockScan{Tenant: tenant, Memory: customerNotes, Kind: customerKind}.Request(),
 	}
 }
 

@@ -12,6 +12,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	mwire "github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
@@ -59,7 +60,7 @@ func TestAMemoryLineSeedsRemembersAndRecallsThroughTheHostOfItsRun(t *testing.T)
 	if res.Status != events.StatusDone || res.Output.(map[string]any)[topic] != agent {
 		t.Fatalf("recall: %s %v %s", res.Status, res.Output, res.Error)
 	}
-	digest := memory.Digest(kept.Key, customer, c42)
+	digest := memorytest.Digest(t, kept.Key, customer, c42)
 	if len(got.tags) != 2 || got.tags[0] != customer+":"+digest || got.values[1]["step"] != recall.Ref {
 		t.Errorf("the tags and the step of the events: %v %v", got.tags, got.values)
 	}

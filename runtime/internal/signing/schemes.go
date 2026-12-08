@@ -7,8 +7,39 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"hash"
+	"slices"
 	"strings"
+	"sync"
+
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/suite"
 )
+
+// signingFiles is where the vendor list names the files of this package, so the schemes it allows are the entries
+// whose files sit here.
+const signingFiles = "runtime/internal/signing/"
+
+// vendorSchemes reads, once, the names of the schemes vendor-schemes.json allows this package to verify. An unreadable
+// list allows none, so every delivery is refused rather than checked under a scheme nobody listed.
+var vendorSchemes = sync.OnceValue(func() []string { //nolint:gochecknoglobals // the embedded list, read once
+	listed, err := suite.Vendor()
+	if err != nil {
+		return nil
+	}
+	var names []string
+	for _, scheme := range listed {
+		if slices.ContainsFunc(scheme.Files, func(f string) bool { return strings.HasPrefix(f, signingFiles) }) {
+			names = append(names, scheme.Name)
+		}
+	}
+	return names
+})
+
+// VendorSchemes is the names of the vendor schemes this package may verify, in the order vendor-schemes.json lists
+// them. The vendor chose each algorithm, not Baori, so these stay outside the crypto suite.
+func VendorSchemes() []string { return slices.Clone(vendorSchemes()) }
+
+// vendorListed says whether vendor-schemes.json allows the scheme.
+func vendorListed(name string) bool { return slices.Contains(vendorSchemes(), name) }
 
 // The Zendesk defaults of the hmac-sha256 scheme.
 const (
@@ -29,20 +60,8 @@ func verifyStripe(r Request) error {
 	if header == "" {
 		header = StripeSignatureHeader
 	}
-	var stamp string
-	var candidates []string
-	for part := range strings.SplitSeq(r.Header.Get(header), ",") {
-		name, value, found := strings.Cut(strings.TrimSpace(part), "=")
-		switch {
-		case !found:
-			continue
-		case name == "t":
-			stamp = value
-		case name == "v1":
-			candidates = append(candidates, value)
-		}
-	}
-	if !fresh(stamp, r) {
+	stamp, candidates := stripeParts(r.Header.Get(header))
+	if !vendorListed(SchemeStripe) || !fresh(stamp, r) {
 		return ErrRefused
 	}
 	want := sign(r.Secret, []byte(stamp), []byte("."), r.Body)
@@ -54,10 +73,28 @@ func verifyStripe(r Request) error {
 	return ErrRefused
 }
 
+// stripeParts reads a Stripe-Signature value, t=<unix>,v1=<hex>[,v1=<hex>...], as its timestamp and its v1 values.
+func stripeParts(value string) (string, []string) {
+	var stamp string
+	var candidates []string
+	for part := range strings.SplitSeq(value, ",") {
+		name, value, found := strings.Cut(strings.TrimSpace(part), "=")
+		switch {
+		case !found:
+			continue
+		case name == "t":
+			stamp = value
+		case name == "v1":
+			candidates = append(candidates, value)
+		}
+	}
+	return stamp, candidates
+}
+
 // verifySlack checks X-Slack-Signature, v0=<hex>, against the HMAC of v0:<X-Slack-Request-Timestamp>:<raw body>.
 func verifySlack(r Request) error {
 	stamp := r.Header.Get("X-Slack-Request-Timestamp")
-	if !fresh(stamp, r) {
+	if !vendorListed(SchemeSlack) || !fresh(stamp, r) {
 		return ErrRefused
 	}
 	signature, found := strings.CutPrefix(r.Header.Get("X-Slack-Signature"), "v0=")
@@ -79,6 +116,9 @@ func verifyHMAC(r Request) error {
 
 // checkHMAC checks one signature, as sent, against the hmac-sha256 of the timestamp and the raw body.
 func checkHMAC(r Request, signature string) error {
+	if !vendorListed(SchemeHMAC) {
+		return ErrRefused
+	}
 	headers := r.Headers.orDefaults()
 	stamp := ""
 	if !headers.Unstamped {

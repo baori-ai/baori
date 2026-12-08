@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { payloadTypes } from '../src/signing/types.js'
+import { payloadTypes } from '../src/signing/names.js'
 import { loadSchema, newAjv } from '../src/validate.js'
 
 type Json = Record<string, unknown>

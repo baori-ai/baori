@@ -7,7 +7,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
-	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 )
 
 func TestAC16RunStartedKeepsTheInputOnlyWhenTheAgentCapturesContent(t *testing.T) {
@@ -23,7 +23,7 @@ func TestAC16RunStartedKeepsTheInputOnlyWhenTheAgentCapturesContent(t *testing.T
 		captured.CaptureContent = true
 		on := b.runToRest(captured, input)
 		started := asText(t, b.events(on)[0])
-		digest := memory.Digest(store.Key, "customer", customerID)
+		digest := memorytest.Digest(t, store.Key, "customer", customerID)
 		if !strings.Contains(started, digest) || !strings.Contains(started, parcelLate) ||
 			strings.Contains(started, customerID) {
 			t.Fatalf("run.started with captureContent on must keep the input with the subject hidden: %s", started)

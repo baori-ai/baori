@@ -1,0 +1,53 @@
+{
+  "id": "D-01M99QHYB8X4XK50Y4KV9KXN46",
+  "category": "workflow-or-tool",
+  "title": "Register the crypto rule script as RL-4301 (owner step)",
+  "context": "The checks stage fails at static/rules: .paqad/scripts/rules/baori/security-by-default/005-crypto-through-jobs.mjs says RL-0000 and is not registered. Project settings deny agents edits under .paqad/scripts/rules. The owner runs: sed -i '' 's/RL-0000/RL-4301/g' <script>; paqad-ai rules compile; register-script.mjs <root> <script> RL-4301 deterministic changed-files. AC-13 passes after it.",
+  "options": [
+    {
+      "option_key": "done",
+      "label": "I have run the two commands",
+      "one_line_preview": "I have run the two commands",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "later",
+      "label": "Ship without it; CI rules check stays red",
+      "one_line_preview": "Ship without it; CI rules check stays red",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "done",
+  "created_at": "2026-12-08T02:26:06.825Z",
+  "status": "resolved",
+  "change": "01M99A06WQKJFJACHJSSXE0XX1",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 156,
+    "none_reason": "new owner step; no earlier answer covers the rule script id"
+  },
+  "chosen": "later",
+  "rationale": "Owner: ship without it; CI rules check stays red until the id is fixed",
+  "resolved_at": "2026-12-08T05:20:23.043Z",
+  "decision_id": "D-01M99QHYB8X4XK50Y4KV9KXN46",
+  "fingerprint": "sha256:0c42b065c76c30d9a2611253028a9669459e0d781cdad5d2b3f2d0055cebc2cd",
+  "question": "Register the crypto rule script as RL-4301 (owner step)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M99A06WQKJFJACHJSSXE0XX1",
+  "ttl_until": "2026-12-15T02:26:06.825Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "later",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-08T05:20:23.043Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner: ship without it; CI rules check stays red until the id is fixed"
+  }
+}

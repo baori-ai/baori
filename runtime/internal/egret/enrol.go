@@ -3,11 +3,6 @@ package egret
 import (
 	"context"
 	"crypto"
-	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/hmac"
-	"crypto/rand"
-	"crypto/sha256"
 	"crypto/subtle"
 	"crypto/x509"
 	"encoding/base64"
@@ -18,6 +13,8 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/suite"
 	"github.com/baori-ai/baori/runtime/internal/egret/serverid"
 )
 
@@ -59,14 +56,25 @@ var (
 	ErrRootUnreadable      = Refusal{Code: "trusted-root-unreadable"}
 )
 
-// Fingerprint is the SHA-256 of a public key's PKIX DER, as grouped lowercase hex for a person to read and confirm.
+// Fingerprint is the SHA-256 (the digest job) of a public key's PKIX DER, as grouped lowercase hex for a person to
+// read and confirm. A key record of the jobs (the server key's Public) is read from its SPKI bytes.
 func Fingerprint(public crypto.PublicKey) (string, error) {
+	if record, ok := public.(cryptojob.PublicKey); ok {
+		return fingerprintOf(record.Bytes)
+	}
 	der, err := x509.MarshalPKIXPublicKey(public)
 	if err != nil {
 		return "", err
 	}
-	sum := sha256.Sum256(der)
-	return group(hex.EncodeToString(sum[:])), nil
+	return fingerprintOf(der)
+}
+
+func fingerprintOf(der []byte) (string, error) {
+	sum, err := digest(der)
+	if err != nil {
+		return "", err
+	}
+	return group(hex.EncodeToString(sum)), nil
 }
 
 // ServerID is the id of this server a desired state names and every road reply carries in its baori-server header: the
@@ -76,7 +84,7 @@ func ServerID(state State) string {
 	if err != nil {
 		return ""
 	}
-	fingerprint, err := Fingerprint(key.Public())
+	fingerprint, err := fingerprintOf(key.Public().Bytes)
 	if err != nil {
 		return ""
 	}
@@ -101,20 +109,23 @@ func group(raw string) string {
 // Enrolment is a fresh connector before trust: the server key pair it made, the enrolment code from the install
 // command, and the two fingerprints a person confirms. It applies no document until Confirm succeeds.
 type Enrolment struct {
-	key        *ecdsa.PrivateKey
+	key        cryptojob.PrivateKey
 	code       string
 	serverFP   string
 	documentFP string
 }
 
 // EnrolRequest is what the connector sends to Egret: the enrolment code, the server public key as PKIX DER base64, the
-// environment the code was issued for, which Egret's attempt limit counts by, and, when the install command carries
-// an enrolment proof secret, the proof that ties this server key to that install command. When the server has a public
-// origin it also carries that origin and the server's name, the same pair observed state reports, so Egret shows the
-// server by the name its viewing links and statements are checked against. It is the enrol-request.json shape.
+// crypto suite version the server speaks (FR-52; covered by the enrolment proof, and a missing one is below Egret's
+// floor), the environment the code was issued for, which Egret's attempt limit counts by, and, when the install
+// command carries an enrolment proof secret, the proof that ties this server key to that install command. When the
+// server has a public origin it also carries that origin and the server's name, the same pair observed state reports,
+// so Egret shows the server by the name its viewing links and statements are checked against. It is the
+// enrol-request.json shape.
 type EnrolRequest struct {
 	Code         string `json:"code"`
 	PublicKey    string `json:"public_key"`
+	Suite        string `json:"suite"`
 	Environment  string `json:"environment,omitempty"`
 	Proof        string `json:"proof,omitempty"`
 	ServerOrigin string `json:"server_origin,omitempty"`
@@ -135,11 +146,15 @@ const (
 	maxEnrolProof  = 256
 )
 
-// Valid refuses an enrol request out of its contract shape: a code or public key that is missing or not its shape, an
-// environment that is not a name, a proof that is not base64, an origin with a path, query, userinfo, trailing slash or
-// a scheme other than https (http for localhost alone), or a name without its origin. A hostile origin is never sent.
+// Valid refuses an enrol request out of its contract shape: a code or public key that is missing or not its shape, a
+// suite version that is missing or not YYYY.MM, an environment that is not a name, a proof that is not base64, an
+// origin with a path, query, userinfo, trailing slash or a scheme other than https (http for localhost alone), or a
+// name without its origin. A hostile origin is never sent.
 func (r EnrolRequest) Valid() error {
 	if !enrolCodePattern.MatchString(r.Code) || !validBase64(r.PublicKey, maxEnrolKey) {
+		return ErrShape
+	}
+	if _, err := suite.ParseVersion(r.Suite); err != nil {
 		return ErrShape
 	}
 	if r.Proof != "" && !validBase64(r.Proof, maxEnrolProof) {
@@ -158,20 +173,33 @@ func validBase64(value string, longest int) bool {
 	return len(value) >= minEnrolBase64 && len(value) <= longest && base64Pattern.MatchString(value)
 }
 
-// NewEnrolment makes an ECDSA P-256 key pair on the server and computes the two fingerprints: the server key and
-// Egret's pinned document key.
+// NewEnrolment makes an ECDSA P-256 key pair on the server through the signing.request job and computes the two
+// fingerprints: the server key and Egret's pinned document key.
 func NewEnrolment(code string, documentKey crypto.PublicKey) (*Enrolment, error) {
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	key, _, err := NewServerKey()
 	if err != nil {
 		return nil, err
 	}
 	return NewEnrolmentWithKey(key, code, documentKey)
 }
 
+// NewServerKey makes a server key through the signing.request job: one ECDSA P-256 key (D170), with its PKCS8 DER
+// base64 encoding that ParseKey reads back.
+func NewServerKey() (cryptojob.PrivateKey, string, error) {
+	key, private, err := newSigningKey(suite.JobSignRequest, cryptojob.AlgECDSAP256, "", nil)
+	if err != nil {
+		return nil, "", err
+	}
+	return key, base64.StdEncoding.EncodeToString(private), nil
+}
+
 // NewEnrolmentWithKey makes an enrolment over a server key that already exists, so a restart reuses the same key and
 // shows the same server fingerprint a person confirmed.
-func NewEnrolmentWithKey(key *ecdsa.PrivateKey, code string, documentKey crypto.PublicKey) (*Enrolment, error) {
-	serverFP, err := Fingerprint(key.Public())
+func NewEnrolmentWithKey(key cryptojob.PrivateKey, code string, documentKey crypto.PublicKey) (*Enrolment, error) {
+	if key == nil {
+		return nil, ErrRefused
+	}
+	serverFP, err := fingerprintOf(key.Public().Bytes)
 	if err != nil {
 		return nil, err
 	}
@@ -182,8 +210,9 @@ func NewEnrolmentWithKey(key *ecdsa.PrivateKey, code string, documentKey crypto.
 	return &Enrolment{key: key, code: code, serverFP: serverFP, documentFP: documentFP}, nil
 }
 
-// MarshalKey encodes a server key as PKCS8 DER base64, so it persists on durable storage across a restart.
-func MarshalKey(key *ecdsa.PrivateKey) (string, error) {
+// MarshalKey encodes a Go private key as PKCS8 DER base64, the form ParseKey reads, so it persists on durable storage
+// across a restart. A key made by NewServerKey already comes with this encoding.
+func MarshalKey(key crypto.PrivateKey) (string, error) {
 	der, err := x509.MarshalPKCS8PrivateKey(key)
 	if err != nil {
 		return "", err
@@ -191,25 +220,22 @@ func MarshalKey(key *ecdsa.PrivateKey) (string, error) {
 	return base64.StdEncoding.EncodeToString(der), nil
 }
 
-// ParseKey reads a server key back from its PKCS8 DER base64.
-func ParseKey(encoded string) (*ecdsa.PrivateKey, error) {
+// ParseKey reads a server key back from its PKCS8 DER base64 as an ECDSA P-256 signing key of the jobs. Any other key
+// is refused.
+func ParseKey(encoded string) (cryptojob.PrivateKey, error) {
 	der, err := base64.StdEncoding.DecodeString(encoded)
 	if err != nil {
 		return nil, err
 	}
-	parsed, err := x509.ParsePKCS8PrivateKey(der)
+	key, err := cryptojob.ParsePrivate(cryptojob.AlgECDSAP256, der, "")
 	if err != nil {
-		return nil, err
-	}
-	key, ok := parsed.(*ecdsa.PrivateKey)
-	if !ok {
 		return nil, ErrRefused
 	}
 	return key, nil
 }
 
 // Key is the server signing key the connector signs every outbound request with.
-func (e *Enrolment) Key() *ecdsa.PrivateKey {
+func (e *Enrolment) Key() cryptojob.PrivateKey {
 	return e.key
 }
 
@@ -218,13 +244,16 @@ func (e *Enrolment) Fingerprints() (server, document string) {
 	return e.serverFP, e.documentFP
 }
 
-// Request builds the enrol request carrying the public key and the enrolment code.
+// Request builds the enrol request carrying the public key, the enrolment code and the suite version this server
+// speaks.
 func (e *Enrolment) Request() (EnrolRequest, error) {
-	der, err := x509.MarshalPKIXPublicKey(e.key.Public())
-	if err != nil {
-		return EnrolRequest{}, err
+	return e.request(), nil
+}
+
+func (e *Enrolment) request() EnrolRequest {
+	return EnrolRequest{
+		Code: e.code, PublicKey: base64.StdEncoding.EncodeToString(e.key.Public().Bytes), Suite: Suite(),
 	}
-	return EnrolRequest{Code: e.code, PublicKey: base64.StdEncoding.EncodeToString(der)}, nil
 }
 
 // Confirm gates trust on a person confirming both fingerprints. When both match, it returns a confirmed state holding
@@ -242,26 +271,59 @@ func (e *Enrolment) Matches(server, document string) bool {
 	return server == e.serverFP && document == e.documentFP
 }
 
-// EnrolProof is the enrolment proof: HMAC-SHA256 under the enrolment proof secret the install command carries, over
-// the server public key as PKIX DER, as standard base64. Egret's client made the secret outside the AI and Eliyce never
-// saw it, so Egret checks by machine that the key enrolling is the one this install command made.
-func EnrolProof(secret []byte, public crypto.PublicKey) (string, error) {
-	der, err := x509.MarshalPKIXPublicKey(public)
+// EnrolProof is the enrolment proof: the mac job (HMAC-SHA256) under the enrolment proof secret the install command
+// carries, over the server public key as PKIX DER, a newline and the suite version as the last line (FR-52), as
+// standard base64. Egret's client made the secret outside the AI and Eliyce never saw it, so Egret checks by machine
+// that the key enrolling is the one this install command made, and the suite cannot be changed in transit.
+func EnrolProof(secret, publicDER []byte, suiteVersion string) (string, error) {
+	sum, err := macOf(cryptojob.RawSecret(secret), enrolProofInput(publicDER, suiteVersion))
 	if err != nil {
 		return "", err
 	}
-	mac := hmac.New(sha256.New, secret)
-	_, _ = mac.Write(der)
-	return base64.StdEncoding.EncodeToString(mac.Sum(nil)), nil
+	return base64.StdEncoding.EncodeToString(sum), nil
+}
+
+func enrolProofInput(publicDER []byte, suiteVersion string) []byte {
+	input := append([]byte(nil), publicDER...)
+	input = append(input, '\n')
+	return append(input, suiteVersion...)
+}
+
+// VerifyEnrolProof is the Egret side of the enrolment proof: it agrees the request's suite against this server's own
+// floor first (a missing one is below the floor, cryptojob.ErrBelowFloor), then recomputes the proof from the
+// request's public key and suite under secret and compares in constant time. It gives the agreed version. Every
+// refusal is ErrRefused under errors.Is.
+func VerifyEnrolProof(secret []byte, request EnrolRequest) (suite.Version, error) {
+	agreed, err := request.Agree()
+	if err != nil {
+		return suite.Version{}, err
+	}
+	der, err := base64.StdEncoding.DecodeString(request.PublicKey)
+	if err != nil {
+		return suite.Version{}, refused(nil)
+	}
+	want, err := EnrolProof(secret, der, request.Suite)
+	if err != nil {
+		return suite.Version{}, refused(err)
+	}
+	if subtle.ConstantTimeCompare([]byte(want), []byte(request.Proof)) != 1 {
+		return suite.Version{}, refused(nil)
+	}
+	return agreed, nil
+}
+
+// Agree is version agreement on an enrol request (FR-24): its suite must be at or above this server's own floor, and
+// a missing one is below it (cryptojob.ErrBelowFloor). It gives the older of this server's suite and the request's.
+// An Egret with no proof secret, such as the stand-in, still runs it.
+func (r EnrolRequest) Agree() (suite.Version, error) {
+	return agreeFor(suite.JobMAC, r.Suite)
 }
 
 // ProvedRequest is the enrol request carrying the enrolment proof under the install command's secret.
 func (e *Enrolment) ProvedRequest(secret []byte) (EnrolRequest, error) {
-	request, err := e.Request()
-	if err != nil {
-		return EnrolRequest{}, err
-	}
-	if request.Proof, err = EnrolProof(secret, e.key.Public()); err != nil {
+	request := e.request()
+	var err error
+	if request.Proof, err = EnrolProof(secret, e.key.Public().Bytes, request.Suite); err != nil {
 		return EnrolRequest{}, err
 	}
 	return request, nil

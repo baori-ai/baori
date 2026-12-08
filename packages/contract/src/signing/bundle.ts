@@ -6,7 +6,8 @@
 import { BUNDLE_V03_MEDIA_TYPE, bundleToJSON, type Bundle } from '@sigstore/bundle'
 
 import { strictBase64 } from './dsse.js'
-import { payloadTypes, type Envelope, type PayloadType } from './types.js'
+import { payloadTypes } from './names.js'
+import type { Envelope, PayloadType } from './types.js'
 
 const NOT_A_BUNDLE =
   'The input is not a Sigstore bundle v0.3 holding a DSSE envelope with a public-key hint; write it with dsseBundleOf.'

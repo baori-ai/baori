@@ -28,7 +28,7 @@ import (
 
 func liveServing(key string) serving {
 	s := servingOn(embedded.DefaultPath)
-	s.options.mode = engine.ModeLive
+	s.options.Mode = engine.ModeLive
 	s.env = func(name string) string {
 		if name == memoryrules.KeyEnv {
 			return key
@@ -188,7 +188,7 @@ func TestAC1103ACleanStopLeavesTheRunInFlightRunningWithItsLeaseFreedAndTheNextS
 func stoppedInFlight(g *wakeGuard) string {
 	g.t.Helper()
 	url, entered := stoppingWorker(g.t)
-	g.options.worker = url
+	g.options.Worker = url
 	s := g.serving()
 	opened, e, api, err := start(context.Background(), &s)
 	if err != nil {

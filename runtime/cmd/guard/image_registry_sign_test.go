@@ -4,7 +4,6 @@ package main
 
 import (
 	"bytes"
-	"crypto/ecdsa"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/hex"
@@ -16,6 +15,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivertest"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
@@ -160,7 +160,7 @@ func regDownloaded(t *testing.T, dir string, image regImage) (payload, signature
 	return nil, nil
 }
 
-func regKeyOf(t *testing.T, key regKeys) *ecdsa.PublicKey {
+func regKeyOf(t *testing.T, key regKeys) cryptojob.PublicKey {
 	t.Helper()
 	data, err := os.ReadFile(key.public)
 	if err != nil {

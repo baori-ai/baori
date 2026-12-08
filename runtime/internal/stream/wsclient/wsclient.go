@@ -20,6 +20,8 @@ import (
 	"net/url"
 	"sync"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/transit"
 )
 
 // The frame opcodes of RFC 6455.
@@ -82,10 +84,12 @@ type Conn struct {
 	write  sync.Mutex
 }
 
-// Dialer dials a WebSocket address. TLS, when set, is used for wss:// addresses; nil uses the system roots.
+// Dialer dials a WebSocket address. TLS, when set, is used for wss:// addresses; nil uses the system roots. Class is
+// the destination class the caller declares for the agreement each wss:// connection records; empty is a vendor.
 type Dialer struct {
 	TLS     *tls.Config
 	Timeout time.Duration
+	Class   transit.Class
 }
 
 // Dial dials a ws:// or wss:// address with the zero Dialer.
@@ -141,6 +145,7 @@ func (d Dialer) open(ctx context.Context, target *url.URL, secure bool) (net.Con
 		if config.ServerName == "" {
 			config.ServerName = target.Hostname()
 		}
+		config = transit.Watch(config, d.Class, nil)
 		dialer = &tls.Dialer{NetDialer: &net.Dialer{Timeout: timeout}, Config: config}
 	}
 	conn, err := dialer.DialContext(ctx, "tcp", host)

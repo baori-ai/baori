@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	memorywire "github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
@@ -31,7 +32,7 @@ func put(t *testing.T, driver memorywire.Driver, key []byte, memory string) {
 	_, err := driver.PutIfVersion(context.Background(), memorywire.Put{
 		Key: memorywire.Key{
 			Tenant: memoryrules.DefaultTenant, Memory: memory, SubjectKind: kind,
-			SubjectDigest: memoryrules.Digest(key, kind, id),
+			SubjectDigest: memorytest.Digest(t, key, kind, id),
 		},
 		Body: memorywire.Body{Envelope: memorywire.Envelope{Written: time.Unix(1, 0).UTC()}},
 	})
@@ -58,7 +59,7 @@ func TestAC27SaltGatedRefusesUntilTheSaltIsSet(t *testing.T) {
 	driver := fake.New()
 	put(t, driver, keyOf(1), "notes")
 	subject := memorywire.Subject{
-		Tenant: memoryrules.DefaultTenant, SubjectKind: kind, SubjectDigest: memoryrules.Digest(keyOf(1), kind, id),
+		Tenant: memoryrules.DefaultTenant, SubjectKind: kind, SubjectDigest: memorytest.Digest(t, keyOf(1), kind, id),
 	}
 	salt := ""
 	gated := memoryerase.SaltGated{Driver: driver, Salt: func() string { return salt }}

@@ -1,3 +1,5 @@
+import type { CryptoSetting } from '@baori/contract/crypto'
+
 /** How long one memory keeps a record after its last write, in the environment the build runs for. */
 interface MemoryRetention {
   readonly keepDays: number
@@ -33,6 +35,11 @@ export interface BaoriConfig {
    * NAME of the environment variable that holds its signing secret, never the secret itself.
    */
   readonly deliveries?: Readonly<Record<string, DeliveryAddress>>
+  /**
+   * A stricter cryptography setting: a higher floor, two locks on request signatures, shorter key change
+   * periods. It can only be stricter than the one baori ships; a weaker value stops the build.
+   */
+  readonly crypto?: CryptoSetting
 }
 
 /** One delivery address: where the result goes and the name of the secret that signs it. */

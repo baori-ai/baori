@@ -18,6 +18,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/enrolcode"
 	"github.com/baori-ai/baori/runtime/internal/egret/setup"
@@ -180,7 +182,8 @@ func TestAC10TheWiredSetUpPageTakesTheKeyAndTheConnectorEnrolsWithIt(t *testing.
 	if string(held) != setupKey {
 		t.Fatalf("the wired wait did not give the pasted key")
 	}
-	enrolment, err := egret.NewEnrolmentWithKey(newComposeKey(t), s.code, newComposeKey(t).Public())
+	serverKey := cryptojob.FromECDSA(newComposeKey(t), "")
+	enrolment, err := egret.NewEnrolmentWithKey(serverKey, s.code, newComposeKey(t).Public())
 	if err != nil {
 		t.Fatalf("making the enrolment: %v", err)
 	}
@@ -188,6 +191,7 @@ func TestAC10TheWiredSetUpPageTakesTheKeyAndTheConnectorEnrolsWithIt(t *testing.
 	der, _ := base64.StdEncoding.DecodeString(request.PublicKey)
 	mac := hmac.New(sha256.New, []byte(setupKey))
 	_, _ = mac.Write(der)
+	_, _ = mac.Write([]byte("\n" + request.Suite))
 	if request.Proof != base64.StdEncoding.EncodeToString(mac.Sum(nil)) {
 		t.Fatalf("the request is not proved with the pasted key")
 	}

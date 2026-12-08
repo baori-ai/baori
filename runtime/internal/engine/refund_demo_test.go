@@ -18,6 +18,7 @@ import (
 	knowledgefake "github.com/baori-ai/baori/runtime/internal/knowledge/fake"
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	memoryfake "github.com/baori-ai/baori/runtime/internal/memory/fake"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	memorywire "github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
@@ -152,7 +153,7 @@ func TestAc52Demo1Check6EraseGivesTheDefaultsDropsTheRunsMarksAndSparesTheOtherT
 		first := ticketFrom(d.bench, sara)
 		ticketFrom(d.bench, sara)
 		ctx := context.Background()
-		elsewhere := memory.KeyOf("customer-notes", "customer", memory.Digest(d.memory.Key, "customer", sara))
+		elsewhere := memory.KeyOf("customer-notes", "customer", memorytest.Digest(t, d.memory.Key, "customer", sara))
 		elsewhere.Tenant = otherTenant
 		if _, err := d.driver.PutIfVersion(ctx, memorywire.Put{Key: elsewhere, Body: memorywire.Body{
 			Fields: map[string]any{"contacts": 5.0},

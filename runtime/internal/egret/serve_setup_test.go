@@ -125,6 +125,7 @@ func TestAC10TheConnectorEnrolsOnlyOnceThePageHoldsTheKey(t *testing.T) {
 	der, _ := base64.StdEncoding.DecodeString(w.requests[0].PublicKey)
 	mac := hmac.New(sha256.New, []byte(pageKey))
 	_, _ = mac.Write(der)
+	_, _ = mac.Write([]byte("\n" + w.requests[0].Suite))
 	if w.requests[0].Proof != base64.StdEncoding.EncodeToString(mac.Sum(nil)) {
 		t.Fatalf("the enrol request was not proved with the held key")
 	}

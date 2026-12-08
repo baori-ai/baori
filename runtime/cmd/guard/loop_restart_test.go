@@ -110,7 +110,7 @@ func TestAC4AC1ATwoDayLoopOnTheEmbeddedFileContinuesFromItsLastCheckpointAfterTh
 	w := &longWorker{runs: map[string]int{}, reached: make(chan struct{}), hold: make(chan struct{})}
 	worker := httptest.NewServer(w.stub().Handler())
 	t.Cleanup(worker.Close)
-	g.options.worker = worker.URL
+	g.options.Worker = worker.URL
 	runID := dyingGuard(t, g, longAgent, w.reached, w.hold)
 	g.clock.Set(slotAt(9).Add(48 * time.Hour))
 	again := restartedGuard(t, g)

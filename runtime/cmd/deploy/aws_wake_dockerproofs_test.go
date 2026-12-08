@@ -137,7 +137,7 @@ func (p *wakeProof) pinRuntime(t *testing.T) (string, string) {
 	if digest, _, _ = strings.Cut(digest, " "); !strings.HasPrefix(digest, "sha256:") {
 		t.Fatalf("AC-11 the pushed runtime %s has no digest in %q", runtime, held)
 	}
-	pinned := pinnedOf(p.b.trusted.Image(t, runtime, digest))
+	pinned := p.b.pinImage(t, p.b.trusted, p.b.trusted.Image(t, runtime, digest))
 	p.b.pin(t, Pin{Runtime: pinned, Connector: pinned})
 	return runtime, digest
 }

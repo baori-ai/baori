@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
-	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	storememory "github.com/baori-ai/baori/runtime/internal/store/memory"
 )
@@ -84,7 +84,7 @@ func TestNewRefusesABadKeyAndAFailingRandomSource(t *testing.T) {
 	if _, err := New(Config{Key: []byte("short")}); err == nil {
 		t.Fatal("a short key must be refused")
 	}
-	key := memory.Derive(bytes.Repeat([]byte{3}, 32)).SignIn
+	key := memorytest.Derive(t, bytes.Repeat([]byte{3}, 32)).SignIn
 	if _, err := New(Config{Key: key, Random: &failing{}}); err == nil {
 		t.Fatal("a random source that fails must be refused")
 	}

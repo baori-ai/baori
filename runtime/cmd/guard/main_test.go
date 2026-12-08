@@ -86,7 +86,7 @@ func TestTheViewFlagHandsTheFolderToTheGuard(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	opts.view = parsed.view
+	opts.View = parsed.View
 	e, api, err := wire(context.Background(), serving{options: opts, logger: discard()})
 	if err != nil {
 		t.Fatalf("wire: %v", err)
@@ -139,7 +139,7 @@ func options(t *testing.T) serveOptions {
 	t.Helper()
 	gone := httptest.NewServer(http.NotFoundHandler())
 	gone.Close()
-	return serveOptions{plans: plansDir(t), worker: gone.URL, mode: "fakes", store: testStore(t)}
+	return serveOptions{Plans: plansDir(t), Worker: gone.URL, Mode: "fakes", Store: testStore(t)}
 }
 
 // testStore is the --store a test guard runs on: memory, or a fresh embedded file when the suite asks for it.
@@ -243,7 +243,7 @@ func TestTheAllowRemoteFlagDecidesWhichHostsAreAnswered(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
 			opts := options(t)
-			opts.allowRemote = tc.allow
+			opts.AllowRemote = tc.allow
 			e, api, err := wire(ctx, serving{options: opts, logger: discard()})
 			if err != nil {
 				t.Fatalf("wire: %v", err)
@@ -273,7 +273,7 @@ func TestAWorkerThatDoesNotAnswerIsLoggedAtStartAndServeGoesOn(t *testing.T) {
 	}
 	defer e.Close()
 	text := logged.String()
-	if !strings.Contains(text, "the worker does not answer") || !strings.Contains(text, opts.worker) {
+	if !strings.Contains(text, "the worker does not answer") || !strings.Contains(text, opts.Worker) {
 		t.Errorf("got %q, want a warning naming the worker", text)
 	}
 }
@@ -292,7 +292,7 @@ func TestServeReportsAListenerThatFails(t *testing.T) {
 func TestAPlansDirectoryThatIsMissingClosesTheListener(t *testing.T) {
 	listener := listen(t)
 	opts := options(t)
-	opts.plans = "/nonexistent/plans"
+	opts.Plans = "/nonexistent/plans"
 	err := serve(context.Background(), listener, serving{options: opts, logger: discard()})
 	if err == nil {
 		t.Fatalf("got no error, want the directory's")

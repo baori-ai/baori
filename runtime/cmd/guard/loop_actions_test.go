@@ -81,7 +81,7 @@ func TestAC33AC4ACrashMidBatchInALoopOnTheEmbeddedFileCreatesNoOutsideRecordTwic
 	}
 	worker := httptest.NewServer(f.stub().Handler())
 	t.Cleanup(worker.Close)
-	g.options.worker = worker.URL
+	g.options.Worker = worker.URL
 	runID := dyingGuard(t, g, makerAgent, f.reached, f.hold)
 	g.clock.Set(slotAt(9).Add(time.Hour))
 	again := restartedGuard(t, g)

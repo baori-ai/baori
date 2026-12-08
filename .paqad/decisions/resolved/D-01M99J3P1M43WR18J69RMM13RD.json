@@ -1,0 +1,26 @@
+{
+  "id": "D-01M99J3P1M43WR18J69RMM13RD",
+  "category": "implementation",
+  "title": "Slice join-lint-cleanup failed its gate after its last attempt",
+  "context": "The slice gate for workstream join-lint-cleanup failed: tests: `node scripts/slice-tests.mjs packages/baori/test/cli-crypto-export-keys.test.ts packages/baori/test/cli-crypto.test.ts packages/baori/test/crypto-release-twolock.test.ts packages/baori/test/crypto-stricter-config.test.ts packages/baori/test/doctor-crypto.test.ts packages/contract/test/crypto-drivers.test.ts packages/contract/test/crypto-stricter.test.ts packages/contract/test/crypto-suite.test.ts packages/contract/test/crypto-swap-drill.test.ts packages/contract/test/crypto-twolock.test.ts packages/view/test/page-crypto.test.ts runtime/cmd/guard/cryptowire/cryptowire_test.go runtime/internal/callers/egret/version_test.go runtime/internal/connections/transit_class_test.go runtime/internal/cryptojob/drill/drill_test.go runtime/internal/cryptojob/drivers/drivers_test.go runtime/internal/cryptojob/export/export_test.go runtime/internal/cryptojob/golden_test.go runtime/internal/cryptojob/jobs_test.go runtime/internal/cryptojob/keystore/awssm/awssm_test.go runtime/internal/cryptojob/keystore/envimport/envimport_test.go runtime/internal/cryptojob/keystore/filestore/filestore_test.go runtime/internal/cryptojob/keystore/keystore_test.go runtime/internal/cryptojob/report/report_test.go runtime/internal/cryptojob/rotation/rotation_test.go runtime/internal/cryptojob/rotation/sweep_test.go runtime/internal/cryptojob/sealing/format_doc_test.go runtime/internal/cryptojob/sealing/sealing_test.go runtime/internal/cryptojob/stricter/stricter_test.go runtime/internal/cryptojob/suite/suite_test.go runtime/internal/cryptojob/transit/guard_test.go runtime/internal/cryptojob/transit/observed_test.go runtime/internal/cryptojob/transit/transit_test.go runtime/internal/cryptojob/twolock/twolock_test.go runtime/internal/cryptojob/version/version_test.go runtime/internal/dsse/conformance_twolock_test.go runtime/internal/dsse/twolock_test.go runtime/internal/egret/chain/audit_twolock_test.go runtime/internal/egret/crypto_suite_test.go runtime/internal/egret/gate/twolock_test.go runtime/internal/imagesig/twolock_test.go runtime/internal/mailconfirm/link_tag_test.go runtime/internal/memory/seal_tag_test.go runtime/internal/peers/version_test.go runtime/internal/testenv/held_hkdf_test.go test/crypto-drivers-go-proof.test.ts test/crypto-dsse-go-proof.test.ts test/crypto-egret-go-proof.test.ts test/crypto-egret-twolock-go-proof.test.ts test/crypto-keystore-go-proof.test.ts test/crypto-mac-go-proof.test.ts test/crypto-plumbing-go-proof.test.ts test/crypto-report-go-proof.test.ts test/crypto-rotation-go-proof.test.ts test/crypto-rule-script.test.ts test/crypto-sealing-go-proof.test.ts test/crypto-stricter-go-proof.test.ts test/crypto-suite-go-proof.test.ts test/crypto-swap-drill-go-proof.test.ts test/crypto-transit-go-proof.test.ts test/crypto-twolock-go-proof.test.ts test/crypto-version-go-proof.test.ts` exited 1: # fail 0 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 11668.571",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-08T00:50:56.692Z",
+  "status": "resolved",
+  "change": "01M99A06WQKJFJACHJSSXE0XX1",
+  "workstream": "join-lint-cleanup",
+  "chosen": "redispatch",
+  "rationale": "Chief: lead fixes rule id, gate reruns",
+  "resolved_at": "2026-12-08T00:53:18.578Z"
+}

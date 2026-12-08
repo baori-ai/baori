@@ -40,7 +40,7 @@ func TestAC11AC12TheGuardKeepsEachRunsIndexBesideTheStoreAsItsRecordSays(t *test
 	w := &longWorker{runs: map[string]int{}, stopped: true}
 	worker := httptest.NewServer(w.stub().Handler())
 	t.Cleanup(worker.Close)
-	g.options.worker = worker.URL
+	g.options.Worker = worker.URL
 	s := g.serving()
 	opened, e, api, err := start(context.Background(), &s)
 	if err != nil {
@@ -102,10 +102,10 @@ func startLeaky(t *testing.T) (*engine.Engine, http.Handler, string) {
 	t.Helper()
 	g := newWakeGuard(t, map[string]string{leakyAgent: leakyPlan}, routesOf(leakyRoute))
 	writeFile(t, "secrets/PLANTED_KEY", leakySecret)
-	g.options.secrets = "secrets"
+	g.options.Secrets = "secrets"
 	worker := httptest.NewServer(leakyWorker().Handler())
 	t.Cleanup(worker.Close)
-	g.options.worker = worker.URL
+	g.options.Worker = worker.URL
 	s := g.serving()
 	opened, e, api, err := start(context.Background(), &s)
 	if err != nil {
@@ -164,12 +164,12 @@ func TestAC11ASecretTheGuardReadIsInNoFileOfTheRunsFolderAndTheAgentKeepsItsNote
 }
 
 func TestAC11TheRunFoldersAreTheFlagsDirectoryOrKeptInTheProcessOnStoreMemory(t *testing.T) {
-	flagged := runFolderOf(serving{options: serveOptions{runFolders: "elsewhere", store: storeMemory}}, nil, nil)
+	flagged := runFolderOf(serving{options: serveOptions{RunFolders: "elsewhere", Store: storeMemory}}, nil, nil)
 	if local, ok := flagged.Folder.(runfolder.Local); !ok || local.Root != "elsewhere" ||
 		flagged.Sealer != nil || flagged.Secrets != nil {
 		t.Errorf("--run-folders gave %#v", flagged)
 	}
-	if _, ok := runFolderOf(serving{options: serveOptions{store: storeMemory}}, nil, nil).Folder.(*runfolder.Inside); !ok {
+	if _, ok := runFolderOf(serving{options: serveOptions{Store: storeMemory}}, nil, nil).Folder.(*runfolder.Inside); !ok {
 		t.Error("--store memory does not keep the run folders in the process")
 	}
 }

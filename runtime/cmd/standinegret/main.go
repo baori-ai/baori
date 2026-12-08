@@ -20,10 +20,14 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/suite"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/transit"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/enrolcode"
@@ -65,6 +69,9 @@ func listenAndServe(server *http.Server) error {
 	return server.ListenAndServeTLS("", "")
 }
 
+// serve refuses to start when the effective GODEBUG turns the suite's key exchange off, and otherwise listens as a
+// Baori listener does: TLS 1.3 only with the suite's post-quantum key exchange, so a client that offers less fails at
+// the handshake.
 func serve(env func(string) string, run func(*http.Server) error) error {
 	stand, err := newStandIn(env, time.Now)
 	if err != nil {
@@ -74,9 +81,15 @@ func serve(env func(string) string, run func(*http.Server) error) error {
 	if err != nil {
 		return fmt.Errorf("the stand-in TLS pair does not load: %w", err)
 	}
+	info, _ := debug.ReadBuildInfo()
+	cryptoSuite, loaded := suite.Load()
+	config, err := transit.ServerForBaori(cryptoSuite, []tls.Certificate{certificate})
+	if err := errors.Join(transit.Check(env, info), loaded, err); err != nil {
+		return err
+	}
 	server := &http.Server{
 		Addr: or(env("BAORI_STANDIN_ADDR"), ":8443"), Handler: stand.routes(), ReadHeaderTimeout: 5 * time.Second,
-		TLSConfig: &tls.Config{Certificates: []tls.Certificate{certificate}, MinVersion: tls.VersionTLS12},
+		TLSConfig: config,
 	}
 	return run(server)
 }
@@ -106,13 +119,13 @@ type standIn struct {
 }
 
 func newStandIn(env func(string) string, now func() time.Time) (*standIn, error) {
-	key, err := egret.ParseKey(env("BAORI_STANDIN_DOCUMENT_KEY"))
+	key, err := documentKeyOf(env("BAORI_STANDIN_DOCUMENT_KEY"))
 	if err != nil {
 		return nil, fmt.Errorf("the stand-in document key does not load: %w", err)
 	}
 	documentFP, _ := egret.Fingerprint(key.Public())
 	environment := or(env("BAORI_STANDIN_ENVIRONMENT"), "production")
-	docs, err := newDocuments(key, environment, now)
+	docs, err := documentsOf(env, key, environment, now)
 	if err != nil {
 		return nil, fmt.Errorf("the stand-in statement signer does not load: %w", err)
 	}
@@ -121,6 +134,22 @@ func newStandIn(env func(string) string, now func() time.Time) (*standIn, error)
 		registry: enrolcode.New(), docs: docs, environment: environment, documentFP: documentFP,
 		reply: none, now: now,
 	}, nil
+}
+
+// documentsOf makes the stand-in's documents: under the ML-DSA-65 lock BAORI_STANDIN_LOCK_KEY holds, the one the
+// connector pins with the statement key as Egret's key records, or under a fresh lock when none is set.
+func documentsOf(env func(string) string, key cryptojob.PrivateKey, environment string,
+	now func() time.Time,
+) (*documents, error) {
+	encoded := env("BAORI_STANDIN_LOCK_KEY")
+	if encoded == "" {
+		return newDocuments(key, environment, now)
+	}
+	pq, err := lockKeyOf(encoded, key)
+	if err != nil {
+		return nil, fmt.Errorf("the stand-in lock key does not load: %w", err)
+	}
+	return newLockedDocuments(key, pq, environment, now)
 }
 
 func (s *standIn) routes() http.Handler {
@@ -137,14 +166,21 @@ func (s *standIn) routes() http.Handler {
 	return mux
 }
 
+// codeEnrolRefused answers an enrol request out of shape or below the floor.
+const codeEnrolRefused = "enrol-refused"
+
 func (s *standIn) enrol(w http.ResponseWriter, r *http.Request) {
 	var request egret.EnrolRequest
 	if err := json.NewDecoder(io.LimitReader(r.Body, egret.MaxBody)).Decode(&request); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{keyCode: "enrol-refused"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{keyCode: codeEnrolRefused})
 		return
 	}
 	if !identityFits(request) {
-		writeJSON(w, http.StatusBadRequest, map[string]string{keyCode: "enrol-refused"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{keyCode: codeEnrolRefused})
+		return
+	}
+	if _, err := request.Agree(); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{keyCode: codeEnrolRefused})
 		return
 	}
 	environment := or(request.Environment, s.environment)

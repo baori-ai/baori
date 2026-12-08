@@ -210,9 +210,10 @@ func (p *proof) prepare() error {
 	if err != nil {
 		return err
 	}
-	document, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	documentKey, _ := egret.MarshalKey(document)
-	documentDER, _ := x509.MarshalPKIXPublicKey(document.Public())
+	standIn, err := newStandInKeys()
+	if err != nil {
+		return err
+	}
 	imageKey, _ := fs.ReadFile(os.DirFS(filepath.Join(p.root, "runtime", "internal", "imagesig", "testdata")),
 		"cosign.pub")
 	keysDir, err := p.guardKeys()
@@ -220,7 +221,7 @@ func (p *proof) prepare() error {
 		return err
 	}
 	if err := p.secrets(map[string]string{
-		"enrol_code": "unset", "egret_document_key": base64.StdEncoding.EncodeToString(documentDER),
+		"enrol_code": "unset", "egret_document_key": standIn.documentDER,
 		"image_key": strings.TrimSpace(string(imageKey)), "guard_api_key": p.key,
 	}); err != nil {
 		return err
@@ -229,10 +230,10 @@ func (p *proof) prepare() error {
 		"BAORI_TEST_STANDIN_TLS_CERT="+base64.StdEncoding.EncodeToString(certPEM),
 		"BAORI_TEST_STANDIN_TLS_KEY="+base64.StdEncoding.EncodeToString(keyPEM),
 		"BAORI_TEST_EGRET_CA="+base64.StdEncoding.EncodeToString(certPEM),
-		"BAORI_TEST_STANDIN_DOCUMENT_KEY="+documentKey,
 		"BAORI_TEST_GUARD_KEYS_DIR="+keysDir,
 		"BAORI_TEST_PEERS_AGENT_KEY="+peersAgentKey,
 	)
+	p.env = append(p.env, standIn.env()...)
 	pool := x509.NewCertPool()
 	pool.AppendCertsFromPEM(certPEM)
 	p.client = &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{

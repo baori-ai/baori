@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 )
 
 const (
@@ -16,14 +17,15 @@ const (
 
 func TestMemoryGuard8TheDigestHidesTheIDAndIsTheSameForTheSameSubject(t *testing.T) {
 	key := []byte("guard key")
-	digest := memory.Digest(key, customer, c42)
+	digest := memorytest.Digest(t, key, customer, c42)
 	if strings.Contains(digest, c42) || len(digest) != 76 || !strings.HasPrefix(digest, "hmac-sha256:") {
 		t.Fatalf("got digest %q", digest)
 	}
-	if memory.Digest(key, customer, c42) != digest {
+	if memorytest.Digest(t, key, customer, c42) != digest {
 		t.Fatal("the same subject gave two digests")
 	}
-	if memory.Digest(key, "order", c42) == digest || memory.Digest([]byte("other"), customer, c42) == digest {
+	if memorytest.Digest(t, key, "order", c42) == digest ||
+		memorytest.Digest(t, []byte("other"), customer, c42) == digest {
 		t.Fatal("another kind or key gave the same digest")
 	}
 }

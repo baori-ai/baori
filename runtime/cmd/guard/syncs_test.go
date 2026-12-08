@@ -67,7 +67,7 @@ func TestFR9ALiveGuardReadsAConnectionSourceThroughItsPackageAndAFolderFromThePr
 		driveName: {Driver: "google-drive", Source: &connections.Source{Server: "https://files.example"}},
 		shopName:  {Driver: engine.ModeFakes},
 	}}
-	live := sourcesOf(serving{options: serveOptions{mode: engine.ModeLive}}, table, nil)
+	live := sourcesOf(serving{options: serveOptions{Mode: engine.ModeLive}}, table, nil)
 	set := &plan.Step{Set: "policies", Sources: []plan.KnowledgeSource{
 		{Kind: plan.SourceFolder, Location: "knowledge/policies"},
 		{Kind: plan.SourceConnection, Connection: driveName, Location: "Policies"},
@@ -114,7 +114,7 @@ func TestAC34ALiveGuardAsksASetAtItsSourcesThroughThePackages(t *testing.T) {
 	table := &connections.Table{Format: 1, Connections: map[string]connections.Connection{
 		driveName: {Driver: "google-drive", Source: &connections.Source{Server: "https://files.example"}},
 	}}
-	live := sourcesOf(serving{options: serveOptions{mode: engine.ModeLive}}, table, nil)
+	live := sourcesOf(serving{options: serveOptions{Mode: engine.ModeLive}}, table, nil)
 	known := &knowledgestep.Store{Driver: knowledgefake.New()}
 	if syncsOf(serving{}, nil, engineParts{knowledge: known}, live) == nil || live.driver == nil {
 		t.Fatal("the live sources were not given the store")

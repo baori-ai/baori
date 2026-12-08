@@ -163,7 +163,7 @@ func TestAC85AScheduledSyncFiresThroughGuardWakeOnceForARepeatedDelivery(t *test
 
 func TestAC86TheInsideDefaultArmsNothingAndItsLoopExpiresTheApproval(t *testing.T) {
 	g := newWakeGuard(t, map[string]string{"timed": timedPlan}, timedRoute)
-	g.options.wakes = wakesInside
+	g.options.Wakes = wakesInside
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	listener := listen(t)
@@ -206,7 +206,7 @@ func TestAC105EachMissingSettingIsNamedAndServeAndGuardWakeArmNothing(t *testing
 	full := wakeSettings()
 	names := []string{keyRegion, "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", keyGroup, keyTarget, keyRole}
 	for _, missing := range names {
-		s := serving{options: serveOptions{wakes: wakesEventBridge}, logger: discard(), env: without(full, missing)}
+		s := serving{options: serveOptions{Wakes: wakesEventBridge}, logger: discard(), env: without(full, missing)}
 		if _, err := wakesOf(s); err == nil || !strings.Contains(err.Error(), missing) {
 			t.Errorf("with %s unset got %v", missing, err)
 		}
@@ -229,7 +229,7 @@ func TestAC104TheEndpointIsRefusedOnPlainHttpBeyondThisMachine(t *testing.T) {
 	for endpoint, ok := range cases {
 		var logs bytes.Buffer
 		s := serving{
-			options: serveOptions{wakes: wakesEventBridge}, logger: slogTo(&logs),
+			options: serveOptions{Wakes: wakesEventBridge}, logger: slogTo(&logs),
 			env: with(wakeSettings(), keyEndpoint, endpoint),
 		}
 		driver, err := wakesOf(s)

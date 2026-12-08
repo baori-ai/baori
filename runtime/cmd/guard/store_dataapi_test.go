@@ -25,7 +25,7 @@ func dataapiServing(t *testing.T, env map[string]string) serving {
 		t.Fatal(err)
 	}
 	return serving{
-		options: serveOptions{store: "storage/baori.db", storeConfig: ".baori/store.json"},
+		options: serveOptions{Store: "storage/baori.db", StoreConfig: ".baori/store.json"},
 		logger:  slog.New(slog.DiscardHandler), clock: fixedClock{},
 		env: func(key string) string { return env[key] },
 	}

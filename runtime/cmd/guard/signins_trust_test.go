@@ -33,7 +33,7 @@ func signInServing(t *testing.T, text string) (serving, *bytes.Buffer) {
 	}
 	var logged bytes.Buffer
 	return serving{
-		options: serveOptions{entries: filepath.Join(folder, "entries.json"), addr: "localhost:4317"},
+		options: serveOptions{Entries: filepath.Join(folder, "entries.json"), Addr: "localhost:4317"},
 		logger:  slog.New(slog.NewTextHandler(&logged, nil)), env: func(key string) string { return values[key] },
 	}, &logged
 }

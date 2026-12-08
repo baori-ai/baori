@@ -1,7 +1,6 @@
 package agentimage
 
 import (
-	"crypto/ecdsa"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
@@ -83,7 +83,7 @@ type Record struct {
 // Trust is what a record is checked with: the customer's key and Baori's release key, and the customer repository
 // the images must be in, empty for any.
 type Trust struct {
-	Customer, Release *ecdsa.PublicKey
+	Customer, Release cryptojob.PublicKey
 	Repository        string
 }
 
@@ -174,7 +174,7 @@ func CheckPinned(s Signed, bundle PinImage, trust Trust) (string, error) {
 	return runtime, nil
 }
 
-func (p PinImage) check(key *ecdsa.PublicKey) (string, error) {
+func (p PinImage) check(key cryptojob.PublicKey) (string, error) {
 	repository, digest, err := imagesig.ParseRef(p.Image)
 	if err != nil {
 		return "", fmt.Errorf("the image is not named by digest: %w", err)

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/crypto/vendor-schemes.schema.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori vendor and protocol schemes",
+  "description": "Every algorithm Baori uses that a vendor or a protocol fixes, not Baori (D171). Each entry says why and names the files allowed to use it; any other use outside the crypto jobs fails the crypto-through-jobs rule. An entry without a reason is refused.",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["name", "algorithm", "kind", "reason", "files"],
+    "properties": {
+      "name": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+        "description": "The scheme name, unique in the list."
+      },
+      "algorithm": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]*(,[a-z0-9][a-z0-9-]*)*$",
+        "description": "The algorithm the vendor or protocol fixes; several are joined with a comma."
+      },
+      "kind": {
+        "enum": ["vendor", "protocol"],
+        "description": "vendor: a vendor's own signing or checksum; protocol: fixed by a standard or protocol."
+      },
+      "reason": {
+        "type": "string",
+        "minLength": 10,
+        "maxLength": 400,
+        "description": "Why Baori cannot choose the algorithm here, in one plain sentence."
+      },
+      "files": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "pattern": "^(runtime|packages)/[A-Za-z0-9._/-]+\\.(go|ts|json)$"
+        },
+        "description": "The repository paths allowed to use this scheme."
+      }
+    }
+  }
+}

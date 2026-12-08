@@ -22,7 +22,7 @@ func (c *controlledHost) TicketVerdict() (seams.Verdict, error) { return c.verdi
 
 // AC-10 AC-15 AC-33.
 func TestAC10AC15AC33ATicketIsRefusedUnderStopHeldUnderEmergencyStopAndAcceptedUnderPause(t *testing.T) {
-	path := tickets.Path + tickets.Token(keys().Ticket, ref())
+	path := tickets.Path + tickets.Token(keys(t).Ticket, ref())
 	for _, c := range []struct {
 		name    string
 		verdict seams.Verdict
@@ -39,7 +39,7 @@ func TestAC10AC15AC33ATicketIsRefusedUnderStopHeldUnderEmergencyStopAndAcceptedU
 		t.Run(c.name, func(t *testing.T) {
 			h := &controlledHost{host: host{first: true}, verdict: c.verdict, err: c.err}
 			clock := now()
-			handler := tickets.Handler(h, keys().Ticket, func() time.Time { return clock }, slog.New(slog.DiscardHandler))
+			handler := tickets.Handler(h, keys(t).Ticket, func() time.Time { return clock }, slog.New(slog.DiscardHandler))
 			got := post(t, handler, http.MethodPost, path, "application/json", `{"verified":true}`)
 			if got.Code != c.status || !strings.Contains(got.Body.String(), c.reply) || len(h.answers) != c.taken {
 				t.Errorf("got %d %s with %d answers taken", got.Code, got.Body.String(), len(h.answers))
@@ -49,7 +49,7 @@ func TestAC10AC15AC33ATicketIsRefusedUnderStopHeldUnderEmergencyStopAndAcceptedU
 			}
 		})
 	}
-	bad := post(t, tickets.Handler(&controlledHost{verdict: seams.Verdict{Outcome: seams.OutcomeRefuse}}, keys().Ticket,
+	bad := post(t, tickets.Handler(&controlledHost{verdict: seams.Verdict{Outcome: seams.OutcomeRefuse}}, keys(t).Ticket,
 		now, slog.New(slog.DiscardHandler)), http.MethodPost, path+"x", "application/json", `{}`)
 	if bad.Code != http.StatusNotFound || strings.Contains(bad.Body.String(), "stopped") {
 		t.Errorf("a bad token under stop gave %d %s", bad.Code, bad.Body.String())

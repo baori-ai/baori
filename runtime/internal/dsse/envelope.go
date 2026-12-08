@@ -15,9 +15,7 @@ const maxSignatures = 8
 // decimal. A signature always covers these bytes, never the payload alone.
 func PAE(payloadType string, payload []byte) []byte {
 	head := "DSSEv1 " + strconv.Itoa(len(payloadType)) + " " + payloadType + " " + strconv.Itoa(len(payload)) + " "
-	out := make([]byte, 0, len(head)+len(payload))
-	out = append(out, head...)
-	return append(out, payload...)
+	return append([]byte(head), payload...)
 }
 
 // StrictBase64 decodes standard base64 with padding and refuses anything else, line breaks included.

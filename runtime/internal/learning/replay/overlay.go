@@ -4,6 +4,7 @@ import (
 	"context"
 	"maps"
 	"slices"
+	"strings"
 	"sync"
 
 	kfake "github.com/baori-ai/baori/runtime/internal/knowledge/fake"
@@ -115,9 +116,18 @@ func (o *memoryOverlay) get(ctx context.Context, key memwire.Key) (memwire.Recor
 	return o.back.Get(ctx, key)
 }
 
+// PutIfVersion stores in the trial. A put that replaces another key drops that record from the trial too, whether it
+// stored or the newer record won, as a store does in one transaction.
 func (o *memoryOverlay) PutIfVersion(ctx context.Context, put memwire.Put) (memwire.PutResult, error) {
+	replaces, err := put.CheckReplaces()
+	if err != nil {
+		return memwire.PutResult{}, err
+	}
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	if replaces {
+		defer o.drop(ctx, *put.Replaces)
+	}
 	current, _, err := o.get(ctx, put.Key)
 	if err != nil {
 		return memwire.PutResult{}, err
@@ -240,6 +250,29 @@ func (o *memoryOverlay) Count(ctx context.Context, of memwire.CountOf) (int, err
 		}
 	}
 	return n, nil
+}
+
+// ScanRelock gives the guard's page with the trial over it: a record the trial holds in place of the guard's, a record
+// it deleted left out, and a record only the trial holds added where it sorts within the page.
+func (o *memoryOverlay) ScanRelock(ctx context.Context, scan memwire.RelockScan) (memwire.RelockPage, error) {
+	page, err := o.back.ScanRelock(ctx, scan)
+	if err != nil {
+		return memwire.RelockPage{}, err
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	found := slices.DeleteFunc(page.Records, func(r memwire.Record) bool { return o.shadowed(r.Key) })
+	for key, record := range o.front {
+		if key.Tenant == scan.Tenant && key.Memory == scan.Memory && key.SubjectKind == scan.Kind &&
+			key.SubjectDigest > scan.After && (page.Done || key.SubjectDigest <= page.Next) {
+			found = append(found, record)
+		}
+	}
+	slices.SortFunc(found, func(a, b memwire.Record) int {
+		return strings.Compare(a.Key.SubjectDigest, b.Key.SubjectDigest)
+	})
+	page.Records = found
+	return page, nil
 }
 
 func counted(key memwire.Key, of memwire.CountOf) bool {

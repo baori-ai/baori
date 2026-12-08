@@ -177,18 +177,28 @@ func prepared(store *Store, given Line) (line, error) {
 		return line{}, err
 	}
 	shape.MaxKb = s.MaxKb
-	digest := memory.NoSubject
-	if s.SubjectKind != "" {
-		if given.SubjectUntrusted {
-			return line{}, memory.UntrustedSubject(s.Memory, given.SubjectReads)
-		}
-		id, err := memory.SubjectOf(s.Memory, given.Subject)
-		if err != nil {
-			return line{}, err
-		}
-		digest = memory.Digest(store.Key, s.SubjectKind, id)
+	digest, err := subjectDigest(store, given)
+	if err != nil {
+		return line{}, err
 	}
 	return line{Line: given, shape: shape, key: memory.KeyOf(s.Memory, s.SubjectKind, digest)}, nil
+}
+
+// subjectDigest is the digest a line's record is kept under: NoSubject for a memory with no subject, else the digest of
+// the trusted subject id under the store's key.
+func subjectDigest(store *Store, given Line) (string, error) {
+	s := given.Step
+	if s.SubjectKind == "" {
+		return memory.NoSubject, nil
+	}
+	if given.SubjectUntrusted {
+		return "", memory.UntrustedSubject(s.Memory, given.SubjectReads)
+	}
+	id, err := memory.SubjectOf(s.Memory, given.Subject)
+	if err != nil {
+		return "", err
+	}
+	return memory.Digest(store.Key, s.SubjectKind, id)
 }
 
 func shapeText(s *plan.Step) []byte {

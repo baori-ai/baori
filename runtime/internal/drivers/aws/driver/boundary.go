@@ -73,12 +73,7 @@ func BoundaryPolicy(account string) (string, error) {
 	scope := "*:" + account
 	logs := "arn:aws:logs:" + scope + ":log-group:/aws/lambda/baori-*"
 	secret := "arn:aws:secretsmanager:" + scope + ":secret:"
-	statements := []boundaryStatement{
-		{Sid: "Items", Action: []string{
-			"dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem",
-		}, Resource: []string{"arn:aws:dynamodb:" + scope + ":table/baori-*"}},
-		{Sid: "Objects", Action: []string{"s3:GetObject", "s3:PutObject"}, Resource: []string{"arn:aws:s3:::baori-*/*"}},
-		{Sid: "Secrets", Action: []string{getSecret}, Resource: []string{secret + "baori/*"}},
+	statements := append(dataUse(scope, secret), []boundaryStatement{
 		{Sid: "DataAPI", Action: []string{"rds-data:*"}, Resource: []string{everyResource}},
 		{Sid: "Schedules", Action: []string{
 			"scheduler:CreateSchedule", "scheduler:UpdateSchedule", "scheduler:DeleteSchedule",
@@ -95,7 +90,7 @@ func BoundaryPolicy(account string) (string, error) {
 			Sid: "InvokeFunctions", Action: []string{"lambda:InvokeFunction"},
 			Resource: []string{"arn:aws:lambda:" + scope + ":function:baori-*"},
 		},
-	}
+	}...)
 	statements = append(statements, environmentUse(account, scope)...)
 	for at := range statements {
 		statements[at].Effect = allow
@@ -106,6 +101,22 @@ func BoundaryPolicy(account string) (string, error) {
 	})
 	out, err := json.Marshal(map[string]any{"Version": policyVersion, "Statement": statements})
 	return string(out), err
+}
+
+// dataUse is what the roles use of items, objects and secrets, with the key store Baori only adds keys to.
+func dataUse(scope, secret string) []boundaryStatement {
+	return []boundaryStatement{
+		{Sid: "Items", Action: []string{
+			"dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem",
+		}, Resource: []string{"arn:aws:dynamodb:" + scope + ":table/baori-*"}},
+		{Sid: "Objects", Action: []string{"s3:GetObject", "s3:PutObject"}, Resource: []string{"arn:aws:s3:::baori-*/*"}},
+		{Sid: "Secrets", Action: []string{getSecret}, Resource: []string{secret + "baori/*"}},
+		{
+			Sid: "KeyStore", Action: []string{"secretsmanager:CreateSecret", "secretsmanager:TagResource"},
+			Resource: []string{secret + keyStorePrefix + "*"},
+		},
+		{Sid: "KeyStoreList", Action: []string{"secretsmanager:ListSecrets"}, Resource: []string{everyResource}},
+	}
 }
 
 // environmentUse is what an environment role uses of what attach made: its baori- queues, and the secret RDS keeps a

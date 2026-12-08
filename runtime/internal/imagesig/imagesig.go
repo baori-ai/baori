@@ -5,10 +5,14 @@
 // base64Signature form) or, for images signed before the bundle became the one format, a plain base64 signature. The
 // payload and signature travel with the image, so nothing here reaches a registry. The connector and every driver call
 // this verifier.
+//
+// An image Baori itself makes (the runtime and connector images of the release root) also carries Baori's own two
+// long-lived locks (C3, FR-15): an ECDSA P-256 and an ML-DSA-65 signature over the DSSE PAE of the same payload, each
+// naming its key id. SignLocks makes them and CheckLocks checks them by the two-lock rule of cryptojob/twolock; the
+// cosign signature beside them stays as the registry protocol needs.
 package imagesig
 
 import (
-	"crypto/ecdsa"
 	"crypto/sha256"
 	"encoding/asn1"
 	"encoding/base64"
@@ -17,7 +21,11 @@ import (
 	"fmt"
 	"math/big"
 	"strings"
+	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/suite"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/twolock"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 )
 
@@ -59,22 +67,22 @@ type simpleSigning struct {
 // ParseKey reads the cosign PEM public key, an ECDSA P-256 key in PKIX form, through the one key parser and scheme
 // rule of internal/dsse: the key enters a dsse key set under ecdsa-p256-sha256, so a key that set refuses is refused
 // here too. Empty input is ErrNoKey.
-func ParseKey(pemBytes []byte) (*ecdsa.PublicKey, error) {
+func ParseKey(pemBytes []byte) (cryptojob.PublicKey, error) {
 	if len(strings.TrimSpace(string(pemBytes))) == 0 {
-		return nil, ErrNoKey
+		return cryptojob.PublicKey{}, ErrNoKey
 	}
 	entry, err := dsse.KeyFromPEM(imageKeyID, dsse.SchemeECDSAP256SHA256, pemBytes)
+	if err == nil {
+		_, err = dsse.NewKeySet(entry)
+	}
 	if err != nil {
-		return nil, errNotP256
+		return cryptojob.PublicKey{}, errNotP256
 	}
-	if _, err := dsse.NewKeySet(entry); err != nil {
-		return nil, errNotP256
+	k, err := cryptojob.ParsePublicPEM(pemBytes, "")
+	if err != nil {
+		return cryptojob.PublicKey{}, errNotP256
 	}
-	key, ok := entry.Public.(*ecdsa.PublicKey)
-	if !ok {
-		return nil, errNotP256
-	}
-	return key, nil
+	return k, nil
 }
 
 // imageKeyID names the customer's image key inside its dsse key set.
@@ -106,8 +114,8 @@ func ParseRef(ref string) (repository, digest string, err error) {
 // CheckImage is the one image check every deploy path runs: a trusted key must be set, the image must be named
 // repository@sha256:<64 hex>, the payload and signature must verify against key for that digest, and a payload that
 // names a docker-reference must name the image's repository, any tag aside.
-func CheckImage(key *ecdsa.PublicKey, repository, digest string, payload, signature []byte) error {
-	if key == nil {
+func CheckImage(key cryptojob.PublicKey, repository, digest string, payload, signature []byte) error {
+	if key.ID == "" {
 		return ErrNoKey
 	}
 	ref := repository
@@ -139,17 +147,29 @@ func repositoryOf(reference string) string {
 
 // Verify checks that payload is a cosign simple-signing document naming digest and that signature, a cosign bundle or
 // raw or base64 ASN.1 DER, is ECDSA P-256 over SHA-256 of payload by key.
-func Verify(key *ecdsa.PublicKey, digest string, payload, signature []byte) error {
+func Verify(key cryptojob.PublicKey, digest string, payload, signature []byte) error {
 	_, err := verified(key, digest, payload, signature)
 	return err
 }
 
-func verified(key *ecdsa.PublicKey, digest string, payload, signature []byte) (simpleSigning, error) {
-	var document simpleSigning
-	if key == nil {
-		return document, ErrNoKey
+func verified(key cryptojob.PublicKey, digest string, payload, signature []byte) (simpleSigning, error) {
+	if key.ID == "" {
+		return simpleSigning{}, ErrNoKey
 	}
-	if len(payload) == 0 || len(signature) == 0 {
+	if len(signature) == 0 {
+		return simpleSigning{}, ErrUnsigned
+	}
+	document, err := documentOf(digest, payload)
+	if err != nil {
+		return document, err
+	}
+	return document, signedBy(key, payload, signature)
+}
+
+// documentOf reads payload as a cosign simple-signing document naming digest.
+func documentOf(digest string, payload []byte) (simpleSigning, error) {
+	var document simpleSigning
+	if len(payload) == 0 {
 		return document, ErrUnsigned
 	}
 	if err := json.Unmarshal(payload, &document); err != nil {
@@ -162,18 +182,66 @@ func verified(key *ecdsa.PublicKey, digest string, payload, signature []byte) (s
 	if !validDigest(digest) || signed != digest {
 		return document, fmt.Errorf("%w: signed %s, deploying %q", ErrDigestMismatch, signed, digest)
 	}
-	return document, signedBy(key, payload, signature)
+	return document, nil
+}
+
+// LockPayloadType is the DSSE payload type Baori's two locks on an image payload sign under: the release type, since
+// only Baori's own release images carry them.
+const LockPayloadType = "application/vnd.baori.release.v1+json"
+
+// SignLocks signs an image's simple-signing payload with both long-lived locks of Baori's key generation g, over the
+// DSSE PAE of LockPayloadType and the payload. Each signature names its key id.
+func SignLocks(g twolock.Generation, payload []byte) ([]twolock.WireSignature, error) {
+	sigs, err := twolock.Sign(g, twolock.PAE(LockPayloadType, payload))
+	if err != nil {
+		return nil, err
+	}
+	return twolock.ToWire(sigs), nil
+}
+
+// CheckLocks is the check of an image Baori made: the image must be named repository@sha256:<64 hex>, the payload
+// must be a simple-signing document naming that digest and, when it names one, that repository, and locks must pass
+// the two-lock rule under keys at now: every lock the suite requires, valid, from one generation. It gives the
+// generation that passed. One lock alone, a cosign signature alone or a Sigstore signature alone never passes.
+func CheckLocks(keys twolock.KeySet, repository, digest string, payload []byte, locks []twolock.WireSignature,
+	now time.Time,
+) (string, error) {
+	if keys == nil {
+		return "", ErrNoKey
+	}
+	name, _, err := ParseRef(repository + "@" + digest)
+	if err != nil {
+		return "", err
+	}
+	document, err := documentOf(digest, payload)
+	if err != nil {
+		return "", err
+	}
+	if signed := document.Critical.Identity.Reference; signed != "" && repositoryOf(signed) != name {
+		return "", fmt.Errorf("%w: signed for %s, deploying %s", ErrRepositoryMismatch, signed, name)
+	}
+	if len(locks) == 0 {
+		return "", ErrUnsigned
+	}
+	sigs, err := twolock.FromWire(locks)
+	if err != nil {
+		return "", fmt.Errorf("%w: %w", ErrSignatureUnreadable, err)
+	}
+	generation, err := twolock.Verify(keys, twolock.PAE(LockPayloadType, payload), sigs, now)
+	if err != nil {
+		return "", fmt.Errorf("%w: %w", ErrWrongKey, err)
+	}
+	return generation, nil
 }
 
 // signedBy checks that the signature over the payload was made by key: ErrSignatureUnreadable when it cannot be read,
 // ErrWrongKey only when it reads and another key made it.
-func signedBy(key *ecdsa.PublicKey, payload, signature []byte) error {
+func signedBy(key cryptojob.PublicKey, payload, signature []byte) error {
 	der, err := derOf(signature)
 	if err != nil {
 		return err
 	}
-	sum := sha256.Sum256(payload)
-	if !ecdsa.VerifyASN1(key, sum[:], der) {
+	if cryptojob.Verify(suite.JobSignRequest, key, payload, cryptojob.Signature{KeyID: key.ID, Value: der}) != nil {
 		return ErrWrongKey
 	}
 	return nil

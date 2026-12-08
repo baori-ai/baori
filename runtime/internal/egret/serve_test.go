@@ -203,7 +203,7 @@ func TestRandomShape(t *testing.T) {
 }
 
 // TestEgretClientPinsTheCA proves the Egret client trusts a pinned CA given as PEM or as base64 of the PEM, refuses a
-// value that is neither or holds no certificate, and falls back to the default client with none.
+// value that is neither or holds no certificate, and with none trusts the system roots through the same Baori client.
 func TestEgretClientPinsTheCA(t *testing.T) {
 	server := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	defer server.Close()
@@ -226,8 +226,8 @@ func TestEgretClientPinsTheCA(t *testing.T) {
 	if _, err := egretClient("-----BEGIN NOTHING-----"); err == nil {
 		t.Fatalf("a CA with no certificate was read")
 	}
-	if client, err := egretClient(""); client != nil || err != nil || (serveConfig{}).httpClient() != http.DefaultClient {
-		t.Fatalf("no CA did not fall back to the default client")
+	if client, err := egretClient(""); client == nil || err != nil || (serveConfig{}).httpClient() != http.DefaultClient {
+		t.Fatalf("no CA did not give the Baori client over the system roots")
 	}
 	values := goodEnv(t, filepath.Join(t.TempDir(), "state.json"))
 	values["BAORI_EGRET_CA"] = "%%%"

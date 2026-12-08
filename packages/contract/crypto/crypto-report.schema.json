@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/crypto/crypto-report.schema.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori crypto report",
+  "description": "What protects a Baori server right now, the one shape baori crypto prints, GET /api/crypto serves and the living-view Crypto page shows. It names algorithms, key ids, dates and counts only: no field can hold key material, a secret, a sealed value or personal data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "suite",
+    "floor",
+    "effectiveFloor",
+    "jobs",
+    "stillAccepted",
+    "vendorSchemes",
+    "spare",
+    "spareText",
+    "connections",
+    "keys",
+    "relock",
+    "singleLockRecords",
+    "keyStore",
+    "strict",
+    "generatedAt"
+  ],
+  "properties": {
+    "suite": { "$ref": "#/$defs/version", "description": "The suite version this server states." },
+    "floor": { "$ref": "#/$defs/version", "description": "The floor of the shipped suite." },
+    "effectiveFloor": {
+      "$ref": "#/$defs/version",
+      "description": "The floor in use: the higher of the shipped floor and the customer's stricter setting."
+    },
+    "jobs": {
+      "type": "array",
+      "description": "Each job and the algorithm doing it.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["job", "algorithm"],
+        "properties": {
+          "job": { "$ref": "#/$defs/job" },
+          "algorithm": { "$ref": "#/$defs/name" }
+        }
+      }
+    },
+    "stillAccepted": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["job", "algorithm", "endDate"],
+        "properties": {
+          "job": { "$ref": "#/$defs/job" },
+          "algorithm": { "$ref": "#/$defs/name" },
+          "endDate": { "$ref": "#/$defs/date" }
+        }
+      }
+    },
+    "vendorSchemes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "algorithm", "kind", "inUse"],
+        "properties": {
+          "name": { "$ref": "#/$defs/name" },
+          "algorithm": { "type": "string", "pattern": "^[a-z0-9][a-z0-9,-]{0,127}$" },
+          "kind": { "enum": ["vendor", "protocol"] },
+          "inUse": { "type": "boolean" }
+        }
+      }
+    },
+    "spare": {
+      "type": "null",
+      "description": "The spare long-lived algorithm; null until one exists."
+    },
+    "spareText": { "const": "no spare yet" },
+    "connections": {
+      "type": "array",
+      "description": "What each connection really agreed. An empty list reads as no agreement yet.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "destination",
+          "class",
+          "tlsVersion",
+          "keyExchange",
+          "postQuantum",
+          "observedAt"
+        ],
+        "properties": {
+          "destination": { "type": "string", "pattern": "^[A-Za-z0-9._:-]{1,255}$" },
+          "class": { "enum": ["baori", "vendor"] },
+          "tlsVersion": { "type": "string", "pattern": "^[0-9]\\.[0-9]$" },
+          "keyExchange": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+          "postQuantum": { "type": "boolean" },
+          "observedAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "keys": {
+      "type": "array",
+      "description": "Key generations by id and dates, never key material.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "purpose",
+          "keyId",
+          "algorithm",
+          "generation",
+          "validFrom",
+          "announceAt",
+          "validTo",
+          "nextChangeDue",
+          "overdue"
+        ],
+        "properties": {
+          "purpose": { "enum": ["server-signing", "memory-seal", "link-seal", "held-seal"] },
+          "keyId": { "type": "string", "pattern": "^[A-Za-z0-9:._-]{1,35}$" },
+          "algorithm": { "$ref": "#/$defs/name" },
+          "generation": { "type": "string", "maxLength": 64 },
+          "validFrom": { "type": "string", "format": "date-time" },
+          "announceAt": { "type": ["string", "null"], "format": "date-time" },
+          "validTo": { "type": ["string", "null"], "format": "date-time" },
+          "nextChangeDue": { "type": ["string", "null"], "format": "date-time" },
+          "overdue": { "type": "boolean" }
+        }
+      }
+    },
+    "relock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["running", "keyId", "remaining"],
+      "description": "The re-lock sweep that moves sealed values to the newest memory key.",
+      "properties": {
+        "running": { "type": "boolean" },
+        "keyId": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9:._-]{1,35}$" },
+        "remaining": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "singleLockRecords": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many stored records carry a single customer lock beside Baori's two (C4)."
+    },
+    "keyStore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["backend", "persistent"],
+      "properties": {
+        "backend": { "enum": ["filestore", "awssm", "memory"] },
+        "persistent": { "type": "boolean" }
+      }
+    },
+    "strict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["floor", "requestLocks"],
+      "description": "The customer's stricter setting in use; null fields mean the suite's own value.",
+      "properties": {
+        "floor": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/version" }] },
+        "requestLocks": { "enum": [1, 2] }
+      }
+    },
+    "generatedAt": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "version": { "type": "string", "pattern": "^[0-9]{4}\\.(0?[1-9]|1[0-2])$" },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9+-]{0,127}$" },
+    "job": {
+      "enum": [
+        "transit",
+        "signing.longLived",
+        "signing.request",
+        "sealing",
+        "mac",
+        "keyedDigest",
+        "kdf",
+        "digest"
+      ]
+    }
+  }
+}

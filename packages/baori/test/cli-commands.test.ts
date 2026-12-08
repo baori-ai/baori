@@ -52,3 +52,13 @@ void test('EF-21T: logs, pull, gate and policy:remove-limits are registered and 
   )
   assert.match(main, /from '\.\/policy\/remove-limits-command\.js'/u)
 })
+
+// @obligation AC-50
+// @obligation AC-60
+void test('AC-50 AC-60: crypto and crypto:export-keys are registered and served by the crypto modules', () => {
+  assert.match(rowOf('crypto'), /cryptoRun\(rest, io\)/u)
+  assert.match(main, /from '\.\/crypto\/crypto-command\.js'/u)
+  assert.match(rowOf('crypto:export-keys'), /exportKeysCommand\(exportKeysFlagsOf\(rest\), io\)/u)
+  assert.match(main, /from '\.\/crypto\/export-keys-command\.js'/u)
+  assert.ok(!main.includes("['keys:export',"), 'no keys:export alias (C9)')
+})

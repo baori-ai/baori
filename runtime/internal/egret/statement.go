@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"slices"
+	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/dsse"
 )
 
 // EgretStatement is Egret's business facts for one server (AF-D113, AF-D164), the protocol/egret-statement.json
@@ -184,4 +187,62 @@ func (c Call) Valid() error {
 		return ErrRefused
 	}
 	return nil
+}
+
+// VerifyStatement checks a signed Egret statement: its signature under the statement key in force, or under a key a
+// rotation replaced when the statement was issued before that rotation (a statement issued later under a retired key
+// is refused with the dsse code); then the closed statement shape (document-shape), then its window, refused with
+// statement-expired. Nothing reads the payload before the signature passes. Its audit checkpoint is checked against
+// the last recorded by the caller.
+func VerifyStatement(pinned Pinned, raw string, now time.Time) (Verified, EgretStatement, error) {
+	return verifyStatement(pinned, nil, raw, now)
+}
+
+// VerifyStatementFor is VerifyStatement that also checks who the statement is for: after its signature and shape, and
+// before its window, the audience it names must be for expected: always this server's name, and its project once
+// expected names one (a trust policy in force does). A statement for another server, or for another project once
+// there is one, is refused with statement-audience-mismatch. An expected audience with no server is not set, so it
+// fails closed: every statement is refused.
+func VerifyStatementFor(pinned Pinned, expected StatementAudience, raw string, now time.Time) (Verified,
+	EgretStatement, error,
+) {
+	return verifyStatement(pinned, &expected, raw, now)
+}
+
+func verifyStatement(pinned Pinned, expected *StatementAudience, raw string, now time.Time) (Verified,
+	EgretStatement, error,
+) {
+	verified, err := verifyShape(pinned.keys, dsse.PayloadTypeC9EgretStatement, raw, nil, now)
+	if err != nil {
+		verified, err = pinned.verifyRetired(raw, now, err)
+	}
+	if err != nil {
+		return Verified{}, EgretStatement{}, err
+	}
+	statement, err := ReadEgretStatement(verified.Payload)
+	if err != nil {
+		return Verified{}, EgretStatement{}, ErrShape
+	}
+	if expected != nil && !expected.Names(statement.Audience) {
+		return Verified{}, EgretStatement{}, ErrStatementAudience
+	}
+	if verified.Fresh.Within(now, LifetimeOf(dsse.PayloadTypeC9EgretStatement)) != nil {
+		return Verified{}, EgretStatement{}, ErrStatementExpired
+	}
+	return verified, statement, nil
+}
+
+// verifyRetired verifies a statement under each retired key whose rotation came after the statement was issued. With
+// none, the first refusal stands.
+func (p Pinned) verifyRetired(raw string, now time.Time, first error) (Verified, error) {
+	for _, old := range p.retired {
+		verified, err := verifyShape(old.keys, dsse.PayloadTypeC9EgretStatement, raw, nil, now)
+		if err != nil {
+			continue
+		}
+		if issued, ok := readUTC(verified.Fresh.IssuedAt); ok && issued.Before(old.until) {
+			return verified, nil
+		}
+	}
+	return Verified{}, first
 }

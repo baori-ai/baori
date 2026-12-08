@@ -1,11 +1,11 @@
 package main
 
 import (
-	"crypto/ecdsa"
 	"errors"
 	"log/slog"
 	"os"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	awsdriver "github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
 	"github.com/baori-ai/baori/runtime/internal/drivers/server"
@@ -20,7 +20,7 @@ type Engine func(Flags, drivers.ImageRef) (server.Engine, error)
 // installs, empty for an estimate.
 type Options struct {
 	Flags  Flags
-	Key    *ecdsa.PublicKey
+	Key    cryptojob.PublicKey
 	Log    *slog.Logger
 	Engine Engine
 	Env    func(string) string

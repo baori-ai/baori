@@ -1,0 +1,26 @@
+{
+  "id": "D-01M99FSVSXJ7PXD4F6WGM4B5EZ",
+  "category": "implementation",
+  "title": "Slice W-strict-cli failed its gate after its last attempt",
+  "context": "The slice gate for workstream W-strict-cli failed: lint: `npm exec -- eslint packages/baori/src/cli/crypto/export-keys-command.ts packages/baori/src/compile/config/project-config.ts packages/baori/src/project/define-config.ts packages/baori/test/cli-crypto-export-keys.test.ts packages/baori/test/crypto-stricter-config.test.ts` exited 1: npm notice run 'eslint' packages/baori/src/cli/crypto/export-keys-command.ts packages/baori/src/compile/config/project-config.ts packages/baori/src/project/define-config.ts packages/baori/test/cli-crypto-export-keys.test.ts packages/baori/test/crypto-stricter-config.test.ts | /Users/haiderlasani/Desktop/projects/baori/baori/packages/baori/src/cli/crypto/export-keys-command.ts | 49:8  error  Function 'exportKeysFlagsOf' has a complexity of 11. Maximum allowed is 10            complexity | 107:1  error  Async function 'presenceStatement' has too many parameters (4). Maximum allowed is 3  max-params | ✖ 2 problems (2 errors, 0 warnings)",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-08T00:10:37.757Z",
+  "status": "resolved",
+  "change": "01M99A06WQKJFJACHJSSXE0XX1",
+  "workstream": "W-strict-cli",
+  "chosen": "redispatch",
+  "rationale": "Chief rule: gate failures are fixed by the slice agent and the gate rerun",
+  "resolved_at": "2026-12-08T00:13:00.539Z"
+}

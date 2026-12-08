@@ -1,0 +1,26 @@
+{
+  "id": "D-01M99FY733058RF8A826TQ9ZXS",
+  "category": "implementation",
+  "title": "Slice W-drill failed its gate after its last attempt",
+  "context": "The slice gate for workstream W-drill failed: tests: `node scripts/slice-tests.mjs runtime/internal/cryptojob/drill/drill_test.go test/crypto-swap-drill-go-proof.test.ts` exited 1: # fail 1 | # cancelled 0 | # skipped 0 | # todo 0 | # duration_ms 3956.541459",
+  "options": [
+    {
+      "option_key": "redispatch",
+      "label": "Dispatch the slice again",
+      "trade_off": "more build time"
+    },
+    {
+      "option_key": "drop",
+      "label": "Drop the slice from this change",
+      "trade_off": "its criteria stay open"
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-08T00:13:00.388Z",
+  "status": "resolved",
+  "change": "01M99A06WQKJFJACHJSSXE0XX1",
+  "workstream": "W-drill",
+  "chosen": "redispatch",
+  "rationale": "Chief: option A. Keep the binary symbol check in the gate (it is the real AC-57 proof, security lens); rerun the W-drill gate once W-egret's guard build is fixed. No W-drill code change.",
+  "resolved_at": "2026-12-08T00:13:31.323Z"
+}

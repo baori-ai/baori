@@ -36,6 +36,17 @@ func compose(t *testing.T, env []string, args ...string) {
 	}
 }
 
+// rawKey is a throwaway ECDSA P-256 key for what the compose containers read as a PEM file, egret.MarshalKey's input,
+// and for the person's own signature on the policy, which keeps the one lock their hardware allows.
+func rawKey(t *testing.T) *ecdsa.PrivateKey {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return key
+}
+
 // deskHTTPS writes what desk's HTTPS front door reads: a throwaway certificate and key for example.com. The
 // peers-desk-front container serves them on the compose network under that name, as a deployment's front door does,
 // so shop reaches desk at a private compose address its fence lets an agent connection reach. It gives the folder and

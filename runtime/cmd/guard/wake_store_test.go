@@ -96,8 +96,8 @@ func TestAC84AnUnreadableEntriesFileFailsGuardWakeAndCancelsNothing(t *testing.T
 func TestAC105EventBridgeWakesAreRefusedOnTheMemoryAndEmbeddedStores(t *testing.T) {
 	inProject(t, "storage/\n")
 	cases := map[string]serveOptions{
-		"memory":   {store: storeMemory, storeConfig: storeChoice, wakes: wakesEventBridge},
-		"embedded": {store: embedded.DefaultPath, storeConfig: storeChoice, wakes: wakesEventBridge},
+		"memory":   {Store: storeMemory, StoreConfig: storeChoice, Wakes: wakesEventBridge},
+		"embedded": {Store: embedded.DefaultPath, StoreConfig: storeChoice, Wakes: wakesEventBridge},
 	}
 	for name, options := range cases {
 		recorder := &wakestest.Recorder{}
@@ -121,8 +121,8 @@ func TestAC105EventBridgeWakesPassThePostgresStoreChoiceAndNameABrokenOne(t *tes
 	inProject(t, "storage/\n")
 	writeFile(t, connectionsFile, postgresConnections)
 	options := serveOptions{
-		store: embedded.DefaultPath, storeConfig: storeChoice, connections: connectionsFile,
-		wakes: wakesEventBridge,
+		Store: embedded.DefaultPath, StoreConfig: storeChoice, Connections: connectionsFile,
+		Wakes: wakesEventBridge,
 	}
 	s := serving{options: options, logger: discard(), wakes: &wakestest.Recorder{}, env: func(string) string { return "" }}
 	cases := map[string]string{postgresChoice: "reads its url from the environment", `{"store":9}`: "not a store config"}

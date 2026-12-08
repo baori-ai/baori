@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 )
 
 type noVendor struct{ t *testing.T }
@@ -23,7 +24,7 @@ func fakesRig(t *testing.T) *rig {
 	t.Helper()
 	r := newRig(t)
 	s, err := New(Config{
-		Table: table(), Store: r.store, Key: memory.Derive(bytes.Repeat([]byte{5}, 32)).SignIn, Public: public,
+		Table: table(), Store: r.store, Key: memorytest.Derive(t, bytes.Repeat([]byte{5}, 32)).SignIn, Public: public,
 		Network: func(string) http.RoundTripper { return noVendor{t} }, Now: r.clock.Now, Fakes: true,
 	})
 	if err != nil {

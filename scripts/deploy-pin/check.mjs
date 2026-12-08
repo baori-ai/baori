@@ -10,10 +10,10 @@ import {
   PIN_FILE,
   RELEASE_KEY_FILE,
   readText,
-  releaseKey,
   splitRef,
   verifies,
 } from './sign.mjs'
+import { locksVerify, releaseKey } from './locks.mjs'
 
 const hasContent = (value) => {
   if (typeof value === 'string') return value.trim() !== ''
@@ -56,7 +56,7 @@ const emptyKeys = (root) => [
 
 const emptyFields = (pin) =>
   PARTS.flatMap((part) =>
-    ['image', 'payload', 'signature']
+    ['image', 'payload', 'signature', 'locks']
       .filter((field) => !hasContent(pin?.[part]?.[field]))
       .map((field) => `${PIN_FILE} ${part}.${field} is empty`),
   )
@@ -68,8 +68,10 @@ const partProblems = ({ key, pin, part, flags }) => {
     signature: Buffer.from(pin[part].signature, 'base64'),
   }
   const problems = []
-  if (!verifies(key, image, signed))
+  if (!verifies(key.ecdsa, image, signed))
     problems.push(`${PIN_FILE} ${part} signature does not verify against ${RELEASE_KEY_FILE}`)
+  if (!locksVerify(key.records, signed.payload, pin[part].locks))
+    problems.push(`${PIN_FILE} ${part} does not carry both of Baori's release locks`)
   const published = flags[`${part}-digest`]
   if (published !== undefined && published !== image.digest)
     problems.push(`${PIN_FILE} ${part} digest is not the published ${published}`)

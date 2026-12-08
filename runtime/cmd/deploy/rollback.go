@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/ecdsa"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +10,7 @@ import (
 	"strconv"
 
 	"github.com/baori-ai/baori/runtime/cmd/deploy/agentimage"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
@@ -76,12 +76,12 @@ func redeploy(ctx context.Context, driver drivers.Driver, environment drivers.En
 // kept is a verified kept release and the customer key its image is deployed under.
 type kept struct {
 	agentimage.Chosen
-	key *ecdsa.PublicKey
+	key cryptojob.PublicKey
 }
 
 // keptRelease reads the record and gives the release to redeploy, once every release in it verifies and the
 // migration each signed payload binds agrees with the record.
-func keptRelease(f Flags, env func(string) string, release *ecdsa.PublicKey) (kept, error) {
+func keptRelease(f Flags, env func(string) string, release cryptojob.PublicKey) (kept, error) {
 	customer, err := customerKey(f.ImageKey)
 	if err != nil {
 		return kept{}, refuse(StepRollback, CodeKeyUnreadable, recoverRecord, err)
@@ -109,10 +109,10 @@ func keptRelease(f Flags, env func(string) string, release *ecdsa.PublicKey) (ke
 	return kept{Chosen: chosen, key: customer}, nil
 }
 
-func customerKey(path string) (*ecdsa.PublicKey, error) {
+func customerKey(path string) (cryptojob.PublicKey, error) {
 	pem, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
-		return nil, agentimage.ErrUnreadableFile
+		return cryptojob.PublicKey{}, agentimage.ErrUnreadableFile
 	}
 	return imagesig.ParseKey(pem)
 }

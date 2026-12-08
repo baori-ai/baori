@@ -83,6 +83,8 @@ jobs:
         run: npm install -g --ignore-scripts --no-audit --no-fund "paqad-ai@$(node -p "require('./plugins/baori/paqad-pin.json').version")"
       - name: Format, lint, typecheck, Go lint, rules, private key scan and build
         run: node scripts/checks.mjs --stage static --base "$BASE"
+      - name: Fail on a crypto suite stillAccepted entry whose end date has passed
+        run: npm run check:crypto-end-dates -w @baori/contract
 
   fast:
     needs: [scope, static]
@@ -423,6 +425,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
 
+  crypto-swap-drill:
+    needs: [scope, fast]
+    if: needs.scope.outputs.reuse != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+          cache: npm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Swap each crypto job to the test-only drill driver and back, one at a time, in Go and in Node
+        timeout-minutes: 10
+        run: node scripts/crypto-swap-drill.mjs
+
   gate:
     needs:
       [
@@ -436,6 +461,7 @@ jobs:
         listing,
         dockerproofs,
         builder-sandbox,
+        crypto-swap-drill,
       ]
     if: always()
     runs-on: ubuntu-latest

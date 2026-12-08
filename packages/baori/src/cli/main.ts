@@ -48,6 +48,8 @@ import { released, testThroughGuard, writerOf } from './release/release-seams.js
 import type { ReleaseSeams } from '../seams/release.js'
 import type { CreateSeams } from '../seams/ai-first.js'
 import { scanText } from '../scrub/index.js'
+import { cryptoRun } from './crypto/crypto-command.js'
+import { exportKeysCommand, exportKeysFlagsOf } from './crypto/export-keys-command.js'
 
 /**
  * The boundaries a test replaces: how the guard's binary is made, the person at the terminal, the
@@ -123,6 +125,8 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['hook:scrub', (_rest, io, seams) => runScrubHook(seams.stdin ?? process.stdin, writerOf(io))],
   ['policy:send', (rest, io) => policySendCommand(policySendFlagsOf(rest), io)],
   ['policy:remove-limits', (rest, io) => removeLimitsCommand(removeLimitsFlagsOf(rest), io)],
+  ['crypto', (rest, io) => cryptoRun(rest, io)],
+  ['crypto:export-keys', (rest, io) => exportKeysCommand(exportKeysFlagsOf(rest), io)],
 ])
 
 async function dispatch(args: readonly string[], io: Io, seams: CliSeams): Promise<number> {

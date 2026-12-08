@@ -51,6 +51,9 @@ type PreviousKeyRecords struct {
 	Keys   memoryrules.Rotation
 	// Older gives the digest keys of BAORI_MEMORY_KEYS_OLDER; nil reads none.
 	Older func() ([][]byte, error)
+	// Rotated gives the subject as digested under each memory key the key store keeps, the keys its rotation made
+	// too (rotation.Subjects); nil reads none.
+	Rotated func(ctx context.Context, tenant, kind, id string) ([]memorywire.Subject, error)
 }
 
 // Name names the part.
@@ -82,9 +85,35 @@ func (p PreviousKeyRecords) subjects(ctx context.Context, tenant, kind string) (
 			continue
 		}
 		seen = append(seen, key)
-		found = append(found, memorywire.Subject{
-			Tenant: tenant, SubjectKind: kind, SubjectDigest: memoryrules.Digest(key, kind, id),
-		})
+		digest, err := memoryrules.Digest(key, kind, id)
+		if err != nil {
+			return nil, err
+		}
+		found = append(found, memorywire.Subject{Tenant: tenant, SubjectKind: kind, SubjectDigest: digest})
+	}
+	return p.withRotated(ctx, found, tenant, kind, id)
+}
+
+// withRotated adds the subject under each key store memory key, each digest once and never the start key's.
+func (p PreviousKeyRecords) withRotated(ctx context.Context, found []memorywire.Subject, tenant, kind, id string) (
+	[]memorywire.Subject, error,
+) {
+	if p.Rotated == nil {
+		return found, nil
+	}
+	rotated, err := p.Rotated(ctx, tenant, kind, id)
+	if err != nil {
+		return found, err
+	}
+	startDigest, err := memoryrules.Digest(p.Start, kind, id)
+	if err != nil {
+		return found, err
+	}
+	start := memorywire.Subject{Tenant: tenant, SubjectKind: kind, SubjectDigest: startDigest}
+	for _, subject := range rotated {
+		if subject != start && !slices.Contains(found, subject) {
+			found = append(found, subject)
+		}
 	}
 	return found, nil
 }

@@ -8,13 +8,14 @@ import {
   versionedSchemas,
   versionProblems,
   VERSION_KEY,
+  versionedPath,
   type VersionRecords,
 } from '../src/index.js'
 
 // The launch rules (preLaunch: false): what the guard holds once the final contract-v1.0.0 is cut (AF-D164).
 
 const read = (path: string): string => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
-const files = Object.fromEntries(versionedSchemas.map((name) => [name, read(`schema/${name}`)]))
+const files = Object.fromEntries(versionedSchemas.map((name) => [name, read(versionedPath(name))]))
 const record = JSON.parse(read('schema-versions.json')) as VersionRecords
 const planText = files['plan.json'] ?? ''
 
@@ -97,6 +98,12 @@ void test('UE-01: after launch a proper bump passes, and a version that goes bac
   assert.ok(compareVersions('1.10.0', '1.9.9') > 0)
   assert.ok(compareVersions('1.0.0', '1.0.1') < 0)
   assert.equal(compareVersions('2.0.0', '2.0.0'), 0)
+})
+
+void test('UE-01: a version that is not semver compares as 0.0.0', () => {
+  assert.equal(compareVersions('next', '0.0.0'), 0)
+  assert.ok(compareVersions('0.0.1', 'draft') > 0)
+  assert.ok(compareVersions('', '1.0.0') < 0)
 })
 
 // @obligation AC-4

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/scale"
+	"github.com/baori-ai/baori/runtime/cmd/guard/serveflags"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
@@ -23,7 +24,7 @@ import (
 )
 
 // scaleCommandName is guard scale, the one-server half of baori test --scale (section 7, B17).
-const scaleCommandName = "scale"
+const scaleCommandName = serveflags.Scale
 
 // scaleInput is a project's scale/<agent>.json: the run input, and the answer each slow step's ticket is given.
 type scaleInput struct {
@@ -39,11 +40,11 @@ func runScale(ctx context.Context, args []string, out io.Writer, logger *slog.Lo
 	if err != nil {
 		return err
 	}
-	p, err := scalePlan(options.plans, options.agent)
+	p, err := scalePlan(options.Plans, options.Agent)
 	if err != nil {
 		return err
 	}
-	in, err := readScaleInput(options.scaleInput)
+	in, err := readScaleInput(options.ScaleInput)
 	if err != nil {
 		return err
 	}
@@ -199,9 +200,9 @@ func (r scaler) killedMidBatch(ctx context.Context) (scale.Life, error) {
 // serving is the guard of one scale run: the project's flags, the lanes, the store and the clock given.
 func (r scaler) serving(lanes, storeFile string, clock scheduler.Clock) serving {
 	s := r.base
-	s.options.lanes, s.options.store = lanes, storeFile
+	s.options.Lanes, s.options.Store = lanes, storeFile
 	if storeFile != storeMemory {
-		s.options.runFolders = filepath.Join(r.work, "runs")
+		s.options.RunFolders = filepath.Join(r.work, "runs")
 	}
 	if clock != nil {
 		s.clock = clock

@@ -3,14 +3,16 @@ package egret
 import (
 	"bytes"
 	"crypto"
-	"crypto/ecdsa"
-	"crypto/elliptic"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"slices"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/twolock"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
+	"github.com/baori-ai/baori/runtime/internal/egret/lockset"
 )
 
 // rootKeyID is the key id the root key is pinned under when it is given as a bare public key.
@@ -26,7 +28,7 @@ type Pinned struct {
 
 // retiredKey is a statement key a rotation replaced: it still verifies a statement issued before until, and none after.
 type retiredKey struct {
-	key   dsse.Key
+	keys  []dsse.Key
 	until time.Time
 }
 
@@ -49,6 +51,24 @@ func NewPinnedKeys(root *dsse.Key, keys ...dsse.Key) (Pinned, error) {
 	return Pinned{keys: slices.Clone(keys), root: root}, nil
 }
 
+// NewPinnedLocks returns a pinned set over Egret's long-lived key records (FR-48, AC-68): its documents and
+// statements then verify by generation, and only a whole generation (every lock of the suite's signing.longLived)
+// passes. A record whose kid is not the id of its key, a key named twice or an empty list refuses the set with
+// unsupported-key. The root key stays one entry. A pinned set built from plain keys (NewPinned, NewPinnedKeys) keeps
+// the one-signature rule, as a customer's own key does (C4).
+func NewPinnedLocks(root *dsse.Key, records []twolock.KeyRecord) (Pinned, error) {
+	keys, err := lockset.Keys(records)
+	if err != nil {
+		return Pinned{}, signatureRefusal(err)
+	}
+	return NewPinnedKeys(root, keys...)
+}
+
+// Locked says whether the set verifies by generation: it is built from key records, not from plain keys.
+func (p Pinned) Locked() bool {
+	return lockset.Locked(p.keys)
+}
+
 // NewPinned returns a pinned set over P-256 document keys by key id and a P-256 root key, each declaring
 // ecdsa-p256-sha256. Any other key is left out of the set, so a document under it is refused.
 func NewPinned(root crypto.PublicKey, keys map[string]crypto.PublicKey) Pinned {
@@ -64,9 +84,17 @@ func NewPinned(root crypto.PublicKey, keys map[string]crypto.PublicKey) Pinned {
 	return pinned
 }
 
+// isP256 says whether a public key is an ECDSA P-256 key, by reading its SPKI through the crypto jobs' key reader.
 func isP256(public crypto.PublicKey) bool {
-	key, ok := public.(*ecdsa.PublicKey)
-	return ok && key.Curve == elliptic.P256()
+	if public == nil {
+		return false
+	}
+	der, err := x509.MarshalPKIXPublicKey(public)
+	if err != nil {
+		return false
+	}
+	_, err = cryptojob.ParsePublic(cryptojob.AlgECDSAP256, der, "")
+	return err == nil
 }
 
 func sortedKeys(keys map[string]crypto.PublicKey) []string {
@@ -102,11 +130,11 @@ func VerifyDocument(pinned Pinned, pt dsse.PayloadType, raw string, now time.Tim
 // expiry and freshness were checked when it was accepted, so a kept document holds after a restart exactly as it holds
 // while the runtime runs; its sequence still orders it against any newer one.
 func VerifyKept(pinned Pinned, pt dsse.PayloadType, raw string, into any) (Verified, error) {
-	return verifyShape(pinned.keys, pt, raw, into)
+	return verifyShape(pinned.keys, pt, raw, into, time.Now())
 }
 
 func verifyUnder(keys []dsse.Key, pt dsse.PayloadType, raw string, now time.Time, into any) (Verified, error) {
-	verified, err := verifyShape(keys, pt, raw, into)
+	verified, err := verifyShape(keys, pt, raw, into, now)
 	if err != nil {
 		return Verified{}, err
 	}
@@ -116,16 +144,18 @@ func verifyUnder(keys []dsse.Key, pt dsse.PayloadType, raw string, now time.Time
 	return verified, nil
 }
 
-func verifyShape(keys []dsse.Key, pt dsse.PayloadType, raw string, into any) (Verified, error) {
+// verifyShape checks the signature under the keys at now, then the shape. Under keys built from key records the
+// signature is the two-lock rule: only a whole generation passes, and now is the time key validity is read at.
+func verifyShape(keys []dsse.Key, pt dsse.PayloadType, raw string, into any, now time.Time) (Verified, error) {
 	set, err := dsse.NewKeySet(keys...)
 	if err != nil {
 		return Verified{}, signatureRefusal(err)
 	}
-	payload, err := dsse.NewVerifier(set).Verify([]byte(raw), pt)
+	payload, err := dsse.NewVerifierAt(set, func() time.Time { return now }).Verify([]byte(raw), pt)
 	if err != nil {
 		return Verified{}, signatureRefusal(err)
 	}
-	verified := Verified{Payload: payload, Type: pt, KeyID: signerOf(keys, pt, raw)}
+	verified := Verified{Payload: payload, Type: pt, KeyID: signerOf(keys, pt, raw, now)}
 	if json.Unmarshal(payload, &verified.Fresh) != nil || !verified.Fresh.shaped() {
 		return Verified{}, ErrShape
 	}
@@ -135,9 +165,13 @@ func verifyShape(keys []dsse.Key, pt dsse.PayloadType, raw string, into any) (Ve
 	return verified, nil
 }
 
-// signerOf names the pinned key that signed an envelope the full set already accepted, by verifying it under each key
-// alone through dsse.Verifier, so the sequence is kept per signer.
-func signerOf(keys []dsse.Key, pt dsse.PayloadType, raw string) string {
+// signerOf names the pinned key that signed an envelope the full set already accepted, so the sequence is kept per
+// signer. Under plain keys it verifies the envelope under each key alone through dsse.Verifier. Under key records
+// the signer is the generation that passed, named by its ECDSA lock, the lock that keeps the id a reader pins.
+func signerOf(keys []dsse.Key, pt dsse.PayloadType, raw string, now time.Time) string {
+	if lockset.Locked(keys) {
+		return lockset.Signer(keys, pt, raw, now)
+	}
 	for _, key := range keys {
 		one, err := dsse.NewKeySet(key)
 		if err != nil {
@@ -194,6 +228,10 @@ type KeyEntry struct {
 	KeyID     string `json:"keyid"`
 	Scheme    string `json:"scheme"`
 	PublicKey string `json:"public_key"`
+	// Locks is not part of a rotation document: a rotation of key records names every lock of the generation as its own
+	// entry, and the connector keeps the locks after the first here, so a restart pins the whole generation. A document
+	// that carries it is document-shape.
+	Locks []KeyEntry `json:"locks,omitempty"`
 }
 
 // statementKeyUse is the only key a rotation may change.
@@ -226,15 +264,29 @@ func (p Pinned) Rotate(raw string, now time.Time, last int64) (Pinned, Rotated, 
 	if rotation.ContractVersion != ContractVersion {
 		return Pinned{}, Rotated{}, ErrShape
 	}
-	if rotation.KeyUse != statementKeyUse || len(rotation.Keys) != 1 {
+	if rotation.KeyUse != statementKeyUse || len(rotation.Keys) != p.rotationKeys() {
 		return Pinned{}, Rotated{}, ErrStatementKeyOnly
 	}
-	applied := Rotated{Key: rotation.Keys[0], IssuedAt: verified.Fresh.IssuedAt, Sequence: verified.Fresh.Sequence}
+	if slices.ContainsFunc(rotation.Keys, func(entry KeyEntry) bool { return len(entry.Locks) > 0 }) {
+		return Pinned{}, Rotated{}, ErrShape
+	}
+	first := rotation.Keys[0]
+	first.Locks = slices.Clone(rotation.Keys[1:])
+	applied := Rotated{Key: first, IssuedAt: verified.Fresh.IssuedAt, Sequence: verified.Fresh.Sequence}
 	rotated, err := p.with(applied)
 	if err != nil {
 		return Pinned{}, Rotated{}, err
 	}
 	return rotated, applied, nil
+}
+
+// rotationKeys is how many key entries a rotation carries: one under plain keys, and one per lock of the suite under
+// key records, since a generation rotates whole.
+func (p Pinned) rotationKeys() int {
+	if p.Locked() {
+		return len(twolock.Required())
+	}
+	return 1
 }
 
 // WithRotations is the pinned set after the rotations a state kept, oldest first, so a restart pins the statement key
@@ -251,77 +303,42 @@ func (p Pinned) WithRotations(rotations []Rotated) Pinned {
 
 // with is the set after one rotation: the new key in force, and each key it replaced retired at the rotation's issue.
 func (p Pinned) with(rotation Rotated) (Pinned, error) {
-	key, err := dsse.KeyFromPEM(rotation.Key.KeyID, dsse.Scheme(rotation.Key.Scheme), []byte(rotation.Key.PublicKey))
-	if err != nil {
-		return Pinned{}, signatureRefusal(err)
-	}
 	until, ok := readUTC(rotation.IssuedAt)
 	if !ok {
 		return Pinned{}, ErrShape
 	}
-	next := Pinned{keys: []dsse.Key{key}, root: p.root, retired: slices.Clone(p.retired)}
-	for _, old := range p.keys {
-		next.retired = append(next.retired, retiredKey{key: old, until: until})
+	keys, err := p.rotatedKeys(rotation, until)
+	if err != nil {
+		return Pinned{}, err
 	}
+	next := Pinned{keys: keys, root: p.root, retired: slices.Clone(p.retired)}
+	next.retired = append(next.retired, retiredKey{keys: slices.Clone(p.keys), until: until})
 	return next, nil
 }
 
-// VerifyStatement checks a signed Egret statement: its signature under the statement key in force, or under a key a
-// rotation replaced when the statement was issued before that rotation (a statement issued later under a retired key
-// is refused with the dsse code); then the closed statement shape (document-shape), then its window, refused with
-// statement-expired. Nothing reads the payload before the signature passes. Its audit checkpoint is checked against
-// the last recorded by the caller.
-func VerifyStatement(pinned Pinned, raw string, now time.Time) (Verified, EgretStatement, error) {
-	return verifyStatement(pinned, nil, raw, now)
-}
-
-// VerifyStatementFor is VerifyStatement that also checks who the statement is for: after its signature and shape, and
-// before its window, the audience it names must be for expected: always this server's name, and its project once
-// expected names one (a trust policy in force does). A statement for another server, or for another project once
-// there is one, is refused with statement-audience-mismatch. An expected audience with no server is not set, so it
-// fails closed: every statement is refused.
-func VerifyStatementFor(pinned Pinned, expected StatementAudience, raw string, now time.Time) (Verified,
-	EgretStatement, error,
-) {
-	return verifyStatement(pinned, &expected, raw, now)
-}
-
-func verifyStatement(pinned Pinned, expected *StatementAudience, raw string, now time.Time) (Verified,
-	EgretStatement, error,
-) {
-	verified, err := verifyShape(pinned.keys, dsse.PayloadTypeC9EgretStatement, raw, nil)
-	if err != nil {
-		verified, err = pinned.verifyRetired(raw, err)
-	}
-	if err != nil {
-		return Verified{}, EgretStatement{}, err
-	}
-	statement, err := ReadEgretStatement(verified.Payload)
-	if err != nil {
-		return Verified{}, EgretStatement{}, ErrShape
-	}
-	if expected != nil && !expected.Names(statement.Audience) {
-		return Verified{}, EgretStatement{}, ErrStatementAudience
-	}
-	if verified.Fresh.Within(now, LifetimeOf(dsse.PayloadTypeC9EgretStatement)) != nil {
-		return Verified{}, EgretStatement{}, ErrStatementExpired
-	}
-	return verified, statement, nil
-}
-
-// verifyRetired verifies a statement under each retired key whose rotation came after the statement was issued. With
-// none, the first refusal stands.
-func (p Pinned) verifyRetired(raw string, first error) (Verified, error) {
-	for _, old := range p.retired {
-		verified, err := verifyShape([]dsse.Key{old.key}, dsse.PayloadTypeC9EgretStatement, raw, nil)
+// rotatedKeys is the key entries a rotation puts in force: the one key it names, or under key records the whole
+// generation it names, whose id is its ECDSA lock's key id and whose keys are valid from the rotation less the skew.
+func (p Pinned) rotatedKeys(rotation Rotated, issued time.Time) ([]dsse.Key, error) {
+	if !p.Locked() {
+		key, err := dsse.KeyFromPEM(rotation.Key.KeyID, dsse.Scheme(rotation.Key.Scheme), []byte(rotation.Key.PublicKey))
 		if err != nil {
-			continue
+			return nil, signatureRefusal(err)
 		}
-		if issued, ok := readUTC(verified.Fresh.IssuedAt); ok && issued.Before(old.until) {
-			return verified, nil
-		}
+		return []dsse.Key{key}, nil
 	}
-	return Verified{}, first
+	entries := make([]lockset.Entry, 0, 1+len(rotation.Key.Locks))
+	for _, entry := range append([]KeyEntry{rotation.Key}, rotation.Key.Locks...) {
+		entries = append(entries, lockset.Entry{KeyID: entry.KeyID, Scheme: entry.Scheme, PublicKey: entry.PublicKey})
+	}
+	records, err := lockset.Records(entries, issued.Add(-Skew))
+	if err != nil {
+		return nil, signatureRefusal(err)
+	}
+	keys, err := lockset.Keys(records)
+	if err != nil {
+		return nil, signatureRefusal(err)
+	}
+	return keys, nil
 }
 
 // Sentence says what to fix for a refusal, holding no value the refusal was about. A compact JWS tells the operator to

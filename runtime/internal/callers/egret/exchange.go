@@ -150,7 +150,8 @@ func (i *Issuer) call(ctx context.Context, body ExchangeRequest) (ExchangeReply,
 		return ExchangeReply{}, refused
 	}
 	data, _ := json.Marshal(body)
-	sig, err := baoriegret.SignRequest(i.options.Key, http.MethodPost, address.Path, data, i.options.Now(), oneTime())
+	sig, err := baoriegret.SignRequest(i.options.Key, baoriegret.Suite(), http.MethodPost, address.Path, data,
+		i.options.Now(), oneTime())
 	if err != nil {
 		return ExchangeReply{}, refused
 	}

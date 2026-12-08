@@ -79,11 +79,12 @@ const keysOf = (
 ): PublicKeyRef[] => {
   const own = (signer as Signer & { readonly publicKeyPem?: unknown }).publicKeyPem
   const listed = policy.filter((key) => key.keyid === signer.keyid)
-  if (listed.length > 0 || typeof own !== 'string' || run.scope !== 'test') return listed
+  const scheme = signer.scheme === 'ml-dsa-65' ? undefined : signer.scheme
+  if (listed.length > 0 || typeof own !== 'string' || run.scope !== 'test' || !scheme) return listed
   run.say(
     "This release is signed by this laptop's test key, which .baori/trust/trust-policy.json does not list, so it is checked against that key alone. Add the key to the trust policy with Egret's client before Egret runs this release.",
   )
-  return [{ keyid: signer.keyid, scheme: signer.scheme, publicKeyPem: own }]
+  return [{ keyid: signer.keyid, scheme, publicKeyPem: own }]
 }
 
 const builtOf = async (run: ReleaseRun, project: Release['project']) => {

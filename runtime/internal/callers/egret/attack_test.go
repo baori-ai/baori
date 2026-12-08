@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/callers/console"
 	"github.com/baori-ai/baori/runtime/internal/callers/egret"
 	"github.com/baori-ai/baori/runtime/internal/callers/stepup"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 )
 
 func refusedWith(t *testing.T, err error, code string) {
@@ -122,7 +123,7 @@ func TestAttackHostileScriptObtainingSession(t *testing.T) {
 	refusedWith(t, err, egret.CodeExchange)
 	other, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	forged := egret.New(egret.Options{
-		Console: consoleConfig(), Keys: w.egret.keys, Key: other, Network: w.egret, Now: w.clock.Now,
+		Console: consoleConfig(), Keys: w.egret.keys, Key: cryptojob.FromECDSA(other, ""), Network: w.egret, Now: w.clock.Now,
 	})
 	_, err = forged.Exchange(t.Context(), stolen, started)
 	refusedWith(t, err, egret.CodeExchange)

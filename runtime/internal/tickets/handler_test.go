@@ -40,8 +40,8 @@ func TestAC117TheTicketRouteAnswersEachRefusalAndNeverLogsTheToken(t *testing.T)
 	logger := slog.New(slog.NewJSONHandler(&logs, nil))
 	h := &host{first: true}
 	clock := now()
-	handler := tickets.Handler(h, keys().Ticket, func() time.Time { return clock }, logger)
-	token := tickets.Token(keys().Ticket, ref())
+	handler := tickets.Handler(h, keys(t).Ticket, func() time.Time { return clock }, logger)
+	token := tickets.Token(keys(t).Ticket, ref())
 	path := tickets.Path + token
 	const json = "application/json"
 	cases := []struct {
@@ -126,12 +126,12 @@ func TestAC20ADifferentAnswerIsRefusedAsAlreadyAnsweredAndLogged(t *testing.T) {
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&logs, nil))
 	clock := now()
-	path := tickets.Path + tickets.Token(keys().Ticket, ref())
+	path := tickets.Path + tickets.Token(keys(t).Ticket, ref())
 	for _, c := range []struct {
 		err    error
 		status int
 	}{{tickets.ErrAnswered, http.StatusConflict}, {tickets.ErrRetryLater, http.StatusServiceUnavailable}} {
-		handler := tickets.Handler(&host{err: c.err}, keys().Ticket, func() time.Time { return clock }, logger)
+		handler := tickets.Handler(&host{err: c.err}, keys(t).Ticket, func() time.Time { return clock }, logger)
 		if rec := post(t, handler, http.MethodPost, path, "application/json", `{"verified":false}`); rec.Code != c.status {
 			t.Fatalf("%v gave %d %s", c.err, rec.Code, rec.Body)
 		}

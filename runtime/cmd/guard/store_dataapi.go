@@ -59,7 +59,7 @@ func openDataAPI(ctx context.Context, s serving, table *connections.Table, name 
 		return kept{}, err
 	}
 	cfg.ResumeBudget = budget
-	if _, err := memoryKeyOf(s); s.options.mode == engine.ModeLive && err != nil {
+	if _, err := memoryKeyOf(s); s.options.Mode == engine.ModeLive && err != nil {
 		return kept{}, fmt.Errorf("guard serve: the store connection %s is on the Data API, and %s cannot be read "+
 			"(%w); set it to the same 32 random bytes as 64 hex digits on every host, since each host would otherwise "+
 			"seal the stored run inputs under its own key file and no other host could open them", name,
@@ -122,8 +122,8 @@ func mountRest(s serving, api *server.Server, extra framewire.Wired, phase *phas
 	routes *entries.Source, plans *server.Plans, e *engine.Engine,
 ) {
 	extra.Mount(api)
-	if s.options.dev {
-		api.Mount(steptests.Pattern, steptests.Handler(steptests.FileOf(s.options.plans)))
+	if s.options.Dev {
+		api.Mount(steptests.Pattern, steptests.Handler(steptests.FileOf(s.options.Plans)))
 	}
 	if phase != nil {
 		phase.Serving(agentsOf(plans))
@@ -190,7 +190,7 @@ func openCloud(ctx context.Context, s serving) (kept, error) {
 // openPostgresWith opens a Postgres store through open, after the memory key check a live guard on Postgres needs,
 // with the pool limits the environment sets.
 func openPostgresWith(s serving, name string, open func(postgres.Pool) (*postgres.Store, error)) (kept, error) {
-	if _, err := memoryKeyOf(s); s.options.mode == engine.ModeLive && err != nil {
+	if _, err := memoryKeyOf(s); s.options.Mode == engine.ModeLive && err != nil {
 		return kept{}, fmt.Errorf("guard serve: the store connection %s is Postgres, and %s cannot be read (%w); set "+
 			"it to the same 32 random bytes as 64 hex digits on every host, since each host would otherwise seal the "+
 			"stored run inputs under its own key file and no other host could open them", name, memoryrules.KeyEnv, err)

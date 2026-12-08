@@ -252,10 +252,10 @@ func TestAC63GuardWakeHoldsItsWakesInTheStoreOnACloudInstall(t *testing.T) {
 		t.Fatal("the --wakes guard wake runs under does not follow the target")
 	}
 	options, err := parseCommand(wakeCommandName, []string{"--wakes", wakesHeld, "--due"})
-	if err != nil || !options.due {
+	if err != nil || !options.Due {
 		t.Fatalf("guard wake --due gave %+v, %v", options, err)
 	}
-	options.store = storeMemory
+	options.Store = storeMemory
 	if err := checkWakesStore(serving{options: options}); err == nil {
 		t.Error("--wakes held ran on --store memory")
 	}
@@ -267,7 +267,7 @@ func TestAC63GuardWakeHoldsItsWakesInTheStoreOnACloudInstall(t *testing.T) {
 // @obligation AC-63
 func TestAC63GuardWakeDueFiresTheHeldWakesOfACloudInstallOnce(t *testing.T) {
 	g := deliveryGuard(t)
-	g.options.wakes, g.options.due, g.recorder = wakesHeld, true, nil
+	g.options.Wakes, g.options.Due, g.recorder = wakesHeld, true, nil
 	s := g.serving()
 	if err := checkWakesStore(s); err != nil {
 		t.Fatal(err)
@@ -294,7 +294,7 @@ func TestAC63GuardWakeDueFiresTheHeldWakesOfACloudInstallOnce(t *testing.T) {
 }
 
 func TestHeldWakesWithNoStoreKeptRefuseTheStart(t *testing.T) {
-	s := &serving{options: serveOptions{wakes: wakesHeld}}
+	s := &serving{options: serveOptions{Wakes: wakesHeld}}
 	if err := startHeld(t.Context(), s); err == nil || !strings.Contains(err.Error(), "--wakes held needs") {
 		t.Fatalf("got %v, want the held wakes refused with no store", err)
 	}

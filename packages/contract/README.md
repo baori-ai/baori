@@ -56,6 +56,8 @@ The published set is the contract other products depend on:
 - `approval-statement`, `policy-upload`
 - the settings of an agent: `code-settings` (the settings table and a code version's settings) and `config-version`,
   with its road `config-upload`
+- the crypto suite: `crypto/crypto-suite` and the schema it is checked against, `crypto/crypto-suite.schema`
+- the sealed-value format: [`crypto/sealed-format.md`](crypto/sealed-format.md). See [the crypto suite page](../../docs/modules/contract/features/crypto-suite/technical.md)
 - enrolment: `enrol-request`, with the server's origin and name
 - the location gate: `location-request` and its route `location-upload`
 - the runtime road: `desired-upload`, `trusted-root-upload`, `people-upload`, `rollback-request`, `view-link`,
@@ -66,7 +68,9 @@ The who-may-call-whom list is no longer a C9 document: it is the `calls` block o
 Every other schema is internal and may change without notice, `state` (I13.1, AF-D128: only the bundle reads it, in
 the same build), `case`, `receipt`, the Phase I `environments`, `erase-receipt` and `draft`, the eight Egret screen schemas and
 the laptop files of the Egret chain (`case-test`, `attack-library`, `signer-helper`, `project`, `people-map`,
-`erase-request`) included. The reader schemas under `reader/` are generated from the writer schemas and have no rows of their own.
+`erase-request`) included, and so are the vendor and protocol list (`crypto/vendor-schemes` and its schema, every
+place a vendor or protocol fixes the algorithm, with a reason) and the crypto report (`crypto/crypto-report.schema`,
+the shape `baori crypto` and the Crypto page read from `GET /api/crypto`). The reader schemas under `reader/` are generated from the writer schemas and have no rows of their own.
 
 The 24-month promise starts at launch: from then on a published schema is supported for at least 24 months after a
 later major version replaces it. Its `$id` names the major version: `https://baori.ai/schema/<name>/v<major>.json`, so

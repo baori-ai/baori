@@ -83,10 +83,10 @@ func needsOf(driver string) string {
 // key is held in the adapter's memory only. With no --models-live it gives nothing, and every AI step is answered
 // by its fake.
 func liveModels(s serving, table *connections.Table) (*engine.Models, error) {
-	if !s.options.modelsLive {
+	if !s.options.ModelsLive {
 		return nil, nil
 	}
-	file, err := models.Load(s.options.models)
+	file, err := models.Load(s.options.Models)
 	if err != nil {
 		return nil, fmt.Errorf("guard serve: %w", err)
 	}
@@ -314,9 +314,9 @@ func spendOf(s serving, live *engine.Models) (store.Spend, error) {
 		}
 		return months, nil
 	}
-	record, err := spend.Open(s.options.spend, now, s.logger)
+	record, err := spend.Open(s.options.Spend, now, s.logger)
 	if err != nil {
-		return nil, fmt.Errorf("guard serve: %w, so check %s can be written and start again", err, s.options.spend)
+		return nil, fmt.Errorf("guard serve: %w, so check %s can be written and start again", err, s.options.Spend)
 	}
 	return record, nil
 }

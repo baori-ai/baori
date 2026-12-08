@@ -4,7 +4,8 @@
  * release and the desired state with it, for test only. Only a Sigstore outage (connect error, timeout, 5xx after two
  * retries, within 30 s) falls back to the stored test key; a 4xx or a bundle that does not verify stops the release.
  * To a connected server the desired state is signed by the keyless session or the CI's own stored key and
- * never by the stored test key: with neither identity the release stops with ci_identity_missing.
+ * never by the stored test key: with neither identity the release stops with ci_identity_missing. Every CI release also
+ * needs the protected secret BAORI_RELEASE_LOCK_KEYS, since a release without Baori's two locks cannot pass the pin.
  */
 import type { KeyObject } from 'node:crypto'
 
@@ -21,6 +22,7 @@ import { CiIdentityMissing } from './ci-identity-missing.js'
 import { once } from './ci-signers.js'
 import { ciOriginOf, ciPins } from './identity.js'
 import { ciTokenSource, type CiCommand, type CiProvider, type CiTokenSource } from './oidc.js'
+import { releaseLocksOf, requireReleaseLocks } from './release-locks.js'
 import { storedKeyOf, storedKeyRelease } from './stored-key.js'
 
 /** What a CI release reads beyond the release run: the environment, fetch, the shipped root, and a test's own net and key. */
@@ -113,6 +115,7 @@ const keylessRelease = async (
   const ci = ciOriginOf(provider, session.claims, session.subject)
   const desiredSigner: SignerChoice = () => Promise.resolve(session.signer)
   const released = await runRelease({ ...run, ci, signer: desiredSigner } as CiRun)
+  await session.lock(released.folder)
   return { released, signer: { kind: 'keyless', identity: session.subject }, desiredSigner }
 }
 
@@ -153,7 +156,8 @@ const keylessCiRelease = async (
   const setting = settingOf(rootFor(ci.env, run.root, ci.shippedRoot), run.clock())
   const token = await source.token()
   return fallingBack(run, connected, async () => {
-    const start = { net: ci.net ?? realNet(ci.fetch), setting, token, pins, now: run.clock }
+    const locks = releaseLocksOf(ci.env, run.clock())
+    const start = { net: ci.net ?? realNet(ci.fetch), setting, token, pins, now: run.clock, locks }
     const session = await startKeyless(ci.key === undefined ? start : { ...start, key: ci.key })
     return keylessRelease(run, source.provider, session)
   })
@@ -168,6 +172,7 @@ export async function runCiRelease(
   ci: CiReleasing,
   connected = false,
 ): Promise<CiReleased> {
+  requireReleaseLocks(ci.env)
   const base: CiRun = {
     ...run,
     gate: once(run.gate),

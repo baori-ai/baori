@@ -26,6 +26,8 @@ const frozen = new Set([
   'keyIdOf',
   'testKeyId',
   'testKeySigner',
+  'testKeyLocks',
+  'TestKeyLocks',
   'policyStrictKey',
   'buildPolicy',
   'newPersonId',
@@ -63,4 +65,11 @@ void test('UE-08: @baori/signer exports only names on the frozen list and re-exp
   assert.ok(names.includes('Signer'))
   assert.ok(names.includes('SignerScheme'))
   for (const name of names) assert.ok(frozen.has(name), `${name} is not on the frozen list`)
+})
+
+// @obligation AC-28
+void test('AC-28 FR-11: @baori/signer exports testKeyLocks, the test keys with both long-lived locks', () => {
+  const names = exported()
+  assert.ok(names.includes('testKeyLocks'))
+  assert.ok(names.includes('TestKeyLocks'))
 })

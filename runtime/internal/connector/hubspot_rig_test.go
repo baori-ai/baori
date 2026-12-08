@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/memory"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	storememory "github.com/baori-ai/baori/runtime/internal/store/memory"
 )
@@ -104,7 +105,7 @@ func newHubSpotAt(t *testing.T, token string) *hubSpot {
 		Roots: h.oauth.Roots(),
 	}
 	h.tokens, err = signin.New(signin.Config{
-		Table: table, Store: storememory.NewSignIns(), Key: memory.Derive(bytes.Repeat([]byte{6}, 32)).SignIn,
+		Table: table, Store: storememory.NewSignIns(), Key: memorytest.Derive(t, bytes.Repeat([]byte{6}, 32)).SignIn,
 		Env: env, Public: hubSpotGuard + "/", Record: func(event signin.Event) { h.events = append(h.events, event) },
 		Network: func(name string) http.RoundTripper { return table.Network(name, signInFence, 1<<20) },
 		Now:     func() time.Time { return h.now },

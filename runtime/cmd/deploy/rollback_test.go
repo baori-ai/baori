@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/ecdsa"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -10,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/cmd/deploy/agentimage"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	awsdriver "github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivertest"
@@ -22,7 +22,7 @@ type keeperFake struct {
 	awsFake
 	held    map[string]bool
 	pointed []string
-	key     *ecdsa.PublicKey
+	key     cryptojob.PublicKey
 	built   int
 	fail    error
 }
@@ -149,7 +149,7 @@ func TestAC62RollbackPointsBackAtTheKeptDigestWithNoBuildPushOrSignAndARerunEnds
 	if !slices.Equal(fake.pointed, []string{drivertest.Digest(2), drivertest.Digest(2)}) || len(fake.installs) != 0 {
 		t.Fatalf("AC-62 pointed %v, installed %v", fake.pointed, fake.installs)
 	}
-	if !fake.key.Equal(customer.Public()) {
+	if fake.key.ID != customer.Public().ID {
 		t.Fatal("AC-62 the driver was not built with the customer key from --image-key")
 	}
 }

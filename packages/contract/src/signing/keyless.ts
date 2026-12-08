@@ -12,16 +12,9 @@ import { Verifier, toSignedEntity, toTrustMaterial, type Signer } from '@sigstor
 
 import { strictBase64, verifiedResult, verifyEnvelope } from './dsse.js'
 import { loadTrustedRoot, rootExpired, type LoadedRoot, type RootResult } from './keys.js'
+import { fulcioSourceRepositoryIdentifier, fulcioSourceRepositoryOwnerIdentifier } from './names.js'
 import { refuse } from './refusal.js'
-import {
-  fulcioSourceRepositoryIdentifier,
-  fulcioSourceRepositoryOwnerIdentifier,
-  type KeylessIdentity,
-  type PayloadType,
-  type RefusalCode,
-  type Verified,
-  type VerifyOptions,
-} from './types.js'
+import type { KeylessIdentity, PayloadType, RefusalCode, Verified, VerifyOptions } from './types.js'
 
 const COMPACT_JWS = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*$/u
 const FULCIO_PREFIX = '1.3.6.1.4.1.57264.1.'

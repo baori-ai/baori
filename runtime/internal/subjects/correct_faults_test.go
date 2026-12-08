@@ -9,6 +9,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/memory/fake"
+	"github.com/baori-ai/baori/runtime/internal/memory/memorytest"
 	mwire "github.com/baori-ai/baori/runtime/internal/memory/wire"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
 )
@@ -22,7 +23,7 @@ func (k kept) recordAbout(t *testing.T, id, name string, fields map[string]any) 
 // putAbout writes a body over whatever record a customer has under a memory name.
 func (k kept) putAbout(t *testing.T, id, name string, body mwire.Body) []byte {
 	t.Helper()
-	key := memory.KeyOf(name, customer, memory.Digest(k.service.Memory.Key, customer, id))
+	key := memory.KeyOf(name, customer, memorytest.Digest(t, k.service.Memory.Key, customer, id))
 	live, _, err := k.service.Memory.Driver.Get(context.Background(), key)
 	if err != nil {
 		t.Fatal(err)
@@ -40,7 +41,7 @@ func (k kept) subjectRecords(t *testing.T, id string) []byte {
 	t.Helper()
 	found, err := k.service.Memory.Driver.ListSubject(context.Background(), mwire.Subject{
 		Tenant: memory.DefaultTenant, SubjectKind: customer,
-		SubjectDigest: memory.Digest(k.service.Memory.Key, customer, id),
+		SubjectDigest: memorytest.Digest(t, k.service.Memory.Key, customer, id),
 	})
 	if err != nil {
 		t.Fatal(err)

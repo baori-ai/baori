@@ -7,6 +7,7 @@ export { helperReplyBytes, helperWaitMs } from './helper-run.ts'
 export { thisLaptop, type Laptop } from './places.ts'
 export { presenceSigner, type PresenceKey } from './presence.ts'
 export { keyIdOf, testKeyId, testKeySigner } from './local-key.ts'
+export { testKeyLocks, type TestKeyLocks } from './test-key-locks.ts'
 export { policyStrictKey } from './strict-key.ts'
 export {
   buildPolicy,

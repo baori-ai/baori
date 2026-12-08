@@ -75,7 +75,7 @@ func TestAC16AMissingKeyOrAWrongConnectionStopsTheGuardNamingIt(t *testing.T) {
 		t.Errorf("a connection with no key setting: %v", err)
 	}
 	s := modelsServing(t, nil, "--models-live")
-	s.options.models = filepath.Join(t.TempDir(), "missing.json")
+	s.options.Models = filepath.Join(t.TempDir(), "missing.json")
 	if _, err := liveModels(s, anthropicTable("anthropic")); err == nil {
 		t.Error("a missing models file must stop the guard")
 	}
