@@ -71,6 +71,54 @@ func LocationRoute() Route {
 	return Route{Pattern: LocationPattern, Param: LocationParam, MaxBody: LocationMaxBody, Codes: locationCodes()}
 }
 
+// LocationDeployPattern is the gate deploy route of location-upload.json: a desired state for an environment already
+// attached to the location, its body the same as desired-upload.json.
+const LocationDeployPattern = "PUT /_baori/v1/locations/{location}/environments/{environment}/desired"
+
+// The gate deploy codes: no customer role is set, the customer's role refused the assume, and the environment is not
+// attached to the location. A failed cloud step is location-driver-failed.
+const (
+	CodeLocationRoleMissing = "location-role-missing"
+	CodeLocationRoleRefused = "location-role-refused"
+	CodeLocationNotAttached = "location-environment-not-attached"
+)
+
+// The two run codes the deploy route answers 409: an action off the gate's list (pull, verify-image, start, replace,
+// health, report), and a passing failure the next sync tries again. They are the codes egret.CodeActionOffList and
+// apply.CodeRetry name.
+const (
+	CodeActionOffList = "action-off-list"
+	CodeRetryNextSync = "retry-next-sync"
+)
+
+// GateCodes are the codes the location gate's role and deploy add, each with its own sentence.
+func GateCodes() []string {
+	return []string{
+		CodeLocationRoleMissing, CodeLocationRoleRefused, CodeLocationNotAttached, CodeActionOffList, CodeRetryNextSync,
+	}
+}
+
+// LocationDeployRoute is PUT /_baori/v1/locations/{location}/environments/{environment}/desired. It answers the
+// desired-upload refusals with the release gate's approval, production and release codes, the gate deploy codes, and
+// 502 when the cloud step failed. Its Param is the environment; the location is the LocationParam path value.
+func LocationDeployRoute() Route {
+	route := DesiredRoute()
+	route.Pattern = LocationDeployPattern
+	route.Codes[http.StatusForbidden] = slices.Concat(route.Codes[http.StatusForbidden], []string{
+		CodeApprovalSignerOutside, CodeApprovalBinding, CodeApprovalReplayed, CodeApprovalExpired,
+		CodeProductionNoCosignature, CodeProductionPresenceKeysShort, CodeProductionBreakGlassHold,
+		CodeProductionTwoPerson, CodeProductionAuthorUnmatched, CodePolicyExpired, CodeLocationRoleMissing,
+		CodeLocationRoleRefused,
+	})
+	route.Codes[http.StatusConflict] = slices.Concat(route.Codes[http.StatusConflict], []string{
+		CodeReleaseDigestMismatch, CodeReleasePolicyUnknown, CodeReleaseOutsidePolicy, CodeReleaseWrongEnvironment,
+		CodeReleaseTestKeyScope, CodeReleaseRoad, CodeReleaseSequenceOlder, CodeReleaseProjectionDiffers,
+		CodeReleaseImageNotTarget, CodeLocationNotAttached, CodeActionOffList, CodeRetryNextSync,
+	})
+	route.Codes[http.StatusBadGateway] = []string{CodeLocationDriverFailed}
+	return route
+}
+
 // LocationEnvironmentRoute is PUT /_baori/v1/locations/{location}/environments/{environment}, the attach route of
 // location-upload.json. Its Param is the environment; the location is the LocationParam path value.
 func LocationEnvironmentRoute() Route {
@@ -96,10 +144,13 @@ func SamplesRoute() Route {
 	return route
 }
 
-// locationCodes are the refusals of both location routes; a cloud step that failed is 502.
+// locationCodes are the refusals of both location routes; no customer role or a role that refused the assume is 403,
+// and a cloud step that failed is 502.
 func locationCodes() map[int][]string {
 	codes := bodyCodes()
-	codes[http.StatusForbidden] = []string{CodeSignerNotTrusted, CodeLocationNeedsPerson}
+	codes[http.StatusForbidden] = []string{
+		CodeSignerNotTrusted, CodeLocationNeedsPerson, CodeLocationRoleMissing, CodeLocationRoleRefused,
+	}
 	codes[http.StatusConflict] = []string{
 		CodeLocationOtherLocation, CodeLocationOtherEnvironment, CodeLocationRequestExpired,
 		CodeLocationRequestReplayed,

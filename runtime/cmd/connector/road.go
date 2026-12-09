@@ -18,6 +18,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/fixit"
 	"github.com/baori-ai/baori/runtime/internal/egret/gate"
 	"github.com/baori-ai/baori/runtime/internal/egret/golive"
+	"github.com/baori-ai/baori/runtime/internal/egret/observe"
 	"github.com/baori-ai/baori/runtime/internal/egret/pages"
 	"github.com/baori-ai/baori/runtime/internal/egret/passkey"
 	"github.com/baori-ai/baori/runtime/internal/egret/policy"
@@ -59,8 +60,9 @@ const (
 // roadParts are the runtime road's parts on this server's state volume: the people documents, the road's sequences
 // and progress, the failed-try counter, the Go live confirmations, the widenings held, the server passkey (nil with no
 // origin set), the spent viewing links, what the trimmed C9 refused, the policy feed, the pulled releases, the run log
-// with its spent read nonces (both nil with no run log folder set), the first policy digest setting, and the parts of
-// the config versions, the location gate and the licence feed (see unblockParts).
+// with its spent read nonces (both nil with no run log folder set), the first policy digest setting, the releases the
+// apply pipeline and the location gate refused, and the parts of the config versions, the location gate and the
+// licence feed (see unblockParts).
 type roadParts struct {
 	people    *feedingPeople
 	sequences *road.Sequences
@@ -80,6 +82,7 @@ type roadParts struct {
 	erase     *eraseParts
 	origin    string
 	first     string
+	releases  *observe.Releases
 	unblockParts
 }
 
@@ -113,7 +116,7 @@ func (w wiring) roadOf(env func(string) string, dir string, parts chainParts) (*
 		sequences: &road.Sequences{Dir: dir}, progress: &road.Progress{}, tries: tries, confirmed: confirmed,
 		widenings: widenings, spent: spent, views: &viewlink.Counts{}, c9: &apply.C9Refused{}, feed: feed,
 		waiting: &waitingUploads{held: map[string]seams.DesiredUpload{}}, origin: env(originSetting),
-		pulled: &road.Pulled{Dir: dir}, first: first,
+		pulled: &road.Pulled{Dir: dir}, first: first, releases: observe.NewReleases(w.clock),
 	}
 	if err := w.partsOf(env, dir, r); err != nil {
 		return nil, err

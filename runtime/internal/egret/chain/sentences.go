@@ -12,6 +12,9 @@ func Sentence(code string) string {
 	if sentence, ok := unblockSentences()[code]; ok {
 		return sentence
 	}
+	if sentence, ok := gateSentences()[code]; ok {
+		return sentence
+	}
 	return "This server refused the request with code " + code + "; look the code up in the Baori docs and fix what " +
 		"it names."
 }
@@ -64,26 +67,26 @@ func policySentences() map[string]string {
 
 func releaseSentences() map[string]string {
 	return map[string]string{
-		"release-digest-mismatch":   "Send the release bundle whose digest the desired state names, then sync again.",
+		CodeReleaseDigestMismatch:   "Send the release bundle whose digest the desired state names, then sync again.",
 		CodeReleasePolicyUnknown:    "Send the trust policy the release names with baori policy:send, then sync again.",
-		"release-outside-policy":    "Sign the release with a key the policy it names lists, then release again.",
-		"release-wrong-environment": "Release for this server's own application and environment.",
-		"release-test-key-scope":    "Sign releases for strict environments with a strict key, then release again.",
-		"release-road":              "Release through the road the trust policy sets for this environment.",
-		"release-sequence-older":    "Release again with a sequence above the last release of this environment.",
-		"release-projection-differs": "Rebuild the image from the released source so its projection matches the " +
+		CodeReleaseOutsidePolicy:    "Sign the release with a key the policy it names lists, then release again.",
+		CodeReleaseWrongEnvironment: "Release for this server's own application and environment.",
+		CodeReleaseTestKeyScope:     "Sign releases for strict environments with a strict key, then release again.",
+		CodeReleaseRoad:             "Release through the road the trust policy sets for this environment.",
+		CodeReleaseSequenceOlder:    "Release again with a sequence above the last release of this environment.",
+		CodeReleaseProjectionDiffers: "Rebuild the image from the released source so its projection matches the " +
 			"release, then release again.",
-		"release-image-not-target":  "Release with the target this server runs, or change the target in the project.",
-		"approval-signer-outside":   "Sign the approval with a strict presence key the current policy lists.",
-		"approval-binding":          "Sign an approval for this application, environment and policy digest, then sync again.",
-		"approval-replayed":         "Sign a new approval with a sequence above the last one this server accepted.",
-		"approval-expired":          "Sign a new approval; this one is older than the policy allows.",
-		"production-no-cosignature": "Have a second person co-sign the production release, then release again.",
-		"production-presence-keys-short": "Add the presence keys production needs to the trust policy, then " +
+		CodeReleaseImageNotTarget:   "Release with the target this server runs, or change the target in the project.",
+		CodeApprovalSignerOutside:   "Sign the approval with a strict presence key the current policy lists.",
+		CodeApprovalBinding:         "Sign an approval for this application, environment and policy digest, then sync again.",
+		CodeApprovalReplayed:        "Sign a new approval with a sequence above the last one this server accepted.",
+		CodeApprovalExpired:         "Sign a new approval; this one is older than the policy allows.",
+		CodeProductionNoCosignature: "Have a second person co-sign the production release, then release again.",
+		CodeProductionPresenceKeysShort: "Add the presence keys production needs to the trust policy, then " +
 			"release again.",
-		"production-break-glass-hold": "Wait until the break glass hold ends, then release to production again.",
-		"production-two-person":       "Have a person other than the author approve the production release.",
-		"production-author-unmatched": "Link every commit author of the release to a person in the people map, " +
+		CodeProductionBreakGlassHold: "Wait until the break glass hold ends, then release to production again.",
+		CodeProductionTwoPerson:      "Have a person other than the author approve the production release.",
+		CodeProductionAuthorUnmatched: "Link every commit author of the release to a person in the people map, " +
 			"then release again.",
 		CodePolicyExpired: "Renew the trust policy with baori policy:send, then release to production again.",
 	}
@@ -217,5 +220,19 @@ func unblockSentences() map[string]string {
 			"again. Nothing is made twice.",
 		CodeStatementAudienceMismatch: "Let Egret send a statement for this server and project. This one names " +
 			"another.",
+	}
+}
+
+// gateSentences are the sentences of GateCodes, the location gate's role and deploy codes.
+func gateSentences() map[string]string {
+	return map[string]string{
+		CodeLocationRoleMissing: "Set BAORI_LOCATION_ROLE_ARN and BAORI_LOCATION_EXTERNAL_ID on the connector to the " +
+			"customer role and its external id, then send the request again.",
+		CodeLocationRoleRefused: "Let the customer role trust this connector with the external id it was given, then " +
+			"send the request again.",
+		CodeLocationNotAttached: "Attach the environment to this location first, then send the deploy again.",
+		CodeActionOffList: "Name only pull, verify-image, start, replace, health and report in the desired state. " +
+			"Nothing ran.",
+		CodeRetryNextSync: "Nothing changed. The next sync tries this release again.",
 	}
 }

@@ -38,11 +38,16 @@ func pass(ctx context.Context, getenv func(string) string, img image, log io.Wri
 	return exitRefused
 }
 
-// wakeOnce starts the worker, then runs one guard wake with the job's flags, handing a stop signal on to it.
+// wakeOnce checks the console and worker port settings and starts the worker as a serve does, then runs one guard
+// wake with the job's flags, handing a stop signal on to it.
 func wakeOnce(ctx context.Context, getenv func(string) string, img image, log io.Writer, flags []string,
 	stop <-chan os.Signal,
 ) int {
-	start(log, img.node, img.worker)
+	img, err := bringUpWorker(ctx, getenv, img, log)
+	if err != nil {
+		_, _ = fmt.Fprintln(log, err)
+		return exitRefused
+	}
 	version, workerUp := img.waitWorker(ctx)
 	_, _ = fmt.Fprintf(log, "bootstrap: mode=job worker up=%v (node %s)\n", workerUp, version)
 	args := append(wakeFlags(guardArgs(getenv, img, guardAddr(getenv, false))), flags...)

@@ -45,6 +45,9 @@ packages/view/test-results/
 # A plain `go build ./cmd/connector` in runtime/ leaves this binary; never committed.
 /runtime/connector
 
+# A plain `go build ./cmd/bootstrap` in runtime/ leaves this binary; never committed.
+/runtime/bootstrap
+
 # A plain `go build ./cmd/standinegret` in runtime/ leaves this binary; never committed.
 /runtime/standinegret
 

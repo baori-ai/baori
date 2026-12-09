@@ -1,0 +1,54 @@
+{
+  "id": "D-01M9BEBR5MPW2V5BG20ED8WK0J",
+  "category": "spec.contradiction",
+  "title": "Seam schemas: 1.1.0 bump (spec) vs PRE_LAUNCH 1.0.0 (schema guard, AF-D164)",
+  "context": "Spec seam section and AC-0 say observed-state, sync-reply, sync-call and location-upload take a minor bump 1.0.0 to 1.1.0. But packages/contract/src/pinning/schema-versions.ts has PRE_LAUNCH=true: before launch every schema must stay at exactly 1.0.0 and change in place with a new sha256 (AF-D164); a 1.1.0 row fails schema-version-guard.test.ts. Bumping needs either turning PRE_LAUNCH off (launch act, out of scope) or an exception list (changes the guard, owned by W4).",
+  "options": [
+    {
+      "option_key": "keep-1.0.0",
+      "label": "Keep 1.0.0 and change in place with new sha256 rows per PRE_LAUNCH (AF-D164); AC-0 test asserts PRE_LAUNCH_VERSION instead of 1.1.0",
+      "one_line_preview": "Keep 1.0.0 and change in place with new sha256 rows per PRE_LAUNCH (AF-D164); AC-0 test asserts PRE_LAUNCH_VERSION instead of 1.1.0",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "bump-1.1.0",
+      "label": "Bump to 1.1.0 as the spec says and change the guard (PRE_LAUNCH off or an exception), outside W0-contract's files",
+      "one_line_preview": "Bump to 1.1.0 as the spec says and change the guard (PRE_LAUNCH off or an exception), outside W0-contract's files",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "keep-1.0.0",
+  "created_at": "2026-12-08T18:23:55.572Z",
+  "status": "resolved",
+  "change": "01M9BD4ZR4N0XEXZV89D5YHNS5",
+  "workstream": "W0-contract",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 156,
+    "none_reason": "No earlier title is about a version bump under PRE_LAUNCH for this change; the closest (AF-D164 itself) is the rule in conflict, not an answer."
+  },
+  "chosen": "keep-1.0.0",
+  "rationale": "Pre-launch versions stay 1.0.0 with new sha rows (AF-D164); a recorded decision is not overwritten, and no customers pin versions yet",
+  "resolved_at": "2026-12-08T18:24:36.273Z",
+  "decision_id": "D-01M9BEBR5MPW2V5BG20ED8WK0J",
+  "fingerprint": "sha256:d9aa3710fc9f12bda3e1b43d003703534dbc227258c5b8b1fedde6de12201f51",
+  "question": "Seam schemas: 1.1.0 bump (spec) vs PRE_LAUNCH 1.0.0 (schema guard, AF-D164)",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M9BD4ZR4N0XEXZV89D5YHNS5",
+  "ttl_until": "2026-12-15T18:23:55.572Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "keep-1.0.0",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-08T18:24:36.273Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Pre-launch versions stay 1.0.0 with new sha rows (AF-D164); a recorded decision is not overwritten, and no customers pin versions yet"
+  }
+}

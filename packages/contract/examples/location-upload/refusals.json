@@ -1,79 +1,296 @@
 [
   {
-    "status": 400,
     "body": {
       "code": "bad-bundle",
       "sentence": "Send a signed Sigstore bundle v0.3 as the body or header the route names."
-    }
+    },
+    "status": 400
   },
   {
-    "status": 400,
     "body": {
       "code": "wrong-media-type",
       "sentence": "Send the body with the media type the route names."
-    }
+    },
+    "status": 400
   },
   {
-    "status": 403,
     "body": {
       "code": "signer-not-trusted",
       "sentence": "Sign with a key the trust policy on this server lists."
-    }
+    },
+    "status": 403
   },
   {
-    "status": 403,
     "body": {
       "code": "location-needs-person",
       "sentence": "Sign the location request yourself with your presence key. Production needs a person."
-    }
+    },
+    "status": 403
   },
   {
-    "status": 409,
+    "body": {
+      "code": "location-role-missing",
+      "sentence": "Set BAORI_LOCATION_ROLE_ARN and BAORI_LOCATION_EXTERNAL_ID on the connector to the customer role and its external id, then send the request again."
+    },
+    "status": 403
+  },
+  {
+    "body": {
+      "code": "location-role-refused",
+      "sentence": "Let the customer role trust this connector with the external id it was given, then send the request again."
+    },
+    "status": 403
+  },
+  {
     "body": {
       "code": "location-other-location",
       "sentence": "Send the location request to the location it names."
-    }
+    },
+    "status": 409
   },
   {
-    "status": 409,
     "body": {
       "code": "location-other-environment",
       "sentence": "Attach only an environment the location request names."
-    }
+    },
+    "status": 409
   },
   {
-    "status": 409,
     "body": {
       "code": "location-request-expired",
       "sentence": "Sign a new location request. This one expired."
-    }
+    },
+    "status": 409
   },
   {
-    "status": 409,
     "body": {
       "code": "location-request-replayed",
       "sentence": "Sign a new location request. Each request works once."
-    }
+    },
+    "status": 409
   },
   {
-    "status": 413,
     "body": {
       "code": "body-too-large",
       "sentence": "Send a body within the route's size limit."
-    }
+    },
+    "status": 413
   },
   {
-    "status": 429,
     "body": {
       "code": "too-many-uploads",
       "sentence": "Wait a minute, then send it again."
-    }
+    },
+    "status": 429
   },
   {
-    "status": 502,
     "body": {
       "code": "location-driver-failed",
       "sentence": "A cloud step failed. Check the deploy target's access, then send the request again. Nothing is made twice."
-    }
+    },
+    "status": 502
+  },
+  {
+    "body": {
+      "code": "desired-outside-policy",
+      "sentence": "Sign the desired state with a key the current trust policy lists, then send it again."
+    },
+    "status": 403
+  },
+  {
+    "body": {
+      "code": "key-paused-removal",
+      "sentence": "Use another key; this key is being removed and cannot release to production."
+    },
+    "status": 403
+  },
+  {
+    "body": {
+      "code": "approval-signer-outside",
+      "sentence": "Sign the approval with a strict presence key the current policy lists."
+    },
+    "status": 403
+  },
+  {
+    "body": {
+      "code": "approval-binding",
+      "sentence": "Sign an approval for this application, environment and policy digest, then sync again."
+    },
+    "status": 403
+  },
+  {
+    "body": {
+      "code": "approval-replayed",
+      "sentence": "Sign a new approval with a sequence above the last one this server accepted."
+    },
+    "status": 403
+  },
+  {
+    "body": {
+      "code": "approval-expired",
+      "sentence": "Sign a new approval; this one is older than the policy allows."
+    },
+    "status": 403
+  },
+  {
+    "body": {
+      "code": "production-no-cosignature",
+      "sentence": "Have a second person co-sign the production release, then release again."
+    },
+    "status": 403
+  },
+  {
+    "body": {
+      "code": "production-presence-keys-short",
+      "sentence": "Add the presence keys production needs to the trust policy, then release again."
+    },
+    "status": 403
+  },
+  {
+    "body": {
+      "code": "production-break-glass-hold",
+      "sentence": "Wait until the break glass hold ends, then release to production again."
+    },
+    "status": 403
+  },
+  {
+    "body": {
+      "code": "production-two-person",
+      "sentence": "Have a person other than the author approve the production release."
+    },
+    "status": 403
+  },
+  {
+    "body": {
+      "code": "production-author-unmatched",
+      "sentence": "Link every commit author of the release to a person in the people map, then release again."
+    },
+    "status": 403
+  },
+  {
+    "body": {
+      "code": "production-policy-expired",
+      "sentence": "Renew the trust policy with baori policy:send, then release to production again."
+    },
+    "status": 403
+  },
+  {
+    "body": {
+      "code": "desired-other-environment",
+      "sentence": "Send the desired state to the server of the environment it names."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "desired-other-server",
+      "sentence": "This desired state is for another server. Run baori policy:send --to this server's address, then release again."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "desired-old-sequence",
+      "sentence": "Release again with a sequence above the last desired state this server took."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "plan-limit-environments",
+      "sentence": "Your plan allows fewer environments than this names. Remove one or upgrade."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "desired-release-pulled",
+      "sentence": "This release was pulled and never serves again. Release another one."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "release-digest-mismatch",
+      "sentence": "Send the release bundle whose digest the desired state names, then sync again."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "release-policy-unknown",
+      "sentence": "Send the trust policy the release names with baori policy:send, then sync again."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "release-outside-policy",
+      "sentence": "Sign the release with a key the policy it names lists, then release again."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "release-wrong-environment",
+      "sentence": "Release for this server's own application and environment."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "release-test-key-scope",
+      "sentence": "Sign releases for strict environments with a strict key, then release again."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "release-road",
+      "sentence": "Release through the road the trust policy sets for this environment."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "release-sequence-older",
+      "sentence": "Release again with a sequence above the last release of this environment."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "release-projection-differs",
+      "sentence": "Rebuild the image from the released source so its projection matches the release, then release again."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "release-image-not-target",
+      "sentence": "Release with the target this server runs, or change the target in the project."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "location-environment-not-attached",
+      "sentence": "Attach the environment to this location first, then send the deploy again."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "action-off-list",
+      "sentence": "Name only pull, verify-image, start, replace, health and report in the desired state. Nothing ran."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "retry-next-sync",
+      "sentence": "Nothing changed. The next sync tries this release again."
+    },
+    "status": 409
   }
 ]

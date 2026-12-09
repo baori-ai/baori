@@ -2,9 +2,11 @@ package server
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/channels"
 
@@ -22,7 +24,37 @@ func (s *Server) approvals(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	pending := slices.DeleteFunc(all, func(a store.Approval) bool { return !s.mayRun(callerOf(r), a.RunID) })
-	writeJSON(w, http.StatusOK, map[string]any{"approvals": pending})
+	listed := make([]approvalListed, 0, len(pending))
+	for _, a := range pending {
+		listed = append(listed, s.listApproval(a))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"approvals": listed})
+}
+
+// approvalListed is a pending approval as GET /api/approvals lists it: every field the approval has, and beside them
+// the run's agent, the risk its plan states and when the approval is due. Status is the approval's own.
+type approvalListed struct {
+	store.Approval
+	Agent string    `json:"agent"`
+	Risk  string    `json:"risk,omitempty"`
+	DueAt time.Time `json:"due_at,omitzero"`
+}
+
+// listApproval adds the run's agent and its plan's risk to an approval; a run that cannot be read leaves them empty.
+func (s *Server) listApproval(a store.Approval) approvalListed {
+	listed := approvalListed{Approval: a, DueAt: a.ExpiresAt}
+	run, _, err := s.options.Store.LoadRun(a.RunID)
+	if err != nil {
+		return listed
+	}
+	listed.Agent = run.Agent
+	var plan struct {
+		Risk string `json:"risk"`
+	}
+	if json.Unmarshal(run.Plan, &plan) == nil {
+		listed.Risk = plan.Risk
+	}
+	return listed
 }
 
 type answerRequest struct {

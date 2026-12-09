@@ -83,6 +83,13 @@ func TestMain(m *testing.M) {
 // socket is mounted, so the release gate reads the /var/task layout of the agent image. Every wait is bounded.
 func bringUp(t *testing.T, environment string, first chain.Signed) *proof {
 	t.Helper()
+	return bringUpWith(t, environment, first, nil)
+}
+
+// bringUpWith is bringUp with a step run once the stand-in and the runtime are healthy and before the connector
+// starts, such as giving it a settings database; nil runs none.
+func bringUpWith(t *testing.T, environment string, first chain.Signed, before func(p *proof)) *proof {
+	t.Helper()
 	if exec.CommandContext(t.Context(), "docker", "info").Run() != nil {
 		t.Fatal("the connector compose proof needs Docker")
 	}
@@ -103,6 +110,9 @@ func bringUp(t *testing.T, environment string, first chain.Signed) *proof {
 	p.env = append(p.env, p.withEngine(t, environment)...)
 	if err := p.compose("up", "-d", "--wait", "stand-in-egret", "connector-runtime"); err != nil {
 		t.Fatalf("starting the stand-in and the runtime: %v", err)
+	}
+	if before != nil {
+		before(p)
 	}
 	var issued map[string]string
 	if err := p.call(http.MethodPost, standInURL+"/stand-in/codes", nil, &issued); err != nil {
@@ -226,7 +236,7 @@ func (p *proof) prepare() error {
 	}); err != nil {
 		return err
 	}
-	p.env = append(os.Environ(), "BAORI_SECRETS_DIR="+p.secretDir,
+	p.env = append(os.Environ(), "BAORI_SECRETS_DIR="+p.secretDir, "BAORI_POSTGRES_PUBLISH=127.0.0.1:0",
 		"BAORI_TEST_STANDIN_TLS_CERT="+base64.StdEncoding.EncodeToString(certPEM),
 		"BAORI_TEST_STANDIN_TLS_KEY="+base64.StdEncoding.EncodeToString(keyPEM),
 		"BAORI_TEST_EGRET_CA="+base64.StdEncoding.EncodeToString(certPEM),

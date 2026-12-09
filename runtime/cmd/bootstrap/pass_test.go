@@ -41,6 +41,23 @@ func TestAC44AJobsWakeArgumentsReachTheGuardWithTheImageFlagsBesideTheWorker(t *
 	}
 }
 
+// A job wake brings the worker up as a serve does: a bad console address or worker port stops it before the worker or
+// the guard starts, naming the setting.
+// @obligation AC-4
+// @obligation AC-5
+// @obligation AC-29
+func TestAC29AJobWakeChecksTheConsoleAndWorkerPortBeforeAnythingStarts(t *testing.T) {
+	t.Setenv(helperKey, "args")
+	for key, bad := range map[string]string{keyConsole: "console.example.com", keyWorkerPort: "70000"} {
+		img, _ := standIns(t)
+		log := &lockedLog{}
+		code := pass(t.Context(), env(map[string]string{key: bad}), img, log, []string{passWake}, nil)
+		if code != exitRefused || !strings.Contains(log.String(), key) || strings.Contains(log.String(), "mode=job") {
+			t.Fatalf("%s=%q gave %d and logged %q", key, bad, code, log.String())
+		}
+	}
+}
+
 func TestAJobWakeTheGuardRefusesEndsWithTheGuardsOwnExitCode(t *testing.T) {
 	t.Setenv(helperKey, "fail")
 	img, _ := standIns(t)

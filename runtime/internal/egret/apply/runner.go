@@ -63,16 +63,18 @@ func (r *Runner) Run(ctx context.Context, up road.DesiredUpload) road.Outcome {
 	}
 	desired := up.Desired
 	if code := p.check(desired); code != "" {
+		p.refusedRelease(desired, code)
 		return failed(p.record(code))
 	}
 	if code := p.rootCheck(state, desired.TrustedRootRef); code != "" {
 		if p.Record != nil {
 			p.Record.Refused(ClassSignature, code)
 		}
+		p.refusedRelease(desired, code)
 		return failed(code)
 	}
 	if err := p.chainCheck(ctx, desired, up.ReleaseBundle, up.ApprovalBundle); err != nil {
-		return p.refusedByChain(ctx, desired.Environment, err)
+		return p.refusedByChain(ctx, desired, err)
 	}
 	outcome := p.execute(ctx, desired)
 	if outcome.Stage != road.StageLive {
@@ -121,7 +123,7 @@ func (p *Pipeline) check(desired egret.DesiredState) string {
 // refusedByChain is the outcome of a chain refusal: a production release waiting for its Go live confirmation is
 // pending, any other named refusal failed and counted under its class, and an error with no code failed as a passing
 // failure. None is a failed try; a release outside the policy waits on a person.
-func (p *Pipeline) refusedByChain(ctx context.Context, environment string, err error) road.Outcome {
+func (p *Pipeline) refusedByChain(ctx context.Context, desired egret.DesiredState, err error) road.Outcome {
 	var refusal egret.Refusal
 	if !errors.As(err, &refusal) {
 		return failed(CodeRetry)
@@ -130,8 +132,9 @@ func (p *Pipeline) refusedByChain(ctx context.Context, environment string, err e
 		return road.Outcome{Stage: road.StageReceived, Code: refusal.Code, Pending: true}
 	}
 	if fixit.NeedsPerson(refusal.Code) {
-		p.waitOnPerson(ctx, environment)
+		p.waitOnPerson(ctx, desired.Environment)
 	}
+	p.refusedRelease(desired, refusal.Code)
 	return failed(p.record(refusal.Code))
 }
 
@@ -160,6 +163,7 @@ func (p *Pipeline) execute(ctx context.Context, desired egret.DesiredState) road
 		if p.Record != nil {
 			p.Record.Refused(ClassAction, report.Code)
 		}
+		p.refusedRelease(desired, report.Code)
 		return failed(report.Code)
 	}
 	p.tried(ctx, desired.Environment, true)

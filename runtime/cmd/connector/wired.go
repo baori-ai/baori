@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/assume"
 	awsdriver "github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
@@ -40,12 +41,14 @@ const fakesPackage = "/internal/egret/seams"
 
 // optionalSeam names the fields that may be nil at serve time, each with why: the server passkey with no origin set
 // (production releases and widenings then wait), the statement log, whose nil records into the connector state, and
-// the pipeline's trusted root, whose nil reads the root this build ships, the run log with its nonces, nil with no
-// run log folder set (the run log read is then not served), the owner mark with no approvers.json set (only a
-// narrowing config version applies), and the location driver with none set (every location call is refused).
+// the pipeline's trusted root, whose nil reads the root this build ships, and its root source, whose nil reads the
+// pipeline's own state (only the deploy route's pipeline reads the main one's), the run log with its nonces, nil with
+// no run log folder set (the run log read is then not served), the owner mark with no approvers.json set (only a
+// narrowing config version applies), and the location driver and its role with none set (every location call is
+// refused).
 func optionalSeam(name string) bool {
 	switch name {
-	case "passkeys", "Statements", "Root", "runLogs", "nonces", "owners", "driver":
+	case "passkeys", "Statements", "Root", "Roots", "runLogs", "nonces", "owners", "driver", "roleOf":
 		return true
 	}
 	return false
@@ -130,13 +133,15 @@ const (
 )
 
 // unblockParts are the parts of the config versions, the location gate and the licence feed: the applied config
-// versions, the owner mark (nil with no approvers.json set), the location requests used, the location driver (nil
-// with none set) with its company, and the feed that hands each licence a sync reply relays to the licence renewer.
+// versions, the owner mark (nil with no approvers.json set), the location requests used, the location driver and the
+// driver of each gate call over the customer's role (both nil with none set) with its company, and the feed that
+// hands each licence a sync reply relays to the licence renewer.
 type unblockParts struct {
 	applied  *settings.Store
 	owners   settings.Owners
 	places   *location.NonceFiles
 	driver   drivers.Driver
+	roleOf   func(context.Context, location.Place) (drivers.Driver, error)
 	company  string
 	licences *licencefeed.Feed
 }
@@ -183,15 +188,15 @@ func (w wiring) unblockOf(env func(string) string, dir string) (unblockParts, er
 		if err != nil {
 			return unblockParts{}, fmt.Errorf("the location driver could not start: %w", err)
 		}
-		u.driver = aws
+		u.driver, u.roleOf = aws, location.RoleDriver(assume.Role{
+			ARN: egret.Secret(env, assume.KeyRoleARN), ExternalID: egret.Secret(env, assume.KeyExternalID), Env: env,
+		}, awsDeploy)
 	default:
 		return unblockParts{}, fmt.Errorf("set %s to %s or leave it unset; %q is not a location driver",
 			locationDriverSetting, awsdriver.Target, target)
 	}
 	clock := licence.NewClock(w.clock.Now, licence.FolderFrom(env).Dir)
-	u.licences = licencefeed.New(licence.RenewerFrom(env, clock), func(format string, args ...any) {
-		_, _ = fmt.Fprintf(w.log, "connector: "+format+"\n", args...)
-	})
+	u.licences = licencefeed.New(licence.RenewerFrom(env, clock), w.logf)
 	return u, nil
 }
 
@@ -202,7 +207,8 @@ func roadPatterns() []string {
 	return slices.Concat([]string{
 		chain.DesiredPattern, chain.TrustedRootPattern, chain.PeoplePattern, chain.RollbackPattern,
 		chain.ApprovedPattern, chain.PullPattern, chain.RunLogPattern, chain.FixItPattern, chain.ConfigPattern,
-		chain.LocationPattern, chain.LocationEnvironmentPattern, chain.PasskeyEnrolPage, chain.PasskeyEnrolPattern,
+		chain.LocationPattern, chain.LocationEnvironmentPattern, chain.LocationDeployPattern, chain.PasskeyEnrolPage,
+		chain.PasskeyEnrolPattern,
 		chain.ChallengePattern, chain.GoLivePagePattern, chain.GoLivePattern, chain.WideningPagePattern,
 		chain.WideningShowPattern, chain.WideningPattern, chain.ViewPagePattern, chain.ViewPattern,
 		chain.ComparePagePattern, chain.ComparePattern, chain.SamplesPagePattern, chain.SamplesPattern,
@@ -232,20 +238,6 @@ func (w wiring) mountConfig(mux *http.ServeMux, on public, signers roadseams.Pol
 		Policies: on.chain.policies, Signers: signers, Code: servingCode(releasesOf(on)), Owners: r.owners,
 		Sequences: r.sequences, Applied: r.applied, Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
 	}))
-}
-
-// mountLocations mounts the location gate on both its routes, over the location driver and, for AWS, its names.
-func (w wiring) mountLocations(mux *http.ServeMux, on public, signers roadseams.PolicySigners) {
-	r := on.road
-	o := location.Options{
-		Signers: signers, Driver: r.driver, Nonces: r.places, Audit: &location.AuditLog{W: on.chain.audit.W},
-		Company: r.company, Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
-	}
-	if r.driver != nil {
-		o.Names = awsNames
-	}
-	mux.Handle(chain.LocationPattern, location.NewCreateHandler(o))
-	mux.Handle(chain.LocationEnvironmentPattern, location.NewAttachHandler(o))
 }
 
 // mountCompare mounts the comparison and samples pages over the viewing link's own options.

@@ -166,7 +166,7 @@
   },
   "location-upload.json": {
     "version": "1.0.0",
-    "sha256": "7bbfed946577b4413d1519be20d4e48aa788841b3f696db83c18d1faaafe15ba",
+    "sha256": "dbc03bf5cc09210b754a25ae8bc74e282accc64ed5cd3e1212a43ce3a981b741",
     "mark": "published"
   },
   "memory-driver.json": {
@@ -251,7 +251,7 @@
   },
   "protocol/observed-state.json": {
     "version": "1.0.0",
-    "sha256": "102f26195a918ba0347320a62ffebc3a42425fe9c21fa7c29890f32664abfcbd",
+    "sha256": "94be7821be33fb655900a0c620e36dd550df4379bfd21221bbd0269a25d628da",
     "mark": "published"
   },
   "protocol/permission-snapshot.json": {
@@ -261,12 +261,12 @@
   },
   "protocol/sync-call.json": {
     "version": "1.0.0",
-    "sha256": "0c710e35ac0500191e9ff4468a24fb7244471f97b08a0aa3e2561512c2f24944",
+    "sha256": "c1c6dc416740698562aeec027ab123c651dfe0f7838bca8569451f9f3f22966b",
     "mark": "published"
   },
   "protocol/sync-reply.json": {
     "version": "1.0.0",
-    "sha256": "8c2188a847e422e95b81d699edd5b2a7f564e1168d7c8fbff200464517cc5717",
+    "sha256": "3861d31bef9e031a60caf100a32cd256bce6492fea78556007752b1dd3324857",
     "mark": "published"
   },
   "protocol/trusted-root.json": {

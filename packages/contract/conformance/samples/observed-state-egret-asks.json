@@ -1,0 +1,103 @@
+{
+  "environment": "env-prod-1",
+  "release": "r-42",
+  "health": "ok",
+  "config_version": "c-12",
+  "policy_version": "p-4",
+  "cpu_millis": 250,
+  "memory_megabytes": 512,
+  "runs": 31,
+  "approvals_asked": 4,
+  "approvals_answered": 3,
+  "guard_blocks": 1,
+  "failure": "image-refused",
+  "at": 1794999970,
+  "refusals": {
+    "document": 2,
+    "signature": 1,
+    "action": 1,
+    "replay": 0,
+    "release": 1,
+    "policy": 2,
+    "approval": 0
+  },
+  "last_refusal": {
+    "code": "signature",
+    "correlation_id": "corr-01",
+    "at": 1794999700
+  },
+  "last_seen": 1794999970,
+  "issued_at": "2026-11-25T14:57:56Z",
+  "expires_at": "2026-11-25T15:57:56Z",
+  "nonce": "q2v7mF0xYp3LkT9wZbN4cA",
+  "sequence": 2,
+  "contract_version": "1",
+  "trust_policy": {
+    "digest": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "sequence": 3,
+    "expires_at": 1798761600,
+    "counts": {
+      "keys": 4,
+      "people": 2,
+      "ci_identities": 1,
+      "reach_people": 3,
+      "reach_domains": 1,
+      "reach_systems": 2
+    }
+  },
+  "build": {
+    "state": "failed",
+    "release_digest": "sha256:7d1e0c3b2a4f5968e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b6a5f4",
+    "code": "builder-timeout"
+  },
+  "builder": {
+    "builds_run": 5,
+    "builds_failed": 1,
+    "refused_sandbox_missing": 0,
+    "queue_wait_seconds": 12
+  },
+  "verified_when_live": {
+    "release_digest": "sha256:7d1e0c3b2a4f5968e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b6a5f4",
+    "case_tests": {
+      "passed": 3,
+      "failed": 0
+    },
+    "attacks": {
+      "held": 4,
+      "failed": 0
+    },
+    "at": 1794999960
+  },
+  "refused_releases": [
+    {
+      "release": "sha256:7d1e0c3b2a4f5968e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b6a5f4",
+      "environment": "staging",
+      "code": "location-role-refused",
+      "at": 1794999900
+    },
+    {
+      "release": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "environment": "production",
+      "code": "release-outside-policy",
+      "at": 1794999800
+    }
+  ],
+  "approvals": [
+    {
+      "agent": "refund-helper",
+      "risk": "high",
+      "asked_roles": ["support-lead", "finance"],
+      "due_at": 1795003500,
+      "status": "pending"
+    }
+  ],
+  "audit_confirmation": {
+    "contract_version": "egret.audit.batch.v1",
+    "company": "01m89htrxp29v1q0swgp814fr5",
+    "last_sequence": 2,
+    "last_hash": "969dfddc789066679ce032e7d4a0b3dfd6a1487452bf61f1bcbf3d8a576b070f",
+    "signature": "MEUCIQDm8D7u0zFGvIHtE8m1r1vC0n4mGbY5k0r9i4c9w2e1aAIgJ6b0rXK8m2F3c5f1q7z9y2a4b6d8e0g2i4k6m8o0q2s"
+  },
+  "asleep_at": 1795000000,
+  "settings_schema_version": 1
+}

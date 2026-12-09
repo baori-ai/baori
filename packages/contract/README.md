@@ -72,6 +72,12 @@ the laptop files of the Egret chain (`case-test`, `attack-library`, `signer-help
 place a vendor or protocol fixes the algorithm, with a reason) and the crypto report (`crypto/crypto-report.schema`,
 the shape `baori crypto` and the Crypto page read from `GET /api/crypto`). The reader schemas under `reader/` are generated from the writer schemas and have no rows of their own.
 
+The internal set stays internal, and no schema is added to the published set by the Egret asks build. The rulings: `case`,
+`receipt` and the eight Egret screen schemas (25 November 2026, question 4); `state` (AF-D128); `connector` is published
+(AF-D121). The `egret.audit.batch.v1` block of `sync-reply` was copied from Egret's `AuditBatch::toArray` at commit
+`egret@d33f3503`; that commit is the pin to compare against when Egret's batch changes. The sync schemas stay at 1.0.0
+with new sha256 rows (PRE_LAUNCH, AF-D164).
+
 The 24-month promise starts at launch: from then on a published schema is supported for at least 24 months after a
 later major version replaces it. Its `$id` names the major version: `https://baori.ai/schema/<name>/v<major>.json`, so
 `common/v1.json` and `common/v2.json` live side by side while both are supported.

@@ -45,6 +45,7 @@ type Connector struct {
 	outcome    Outcome
 	ledger     Ledger
 	licences   LicenceSink
+	audit      AuditSink
 }
 
 // LicenceSink takes the licences a sync reply relays. Egret only carries them: the sink verifies each one itself and
@@ -56,6 +57,46 @@ type LicenceSink interface {
 // SetLicences sets where the licences of a delivered sync reply go. With none set they are left alone.
 func (c *Connector) SetLicences(sink LicenceSink) {
 	c.licences = sink
+}
+
+// AuditSink takes the audit batch a sync reply carries and gives what the next report answers: the signed
+// confirmation or refusal, the sleep notice and the egret_settings version applied. It never fails the sync.
+// auditfeed.Feed is one.
+type AuditSink interface {
+	Take(ctx context.Context, batch json.RawMessage, sign AuditSigner)
+	Confirmation() *AuditConfirmation
+	AsleepAt() int64
+	SettingsSchemaVersion() int
+}
+
+// AuditSigner signs an audit confirmation's bytes with the connector's server key, the key every sync call is
+// signed with, and gives the raw signature.
+type AuditSigner func(payload []byte) ([]byte, error)
+
+// SetAudit sets where the audit batch of a delivered sync reply goes and what the report answers. With none set the
+// batch is left alone and the report carries no audit answer.
+func (c *Connector) SetAudit(sink AuditSink) {
+	c.audit = sink
+}
+
+// signAudit signs through the signing.request job with the server key the client holds.
+func (c *Connector) signAudit(payload []byte) ([]byte, error) {
+	held, ok := c.client.signer.(serverSigner)
+	if !ok {
+		return nil, errors.New("the connector holds no server key to sign the audit confirmation with")
+	}
+	signed, err := signRequest(held.key, payload)
+	return signed.Value, err
+}
+
+// withAsks puts the audit answer onto observed state and mirrors every asks block into the sync report.
+func (c *Connector) withAsks(report ObservedState) (ObservedState, ReportAsks) {
+	if c.audit != nil {
+		report.AuditConfirmation = c.audit.Confirmation()
+		report.AsleepAt = c.audit.AsleepAt()
+		report.SettingsSchemaVersion = c.audit.SettingsSchemaVersion()
+	}
+	return report, report.ReportAsks
 }
 
 // Outcome is the observable result of one sync, so a dropped sync caught up reads apart from a failed call backed off.
@@ -220,6 +261,9 @@ func (c *Connector) Sync(ctx context.Context, report ObservedState) (Reply, time
 	if c.licences != nil && len(reply.Licences) > 0 {
 		c.licences.Take(reply.Licences)
 	}
+	if c.audit != nil && len(reply.Audit) > 0 {
+		c.audit.Take(ctx, reply.Audit, c.signAudit)
+	}
 	return reply, c.Next(reply, now), nil
 }
 
@@ -246,6 +290,7 @@ func (c *Connector) settle(reply Reply, now time.Time) {
 // encodeBody signs the observed state and the sync call, each with a fresh nonce and the next outbound sequence of its
 // document type, persisted before the call leaves so a restart never reuses one, and gives the sync-call envelope.
 func (c *Connector) encodeBody(report ObservedState) ([]byte, error) {
+	report, asks := c.withAsks(report)
 	if err := report.Valid(); err != nil {
 		return nil, err
 	}
@@ -253,6 +298,7 @@ func (c *Connector) encodeBody(report ObservedState) ([]byte, error) {
 	report.ContractVersion = ContractVersion
 	report.Freshness = NewFreshness(now, syncLifetime, c.nextSequence(dsse.PayloadTypeC9ObservedState))
 	payload := SyncBody{Observed: report, Report: c.syncReport, ContractVersion: ContractVersion}
+	payload.Report.ReportAsks = asks
 	if desired, snapshot := c.held.Supply(); c.reconcile && (desired != "" || snapshot != "") {
 		payload.Supplied = &Supplied{Desired: envelopeOrNull(desired), Snapshot: envelopeOrNull(snapshot)}
 	}

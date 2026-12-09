@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"regexp"
 	"slices"
+
+	"github.com/baori-ai/baori/runtime/internal/egret/asks"
 )
 
 // codePattern is the fixed shape every observed-state code, identifier and version must match: letters, digits and a
@@ -43,7 +45,8 @@ const MaxBody = 1 << 16
 // alone, the last source build, the builder counters and the result of the checks re-run from the built image, each
 // optional and left out when the connector has none. It also carries this server's public origin and the name its
 // viewing links and statements are checked against, each left out when the server has none; a name never travels
-// without its origin. It is the observed-state.json shape.
+// without its origin. The Egret asks blocks (refused releases, approvals by role, the audit confirmation, the sleep
+// notice and the settings schema version) are each left out when empty. It is the observed-state.json shape.
 type ObservedState struct {
 	Environment       string       `json:"environment"`
 	Release           string       `json:"release"`
@@ -70,6 +73,7 @@ type ObservedState struct {
 	Builder          *BuilderCounts `json:"builder,omitempty"`
 	VerifiedWhenLive *LiveResult    `json:"verified_when_live,omitempty"`
 	RoadBlocks
+	ReportAsks
 }
 
 // RoadBlocks are the observed-state blocks of the runtime road, filled only through seams.ObservedSources: the plan
@@ -199,12 +203,14 @@ type Refusals struct {
 // payload bytes, its sequence and how many entries each list holds. It carries integers alone, never a key, a person,
 // an address, a domain or a host. It is $defs/trustPolicy of observed-state 1.1.0. Since 1.2.0 it also says whether
 // the policy in force is past its expires_at by the server's clock, which holds production, and carries the last
-// break glass; each is left out when false or when break glass never ran.
+// break glass; each is left out when false or when break glass never ran. ExpiresAt is when the policy stops holding,
+// in Unix seconds, left out when it has no expiry.
 type PolicySummary struct {
 	Digest     string             `json:"digest"`
 	Sequence   int64              `json:"sequence"`
 	Counts     PolicyCounts       `json:"counts"`
 	Expired    bool               `json:"expired,omitempty"`
+	ExpiresAt  int64              `json:"expires_at,omitempty"`
 	BreakGlass *BreakGlassWarning `json:"break_glass,omitempty"`
 }
 
@@ -362,7 +368,7 @@ func (o ObservedState) validChain() error {
 			return ErrRefused
 		}
 	}
-	if !o.validRoad() {
+	if !o.validRoad() || !o.validAsks() {
 		return ErrRefused
 	}
 	return nil
@@ -411,4 +417,22 @@ func (t ObservedTestEnv) valid() bool {
 	return !slices.ContainsFunc(t.FirstContact, func(f ObservedFirstContact) bool {
 		return !codePattern.MatchString(f.Connection) || f.Code != FirstContactHeld
 	})
+}
+
+// The Egret asks blocks, kept in package asks and named here as observed state and the sync reply carry them.
+type (
+	ReportAsks        = asks.Report
+	RefusedRelease    = asks.RefusedRelease
+	ApprovalDetail    = asks.ApprovalDetail
+	AuditConfirmation = asks.AuditConfirmation
+	AuditBatch        = asks.AuditBatch
+	AuditEvent        = asks.AuditEvent
+)
+
+// AuditBatchVersion is the contract version of Egret's audit batch, as package asks sets it.
+const AuditBatchVersion = asks.AuditBatchVersion
+
+// validAsks refuses an Egret asks block out of its shape, or a trust policy expiry out of range.
+func (o ObservedState) validAsks() bool {
+	return o.Shaped() && (o.TrustPolicy == nil || asks.ValidTime(o.TrustPolicy.ExpiresAt))
 }

@@ -118,7 +118,8 @@ func (w wiring) eraseOf(env func(string) string, dir string, r *roadParts) error
 		parts = append(parts, erase.Files{PartName: "run_logs", Dir: folder})
 	}
 	r.erase = &eraseParts{
-		salt: []byte(env(eraseSaltSetting)), records: &erase.Records{Path: filepath.Join(dir, eraseRecordsFile)},
+		salt:     []byte(egret.Secret(env, eraseSaltSetting)),
+		records:  &erase.Records{Path: filepath.Join(dir, eraseRecordsFile)},
 		subjects: erase.Guard{Base: or(env("BAORI_GUARD_URL"), defaultGuard), Key: egret.Secret(env, guardKeySetting)},
 		parts:    parts, releaseDays: releaseDays, backupDays: backupDays,
 	}

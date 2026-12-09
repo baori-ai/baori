@@ -1,12 +1,16 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
+	"net/url"
+	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"time"
 
@@ -14,16 +18,17 @@ import (
 )
 
 const (
-	loopbackGuard = "127.0.0.1:4317"
-	serverGuard   = "0.0.0.0:4317"
-	keyPort       = "PORT"
-	keyRuntimeAPI = lambdart.Key
+	loopbackGuard, serverGuard = "127.0.0.1:4317", "0.0.0.0:4317"
+	keyPort, keyRuntimeAPI     = "PORT", lambdart.Key
+	keyConsole                 = "BAORI_GUARD_CONSOLE"
+	keyWorkerPort              = "BAORI_WORKER_PORT"
+	keyPortFile                = "BAORI_WORKER_PORT_FILE"
+	defaultPortFile            = "/tmp/baori-worker.port"
 )
 
 // image names the files the runtime image holds and how long the bootstrap waits for the guard and the worker.
 type image struct {
-	guard, node, worker, plans, entries string
-	workerBase                          string
+	guard, node, worker, plans, entries, workerBase string
 	// storeConfig and connections are the compiled store choice and connections; data is the writable folder.
 	storeConfig, connections, data string
 	// extra are the further flags a job gave guard serve after the serve argument.
@@ -48,8 +53,12 @@ func run(ctx context.Context, getenv func(string) string, img image, log io.Writ
 	api, under := lambdart.Under(getenv)
 	addr := guardAddr(getenv, under)
 	warnNoStore(log, img, under)
+	img, err := bringUpWorker(ctx, getenv, img, log)
+	if err != nil {
+		_, _ = fmt.Fprintln(log, err)
+		return exitRefused
+	}
 	guard := start(log, img.guard, guardArgs(getenv, img, addr)...)
-	start(log, img.node, img.worker)
 	guardUp := img.waitTCP(ctx, probeAddr(addr))
 	version, workerUp := img.waitWorker(ctx)
 	_, _ = fmt.Fprintf(log, "bootstrap: mode=%s guard up=%v, worker up=%v (node %s)\n",
@@ -57,7 +66,7 @@ func run(ctx context.Context, getenv func(string) string, img image, log io.Writ
 	if !under {
 		return serve(guard, log)
 	}
-	err := lambdart.Loop{
+	err = lambdart.Loop{
 		API: api, Guard: "http://" + probeAddr(addr), Fallback: answer(guardUp, workerUp, version),
 		Wake: waker(log, img.guard, guardArgs(getenv, img, addr)),
 	}.Run(ctx)
@@ -68,7 +77,7 @@ func run(ctx context.Context, getenv func(string) string, img image, log io.Writ
 // guardArgs runs the guard serving on the chosen address, on the image's declared store (storeArgs), in the mode
 // BAORI_GUARD_MODE names, fakes when unset. A non-loopback address, how the server mode publishes a port, needs the
 // guard's explicit --allow-remote, which the container boundary and the customer's front door gate; the Lambda
-// loopback never carries it.
+// loopback never carries it. BAORI_GUARD_CONSOLE, checked by bringUpWorker, goes on as --console.
 func guardArgs(getenv func(string) string, img image, addr string) []string {
 	args := append([]string{"serve"}, storeArgs(getenv, img)...)
 	args = append(args, "--addr", addr, "--worker", img.workerBase, "--plans", img.plans, "--entries", img.entries)
@@ -78,7 +87,67 @@ func guardArgs(getenv func(string) string, img image, addr string) []string {
 	if mode := getenv("BAORI_GUARD_MODE"); mode != "" {
 		args = append(args, "--mode", mode)
 	}
+	if console := getenv(keyConsole); console != "" {
+		args = append(args, "--console", console)
+	}
 	return append(args, img.extra...)
+}
+
+// checkConsole refuses a BAORI_GUARD_CONSOLE that is not an http or https address; unset is fine.
+func checkConsole(getenv func(string) string) error {
+	u, err := url.Parse(getenv(keyConsole))
+	if getenv(keyConsole) != "" && (err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "") {
+		return fmt.Errorf("bootstrap: %s must be an http or https address such as https://console.example.com", keyConsole)
+	}
+	return nil
+}
+
+// workerPort reads BAORI_WORKER_PORT, 4318 when unset; a value that is not a whole number from 0 to 65535 is refused.
+func workerPort(getenv func(string) string) (int, error) {
+	port, err := strconv.Atoi(cmp.Or(getenv(keyWorkerPort), "4318"))
+	if err != nil || port < 0 || port > 65535 {
+		return 0, fmt.Errorf("bootstrap: %s must be a whole number from 0 to 65535, 0 for any free port", keyWorkerPort)
+	}
+	return port, nil
+}
+
+// bringUpWorker checks the settings, removes any stale port file, starts the worker and gives the image with workerBase
+// following BAORI_WORKER_PORT (unset leaves the image's own). With port 0 it waits for the worker's port file.
+func bringUpWorker(ctx context.Context, getenv func(string) string, img image, log io.Writer) (image, error) {
+	port, err := workerPort(getenv)
+	if err != nil {
+		return img, err
+	}
+	if err = checkConsole(getenv); err != nil {
+		return img, err
+	}
+	file := cmp.Or(getenv(keyPortFile), defaultPortFile)
+	if err := os.Remove(file); port == 0 && err != nil && !os.IsNotExist(err) {
+		return img, fmt.Errorf("bootstrap: removing the stale worker port file %s (%s): %w", file, keyPortFile, err)
+	}
+	start(log, img.node, img.worker)
+	if getenv(keyWorkerPort) != "" {
+		if port == 0 {
+			port, err = img.waitPortFile(ctx, file)
+		}
+		img.workerBase = "http://127.0.0.1:" + strconv.Itoa(port)
+	}
+	return img, err
+}
+
+// waitPortFile waits the image's tries for the worker's port file, and takes it only as a whole number 1 to 65535.
+func (img image) waitPortFile(ctx context.Context, file string) (int, error) {
+	for range img.tries {
+		if raw, err := os.ReadFile(file); err == nil { //nolint:gosec // the port file the image's own setting names
+			port, err := strconv.Atoi(strings.TrimSpace(string(raw)))
+			if err != nil || port < 1 || port > 65535 {
+				return 0, fmt.Errorf("bootstrap: the worker port file %s holds %q, not a port from 1 to 65535", file, raw)
+			}
+			return port, nil
+		}
+		img.rest(ctx)
+	}
+	return 0, fmt.Errorf("bootstrap: the worker wrote no port to %s (%s) in time", file, keyPortFile)
 }
 
 // wakeArgs is the guard's wake command for one scheduler wake: the same mode, plans, entries, worker and store flags

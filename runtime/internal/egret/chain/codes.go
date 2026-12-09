@@ -171,6 +171,27 @@ func RoadCodes() []string {
 	}
 }
 
+// The release, approval and production codes of the release gate.
+const (
+	CodeReleaseDigestMismatch       = "release-digest-mismatch"
+	CodeReleaseOutsidePolicy        = "release-outside-policy"
+	CodeReleaseWrongEnvironment     = "release-wrong-environment"
+	CodeReleaseTestKeyScope         = "release-test-key-scope"
+	CodeReleaseRoad                 = "release-road"
+	CodeReleaseSequenceOlder        = "release-sequence-older"
+	CodeReleaseProjectionDiffers    = "release-projection-differs"
+	CodeReleaseImageNotTarget       = "release-image-not-target"
+	CodeApprovalSignerOutside       = "approval-signer-outside"
+	CodeApprovalBinding             = "approval-binding"
+	CodeApprovalReplayed            = "approval-replayed"
+	CodeApprovalExpired             = "approval-expired"
+	CodeProductionNoCosignature     = "production-no-cosignature"
+	CodeProductionPresenceKeysShort = "production-presence-keys-short"
+	CodeProductionBreakGlassHold    = "production-break-glass-hold"
+	CodeProductionTwoPerson         = "production-two-person"
+	CodeProductionAuthorUnmatched   = "production-author-unmatched"
+)
+
 // PlanLimitSentence is the sentence of plan-limit-environments with the plan's own number from
 // limits.max_environments, never a number written here.
 func PlanLimitSentence(maxEnvironments int64) string {
@@ -183,12 +204,12 @@ func PlanLimitSentence(maxEnvironments int64) string {
 func ServerCodes() []string {
 	return slices.Concat(PolicyChainCodes(), []string{
 		CodePolicyUnknown, "policy-sequence-mismatch",
-		"release-digest-mismatch", CodeReleasePolicyUnknown, "release-outside-policy", "release-wrong-environment",
-		"release-test-key-scope", "release-road", "release-sequence-older", "release-projection-differs",
-		"release-image-not-target",
-		"approval-signer-outside", "approval-binding", "approval-replayed", "approval-expired",
-		"production-no-cosignature", "production-presence-keys-short", "production-break-glass-hold",
-		"production-two-person", "production-author-unmatched", CodePolicyExpired,
+		CodeReleaseDigestMismatch, CodeReleasePolicyUnknown, CodeReleaseOutsidePolicy, CodeReleaseWrongEnvironment,
+		CodeReleaseTestKeyScope, CodeReleaseRoad, CodeReleaseSequenceOlder, CodeReleaseProjectionDiffers,
+		CodeReleaseImageNotTarget,
+		CodeApprovalSignerOutside, CodeApprovalBinding, CodeApprovalReplayed, CodeApprovalExpired,
+		CodeProductionNoCosignature, CodeProductionPresenceKeysShort, CodeProductionBreakGlassHold,
+		CodeProductionTwoPerson, CodeProductionAuthorUnmatched, CodePolicyExpired,
 		"builder-sandbox-missing", CodeBuilderBusy, "builder-timeout", "builder-quota", "builder-host-refused",
 		"builder-env-read", "builder-secret-read", "builder-disk-low", "builder-scratch-full", "builder-failed",
 		"builder-host-reachable",

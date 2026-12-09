@@ -1,0 +1,54 @@
+{
+  "id": "D-01M9BEDJ7TNQAH1BNDHSN0BYWY",
+  "category": "spec.contradiction",
+  "title": "sync-reply audit block: frozen field names vs Egret's AuditBatch::toArray",
+  "context": "Spec seam freezes sync-reply audit as {contract_version, company, first_sequence, last_sequence, settings_schema_version, events}. FR-22 says it mirrors Egret's TakeAuditBatch exactly. Egret (egret@d33f3503, app/Modules/Audit/Support/AuditBatch.php toArray) writes {contract_version, answer (events|empty|needs_update|asleep), company, first_sequence|null, last_sequence|null, settings_version, events}; company and event ulids are lowercase. A closed schema with the frozen names refuses Egret's real batch.",
+  "options": [
+    {
+      "option_key": "frozen",
+      "label": "Keep the frozen names (settings_schema_version, no answer, sequences required); Egret must map to them",
+      "one_line_preview": "Keep the frozen names (settings_schema_version, no answer, sequences required); Egret must map to them",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "mirror-egret",
+      "label": "Mirror Egret exactly: add answer enum, name it settings_version, allow null first/last_sequence for an empty batch; W0-go/W7 follow",
+      "one_line_preview": "Mirror Egret exactly: add answer enum, name it settings_version, allow null first/last_sequence for an empty batch; W0-go/W7 follow",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "mirror-egret",
+  "created_at": "2026-12-08T18:24:55.035Z",
+  "status": "resolved",
+  "change": "01M9BD4ZR4N0XEXZV89D5YHNS5",
+  "workstream": "W0-contract",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 157,
+    "none_reason": "No earlier packet concerns the egret.audit.batch.v1 field list."
+  },
+  "chosen": "mirror-egret",
+  "rationale": "Egret produces the batch (egret@d33f3503 AuditBatch::toArray); FR-22 and the integration-architect seat require mirroring it exactly, otherwise the closed schema refuses every real batch",
+  "resolved_at": "2026-12-08T18:25:36.887Z",
+  "decision_id": "D-01M9BEDJ7TNQAH1BNDHSN0BYWY",
+  "fingerprint": "sha256:cfc99d28b326deaf79bfcfab7e6fd20dc86706eb77200d3e4a18ca6992113864",
+  "question": "sync-reply audit block: frozen field names vs Egret's AuditBatch::toArray",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M9BD4ZR4N0XEXZV89D5YHNS5",
+  "ttl_until": "2026-12-15T18:24:55.035Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "mirror-egret",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-08T18:25:36.887Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Egret produces the batch (egret@d33f3503 AuditBatch::toArray); FR-22 and the integration-architect seat require mirroring it exactly, otherwise the closed schema refuses every real batch"
+  }
+}

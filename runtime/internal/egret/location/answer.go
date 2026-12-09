@@ -88,10 +88,11 @@ func keep(resources []Resource, resource Resource) []Resource {
 }
 
 // write answers an allowed call with its answer.
-func write(w http.ResponseWriter, answer Answer) {
+func write(w http.ResponseWriter, status int, answer Answer) {
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(http.StatusCreated)
+	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(answer)
 }
 

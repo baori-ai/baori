@@ -15,11 +15,11 @@ import (
 	"github.com/baori-ai/baori/runtime/cmd/guard/cryptowire"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
+	"github.com/baori-ai/baori/runtime/internal/egret/auditfeed"
 	"github.com/baori-ai/baori/runtime/internal/egret/engine"
 	"github.com/baori-ai/baori/runtime/internal/egret/licencefeed"
 	"github.com/baori-ai/baori/runtime/internal/egret/observe"
 	"github.com/baori-ai/baori/runtime/internal/egret/policyapi"
-	roadseams "github.com/baori-ai/baori/runtime/internal/egret/seams"
 	"github.com/baori-ai/baori/runtime/internal/egret/serverid"
 	"github.com/baori-ai/baori/runtime/internal/egret/settings"
 	"github.com/baori-ai/baori/runtime/internal/egret/setup"
@@ -36,8 +36,9 @@ const (
 // wiring builds the connector's parts over the settings: the apply pipeline over the pinned document key, the cosign
 // image key, the allowed registries and the Docker engine; the Egret chain on the state volume (the policy history, the
 // release gate, the sources, the builder and the public upload routes); the observed state read from the guard with
-// the refusal recorder; the production enrol request; the set-up page that holds the enrolment proof key; and the
-// loopback health endpoint.
+// the refusal and refused release recorder and the approvals the guard asked; the production enrol request; the set-up
+// page that holds the enrolment proof key; the audit feed over the migrated egret_settings; and the loopback health
+// endpoint.
 type wiring struct {
 	clock   seams.Clock
 	log     io.Writer
@@ -53,6 +54,10 @@ type wiring struct {
 func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
 	w.log = &lockedLog{w: w.log}
 	dir, pinned, err := folderAndPins(s.Env)
+	if err != nil {
+		return egret.Parts{}, err
+	}
+	audit, err := auditfeed.Start(w.context(), s.Env, dir, s.Env(locationCompanySetting), w.logf)
 	if err != nil {
 		return egret.Parts{}, err
 	}
@@ -73,7 +78,7 @@ func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
 	if err != nil {
 		return egret.Parts{}, err
 	}
-	observer := w.observer(s, refusals, parts, roads.people, roads.sourcesOf(s.Env, parts, pipeline))
+	observer := w.observer(s, refusals, parts, roads, roads.sourcesOf(s.Env, parts, pipeline))
 	on := public{chain: parts, road: roads, pipe: pipeline, settings: s, pinned: pinned, setup: page}
 	if err := w.serveBoth(s.Env, observer, on); err != nil {
 		return egret.Parts{}, err
@@ -83,10 +88,7 @@ func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
 	w.settle(parts)
 	return egret.Parts{
 		Enrol: page.Enrol(enroller(s.Address, s.Environment)), Observe: observer.Observe,
-		Apply: applyOf(s.Env, parts, pipeline, roads.licences), Refused: func(err error) {
-			refusals.RefusedReply(err)
-			roads.c9.Reply(err)
-		},
+		Apply: applyOf(s.Env, parts, pipeline, roads.licences), Refused: roads.refusedWith(refusals), Audit: audit,
 		FirstPolicy: firstPolicyOf(s.Env, parts, roads.feed), ProofKey: page.ProofKey(), Enrolled: page.Enrolled(),
 	}, nil
 }
@@ -170,7 +172,8 @@ func (w wiring) pipeline(s egret.Settings, pinned egret.Pinned, parts chainParts
 	chained.Releases = parts.ledger
 	refusals := observe.NewRefusals(w.clock, w.log, nil)
 	pipeline := &apply.Pipeline{
-		Pinned: pinned, Store: s.Store, Clock: w.clock, Record: refusals, Environment: s.Environment,
+		Pinned: pinned, Store: s.Store, Clock: w.clock, Record: observe.NewRecording(refusals, roads.releases),
+		Environment: s.Environment,
 		Executor:    chainExecutor{legacy: legacy, chained: chained, parts: parts},
 		PolicyCheck: heldCheckOf(parts, s.Env), Tries: roads.tries, C9: roads.c9, Dir: dirOf(s.Env),
 		Stage: roads.progress.Set, Audience: audienceOf(s.Env, parts),
@@ -179,18 +182,19 @@ func (w wiring) pipeline(s egret.Settings, pinned egret.Pinned, parts chainParts
 	return pipeline, refusals, nil
 }
 
-// observer reads observed state from the guard, the refusals, the chain's providers and the runtime road's blocks.
-// The policy summary counts the reach people from the people documents the server holds.
-func (w wiring) observer(s egret.Settings, refusals *observe.Refusals, parts chainParts, people roadseams.PeopleStore,
+// observer reads observed state from the guard, the refusals, the chain's providers and the runtime road's blocks,
+// with the releases refused and the approvals the guard asked. The policy summary counts the reach people from the
+// people documents the server holds.
+func (w wiring) observer(s egret.Settings, refusals *observe.Refusals, parts chainParts, roads *roadParts,
 	road roadSources,
 ) *observe.Observer {
 	guard := &observe.GuardAPI{
 		Base: or(s.Env("BAORI_GUARD_URL"), defaultGuard), Key: egret.Secret(s.Env, "BAORI_GUARD_API_KEY"),
 	}
 	return &observe.Observer{
-		Guard: guard, Refusals: refusals, Policy: parts.policies.ObservedWith(w.clock.Now, people),
-		Build: parts.builder.Observe, Live: parts.ledger.Live, Road: road,
-		Current: func() egret.DesiredState { return apply.Current(s.Store) },
+		Guard: guard, Refusals: refusals, Policy: parts.policies.ObservedWith(w.clock.Now, roads.people),
+		Build: parts.builder.Observe, Live: parts.ledger.Live, Road: road, Releases: roads.releases.List,
+		Current: func() egret.DesiredState { return apply.Current(s.Store) }, Approvals: observe.ApprovalLister(guard),
 	}
 }
 

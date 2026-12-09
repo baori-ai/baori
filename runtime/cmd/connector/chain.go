@@ -5,17 +5,24 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
+	"github.com/baori-ai/baori/runtime/internal/drivers"
+	awsdriver "github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
 	"github.com/baori-ai/baori/runtime/internal/egret/builder"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/engine"
 	"github.com/baori-ai/baori/runtime/internal/egret/gate"
+	"github.com/baori-ai/baori/runtime/internal/egret/location"
 	"github.com/baori-ai/baori/runtime/internal/egret/policy"
 	"github.com/baori-ai/baori/runtime/internal/egret/policyapi"
 	"github.com/baori-ai/baori/runtime/internal/egret/road"
+	roadseams "github.com/baori-ai/baori/runtime/internal/egret/seams"
 	"github.com/baori-ai/baori/runtime/internal/egret/setup"
 	"github.com/baori-ai/baori/runtime/internal/egret/sources"
 )
@@ -27,6 +34,8 @@ const (
 	publicReadHeader = 10 * time.Second
 	publicRead       = 2 * time.Minute
 	publicIdle       = time.Minute
+	// gateFolder is the folder under the connector's own the deploy route keeps its state, sequences and uploads in.
+	gateFolder = "location-gate"
 )
 
 // chainParts are the Egret chain's parts on this server's state volume: the C10 verifier with the policy history,
@@ -244,4 +253,48 @@ func warningOf(devices []string) string {
 		warning += fmt.Sprintf("\nThe device %q signs nothing until the new policy adds it again.", device)
 	}
 	return warning
+}
+
+// mountLocations mounts the location gate's create, attach and deploy routes over one Options. Deploy runs its own
+// pipeline (own state, sequences and uploads; the chain's policy check; a release gate per environment; the main
+// pipeline's trusted root in force, so a rotated root applies to deploys too) into Driver.Deploy and lists refusals
+// in the observer's releases. With AWS each call assumes the customer's role. A gate folder that cannot be made is
+// not an error here: the deploy route answers state-not-writable.
+func (w wiring) mountLocations(mux *http.ServeMux, on public, signers roadseams.PolicySigners) {
+	p, r, s := on.chain, on.road, on.settings
+	o := location.Options{
+		Signers: signers, Driver: r.driver, DriverFor: r.roleOf, Attached: &location.AttachedFiles{Dir: dirOf(s.Env)},
+		Nonces: r.places, Audit: &location.AuditLog{W: p.audit.W}, Company: r.company, Now: w.clock.Now,
+		Limiter: chain.NewLimiter(w.clock),
+	}
+	if r.driver != nil {
+		o.Names = awsNames
+	}
+	mux.Handle(chain.LocationPattern, location.NewCreateHandler(o))
+	mux.Handle(chain.LocationEnvironmentPattern, location.NewAttachHandler(o))
+	dir := filepath.Join(dirOf(s.Env), gateFolder)
+	_ = os.MkdirAll(dir, 0o700)
+	pipe := &apply.Pipeline{
+		Pinned: on.pipe.Pinned, Store: egret.NewFileStore(filepath.Join(dir, "state.json")), Clock: w.clock,
+		Record: on.pipe.Record, PolicyCheck: on.pipe.PolicyCheck, Dir: dir, Roots: on.pipe.CurrentRoot,
+		ReleaseGate: &location.Gates{Of: func(environment string) chain.ReleaseGate {
+			return w.releaseGate(p, r, on.pipe, environment)
+		}},
+	}
+	mux.Handle(chain.LocationDeployPattern, location.NewDeployHandler(location.DeployOptions{
+		Options: o, Pipeline: pipe, Releases: r.releases,
+		Road: func(runner roadseams.DesiredRunner) http.Handler {
+			return road.NewDesiredHandler(road.DesiredOptions{
+				Policies: p.policies, Signers: policyapi.WithCIKeys(p.policies, signers), Runner: runner,
+				Sequences: &road.Sequences{Dir: dir}, Progress: &road.Progress{}, Pulled: r.pulled,
+				Server: serverIDOf(s.Store), Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
+				Walls: &gate.Walls{Now: w.clock.Now}, Keyless: road.Keyless(on.pipe, w.clock.Now),
+			})
+		},
+	}))
+}
+
+// awsDeploy builds the AWS driver over the reader an assumed role answers, for one gate call.
+func awsDeploy(env func(string) string) (drivers.Driver, error) {
+	return awsdriver.ForDeploy(env, cryptojob.PublicKey{}, "env")
 }

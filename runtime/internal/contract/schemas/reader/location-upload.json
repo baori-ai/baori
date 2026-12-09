@@ -70,8 +70,13 @@
             }
           },
           "403": {
-            "description": "Not signed by a key the environment's trust policy allows, or a production call without a present person.",
-            "x-baori-refusals": ["signer-not-trusted", "location-needs-person"],
+            "description": "Not signed by a key the environment's trust policy allows, a production call without a present person, no customer role set on the connector, or the customer's role refused the assume.",
+            "x-baori-refusals": [
+              "signer-not-trusted",
+              "location-needs-person",
+              "location-role-missing",
+              "location-role-refused"
+            ],
             "content": {
               "application/json": {
                 "schema": {
@@ -202,8 +207,13 @@
             }
           },
           "403": {
-            "description": "Not signed by a key the environment's trust policy allows, or a production call without a present person.",
-            "x-baori-refusals": ["signer-not-trusted", "location-needs-person"],
+            "description": "Not signed by a key the environment's trust policy allows, a production call without a present person, no customer role set on the connector, or the customer's role refused the assume.",
+            "x-baori-refusals": [
+              "signer-not-trusted",
+              "location-needs-person",
+              "location-role-missing",
+              "location-role-refused"
+            ],
             "content": {
               "application/json": {
                 "schema": {
@@ -252,6 +262,167 @@
           },
           "502": {
             "description": "The cloud refused or failed a call; what was made stays, and the same request finishes it.",
+            "x-baori-refusals": ["location-driver-failed"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/_baori/v1/locations/{location}/environments/{environment}/desired": {
+      "put": {
+        "operationId": "deployEnvironment",
+        "summary": "Deploy a desired state to an attached environment",
+        "description": "Deploys the desired state to one environment attached to the location, through the same apply pipeline as the desired road: the policy check, the release gate, then Driver.Deploy in the customer's account under the customer's own role; a failure takes the pinned rollback. The body is the same as desired-upload.json (DesiredUpload). A repeat for the same release and environment answers the first outcome. Every refusal is also recorded in the report's refused_releases. The body is at most 1 MiB.",
+        "parameters": [
+          {
+            "name": "location",
+            "in": "path",
+            "required": true,
+            "description": "The location; it must equal the location inside the signed request.",
+            "schema": {
+              "$ref": "#/components/schemas/Location"
+            }
+          },
+          {
+            "name": "environment",
+            "in": "path",
+            "required": true,
+            "description": "The environment to attach; it must be one the signed request names.",
+            "schema": {
+              "$ref": "#/components/schemas/Environment"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "x-baori-max-body-bytes": 1048576,
+          "content": {
+            "application/vnd.baori.desired-upload.v1+json": {
+              "schema": {
+                "type": "object",
+                "description": "A desired upload, the same body as desired-upload.json (the DesiredUpload component)."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Already deployed (the same release and environment); the first outcome, nothing changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationAnswer"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Deployed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad envelope, bad bundle or wrong media type.",
+            "x-baori-refusals": ["bad-bundle", "wrong-media-type"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not signed by a key of the current trust policy, a key paused for removal, outside the policy, a production approval the release gate refuses, or the customer's role is missing or cannot be assumed.",
+            "x-baori-refusals": [
+              "signer-not-trusted",
+              "desired-outside-policy",
+              "key-paused-removal",
+              "approval-signer-outside",
+              "approval-binding",
+              "approval-replayed",
+              "approval-expired",
+              "production-no-cosignature",
+              "production-presence-keys-short",
+              "production-break-glass-hold",
+              "production-two-person",
+              "production-author-unmatched",
+              "production-policy-expired",
+              "location-role-missing",
+              "location-role-refused"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another environment or server, an old sequence, over the plan limit, a pulled release, a release the release gate refuses, an environment not attached to the location, an action off the gate's list (pull, verify-image, start, replace, health, report), or a passing failure the next sync tries again.",
+            "x-baori-refusals": [
+              "desired-other-environment",
+              "desired-other-server",
+              "desired-old-sequence",
+              "plan-limit-environments",
+              "desired-release-pulled",
+              "release-digest-mismatch",
+              "release-policy-unknown",
+              "release-outside-policy",
+              "release-wrong-environment",
+              "release-test-key-scope",
+              "release-road",
+              "release-sequence-older",
+              "release-projection-differs",
+              "release-image-not-target",
+              "location-environment-not-attached",
+              "action-off-list",
+              "retry-next-sync"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than the route allows.",
+            "x-baori-refusals": ["body-too-large"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many uploads.",
+            "x-baori-refusals": ["too-many-uploads"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The cloud refused or failed the deploy; the pinned rollback ran.",
             "x-baori-refusals": ["location-driver-failed"],
             "content": {
               "application/json": {
@@ -383,7 +554,38 @@
               "location-request-replayed",
               "body-too-large",
               "too-many-uploads",
-              "location-driver-failed"
+              "location-driver-failed",
+              "desired-outside-policy",
+              "key-paused-removal",
+              "location-role-missing",
+              "location-role-refused",
+              "desired-other-environment",
+              "desired-other-server",
+              "desired-old-sequence",
+              "plan-limit-environments",
+              "desired-release-pulled",
+              "release-digest-mismatch",
+              "release-policy-unknown",
+              "release-outside-policy",
+              "release-wrong-environment",
+              "release-test-key-scope",
+              "release-road",
+              "release-sequence-older",
+              "release-projection-differs",
+              "release-image-not-target",
+              "approval-signer-outside",
+              "approval-binding",
+              "approval-replayed",
+              "approval-expired",
+              "production-no-cosignature",
+              "production-presence-keys-short",
+              "production-break-glass-hold",
+              "production-two-person",
+              "production-author-unmatched",
+              "production-policy-expired",
+              "location-environment-not-attached",
+              "action-off-list",
+              "retry-next-sync"
             ]
           },
           "sentence": {

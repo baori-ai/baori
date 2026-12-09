@@ -123,9 +123,13 @@ type Observer struct {
 	Live     func(ctx context.Context) *egret.LiveResult
 	// Road collects the blocks of the runtime road: limits, removals pending, fix-it, AI mark, test environments,
 	// progress, statement and the refused C9 counts. A nil Road leaves them all out.
-	Road   roadseams.ObservedSources
-	mu     sync.Mutex
-	latest egret.ObservedState
+	Road roadseams.ObservedSources
+	// Releases lists the releases the road refused, newest first, and Approvals the approvals the guard asked, by
+	// agent, risk and roles. Each is optional: a nil lister adds nothing.
+	Releases  func() []egret.RefusedRelease
+	Approvals func(ctx context.Context) []egret.ApprovalDetail
+	mu        sync.Mutex
+	latest    egret.ObservedState
 }
 
 // Observe fills a base observed state with the guard's numbers, the refusals, the last seen time and the applied
@@ -168,6 +172,12 @@ func (o *Observer) chainParts(ctx context.Context, base egret.ObservedState) egr
 	}
 	if o.Road != nil {
 		observed.RoadBlocks = roadseams.BlocksOf(ctx, o.Road)
+	}
+	if o.Releases != nil {
+		observed.RefusedReleases = o.Releases()
+	}
+	if o.Approvals != nil {
+		observed.Approvals = o.Approvals(ctx)
 	}
 	return observed
 }

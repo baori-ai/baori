@@ -600,6 +600,60 @@ With `BAORI_LOCATION_DRIVER=aws`, the location gate (see [the server driver](ser
 - **Guarded delete (F7).** The memory key cannot be deleted while the run database exists.
 - **New rights.** `Needed()` adds `rds:CreateDBCluster`, `rds:CreateDBInstance`, `rds:DescribeDBClusters` and `rds:AddTagsToResource`; `sqs:CreateQueue`, `sqs:GetQueueUrl`, `sqs:SetQueueAttributes` and `sqs:TagQueue`; and `logs:CreateLogGroup`, `logs:PutRetentionPolicy` and `logs:TagResource`; and `secretsmanager:DeleteSecret`. The permissions boundary adds two statements: `Queues` (send, receive, delete, change visibility and read attributes on `baori-*` queues) and `RunDatabaseSecrets` (`secretsmanager:GetSecretValue` on `rds!cluster-*` secrets, only where the `aws:rds:primaryDBClusterArn` tag names a `baori-*` cluster). RDS may need `iam:CreateServiceLinkedRole` the first time in an account; it is not in `Needed()`.
 
+## The customer's own role for the location gate (change 01M9BD4ZR4N0XEXZV89D5YHNS5, 8 December 2026)
+
+With `BAORI_LOCATION_DRIVER=aws`, the gate never works in your account with its own credentials. For every call (create a location, attach an environment, deploy to an environment) it assumes a role you create, with the external id you set, and builds the AWS driver from the temporary credentials of that one call. Nothing is cached: each call asks STS again, at the regional STS endpoint of the location's region, for the shortest session AWS allows (900 seconds), with the session name `baori-<location>`.
+
+- No role set: every gate call is refused with `location-role-missing`, naming `BAORI_LOCATION_ROLE_ARN`. The gate never falls back to the connector's own credentials.
+- Role cannot be assumed (wrong ARN, wrong external id, trust policy or account mismatch): the call is refused at once with `location-role-refused` after one STS request. There is no retry and nothing is latched; a refused deploy is listed in the report's `refused_releases`, and the next call (Egret's next sync) assumes the role again.
+
+You create the role by hand, once per account; a setup template is not shipped yet. Checked against the AWS IAM User Guide (external id for third parties, MFA in policies) and the STS `AssumeRole` reference on 8 December 2026.
+
+### Step 1: choose the external id
+
+Pick a value unique to you, for example a random string of 32 letters and digits. AWS treats the external id as an identifier, not a secret, but Baori keeps it as one: set it with `BAORI_LOCATION_EXTERNAL_ID` or `BAORI_LOCATION_EXTERNAL_ID_FILE`. The STS reference allows 2 to 1224 characters of letters, digits and `+=,.@:/-`, with no spaces. It is what closes the confused-deputy hole: the gate sends it on every `AssumeRole` call, and a call without it, or with another customer's, is refused by your trust policy.
+
+### Step 2: create the role with this trust policy
+
+In IAM, create a role named, for example, `baori-gate-access` (outside `baori-*`, so the gate's own role rights can never rewrite it). `<gate principal>` is the ARN of the role or user the connector's own credentials belong to, the only principal allowed to ask for your role:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "BaoriGateAssumesWithTheExternalId",
+      "Effect": "Allow",
+      "Principal": { "AWS": "<gate principal>" },
+      "Action": "sts:AssumeRole",
+      "Condition": {
+        "StringEquals": { "sts:ExternalId": "<your external id>" }
+      }
+    }
+  ]
+}
+```
+
+Leave the role's maximum session duration at its default of one hour; the gate asks for 900 seconds.
+
+### Step 3: grant the role the gate's rights and nothing more
+
+Attach the scoped policy the driver needs and the permissions boundary, as in [The rights the customer grants](#the-rights-the-customer-grants): create `baori-boundary` from `cd runtime && go run ./cmd/awspolicy --account <account> --boundary`, then attach the output of `go run ./cmd/awspolicy --account <account> --repository <repository ARN> --deployer <this role's ARN>` to this role as its only permission policy. It holds the create, attach and deploy rights on `baori-*` resources only; grant nothing else, and never `*` on `*`.
+
+### Step 4: who may call the gate: invoke only, with MFA (AF-D133)
+
+On managed AWS a person reaches the gate from their laptop through your own role, which may only invoke the gate and only with MFA. Give the people who release a role whose trust policy requires MFA:
+
+```json
+"Condition": { "Bool": { "aws:MultiFactorAuthPresent": "true" } }
+```
+
+and whose only permission is to invoke the gate, for example `lambda:InvokeFunctionUrl` (or `lambda:InvokeFunction`) on the gate function's ARN. `aws:MultiFactorAuthPresent` is only present on short-term credentials, so long-term access keys never match it. That role holds no right in the `baori-*` resources: what the gate does is decided by the signed request and the trust policy, not by the caller's AWS rights.
+
+### Step 5: give the gate the two settings
+
+Set both, together, on the connector (each also as `_FILE`): `BAORI_LOCATION_ROLE_ARN=arn:aws:iam::<account>:role/baori-gate-access` and `BAORI_LOCATION_EXTERNAL_ID=<your external id>`. One without the other stops the connector at start, naming the missing key. To check the role before the first call, run `aws sts assume-role --role-arn <role ARN> --role-session-name baori-check --external-id <your external id> --duration-seconds 900` with the gate principal's credentials; it must answer credentials, and the same command without `--external-id` must be refused.
+
 ## The layer 2 emulator
 
 Floci (MIT, free) answers every service the driver calls; MiniStack and LocalStack's paid plan were not needed
