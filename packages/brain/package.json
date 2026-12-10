@@ -36,7 +36,7 @@
   },
   "devDependencies": {
     "@baori/contract": "*",
-    "@types/node": "^25.0.0",
+    "@types/node": "^26.6.11",
     "baori": "*",
     "typescript": "^5.9.0",
     "zod": "^4.6.0"
