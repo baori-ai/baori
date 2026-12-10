@@ -27,7 +27,7 @@
     "test": "tsx --test tests/*/*.test.ts"
   },
   "devDependencies": {
-    "@types/node": "^25.0.0",
+    "@types/node": "^26.6.11",
     "typescript": "^5.9.0"
   },
   "dependencies": {

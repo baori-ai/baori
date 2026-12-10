@@ -37,7 +37,7 @@
     "test": "tsx --test --test-force-exit --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 --test-coverage-include='src/**' test/*.test.ts"
   },
   "devDependencies": {
-    "@types/node": "^25.0.0",
+    "@types/node": "^26.6.11",
     "tsx": "^4.23.0",
     "typescript": "^5.9.0"
   },
