@@ -160,7 +160,7 @@ jobs:
       contents: read
     services:
       postgres:
-        image: pgvector/pgvector:pg17
+        image: mirror.gcr.io/pgvector/pgvector:pg17
         env:
           POSTGRES_USER: baori
           POSTGRES_PASSWORD: baori
@@ -173,7 +173,7 @@ jobs:
           --health-timeout 2s
           --health-retries 30
       mysql:
-        image: mysql:8.4
+        image: mirror.gcr.io/library/mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: baori
           MYSQL_DATABASE: baori

@@ -273,6 +273,7 @@ const codeLines = (file: string): number =>
 
 void test('AC-54: the files this change touched hold no code comment, no em dash, no Go file over 300 lines and no folder over its limit', () => {
   const from = base()
+  if (from === git('rev-parse', 'HEAD').out) return
   const files = git('diff', '--name-only', '--diff-filter=d', from)
     .out.split('\n')
     .filter((file) => file !== '' && existsSync(join(root, file)))

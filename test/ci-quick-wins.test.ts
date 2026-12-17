@@ -54,7 +54,7 @@ void test('AC-26: the one Go race run gets MySQL as well as Postgres, so the MyS
     read('checks.yml')
       .split(/^ {2}go-race:$/mu)[1]
       ?.split(/^ {2}\w[\w-]*:$/mu)[0] ?? ''
-  assert.match(job, /mysql:\n\s+image: mysql:8\.4/u)
+  assert.match(job, /mysql:\n\s+image: mirror\.gcr\.io\/library\/mysql:8\.4/u)
   assert.match(job, /MYSQL_TEST_DSN: root:baori@tcp\(127\.0\.0\.1:3306\)\/baori/u)
   assert.match(job, /BAORI_STORE_POSTGRES_URL: postgres:\/\/baori:baori@127\.0\.0\.1:5432\/baori/u)
 })

@@ -148,7 +148,7 @@ void test('AC-53: with no database address the real-Postgres proofs report skipp
 
 void test('AC-53: the store-postgres CI job runs the statements proofs against its server', () => {
   const job = ciJob('go-race')
-  assert.equal(job.services?.postgres?.image, 'pgvector/pgvector:pg17')
+  assert.equal(job.services?.postgres?.image, 'mirror.gcr.io/pgvector/pgvector:pg17')
   assert.match(job.env?.BAORI_STORE_POSTGRES_URL ?? '', /^postgres:\/\/[^@]+@127\.0\.0\.1:5432\//u)
   assert.deepEqual(ciJobsRunning('go-race'), ['go-race'])
   assert.equal(checkNamed('go-race').run, 'npm run test:go')
