@@ -38,6 +38,21 @@ const started = async (cwd?: string): Promise<Dev> => {
   return dev
 }
 
+/**
+ * Reads the run list until the run reads waiting, or until the deadline passes. A stop can come after the approval is
+ * asked and before the run's own status is saved, which leaves it running on purpose: the restarted guard resumes it
+ * from its record, at once when its lease was let go, or by the sweep once the 30-second lease term runs out. So the
+ * run can read running for a moment after dev serves. The deadline covers the lease term and that sweep.
+ */
+const resumed = async (url: string, runId: string): Promise<{ runs: Row[] }> => {
+  const deadline = performance.now() + 60_000
+  let listed = await read<{ runs: Row[] }>(url)
+  const state = (): string | undefined => listed.runs.find((row) => row.id === runId)?.state
+  while (state() !== 'waiting' && performance.now() < deadline)
+    listed = await read<{ runs: Row[] }>(url)
+  return listed
+}
+
 /** Stops dev, the guard and the worker with Ctrl+C and waits until dev has ended. */
 const stopped = async (dev: Dev): Promise<void> => {
   process.kill(-(dev.child.pid ?? 0), 'SIGINT')
@@ -57,7 +72,7 @@ void test('AC-7, AC-13: on the default embedded store a paused approval outlives
   await stopped(first)
 
   const second = await started(first.root)
-  const listed = await read<{ runs: Row[] }>(second.value(/Run API: (\S+)/))
+  const listed = await resumed(second.value(/Run API: (\S+)/), runId)
   const earlier = listed.runs.find((row) => row.id === runId)
   assert.equal(earlier?.state, 'waiting', JSON.stringify(listed.runs))
   assert.equal(earlier.pendingApprovals, 1)

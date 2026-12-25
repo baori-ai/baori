@@ -65,6 +65,7 @@ const replacedOnPurpose: Readonly<Record<string, readonly string[]>> = {
     '  throughShell,',
     "  const { runId } = JSON.parse(throughShell(printedCommand(first, '/api/runs'))) as {",
     "  assert.equal((JSON.parse(throughShell(answer)) as { status: string }).status, 'approved')",
+    '  const listed = await read<{ runs: Row[] }>(second.value(/Run API: (\\S+)/))',
   ],
   'test/store-restart-acceptance.test.ts': [
     "  'AC-11': ['cmd/guard/TestAC11ARunFoundRunningAtStartIsShownInterruptedAndNotResumed'],",
