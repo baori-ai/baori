@@ -83,7 +83,7 @@ void test('AC-15: doctor reads the store from guard store and goes red when the 
     const io = { cwd: root, out: (text: string) => said.push(text), err: () => undefined }
     const readStore = async (): Promise<StoreLine> =>
       Promise.resolve({ ...healthy, ok: false, reason: 'not writable' })
-    assert.equal(await doctorCommand({ json: false, fakes: false, readStore }, io as never, {}), 1)
+    assert.equal(await doctorCommand({ json: false, fakes: false, readStore }, io, {}), 1)
     assert.match(said.join('\n'), /○ red {2}storage\/baori\.db .*: not writable/)
   } finally {
     rmSync(root, { recursive: true, force: true })

@@ -4113,3 +4113,17 @@ Status: accepted. The developer handed the decisions to the paqad chief architec
 ## 2026-12-21: the readmes of the three contract packages name npm (change 01MABJ7D9PDBRCZ313HMTZZXD8)
 
 Status: accepted. This adds to the rc.4 comparison in the entry before it, which ran before this edit. The `README.md` of `@baori/contract`, `@baori/view` and `@baori/tokens` now says that Baori releases from 0.1.2 on publish the package to npm; the old text of the view and the tokens said they were not there. A package ships its readme, so that one file differs on purpose from `contract-v1.0.0-rc.4` in each of the three tarballs. No schema, code or asset changes. The released rc.4 files are not touched, so Egret's pins stay valid.
+
+## 2026-12-26: three checks written the way typescript-eslint 8.77 asks (change 01MARMJ968GTET31T0WZCT3DKR)
+
+Status: accepted.
+
+- **Issue:** typescript-eslint 8.77.0, from Dependabot's pull request 163, fails lint on three lines that 8.72.1 let pass: two null-then-read checks that an optional chain says the same way, and a cast to `never` that the doctor test does not need.
+- **Chosen:** `isRecord` in `keep-awake.ts` reads `v?.schema_version`, `sameToken` in `paste-page.ts` reads `given?.length`, and the doctor test passes `io` as it is. Each check gives the same answer as before, and lint passes on both 8.72.1 and 8.77.0.
+- **Supersedes or amends:** supersedes nothing.
+- **Scalability:** neutral.
+- **Maintenance:** the lint upgrade lands with no rule switched off.
+- **Cost:** neutral.
+- **Security:** neutral; `sameToken` still compares in constant time and refuses a missing token.
+- **Usability:** neutral.
+- **Edits to earlier suites.** `doctor-store.test.ts` AC-15 passes `io` without the `never` cast; every title is kept.

@@ -39,9 +39,7 @@ interface Saved {
 const tenMinutes = 10 * 60 * 1000
 
 const sameToken = (given: string | null, token: string): boolean =>
-  given !== null &&
-  given.length === token.length &&
-  timingSafeEqual(Buffer.from(given), Buffer.from(token))
+  given?.length === token.length && timingSafeEqual(Buffer.from(given), Buffer.from(token))
 
 const notFound = refusedPage('This page is not here. Open the address baori printed in the chat.')
 const notLocal = refusedPage(

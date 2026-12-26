@@ -67,9 +67,7 @@ export async function readKeepAwakeLimit(
 const isRecord = (value: unknown): value is KeepAwakeRecord => {
   const v = value as Partial<KeepAwakeRecord> | null
   return (
-    typeof v === 'object' &&
-    v !== null &&
-    v.schema_version === 1 &&
+    v?.schema_version === 1 &&
     typeof v.held === 'boolean' &&
     typeof v.started_at === 'string' &&
     !Number.isNaN(Date.parse(v.started_at)) &&
