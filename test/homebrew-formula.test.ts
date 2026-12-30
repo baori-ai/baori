@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { after, test } from 'node:test'
+import { after, before, test } from 'node:test'
 
 import { bareRepository, gitIn } from './publish/repository.js'
 
@@ -49,8 +49,12 @@ const digest = (file: string, name: 'sha256' | 'sha512', as: 'hex' | 'base64'): 
 
 const version = '0.1.2'
 const description = 'Framework for production AI agents'
-const tarball = released(version)
-const text = formulaOf({ tarball, version, description })
+let tarball = ''
+let text = ''
+before(() => {
+  tarball = released(version)
+  text = formulaOf({ tarball, version, description })
+})
 
 void test('AC-124: the formula pins the sha256 of the released tarball and depends on the node of Homebrew', () => {
   assert.ok(text.includes(`sha256 "${digest(tarball, 'sha256', 'hex')}"`))
