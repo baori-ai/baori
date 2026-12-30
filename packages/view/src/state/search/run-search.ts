@@ -1,3 +1,5 @@
+import type { Actor } from '../actor.js'
+
 /** The run search filters, in the order the bar shows them: agent, status, error code, time. */
 export interface RunFilters {
   readonly agent: string
@@ -18,6 +20,7 @@ export interface FoundRun {
   readonly state: string
   readonly errorCode?: string
   readonly created: string
+  readonly actor?: Actor
   readonly cost: RunCost
 }
 

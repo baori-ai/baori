@@ -1,3 +1,4 @@
+import type { Actor } from '../actor.js'
 import type { RunRow } from '../run-rows.js'
 import type { FoundRun } from './run-search.js'
 
@@ -9,6 +10,7 @@ export interface HistoryRow {
   readonly created: string
   readonly errorCode?: string
   readonly durationMs?: number
+  readonly actor?: Actor
 }
 
 /** Run history's rows split as the page shows them: the runs that need a person on top, then the rest. */
@@ -74,6 +76,14 @@ export const tookWords = (ms: number | undefined): string => {
   return `${String(Math.round(ms / 60_000))} min`
 }
 
+/** When a run started, in UTC to the minute, the one form the table and the drawer show. */
+export const startedAt = (created: string): string => {
+  const at = Date.parse(created)
+  return Number.isNaN(at)
+    ? 'not recorded'
+    : new Date(at).toISOString().replace('T', ' ').slice(0, 16)
+}
+
 /** The time choices, each mapped onto the guard search's from filter. */
 export const TIME_CHOICES = [
   { id: '', label: 'Any time', days: 0 },
@@ -102,6 +112,7 @@ export const rowOfRun = (run: RunRow): HistoryRow => ({
   status: run.state,
   created: run.created,
   durationMs: run.durationMs,
+  ...(run.actor === undefined ? {} : { actor: run.actor }),
 })
 
 /** A row from a guard search page. */
@@ -110,6 +121,7 @@ export const rowOfFound = (run: FoundRun): HistoryRow => ({
   agent: run.agent,
   status: run.state,
   created: run.created,
+  ...(run.actor === undefined ? {} : { actor: run.actor }),
   ...(run.errorCode === undefined ? {} : { errorCode: run.errorCode }),
 })
 

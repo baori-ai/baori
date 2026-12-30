@@ -197,6 +197,11 @@ void test('AC-7: each actor kind has its words', () => {
     'schedule:nightly-report',
   )
   assert.equal(actorWords({ kind: 'system' }), 'schedule')
+  assert.equal(actorWords({ kind: 'user', name: 'google#ann' }), 'google#ann')
+  assert.equal(actorWords({ kind: 'user' }), 'a signed-in person')
+  assert.equal(actorWords({ kind: 'client', client: 'desk-app' }), 'desk-app')
+  assert.equal(actorWords({ kind: 'client', name: 'google#app' }), 'google#app')
+  assert.equal(actorWords({ kind: 'client' }), 'an app')
   assert.equal(actorWords({ kind: 'none' }), 'no key')
   assert.equal(actorWords({ kind: 'other' }), 'not recorded')
 })
