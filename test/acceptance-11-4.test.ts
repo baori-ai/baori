@@ -174,6 +174,14 @@ const proofs: Readonly<Record<number, readonly Proof[]>> = {
       'test/personal-data-acceptance.test.ts',
       'AC-36: correct replaces a memory record, keeps no old value in the record or its kept versions and gives the same result twice',
     ],
+    [
+      'test/personal-data-acceptance.test.ts',
+      'AC-143: a marked person corrects a record after a fresh step-up, and every other try changes nothing',
+    ],
+    [
+      'packages/view/test/page-correct-record.test.ts',
+      'AC-143: the old text stands beside a labelled field, and a correction sends both texts',
+    ],
   ],
   27: [
     [

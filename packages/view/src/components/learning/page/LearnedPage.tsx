@@ -4,6 +4,7 @@ import { guardLearning } from '../../../data/learning/learning-api.js'
 import { useLearned } from '../../../hooks/learning/use-learned.js'
 import { LEARNED_WORDS, lessonGroups } from '../../../state/learning/learned.js'
 import { LearnedStatus } from '../LearnedStatus.js'
+import { CorrectRecord } from '../correct/CorrectRecord.js'
 import { LessonGroup } from './LessonGroup.js'
 import { WaitingBanner } from './WaitingBanner.js'
 
@@ -59,6 +60,7 @@ export const LearnedPage = ({ waiting }: LearnedPageProps): ReactElement => {
         onOpen={onOpen}
       />
       <LearnedStatus status={status} more={cursor !== ''} onMore={learned.more} />
+      <CorrectRecord />
     </main>
   )
 }
