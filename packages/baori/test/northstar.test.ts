@@ -180,3 +180,29 @@ void describe('AC-1604 the trust card wraps long text', () => {
     assert.match(long, /Baori by Eliyce/u)
   })
 })
+
+// @obligation AC-11
+void test('AC-11: a facts file that is not JSON, or not there, gets one sentence that names the file and the fault', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'baori-facts-'))
+  try {
+    await writeFile(join(dir, 'broken.json'), '{"release": v13')
+    const said = async (file: string): Promise<string> => {
+      const { io } = capture(dir)
+      const refused = riskCommand(northstarFlagsOf(['--facts', file]), io, { env: on })
+      return refused.then(
+        () => 'nothing was refused',
+        (error: unknown) => (error as Error).message,
+      )
+    }
+    assert.equal(
+      await said('broken.json'),
+      'The release facts file broken.json is not valid JSON. Write it as one JSON object, then run the command again.',
+    )
+    assert.equal(
+      await said('none.json'),
+      'The release facts file none.json cannot be read. Check the path after --facts, then run the command again.',
+    )
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
