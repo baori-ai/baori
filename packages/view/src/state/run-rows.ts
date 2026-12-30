@@ -17,7 +17,9 @@ export interface RunRow {
 }
 
 /** Whether the run itself records that a real model was called; a run on fakes only records none. */
-export const calledModel = (run: RunRow | undefined): boolean => run?.cost?.called === true
+export function calledModel(run: RunRow | undefined): boolean {
+  return run?.cost?.called === true
+}
 
 export interface PendingRow {
   readonly id: string

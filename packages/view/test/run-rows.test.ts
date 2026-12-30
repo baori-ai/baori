@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { railRows, type RunRow } from '../src/state/run-rows.js'
+import { calledModel, railRows, type RunRow } from '../src/state/run-rows.js'
 import { runChoiceWords } from '../src/state/shell/run-choice.js'
 
 const row = (id: string, fields: Partial<RunRow> = {}): RunRow => ({
@@ -82,4 +82,11 @@ void test('AC-1502: a held run under Emergency stop reads Held in the run picker
   }
   const [waiting] = railRows([row('run_w', { state: 'waiting', pendingApprovals: 1 })], [], [])
   assert.match(runChoiceWords(waiting ?? assert.fail('no row')), / · Needs you · /u)
+})
+
+void test('a run called a real model only when its own record says so', () => {
+  assert.equal(calledModel(row('live', { cost: { amount: 1, tokens: 5, called: true } })), true)
+  assert.equal(calledModel(row('fakes', { cost: { amount: 0, tokens: 0, called: false } })), false)
+  assert.equal(calledModel(row('old')), false)
+  assert.equal(calledModel(undefined), false)
 })

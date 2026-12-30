@@ -12,6 +12,7 @@ import {
   rowOfFound,
   rowOfRun,
   runHistory,
+  startedAt,
   statusWords,
   tookWords,
   watchWord,
@@ -155,4 +156,23 @@ void test('AC-20: without the plan a reached step with no title is named by its 
   assert.deepEqual(stepSquares(undefined, untitled), [
     { number: 1, path: 'lookup', title: 'lookup', state: 'waiting' },
   ])
+})
+
+void test('a row keeps who started its run, from the list and from the search, and a start nobody kept says so', () => {
+  const actor = { kind: 'api-key', name: 'desk' }
+  const kept = {
+    id: 'run_a',
+    agent: 'refund',
+    state: 'completed',
+    created: '2026-12-01T09:05:00Z',
+    actor,
+  }
+  assert.deepEqual(
+    rowOfRun({ ...kept, durationMs: 1, spend: null, pendingApprovals: 0 }).actor,
+    actor,
+  )
+  const cost = { amount: 0, tokens: 0, called: false }
+  assert.deepEqual(rowOfFound({ ...kept, cost }).actor, actor)
+  assert.equal(startedAt(kept.created), '2026-12-01 09:05')
+  assert.equal(startedAt(''), 'not recorded')
 })
