@@ -62,6 +62,7 @@ const replacedOnPurpose: Readonly<Record<string, readonly string[]>> = {
   ],
   'test/store-restart-dev-acceptance.test.ts': [
     "    .replace('<your name>', 'sara')",
+    `    .replace('"by":"maya"', '"by":"sara"')`,
     '  throughShell,',
     "  const { runId } = JSON.parse(throughShell(printedCommand(first, '/api/runs'))) as {",
     "  assert.equal((JSON.parse(throughShell(answer)) as { status: string }).status, 'approved')",

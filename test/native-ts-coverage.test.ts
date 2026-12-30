@@ -51,7 +51,11 @@ void test('AC-20: every setup-go restores the Go cache from runtime/go.sum but i
       .map((step) => ({ step, name })),
   )
   const cached = /go-version-file: runtime\/go\.mod\n\s+cache-dependency-path: runtime\/go\.sum/u
-  const others = setups.filter(({ step }) => !cached.test(step))
+  const helper =
+    /go-version-file: helpers\/presence\/linux\/go\.mod\n\s+cache-dependency-path: helpers\/presence\/linux\/go\.sum/u
+  const others = setups.filter(({ step, name }) =>
+    name === 'presence-helpers.yml linux' ? !helper.test(step) : !cached.test(step),
+  )
   for (const { step, name } of others)
     assert.match(step, /go-version-file: runtime\/go\.mod\n\s+cache: false\n/u, name)
   const without = others.map(({ name }) => name)

@@ -13,7 +13,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
-import { after, test } from 'node:test'
+import { after, before, test } from 'node:test'
 
 const root = join(import.meta.dirname, '..')
 const load = (path: string): Promise<unknown> => import(new URL(path, import.meta.url).href)
@@ -126,7 +126,10 @@ const dealt = (from: string, files: readonly File[], total: number): void => {
     )
 }
 
-const whole = wholeRun('whole')
+let whole: Whole
+before(() => {
+  whole = wholeRun('whole')
+})
 
 void test("AC-145: the merged slices of one run give Node's own covered and total counts of lines, branches and functions per file", () => {
   assert.equal(whole.status, 0)

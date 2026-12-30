@@ -66,6 +66,7 @@ function install(modules: string): void {
     'bin',
     'dist',
     'package.json',
+    'presence-helpers.json',
     'runtime-platforms.json',
     'runtime-pin.json',
     'release-key.pub',
