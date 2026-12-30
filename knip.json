@@ -8,6 +8,7 @@
         "scripts/paqad-chain/*.mjs",
         "scripts/npm-release/*.mjs",
         "scripts/clean-machine/*.mjs",
+        "scripts/coverage/judge.test.mjs",
         "scripts/presence/*.mjs",
         "scripts/publish/*.mjs",
         "plugins/build/*.mjs",
