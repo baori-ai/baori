@@ -90,7 +90,7 @@ func newSleepingSite(t *testing.T, resume time.Duration) *sleepingSite {
 	s.files["waited.json"] = &fstest.MapFile{Data: []byte(recallPlan)}
 	s.expectStatus(http.MethodPost, reloadRoute, "", http.StatusOK)
 	s.stub.On("notes", workertest.Script{Map: func(wire.MapRequest) (wire.MapResponse, error) {
-		return wire.MapResponse{Input: "c-42", Reads: []string{"input.customerId"}}, nil
+		return wire.MapResponse{Input: aboutID, Reads: []string{"input.customerId"}}, nil
 	}})
 	s.stub.On("", workertestOutput(map[string]any{answerField: 42.0}))
 	return s

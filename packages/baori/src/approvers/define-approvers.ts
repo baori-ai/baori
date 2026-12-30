@@ -3,12 +3,14 @@ import { approversOutsideFile } from '../errors/config/approvers.js'
 /**
  * One approver: the roles they answer for, their user id in each channel connection by name, their
  * subject at each issuer config/signin.ts names, under users, and operator: true when a console
- * session signed in as them may use the operator controls.
+ * session signed in as them may use the operator controls. personalData: true lets that session show, erase and
+ * correct a person's records, each after a fresh sign-in; operator never implies it.
  */
 export interface ApproverSpec {
   readonly roles?: readonly string[]
   readonly users?: Readonly<Record<string, string>>
   readonly operator?: boolean
+  readonly personalData?: boolean
   readonly [connection: string]:
     string | boolean | readonly string[] | Readonly<Record<string, string>> | undefined
 }

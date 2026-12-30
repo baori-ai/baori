@@ -99,6 +99,6 @@ void test('on a fakes guard a key holding only operator gets the personal-data s
   assert.equal(answer.status, 403)
   assert.deepEqual(await answer.json(), {
     error:
-      'showing, erasing or correcting a subject needs a key holding personal-data, or the dev key in fakes mode',
+      'showing, erasing or correcting a subject needs a key holding personal-data, a signed-in person approvers.json marks with personalData, or the dev key in fakes mode',
   })
 })

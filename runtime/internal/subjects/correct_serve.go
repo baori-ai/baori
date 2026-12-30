@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"net/http"
@@ -35,12 +36,19 @@ func (s *Service) serveCorrect(w http.ResponseWriter, r *http.Request, who strin
 	decoder.DisallowUnknownFields()
 	if decoder.Decode(&c) != nil || decoder.More() {
 		jsonanswer.Write(w, http.StatusBadRequest,
-			jsonanswer.Sentence("the request is not a subject's kind, id, record and text, and nothing else"))
+			jsonanswer.Sentence("the request is not a subject's kind, id, record, text and the text you saw, and nothing else"))
 		return
 	}
 	c.Who = who
 	answer, err := s.Correct(r.Context(), c)
 	s.audit(r.Context(), Audited{Action: actionCorrect, Who: who, Done: err == nil}, Asked{Kind: c.Kind, ID: c.ID})
+	var changed *changedError
+	if errors.As(err, &changed) {
+		body := jsonanswer.Sentence(changed.Error())
+		body["current"] = changed.current
+		jsonanswer.Write(w, http.StatusConflict, body)
+		return
+	}
 	jsonanswer.Answer(w, answer, err, statusOf)
 }
 

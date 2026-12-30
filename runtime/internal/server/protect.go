@@ -313,9 +313,15 @@ func ownerOf(r *http.Request) (string, bool) {
 }
 
 // personalDataOf names the caller of a subject route and says whether it may show, erase or correct a subject: a key
-// holding personal-data, or the dev key in fakes mode. Operator, a console operator and a signed-in person never may.
+// holding personal-data, the dev key in fakes mode, or a signed-in person approvers.json marks with personalData, whose
+// every action the step-up gate in front of the route has just confirmed. With no gate no person may. Operator never
+// implies it.
 func (s *Server) personalDataOf(r *http.Request) (string, bool) {
 	found := callerOf(r)
+	if person := found.verdict.Person; person != nil {
+		who, known, err := s.options.Approvers.LookupUser(person.Issuer, person.Subject)
+		return found.who(), err == nil && known && who.PersonalData && s.options.StepUp != nil
+	}
 	return found.who(), keys.MayHandlePersonalData(found.verdict.Key, found.verdict.Dev, s.options.Door.Live)
 }
 

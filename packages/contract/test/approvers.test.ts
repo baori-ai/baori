@@ -29,6 +29,15 @@ void test('AC-37: the example approvers file passes checkApprovers at the curren
   assert.equal(schemaIds.approvers, (schemas.approvers as { $id: string }).$id)
 })
 
+void test('AC-143: an approvers file marks a person for personal data with true or false only', () => {
+  const marked = (personalData: unknown): unknown => ({
+    format: 1,
+    people: { sara: { roles: [], channels: {}, personalData } },
+  })
+  assert.equal(checkApprovers(marked(true)).ok, true)
+  assert.equal(checkApprovers(marked('yes')).ok, false)
+})
+
 void test('AC-41: an approvers file keys a person by Slack user id, never a name or an email', () => {
   assert.equal(checkApprovers(person('U01SUPPORT1')).ok, true)
   assert.equal(checkApprovers(person('Sara Lee')).ok, false)

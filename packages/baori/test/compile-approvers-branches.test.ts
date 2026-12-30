@@ -153,6 +153,24 @@ void test('AC-28: operator true marks the person, false marks no one, and anothe
   )
 })
 
+void test('AC-143: personalData true marks the person, apart from operator, and another value is refused', () => {
+  const compiled = compile({
+    sara: { slack: 'U1', personalData: true },
+    maya: { slack: 'U2', operator: true, personalData: false },
+  })
+  assert.equal(compiled.people.sara?.personalData, true)
+  assert.equal(compiled.people.sara.operator, undefined)
+  assert.equal(compiled.people.maya?.personalData, undefined)
+  assert.throws(
+    () => compile({ sara: { slack: 'U1', personalData: 'yes' } }),
+    (e: Error) =>
+      refusal(
+        e,
+        /gives personalData a value that is not true or false\. Write personalData: true/u,
+      ),
+  )
+})
+
 void test('AC-28: people and channels are sorted by name, and roles are copied', () => {
   const compiled = compile({
     zoe: { roles: ['lead'], teams: guid, slack: 'U3' },

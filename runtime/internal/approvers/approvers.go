@@ -33,6 +33,8 @@ type Identity struct {
 	Name     string
 	Roles    []string
 	Operator bool
+	// PersonalData is the owner's mark that lets the person show, erase and correct a subject's records.
+	PersonalData bool
 }
 
 // Person is one entry of the file. Operator is the owner's mark that gives a signed-in console session operator
@@ -42,11 +44,15 @@ type Person struct {
 	Channels map[string]string `json:"channels"`
 	Users    map[string]string `json:"users,omitempty"`
 	Operator bool              `json:"operator,omitempty"`
+	// PersonalData is the owner's mark for a subject's records; Operator never implies it.
+	PersonalData bool `json:"personalData,omitempty"`
 }
 
 // identityOf is the identity a person of the file gives under its name.
 func identityOf(name string, person Person) Identity {
-	return Identity{Name: name, Roles: slices.Clone(person.Roles), Operator: person.Operator}
+	return Identity{
+		Name: name, Roles: slices.Clone(person.Roles), Operator: person.Operator, PersonalData: person.PersonalData,
+	}
 }
 
 // Directory is the whole file.

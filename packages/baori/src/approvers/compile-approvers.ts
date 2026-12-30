@@ -79,19 +79,28 @@ function usersOf(identity: string, users: unknown): Record<string, string> {
   return Object.fromEntries(given.sort(([a], [b]) => (a < b ? -1 : 1))) as Record<string, string>
 }
 
+/** The marks a person carries: each is kept only when it is true. */
+function marksOf(identity: string, given: Record<string, unknown>): Record<string, true> {
+  const marks = Object.entries(given).filter(([, value]) => value !== undefined)
+  for (const [mark, value] of marks) {
+    if (typeof value === 'boolean') continue
+    throw badApprover(
+      identity,
+      `gives ${mark} a value that is not true or false. Write ${mark}: true`,
+    )
+  }
+  return Object.fromEntries(
+    marks.filter(([, value]) => value === true).map(([mark]) => [mark, true]),
+  )
+}
+
 function personOf(sources: ApproverSources, identity: string, spec: ApproverSpec): Person {
   if (!NAME.test(identity)) {
     throw badApprover(identity, 'is not an identity name. Name it in kebab-case, like support-lead')
   }
-  const { roles = [], users, operator, ...named } = spec
+  const { roles = [], users, operator, personalData, ...named } = spec
   const people = usersOf(identity, users)
-  if (operator !== undefined && typeof operator !== 'boolean') {
-    throw badApprover(
-      identity,
-      'gives operator a value that is not true or false. Write operator: true',
-    )
-  }
-  const marked = operator === true ? { operator: true } : {}
+  const marked = marksOf(identity, { operator, personalData })
   const channels = Object.entries(named)
     .sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
     .map(([connection, id]) => [

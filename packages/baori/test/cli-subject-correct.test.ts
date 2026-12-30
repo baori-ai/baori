@@ -90,7 +90,7 @@ void test('subject:correct sends the correction and key:create accepts personal-
 
 void test('subject:correct prints the refusal of the guard and fails', async () => {
   const refused =
-    'showing, erasing or correcting a subject needs a key holding personal-data, or the dev key in fakes mode'
+    'showing, erasing or correcting a subject needs a key holding personal-data, a signed-in person approvers.json marks with personalData, or the dev key in fakes mode'
   const heard: Heard[] = []
   const url = await guardAnswering(403, { error: refused }, heard)
   const io = keep(process.cwd())

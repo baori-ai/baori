@@ -3449,6 +3449,10 @@ export interface Person {
    * The owner's operator mark: a console session signed in as this person gets operator rights (pause, release, rollback) while its sign-in is inside the reconfirm window. Read only by the guard from this file, never from a token claim or the browser. Absent or false gives no operator rights.
    */
   operator?: boolean
+  /**
+   * The owner's personal-data mark: a console session signed in as this person may show, erase and correct a person's records, each action after its own step-up. The operator mark never implies it. Read only by the guard from this file. Absent or false gives no such right.
+   */
+  personalData?: boolean
 }
 
 /**

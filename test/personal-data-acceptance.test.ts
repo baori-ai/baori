@@ -40,3 +40,14 @@ void test(
   'AC-38: correct refuses bad bodies with a sentence and never moves a record to another subject',
   goProof('internal/subjects/TestCorrectRefusesBadBodiesAndNeverMovesARecord'),
 )
+
+// @obligation AC-143
+void test(
+  'AC-143: a marked person corrects a record after a fresh step-up, and every other try changes nothing',
+  goProof(
+    'internal/server/TestAC143AMarkedPersonCorrectsARecordAfterStepUpAndTheNextRecallGivesTheNewText',
+    'internal/server/TestAC143APersonWithoutThePersonalDataMarkCorrectsNothingEvenAsOperator',
+    'internal/server/TestAC143AMissingUsedOrOldStepUpCorrectsNothing',
+    'internal/server/TestAC143AnEmptyTextAnUnknownRecordAndAChangedRecordAreRefusedAndChangeNothing',
+  ),
+)

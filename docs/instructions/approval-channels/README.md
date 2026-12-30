@@ -41,6 +41,8 @@ The build compiles it to `.baori/approvers.json`. A person is matched by their S
 
 A person may carry `operator: true`. It gives that person's console session operator rights (controls, reload, workers) only inside the sign-in reconfirm window (five minutes by default, `reconfirm` in `config/signin.ts`). The guard alone reads the mark. A stale sign-in is sent to `/console/sign-in/start?fresh=1` and back to the same page.
 
+A person may carry `personalData: true`. It lets that signed-in person show, correct and erase what is kept about a person, and each action asks them to confirm it is them. It works only where step-up is set up. `operator: true` does not include it. In the console it is "Correct a record" on the page What Momo learned.
+
 A Slack answer counts when the identity holds an open slot by its name or one of its roles, is not the person whose key started the run, and has not answered already. The same person answering in Slack and in the console counts once. Everything else the engine already does still holds: N of M distinct people, single-use answers, the deadline, re-approval after a value changes, and the bound digest when the write runs.
 
 ## The card

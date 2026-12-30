@@ -273,7 +273,7 @@ type caller struct {
 
 // full says the caller passes every /api/ route but the subject routes: the dev key in fakes mode, a key holding
 // operator, or a console session whose person approvers.json marks as an operator, signed in inside the window. The
-// subject routes take only a key holding personal-data, or the dev key in fakes mode (personalDataOf).
+// subject routes ask personalDataOf instead.
 func (c caller) full() bool {
 	return c.verdict.Dev || c.verdict.Key.Holds(keys.Operator) || c.operator
 }
