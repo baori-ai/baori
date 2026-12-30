@@ -83,7 +83,12 @@ void test('AC-4: a failed step holds its stated sentence', () => {
 void test('AC-4: a parked run holds the reason, the operation and the unknown outcome', () => {
   const run = reduceAll([
     custom(1, 'write.sent', { step, operationId: 'op1', outcome: 'sent' }),
-    custom(2, 'run.parked', { step, operationId: 'op1', reason: 'nobody knows\nat z' }),
+    custom(2, 'run.parked', {
+      step,
+      operationId: 'op1',
+      reason: 'unknown-write',
+      sentence: 'nobody knows\nat z',
+    }),
     made(3, {
       type: 'STEP_FINISHED',
       stepName: 's',

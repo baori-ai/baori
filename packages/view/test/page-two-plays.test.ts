@@ -125,7 +125,12 @@ void test('FR-46: a double press on a parked card sends one settlement and shows
     parked: [parked],
     events: [
       started(),
-      custom(2, 'run.parked', { step: stepRef('refund'), operationId: 'op1', reason: 'no answer' }),
+      custom(2, 'run.parked', {
+        step: stepRef('refund'),
+        operationId: 'op1',
+        reason: 'unknown-write',
+        sentence: 'no answer',
+      }),
     ],
     onSettle: () => replies.shift() ?? { status: 500, body: {} },
   })

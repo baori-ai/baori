@@ -38,7 +38,9 @@ void test('AC-25: a raise confirms who raised which limit and the run goes on', 
 })
 
 void test('AC-25: an unknown write still parks the run as before', () => {
-  const run = reduceAll([custom(1, 'run.parked', { step, reason: 'no answer' })])
+  const run = reduceAll([
+    custom(1, 'run.parked', { step, reason: 'unknown-write', sentence: 'no answer' }),
+  ])
   assert.equal(run.status, 'parked')
 })
 

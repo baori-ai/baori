@@ -73,7 +73,7 @@ void test('AC-4: phase H schemas and examples validate', () => {
   passes(checkConnector(json('examples/connectors/connector-document-home.json')), 'documentHome')
   assert.equal(schemaVersions['events.json']?.version, '1.0.0')
   assert.equal(schemaVersions['events.json'].sha256, sha256Of(read('schema/events.json')))
-  assert.equal(customEventNames.length, 48)
+  assert.equal(customEventNames.length, 49)
   assert.equal(brainGroups.length, 8)
   for (const name of ['learning', 'learningSettings', 'brain', 'picture', 'usage'] as const)
     assert.equal(schemaIds[name], (schemas[name] as { $id: string }).$id)

@@ -228,7 +228,7 @@ void test('FR-29: a replay shows the budget wait as a beat with the recorded ans
   assert.ok(!unknown.beats.some(({ kind }) => kind === 'raised'))
   const write = buildStory(
     refundPlan(),
-    [started, custom(2, 'run.parked', { step, reason: 'no answer' })],
+    [started, custom(2, 'run.parked', { step, reason: 'unknown-write', sentence: 'no answer' })],
     {
       pace: PACES.normal,
       reduced: false,
@@ -270,7 +270,10 @@ void test('FR-29: the budget captions read only the events of their own beats', 
       ['omar', true],
     ],
   )
-  const others = [started, custom(2, 'run.parked', { step, reason: 'no answer' })]
+  const others = [
+    started,
+    custom(2, 'run.parked', { step, reason: 'unknown-write', sentence: 'no answer' }),
+  ]
   const none = { plan: refundPlan(), events: others, run: reduceAll(others) }
   assert.match(
     budget(none, { kind: 'budget', focus: 'type', from: 0, to: 2 }),

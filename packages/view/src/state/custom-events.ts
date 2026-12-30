@@ -43,8 +43,14 @@ const parked = (run: RunState, value: Value): RunState =>
     : {
         ...written(run, { ...value, outcome: 'unknown' }),
         status: 'parked',
-        sentence: stated(value),
+        sentence: firstLine(stringOf(value, 'sentence') ?? stated(value)),
       }
+
+const budgetFinishAllowed = (run: RunState, value: Value): RunState => ({
+  ...run,
+  status: 'running',
+  sentence: `${stringOf(value, 'by') ?? 'someone'} let the parked step finish, and the run stops after it`,
+})
 
 const budgetRaised = (run: RunState, value: Value): RunState => ({
   ...budgetAnswered(run, answerOf(value, false)),
@@ -84,6 +90,7 @@ export const customHandlers: Handlers = {
   'cost.updated': costUpdated,
   'budget.stopped': budgetStopped,
   'budget.raised': budgetRaised,
+  'budget.finish_allowed': budgetFinishAllowed,
   'model.attempt': stepEvent(attemptEnded),
   'model.text': stepEvent(textArrived),
   'data.flow': dataFlow,

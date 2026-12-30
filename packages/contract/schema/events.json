@@ -456,6 +456,7 @@
             "approval.refused",
             "approval.expired",
             "budget.raised",
+            "budget.finish_allowed",
             "model.text",
             "connector.called",
             "approval.answer_refused",
@@ -704,6 +705,38 @@
           "if": {
             "properties": {
               "name": {
+                "const": "budget.finish_allowed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/budgetFinishAllowed"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "const": "run.parked"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/runParked"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name": {
                 "const": "model.text"
               }
             }
@@ -909,40 +942,148 @@
           }
         },
         {
-          "if": { "properties": { "name": { "const": "lesson.proposed" } } },
-          "then": { "properties": { "value": { "$ref": "#/$defs/lessonProposed" } } }
+          "if": {
+            "properties": {
+              "name": {
+                "const": "lesson.proposed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/lessonProposed"
+              }
+            }
+          }
         },
         {
-          "if": { "properties": { "name": { "const": "lesson.answered" } } },
-          "then": { "properties": { "value": { "$ref": "#/$defs/lessonAnswered" } } }
+          "if": {
+            "properties": {
+              "name": {
+                "const": "lesson.answered"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/lessonAnswered"
+              }
+            }
+          }
         },
         {
-          "if": { "properties": { "name": { "const": "lesson.applied" } } },
-          "then": { "properties": { "value": { "$ref": "#/$defs/lessonApplied" } } }
+          "if": {
+            "properties": {
+              "name": {
+                "const": "lesson.applied"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/lessonApplied"
+              }
+            }
+          }
         },
         {
-          "if": { "properties": { "name": { "const": "lesson.rewrite_failed" } } },
-          "then": { "properties": { "value": { "$ref": "#/$defs/lessonRewriteFailed" } } }
+          "if": {
+            "properties": {
+              "name": {
+                "const": "lesson.rewrite_failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/lessonRewriteFailed"
+              }
+            }
+          }
         },
         {
-          "if": { "properties": { "name": { "const": "lesson.ticketed" } } },
-          "then": { "properties": { "value": { "$ref": "#/$defs/lessonTicketed" } } }
+          "if": {
+            "properties": {
+              "name": {
+                "const": "lesson.ticketed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/lessonTicketed"
+              }
+            }
+          }
         },
         {
-          "if": { "properties": { "name": { "const": "entry.undone" } } },
-          "then": { "properties": { "value": { "$ref": "#/$defs/entryUndone" } } }
+          "if": {
+            "properties": {
+              "name": {
+                "const": "entry.undone"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/entryUndone"
+              }
+            }
+          }
         },
         {
-          "if": { "properties": { "name": { "const": "picture.filed" } } },
-          "then": { "properties": { "value": { "$ref": "#/$defs/pictureFiled" } } }
+          "if": {
+            "properties": {
+              "name": {
+                "const": "picture.filed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/pictureFiled"
+              }
+            }
+          }
         },
         {
-          "if": { "properties": { "name": { "const": "thing.stuck" } } },
-          "then": { "properties": { "value": { "$ref": "#/$defs/thingStuck" } } }
+          "if": {
+            "properties": {
+              "name": {
+                "const": "thing.stuck"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/thingStuck"
+              }
+            }
+          }
         },
         {
-          "if": { "properties": { "name": { "const": "happening.unhandled" } } },
-          "then": { "properties": { "value": { "$ref": "#/$defs/happeningUnhandled" } } }
+          "if": {
+            "properties": {
+              "name": {
+                "const": "happening.unhandled"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/happeningUnhandled"
+              }
+            }
+          }
         }
       ]
     },
@@ -1395,6 +1536,175 @@
           "type": "number",
           "minimum": 0,
           "description": "The limit after the raise."
+        }
+      }
+    },
+    "budgetFinishAllowed": {
+      "type": "object",
+      "required": ["step", "by", "envelope", "field"],
+      "additionalProperties": false,
+      "description": "A person let the step a run parked on at its budget finish. The run ends after it, and no limit changes.",
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "by": {
+          "type": "string",
+          "description": "Who let the step finish, as the approval answer names a person."
+        },
+        "envelope": {
+          "type": "string",
+          "enum": ["run", "month"]
+        },
+        "field": {
+          "type": "string",
+          "enum": ["money", "tokens"]
+        }
+      }
+    },
+    "runParked": {
+      "type": "object",
+      "required": ["step", "reason", "sentence"],
+      "additionalProperties": false,
+      "description": "The run waits for a person: at its budget, on a write nobody knows the outcome of, or because the version it started on cannot run it.",
+      "properties": {
+        "step": {
+          "$ref": "#/$defs/stepRef"
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["budget", "unknown-write", "version-unavailable"],
+          "description": "Why the run parked, as a closed code a program reads."
+        },
+        "sentence": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why the run parked, in words a person reads."
+        },
+        "operationId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The write a person has to settle."
+        },
+        "digest": {
+          "type": "string",
+          "description": "The digest of what the write sent."
+        },
+        "envelope": {
+          "type": "string",
+          "enum": ["run", "month"],
+          "description": "The budget the run reached."
+        },
+        "field": {
+          "type": "string",
+          "enum": ["money", "tokens"],
+          "description": "The limit of that budget the run reached."
+        },
+        "runTotal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/cost"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "budget": {
+          "anyOf": [
+            {
+              "$ref": "plan.json#/$defs/envelope"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "most": {
+          "anyOf": [
+            {
+              "$ref": "plan.json#/$defs/envelope"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estimate": {
+          "description": "What the work left would cost, worked out when the run parked, or the word unknown. It is never 0 for a cost nobody knows.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/itemsEstimate"
+            },
+            {
+              "$ref": "#/$defs/callEstimate"
+            },
+            {
+              "type": "string",
+              "const": "unknown"
+            }
+          ]
+        },
+        "estimateUnknown": {
+          "type": "string",
+          "enum": ["no-total", "nothing-finished", "no-cost"],
+          "description": "Why the estimate is unknown: the source gave no total, no item has finished, or a finished item has no known cost."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "reason": {
+                "const": "budget"
+              }
+            }
+          },
+          "then": {
+            "required": ["envelope", "field", "budget"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reason": {
+                "const": "unknown-write"
+              }
+            }
+          },
+          "then": {
+            "required": ["operationId"]
+          }
+        }
+      ]
+    },
+    "itemsEstimate": {
+      "type": "object",
+      "required": ["cost", "itemsFinished", "itemsLeft"],
+      "additionalProperties": false,
+      "description": "The cost of a loop's items left, from what its finished items cost.",
+      "properties": {
+        "cost": {
+          "$ref": "#/$defs/cost"
+        },
+        "itemsFinished": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "itemsLeft": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "callEstimate": {
+      "type": "object",
+      "required": ["cost"],
+      "additionalProperties": false,
+      "description": "The worst case of the one call that did not fit, for a step outside a loop.",
+      "properties": {
+        "cost": {
+          "$ref": "#/$defs/cost"
         }
       }
     },

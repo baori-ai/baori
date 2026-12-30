@@ -133,19 +133,27 @@ export function signingLists(dir: string): string {
 }
 
 interface EventsSchema {
-  $defs: { custom: { properties: { name: { enum: string[] } } } }
+  $defs: {
+    custom: { properties: { name: { enum: string[] } } }
+    runParked: { properties: { reason: { enum: string[] } } }
+  }
 }
 
-/** The names of the CUSTOM events Baori emits, as a list and a type. */
+/** The names of the CUSTOM events Baori emits and the reasons a run parks for, each as a list and a type. */
 export function customEvents(dir: string): string {
-  const names = (read(dir, 'events.json') as EventsSchema).$defs.custom.properties.name.enum
-  const items = names.map((name) => `  '${name}',\n`).join('')
+  const { custom, runParked } = (read(dir, 'events.json') as EventsSchema).$defs
+  const lines = (names: readonly string[]): string => names.map((name) => `  '${name}',\n`).join('')
+  const items = lines(custom.properties.name.enum)
+  const reasons = lines(runParked.properties.reason.enum)
   return [
     '/**',
     ' * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.',
     ' */',
     `export const customEventNames = [\n${items}] as const\n`,
     'export type CustomEventName = (typeof customEventNames)[number]\n',
+    '/** Why a run parks, from the reason enum of run.parked in events.json. */',
+    `export const parkReasons = [\n${reasons}] as const\n`,
+    'export type ParkReason = (typeof parkReasons)[number]\n',
   ].join('\n')
 }
 

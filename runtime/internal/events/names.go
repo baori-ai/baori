@@ -32,6 +32,13 @@ const (
 	OutcomeFailed    = "failed"
 )
 
+// The reasons a run parks for, the closed list of run.parked in the contract's events schema.
+const (
+	ParkBudget             = "budget"
+	ParkUnknownWrite       = "unknown-write"
+	ParkVersionUnavailable = "version-unavailable"
+)
+
 // The custom event names the guard emits.
 const (
 	NameApprovalRequested = "approval.requested"
@@ -71,6 +78,9 @@ const (
 	NameWorkNearCeiling = "work.near_ceiling"
 	NameBudgetStopped   = "budget.stopped"
 	NameBudgetRaised    = "budget.raised"
+	// NameBudgetFinishAllowed is a person's word that the step a run parked on at its budget may finish, after which
+	// the run ends.
+	NameBudgetFinishAllowed = "budget.finish_allowed"
 	// NameControlApplied is a control that reached a run: Stop stopped it, Emergency stop held it, or the operator
 	// released or cancelled it, with who, the action, the reason and when.
 	NameControlApplied = "control.applied"

@@ -1146,6 +1146,7 @@ export type Custom = {
     | 'approval.refused'
     | 'approval.expired'
     | 'budget.raised'
+    | 'budget.finish_allowed'
     | 'model.text'
     | 'connector.called'
     | 'approval.answer_refused'
@@ -6752,6 +6753,7 @@ export const customEventNames = [
   'approval.refused',
   'approval.expired',
   'budget.raised',
+  'budget.finish_allowed',
   'model.text',
   'connector.called',
   'approval.answer_refused',
@@ -6779,6 +6781,11 @@ export const customEventNames = [
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]
+
+/** Why a run parks, from the reason enum of run.parked in events.json. */
+export const parkReasons = ['budget', 'unknown-write', 'version-unavailable'] as const
+
+export type ParkReason = (typeof parkReasons)[number]
 
 /** The B7 table, word for word, from the controlTable const in controls.json. */
 export const controlTableData: ControlTable = {

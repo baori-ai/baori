@@ -62,7 +62,7 @@ func oneOfEachType() map[string]string {
 		"TEXT_MESSAGE_CONTENT": `{"type":"TEXT_MESSAGE_CONTENT",` + head + `,"messageId":"m","delta":"d"}`,
 		"TEXT_MESSAGE_END":     `{"type":"TEXT_MESSAGE_END",` + head + `,"messageId":"m"}`,
 		"STATE_SNAPSHOT":       `{"type":"STATE_SNAPSHOT",` + head + `,"snapshot":{}}`,
-		"CUSTOM":               `{"type":"CUSTOM",` + head + `,"name":"run.parked","value":{}}`,
+		"CUSTOM":               `{"type":"CUSTOM",` + head + `,"name":"approval.skipped","value":{}}`,
 	}
 }
 

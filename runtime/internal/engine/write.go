@@ -370,7 +370,8 @@ func (w *writer) reconcile(ctx context.Context) (wire.ReconcileResponse, bool) {
 
 func (w *writer) park(attempt int) store.StepResult {
 	w.r.custom(w.a, events.NameRunParked, map[string]any{
-		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.sent, keyReason: parkedReason(w.a.step),
+		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.sent, keyReason: events.ParkUnknownWrite,
+		keySentence: parkedSentence(w.a.step),
 	})
 	return store.StepResult{
 		Status: events.StatusParked, Attempt: attempt, NoFallback: true,
@@ -381,8 +382,8 @@ func (w *writer) park(attempt int) store.StepResult {
 // parkUnanswered parks a write that is done and kept no answer. It is never sent again: a person says what it answered.
 func (w *writer) parkUnanswered() store.StepResult {
 	w.r.custom(w.a, events.NameRunParked, map[string]any{
-		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest, keyReason: "the guard does not know " +
-			replay.Unknown(*w.kept),
+		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest, keyReason: events.ParkUnknownWrite,
+		keySentence: "the guard does not know " + replay.Unknown(*w.kept),
 	})
 	return store.StepResult{
 		Status: events.StatusParked, Attempt: w.kept.Attempt, NoFallback: true,
@@ -390,6 +391,6 @@ func (w *writer) parkUnanswered() store.StepResult {
 	}
 }
 
-func parkedReason(s *plan.Step) string {
+func parkedSentence(s *plan.Step) string {
 	return "the guard does not know whether " + s.Tool + " took effect"
 }

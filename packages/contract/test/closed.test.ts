@@ -31,7 +31,7 @@ const events: readonly [string, object][] = [
   ['TOOL_CALL_RESULT', { toolCallId: 'i', messageId: 'm', content: '{}' }],
   ['TEXT_MESSAGE_CONTENT', { messageId: 'm' }],
   ['STATE_SNAPSHOT', { snapshot: {} }],
-  ['CUSTOM', { name: 'run.parked', value: {} }],
+  ['CUSTOM', { name: 'approval.skipped', value: {} }],
 ]
 
 for (const [type, fields] of events) {
@@ -50,7 +50,7 @@ void test('a field of another event type is refused', () => {
 
 const maps: readonly [string, object][] = [
   ['STATE_SNAPSHOT snapshot', { ...common, type: 'STATE_SNAPSHOT', snapshot: free }],
-  ['CUSTOM value of a name with no shape', custom('run.parked', free)],
+  ['CUSTOM value of a name with no shape', custom('approval.skipped', free)],
   ['approval.requested shows', requested({ shows: free })],
   ['approval.requested proposed', requested({ proposed: free })],
   [

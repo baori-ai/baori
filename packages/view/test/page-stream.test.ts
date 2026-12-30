@@ -199,7 +199,8 @@ void test('AC-32: on a parked run one press sends one settlement, a repeat shows
       custom(2, 'run.parked', {
         step: stepRef('refund'),
         operationId: 'op1',
-        reason: 'no answer came back',
+        reason: 'unknown-write',
+        sentence: 'no answer came back',
       }),
     ],
     onSettle: () => replies.shift() ?? { status: 500, body: {} },

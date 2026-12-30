@@ -68,7 +68,7 @@ void test('AC-46: the panel shows branch, fallback, tries, reads marker, outcome
       readsPartial: true,
     }),
     custom(2, 'fallback.used', { step: stepRef('s'), fallback: stepRef('s.other') }),
-    custom(3, 'run.parked', { step: stepRef('s'), reason: 'no answer' }),
+    custom(3, 'run.parked', { step: stepRef('s'), reason: 'unknown-write', sentence: 'no answer' }),
   ])
   const markup = render(StepDetail, { state: stepOf(run, 's') as never })
   assert.ok(markup.includes('Reads, which may be incomplete'))

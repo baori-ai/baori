@@ -29,6 +29,7 @@ const (
 	keyApproval  = "approvalId"
 	keyAttempt   = "attempt"
 	keyReason    = "reason"
+	keySentence  = "sentence"
 	keyRunTotal  = "runTotal"
 	keyBudget    = "budget"
 	keyEvent     = "event"
@@ -214,7 +215,7 @@ func (h modelHost) Park(refusal *ledger.Refusal, sentence string) bool {
 	r.parked = true
 	r.mu.Unlock()
 	h.Emit(events.NameRunParked, map[string]any{
-		keyReason: store.ReasonBudget, "sentence": sentence, "envelope": refusal.Envelope, "field": refusal.Field,
+		keyReason: events.ParkBudget, keySentence: sentence, "envelope": refusal.Envelope, "field": refusal.Field,
 		keyRunTotal: refusal.Total, keyBudget: refusal.Limit, "most": r.top.Budget.Park.Most,
 	})
 	return true
