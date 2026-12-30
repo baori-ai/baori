@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -32,8 +34,12 @@ type sentUpload struct {
 	} `json:"signer"`
 }
 
+// readSentUpload reads the upload the sender wrote, or makes one of the same form here when no file is named.
 func readSentUpload(t *testing.T, path string) sentUpload {
 	t.Helper()
+	if path == "" {
+		return madeUpload(t)
+	}
 	raw, err := os.ReadFile(path) //nolint:gosec // the path is given by the test that wrote the file
 	var sent sentUpload
 	if err == nil {
@@ -43,6 +49,21 @@ func readSentUpload(t *testing.T, path string) sentUpload {
 		t.Fatal(err)
 	}
 	return sent
+}
+
+func madeUpload(t *testing.T) sentUpload {
+	t.Helper()
+	r := newKeyRig(t)
+	der, err := base64.StdEncoding.DecodeString(r.one.spki)
+	if err != nil {
+		t.Fatal(err)
+	}
+	made := sentUpload{
+		Upload: r.upload(t, 1), Server: r.server, Now: testNow(), ImageKey: string(r.signer.PublicPEM(t)),
+	}
+	made.Signer.ID, made.Signer.Scheme = r.one.id, dsse.SchemeECDSAP256SHA256
+	made.Signer.PEM = string(pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der}))
+	return made
 }
 
 // signers verifies a desired state under the one key the sender signed with.
@@ -62,17 +83,13 @@ func (s sentUpload) signers(t *testing.T) roadseams.PolicySigners {
 	}
 }
 
-// The upload is the one packages/baori/test/cli-release-send-gate.test.ts had the real sender make, so this test is
-// skipped unless that one names the file. The road, the gate and the AWS driver are the connector's own; the policy check and
-// the release gate are left out, as the sender's project has a policy of its own.
+// packages/baori/test/cli-release-send-gate.test.ts runs this test over the upload it had the real sender make, named in
+// BAORI_SENT_UPLOAD; on its own the test makes one of the same form. The road, the gate and the AWS driver are the
+// connector's own; the policy check and the release gate are left out, as the sender's project has a policy of its own.
 //
 // @obligation AC-51
 func TestAC51TheUploadTheSenderMadePassesTheRealDriversImageCheck(t *testing.T) {
-	path := os.Getenv("BAORI_SENT_UPLOAD")
-	if path == "" {
-		t.Skip("run by packages/baori/test/cli-release-send-gate.test.ts, which names the upload in BAORI_SENT_UPLOAD")
-	}
-	sent := readSentUpload(t, path)
+	sent := readSentUpload(t, os.Getenv("BAORI_SENT_UPLOAD"))
 	for _, c := range []struct {
 		name, key string
 		status    int
