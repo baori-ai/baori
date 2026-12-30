@@ -1,0 +1,48 @@
+name: release-notes
+
+# Writes the GitHub release of a v<version> tag, with notes GitHub generates from the pull requests merged since the
+# v<version> tag before it. It runs when npm-release ended well, or by hand with a tag. It may only write releases: no
+# checkout, no action, no stored token. A release that exists already is left as it is, and a failure here never changes
+# what npm holds.
+on:
+  workflow_run:
+    workflows: [npm-release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag, such as v0.1.2
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  notes:
+    if: github.repository == 'baori-ai/baori' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Write the release notes of the tag, unless its release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
+        run: |
+          form='^v[0-9]+\.[0-9]+\.[0-9]+$'
+          if [[ ! "$TAG" =~ $form ]]; then
+            echo "The tag \"$TAG\" is not of the form v<major>.<minor>.<patch>, so no release notes are written."
+            exit 1
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "The release $TAG exists already, so its notes stay as they are."
+            exit 0
+          fi
+          # The notes start at the v<version> tag before this one, so a contract-v release never starts them.
+          prev=$(gh api "repos/$GH_REPO/git/matching-refs/tags/v" --paginate --jq '.[].ref' | sed 's|^refs/tags/||' | { grep -E "$form" || true; } | sort -V | awk -v tag="$TAG" '$0 == tag { print last; exit } { last = $0 }')
+          start=()
+          if [ -n "$prev" ]; then start=(--notes-start-tag "$prev"); fi
+          gh release create "$TAG" --verify-tag --generate-notes "${start[@]}" --title "$TAG"

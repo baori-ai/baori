@@ -8,11 +8,7 @@ A baori is a stepwell: steps that lead people down to something powerful and ess
 
 ## Status
 
-Design complete, first slice in progress. Nothing here is released yet.
-
-- `docs/requirements.md`: the full requirements, the one document to read first.
-- `docs/launch-scope.md`: the ten items that ship before the public launch, with what exists today.
-- `packages/contract`: the contract everything meets at: JSON Schemas for the plan, `agent.yaml` and the event stream, with the refund agent as the hand-written example and tests that validate it.
+Baori 0.1.1 is on npm. It was the first release, and its public install does not work. Baori 0.1.2, the next release, is the first with a public install that works. `npm view baori version` prints the version npm has now. The contract's release tag stays `contract-v1.0.0-rc.4` until it is frozen, and its npm package, `@baori/contract`, carries the version of each Baori release. [The changelog](CHANGELOG.md) says what each release holds.
 
 ## Install
 
@@ -28,7 +24,7 @@ npx baori dev
 
 `npm create baori` with no flag makes the same example in the folder `support-triage`. Always put `--` before the flags, or npm keeps them for itself. Upgrade all Baori packages together: they are released as one tested set, at one version.
 
-## Try it from a clone
+### Try it from a clone
 
 ```bash
 npm install
@@ -39,30 +35,28 @@ npm run dev
 
 In a clone dev builds the guard, so this needs Go, and no key. It prints a command that starts a refund on fakes, which pauses for an approval, and a command that answers it. See [the CLI](docs/modules/framework/features/cli/business.md). It runs on Mac and Linux only, and `kill -9` on it leaves its guard running. See [its limits](docs/modules/framework/features/cli/business.md#limits).
 
-## Working in this repository
+## The examples
 
-```bash
-npm install
-npm test --workspace packages/contract
-```
+Five examples ship with Baori. Each plays on fakes, with no key and no account.
 
-Node 25 or later. Go 1.27 or later for the runtime; `runtime/go.mod` names the exact version.
+- [Acme Shop](examples/acme-shop/README.md): a refund desk for a made-up webshop, with an approval over 100 EUR. `npm create baori my-app -- --example acme-shop`
+- [Ask the Handbook](examples/ask-the-handbook/README.md): answers a staff question from the team's own documents, and names the document. `npm create baori my-app -- --example ask-the-handbook`
+- [Lead follow-up](examples/lead-follow-up/README.md): answers each new HubSpot lead the same day, after a person approves. `npm create baori my-app -- --example lead-follow-up`
+- [Meeting follow-up](examples/meeting-follow-up/README.md): drafts the email after a meeting and proposes the next one, approved in Teams. `npm create baori my-app -- --example meeting-follow-up`
+- [Support triage](examples/support-triage/README.md): answers every Zendesk ticket from what the shop wrote down. `npm create baori my-app -- --example support-triage`
 
-### Building behind a TLS-inspecting proxy
+## Traces in five minutes
 
-A proxy that re-signs TLS breaks `dnf install` in the runtime image's amazonlinux stage and Go module downloads in its
-golang stage, since neither trusts the proxy's CA. Keep `docker/runtime/Dockerfile` as it is and build from a local copy
-outside the repository that adds the CA to both stages through a named build context:
+[Traces in Langfuse or Grafana](docs/instructions/telemetry/README.md) takes a running agent to its traces in five minutes. The guard exports one OpenTelemetry trace per run.
 
-```bash
-# In ~/proxy-build/Dockerfile, a copy of docker/runtime/Dockerfile, add to the golang and amazonlinux stages:
-#   COPY --from=proxyca proxy-ca.pem /etc/pki/ca-trust/source/anchors/proxy-ca.pem   (amazonlinux, then update-ca-trust)
-#   COPY --from=proxyca proxy-ca.pem /usr/local/share/ca-certificates/proxy-ca.crt  (golang, then update-ca-certificates)
-docker buildx build --build-context proxyca=$HOME/proxy-ca -f ~/proxy-build/Dockerfile .
-```
+## Where to go next
 
-For `go` on the host, point it at the CA with `SSL_CERT_FILE=$HOME/proxy-ca/proxy-ca.pem`, or set `GOPROXY` to a module
-proxy the network allows. Never commit the corporate CA or a Dockerfile that names it.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): how to build, test and change Baori, and how releases are made.
+- [`SECURITY.md`](SECURITY.md): how to report a vulnerability privately.
+- [`CHANGELOG.md`](CHANGELOG.md) and [the releases](https://github.com/baori-ai/baori/releases): what each version holds.
+- [`docs/requirements.md`](docs/requirements.md): the full requirements, the one document to read first.
+- [`docs/launch-scope.md`](docs/launch-scope.md): the ten items that ship before the public launch, with what exists today.
+- [`packages/contract`](packages/contract): the contract everything meets at: JSON Schemas for the plan, `agent.yaml` and the event stream, with the refund agent as the hand-written example and tests that validate it.
 
 ## Licence
 

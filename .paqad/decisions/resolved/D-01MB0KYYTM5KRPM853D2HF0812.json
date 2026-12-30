@@ -1,0 +1,80 @@
+{
+  "id": "D-01MB0KYYTM5KRPM853D2HF0812",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on new .github/CODEOWNERS",
+  "context": "Chief architect: The three claims agree and the spec carries all of them: a catch-all * line first, later lines giving packages/contract/, runtime/, .github/ and SECURITY.md to the maintainers, and a handle that exists with write access. The security-auditor claim is picked because it closes the gap the others leave open: a pull request changing the release workflow or CODEOWNERS itself. Handle: @HLasani (the account that merged the last 20 pull requests into main; collaborator listing returns 403 to this session, so the owner confirms it). Security: no unreviewed change to release or review rules. Scalability: a team handle can replace the user later in one line. Maintenance: one short file. Cost: free. Ease of use: contributors get a reviewer assigned automatically.\n\nTarget: new .github/CODEOWNERS\n- security-auditor: CODEOWNERS must also own .github/ (workflows, CODEOWNERS itself) and SECURITY.md by the maintainers, so a pull request cannot change the release workflow or remove its own review gate without maintainer review.\n- application-architect: A catch-all `*` line comes first and later lines for packages/contract/ and runtime/ name the maintainers, since CODEOWNERS uses the last matching pattern.\n- qa-engineer: given CODEOWNERS, when every tracked path is matched, then each has an owner (a catch-all * line exists) and packages/contract/ and runtime/ resolve to the maintainers; GitHub reports invalid owners only after merge, so the owner handle must be checked to exist with write access (owner step if it cannot be checked here)\n\n[expert-conflict-fork:e3fb561fe61473ad]",
+  "options": [
+    {
+      "option_key": "codeowners-must-also-own-github-workflow",
+      "label": "CODEOWNERS must also own .github/ (workflows, CODEOWNERS itself) and SECURITY.md by the maintainers, so a pull request cannot change the release workflow or remove its own review gate without maintainer review. — security-auditor",
+      "one_line_preview": "CODEOWNERS must also own .github/ (workflows, CODEOWNERS itself) and SECURITY.md by the maintainers, so a pull request cannot change the release workflow or remove its own review gate without maintainer review. — security-auditor",
+      "trade_off": "Easy maintenance: a few extra lines, no tooling Security: workflows, CODEOWNERS and SECURITY.md cannot change without maintainer review Cost effectiveness: free Usability: reviewer auto-requested on sensitive paths",
+      "quality_notes": {
+        "easy_maintenance": "a few extra lines, no tooling",
+        "security": "workflows, CODEOWNERS and SECURITY.md cannot change without maintainer review",
+        "cost_effectiveness": "free",
+        "usability": "reviewer auto-requested on sensitive paths"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "a-catch-all-line-comes-first-and-later-l",
+      "label": "A catch-all `*` line comes first and later lines for packages/contract/ and runtime/ name the maintainers, since CODEOWNERS uses the last matching pattern. — application-architect",
+      "one_line_preview": "A catch-all `*` line comes first and later lines for packages/contract/ and runtime/ name the maintainers, since CODEOWNERS uses the last matching pattern. — application-architect",
+      "trade_off": "Easy maintenance: order rule keeps the file short and correct Security: protects contract and runtime but leaves .github/ to the catch-all Cost effectiveness: free Usability: every path gets a reviewer",
+      "quality_notes": {
+        "easy_maintenance": "order rule keeps the file short and correct",
+        "security": "protects contract and runtime but leaves .github/ to the catch-all",
+        "cost_effectiveness": "free",
+        "usability": "every path gets a reviewer"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "given-codeowners-when-every-tracked-path",
+      "label": "given CODEOWNERS, when every tracked path is matched, then each has an owner (a catch-all * line exists) and packages/contract/ and runtime/ resolve to the maintainers; GitHub reports invalid owners only after merge, so the owner handle must be checked to exist with write access (owner step if it cannot be checked here) — qa-engineer",
+      "one_line_preview": "given CODEOWNERS, when every tracked path is matched, then each has an owner (a catch-all * line exists) and packages/contract/ and runtime/ resolve to the maintainers; GitHub reports invalid owners only after merge, so the owner handle must be checked to exist with write access (owner step if it cannot be checked here) — qa-engineer",
+      "trade_off": "Easy maintenance: adds a check that every path resolves Security: catches an invalid owner that would silently disable the gate Cost effectiveness: free; handle check is an owner click if the API refuses Usability: no pull request lacks a review route",
+      "quality_notes": {
+        "easy_maintenance": "adds a check that every path resolves",
+        "security": "catches an invalid owner that would silently disable the gate",
+        "cost_effectiveness": "free; handle check is an owner click if the API refuses",
+        "usability": "no pull request lacks a review route"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "CODEOWNERS starts with a catch-all '* @HLasani', then gives /packages/contract/, /runtime/, /.github/ and /SECURITY.md to @HLasani as maintainer lines (last match wins, so later lines narrow). A front-door test checks the file has the catch-all and the maintainer paths. Confirming the handle has write access and turning on 'Require review from Code Owners' for main are owner clicks.",
+      "one_line_preview": "CODEOWNERS starts with a catch-all '* @HLasani', then gives /packages/contract/, /runtime/, /.github/ and /SECURITY.md to @HLasani as maintainer lines (last match wins, so later lines narrow). A front-door test checks the file has the catch-all and the maintainer paths. Confirming the handle has write access and turning on 'Require review from Code Owners' for main are owner clicks.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "codeowners-must-also-own-github-workflow",
+  "created_at": "2026-12-29T10:01:32.756Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01MB0K8FFQTVRRAK8NK5X45V0H",
+  "chosen": "other",
+  "rationale": "Chief ruling on the owner's criteria. Security: workflows, the code-owner file itself and the security policy cannot change without a maintainer, so a pull request cannot loosen the release workflow or remove its own review gate. Scalability: the per-path lines are the place to add teams later (e.g. a @baori-ai/runtime team) without restructuring. Maintenance: five lines, one handle, checked by a test so a broken file shows in CI rather than silently after merge. Cost: free. Ease of use: reviewers are requested automatically; contributors need do nothing. @HLasani merged the recent pull requests; this session has read access only, so the owner confirms write access.",
+  "resolved_at": "2026-12-29T10:02:22.899Z",
+  "decision_id": "D-01MB0KYYTM5KRPM853D2HF0812",
+  "fingerprint": "sha256:a8c7f94b21a7b14a59cf412b40af19c65f388f799fc8e491b29d5513eeba7d58",
+  "question": "Experts disagree on new .github/CODEOWNERS",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01MB0K8FFQTVRRAK8NK5X45V0H",
+  "ttl_until": "2027-01-28T10:01:32.756Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-29T10:02:22.899Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Chief ruling on the owner's criteria. Security: workflows, the code-owner file itself and the security policy cannot change without a maintainer, so a pull request cannot loosen the release workflow or remove its own review gate. Scalability: the per-path lines are the place to add teams later (e.g. a @baori-ai/runtime team) without restructuring. Maintenance: five lines, one handle, checked by a test so a broken file shows in CI rather than silently after merge. Cost: free. Ease of use: reviewers are requested automatically; contributors need do nothing. @HLasani merged the recent pull requests; this session has read access only, so the owner confirms write access."
+  }
+}

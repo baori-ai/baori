@@ -584,3 +584,16 @@ Change 01MABJ7D9PDBRCZ313HMTZZXD8; the rulings are in `decisions-during-build.md
 - [ ] 6. The clean-machine check passes. It passes here on the packed release, not yet on npm.
 
 Lines 2, 5 and 6 are ticked only after the `after-release` workflow has passed on macOS and Linux, with `latest` equal to the released version of `baori` and `create-baori`.
+
+## Before launch, part B of the launch list: the repository's front door (29 December 2026)
+
+Change 01MB0K8FFQTVRRAK8NK5X45V0H; the rulings are in `decisions-during-build.md`, entry 2026-12-29. The owner's part is one short list, [the owner's steps](repository-setup.md#the-front-door-the-owners-steps). `test/front-door.test.ts` keeps the files below true.
+
+- [x] 1. `README.md` says what is released and how to install. Done here: 0.1.1 is on npm, 0.1.2 is the first with a public install that works, and the readme leads to the install, the five shipped examples and the five-minute tracing guide.
+- [x] 2. `SECURITY.md` with a private route and a 72-hour acknowledgement. Done here, with GitHub private vulnerability reporting and no address. The owner switches reporting on, step 1.
+- [x] 3. `CONTRIBUTING.md`. Done here: clone, `npm install`, `npm run dev`, the gate, DCO, and how releases and their notes are made.
+- [x] 4. `.github/CODEOWNERS`. Done here: every path, with the contract, the runtime, `.github/` and `SECURITY.md` owned by the maintainers. The owner requires code-owner review on `main`, step 2.
+- [x] 5. Issue and pull request templates. Done here: a bug form, a feature form with the sentence the API would read, the chooser's config, and the PR template.
+- [x] 6. `CHANGELOG.md`, or release notes on every GitHub release. Done here, both: `CHANGELOG.md` holds 0.1.1 and 0.1.2, and `release-notes.yml` writes the notes of every later release. The owner runs it once for v0.1.1, step 5.
+- [ ] 7. The repository's description, website link and topics. The owner's, step 3.
+- [ ] 8. Discussions ready for strangers: categories and a welcome post. The owner's, step 4.

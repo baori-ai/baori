@@ -256,3 +256,68 @@ void test('AC-64: packaging is dry-run on every build, for every public package 
     .map((one) => `${one.manifest.name}@${version}`)
   assert.deepEqual([...packed].sort(), [...wanted].sort())
 })
+
+const RELEASE_NOTES = '.github/workflows/release-notes.yml'
+
+void test('AC-14: the release notes come from a workflow of their own, after npm-release or by hand, that may only write releases', () => {
+  const notes = workflow(RELEASE_NOTES)
+  const on = notes.on as unknown as {
+    workflow_run?: unknown
+    workflow_dispatch?: { inputs?: Record<string, { required?: boolean }> }
+  }
+  assert.deepEqual(Object.keys(on).sort(), ['workflow_dispatch', 'workflow_run'])
+  assert.deepEqual(on.workflow_run, { workflows: ['npm-release'], types: ['completed'] })
+  assert.equal(on.workflow_dispatch?.inputs?.tag?.required, true, 'the by-hand run takes a tag')
+  assert.deepEqual(notes.permissions, { contents: 'read' })
+  assert.deepEqual(Object.keys(notes.jobs), ['notes'])
+  const job = jobOf(notes, 'notes')
+  assert.equal(
+    job.if,
+    `${MAIN_REPOSITORY} && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')`,
+  )
+  assert.deepEqual(
+    job.permissions,
+    { contents: 'write' },
+    'the notes job holds anything but a write of releases',
+  )
+  assert.ok((job['timeout-minutes'] ?? Infinity) <= 5, 'the notes job may run over 5 minutes')
+  assert.deepEqual(
+    job.steps.filter((step) => step.uses !== undefined),
+    [],
+    'the notes job uses an action',
+  )
+  const script = runs(job).join('\n')
+  assert.doesNotMatch(script, /\$\{\{/, 'a tag must reach the shell through env')
+  assert.equal(
+    job.steps.at(-1)?.env?.TAG,
+    '${{ inputs.tag || github.event.workflow_run.head_branch }}',
+  )
+  assert.ok(script.includes("form='^v[0-9]+\\.[0-9]+\\.[0-9]+$'"), 'the tag form is not checked')
+  assert.match(script, /if \[\[ ! "\$TAG" =~ \$form \]\]; then\n[^\n]*\n\s*exit 1/)
+  assert.match(
+    script,
+    /if gh release view "\$TAG" [^\n]*; then\n[^\n]*exists already[^\n]*\n\s*exit 0/,
+  )
+  assert.match(script, /^gh release create "\$TAG" --verify-tag --generate-notes\b/m)
+  assert.match(
+    script,
+    /^prev=\$\(gh api "repos\/\$GH_REPO\/git\/matching-refs\/tags\/v" [^\n]*grep -E "\$form"[^\n]*\| sort -V \|/m,
+    'the notes do not look for the v<version> tag before this one',
+  )
+  assert.match(script, /start=\(--notes-start-tag "\$prev"\)/, 'the notes have no start tag')
+  assert.match(script, /^gh release create [^\n]*--generate-notes "\$\{start\[@\]\}"/m)
+  assert.doesNotMatch(script, /secrets\.|NPM|npm /, 'the notes job touches npm or a stored secret')
+})
+
+void test('AC-15: npm-release keeps its jobs, and no job of it writes a release', () => {
+  const release = workflow(NPM_RELEASE)
+  for (const [name, job] of Object.entries(release.jobs)) {
+    assert.notEqual(job.permissions?.contents, 'write', `${name} may write the repository`)
+    assert.ok(
+      !runs(job).some((command) => command.includes('gh release')),
+      `${name} makes a release`,
+    )
+  }
+  for (const [name, job] of Object.entries(workflow(RELEASE_NOTES).jobs))
+    assert.notEqual(job.permissions?.['id-token'], 'write', `${name} may ask for an identity`)
+})

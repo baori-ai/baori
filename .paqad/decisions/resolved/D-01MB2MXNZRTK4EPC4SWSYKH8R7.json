@@ -1,0 +1,65 @@
+{
+  "id": "D-01MB2MXNZRTK4EPC4SWSYKH8R7",
+  "category": "test.flaky_judgement",
+  "title": "baori-placeholder test crashes when a parallel test removes its tmp fixture folder",
+  "context": "packages/baori/test/baori-placeholder.test.ts walks test/__fixtures__ with readdirSync recursive and only filters tmp-* paths afterwards, so a tmp-* folder deleted by a test running at the same time throws ENOENT mid-walk. Pre-existing on main; it made the gate red once on change 01MB0K8FFQTVRRAK8NK5X45V0H (issue 155 part B), which does not touch packages/baori.",
+  "options": [
+    {
+      "option_key": "fix-walk",
+      "label": "Skip tmp-* folders while walking, in this PR, as its own commit",
+      "one_line_preview": "Skip tmp-* folders while walking, in this PR, as its own commit",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "rerun",
+      "label": "Re-run the gate unchanged and leave the race",
+      "one_line_preview": "Re-run the gate unchanged and leave the race",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "separate-pr",
+      "label": "Leave it here and fix it in a separate pull request",
+      "one_line_preview": "Leave it here and fix it in a separate pull request",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "fix-walk",
+  "created_at": "2026-12-30T04:56:48.376Z",
+  "status": "resolved",
+  "change": "01MB0K8FFQTVRRAK8NK5X45V0H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 26
+  },
+  "suggestion": {
+    "earlier_id": "D-01M8XDASCX0EFGY87RK8CVPQDR",
+    "option_key": "fix-walk",
+    "reason": "Same shape: a red test that exists on main blocks this change's gate; that ruling fixed it inside the change.",
+    "at": "2026-12-30T04:57:16.183Z"
+  },
+  "chosen": "fix-walk",
+  "rationale": "Ruled by the paqad chief architect on the owner's delegation, not by picking a recommendation. Fix the walk in this PR, as its own commit. Security, us and customers: neutral; a test-only change, no product code, no new grant. Scalability: the test keeps working as more tests make tmp fixture folders in parallel, where the post-walk filter breaks more often as the suite grows. Maintenance: one small function skips tmp-* folders while walking instead of after, so the race is gone rather than hidden; no new dependency. Cost, us and customers: a flaky gate wastes 15-minute CI reruns for every contributor; the fix costs a few lines once. Ease of use: contributors get a gate that is red only for real faults. Rejected: re-running unchanged (leaves the race for every later PR and CI run), and a separate PR (it blocks this PR's gate now, and the precedent D-01M8XDASCX0EFGY87RK8CVPQDR fixed main's red tests in the change they blocked).",
+  "resolved_at": "2026-12-30T04:57:16.335Z",
+  "decision_id": "D-01MB2MXNZRTK4EPC4SWSYKH8R7",
+  "fingerprint": "sha256:57351c47a4c436d15c8381fa0c8ef17cb392d1e9c254628998281d3b9dac2961",
+  "question": "baori-placeholder test crashes when a parallel test removes its tmp fixture folder",
+  "recommendation_reason": "Same shape: a red test that exists on main blocks this change's gate; that ruling fixed it inside the change.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MB0K8FFQTVRRAK8NK5X45V0H",
+  "ttl_until": "2027-01-29T04:56:48.376Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "fix-walk",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-30T04:57:16.335Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Ruled by the paqad chief architect on the owner's delegation, not by picking a recommendation. Fix the walk in this PR, as its own commit. Security, us and customers: neutral; a test-only change, no product code, no new grant. Scalability: the test keeps working as more tests make tmp fixture folders in parallel, where the post-walk filter breaks more often as the suite grows. Maintenance: one small function skips tmp-* folders while walking instead of after, so the race is gone rather than hidden; no new dependency. Cost, us and customers: a flaky gate wastes 15-minute CI reruns for every contributor; the fix costs a few lines once. Ease of use: contributors get a gate that is red only for real faults. Rejected: re-running unchanged (leaves the race for every later PR and CI run), and a separate PR (it blocks this PR's gate now, and the precedent D-01M8XDASCX0EFGY87RK8CVPQDR fixed main's red tests in the change they blocked)."
+  }
+}

@@ -1,6 +1,6 @@
 # Repository setup checklist
 
-Settings and tooling to put in place as CI, GitHub and releases are set up. These are not code rules, so they live outside `docs/instructions/rules/`; branch, commit and PR naming are owned by Paqad's `docs/instructions/workflows/delivery-policy.yaml`. Drawn from the rules review of 3 Nov 2026 (`docs/rules-review.md`).
+Settings and tooling to put in place as CI, GitHub and releases are set up. These are not code rules, so they live outside `docs/instructions/rules/`; branch, commit and PR naming are owned by Paqad's `.paqad/configs/git-workflow/` (commits in `commits.yaml`). Drawn from the rules review of 3 Nov 2026 (`docs/rules-review.md`).
 
 ## Local tooling
 
@@ -16,14 +16,14 @@ Settings and tooling to put in place as CI, GitHub and releases are set up. Thes
 
 ## Commits and DCO
 
-- [ ] DCO sign-off on every commit (requirements section 6). `delivery-policy.yaml` has `sign_off: false` today; set it to `true`.
+- [ ] DCO sign-off on every commit (requirements section 6). `.paqad/configs/git-workflow/commits.yaml` has `sign_off: false` today; set it to `true`. `CONTRIBUTING.md` asks for it with `git commit -s` and says that no check enforces it yet; the DCO app is [an optional owner step](#the-front-door-the-owners-steps).
 - [ ] Signed commits.
 
 ## Pull requests
 
 - [ ] At most 400 changed lines and 15 files, generated files and lockfiles excluded; larger work is split or stacked.
-- [ ] PR template: What, Why, How verified, Risk and rollback.
-- [ ] A changeset on every user-facing change; `minor` or `major` for a public API change, and one with every contract change.
+- [x] PR template: What, Why, How verified, Risk and rollback. `.github/pull_request_template.md`.
+- [ ] Every user-facing change is described in its pull request, so the generated release notes name it; a public API change or a contract change says so in its title. `CHANGELOG.md` holds only the first releases by hand.
 - [ ] One code-owner approval, conversations resolved, stale approvals dismissed, the author never merges, merges through the merge queue.
 - [ ] Squash merge only, with the Conventional Commit title; linear history.
 
@@ -36,7 +36,7 @@ Settings and tooling to put in place as CI, GitHub and releases are set up. Thes
 
 ## Release
 
-- [ ] changesets drives versions; the Version Packages PR is the only commit that bumps them; `CHANGELOG.md` is generated.
+- [x] Release notes without changesets: the `v<version>` tag sets the version. `CHANGELOG.md` holds 0.1.1 and 0.1.2 by hand. After each `npm-release`, `.github/workflows/release-notes.yml` writes the GitHub release of the tag with notes generated from the merged pull requests, and leaves a release that exists as it is.
 - [x] npm trusted publishing (OIDC) with provenance; no long-lived npm token; publishing only from a `v<semver>` tag in CI. `.github/workflows/npm-release.yml` publishes every public package from a `v*` tag in the `npm-publish` environment, at the version of the tag. The repository files of `@baori/contract`, `@baori/view` and `@baori/tokens` stay at `1.0.0` before launch; their npm copy carries the version of the release. Before it publishes, the workflow runs the checks of `checks.yml` on the tagged commit as parallel slices (the workspaces, the framework in four, the view, the tooling in eight and the Go runtime in two), each about ten minutes, behind one `verify` job that `publish` needs. It also needs the `pack` job, which makes the tarballs, and the clean-machine jobs, which install and walk those tarballs on Linux and macOS. After the release `after-release.yml` runs the same walk against npm.
 - [x] The `npm-publish` GitHub environment, with a required reviewer.
 - [ ] The seven new npm names and their trusted publishers: [the owner's steps](#the-public-install-the-owners-steps).
@@ -48,10 +48,10 @@ Settings and tooling to put in place as CI, GitHub and releases are set up. Thes
 ## GitHub
 
 - [ ] Rulesets on `main`: PR required, approvals, required checks, linear history, signed commits, no force push, no deletion, merge queue, a file size limit.
-- [ ] `CODEOWNERS` for every path; `packages/contract` and `runtime/` owned by the maintainers.
-- [ ] Issue templates (bug, feature with the sentence the API would read), the PR template, Discussions on.
-- [ ] `SECURITY.md` with a private reporting address and a 72-hour acknowledgement; private vulnerability reporting on.
-- [ ] `CONTRIBUTING.md`: clone, `npm install`, `npm run dev`, the gate command, DCO, changesets.
+- [x] `CODEOWNERS` for every path; `packages/contract` and `runtime/` owned by the maintainers. `.github/CODEOWNERS` also gives `.github/` and `SECURITY.md` to them. Requiring their review on `main` is [an owner step](#the-front-door-the-owners-steps).
+- [x] Issue templates (bug, feature with the sentence the API would read), the PR template, Discussions on. The forms and their `config.yml` are under `.github/ISSUE_TEMPLATE/`; the categories and a welcome post are [an owner step](#the-front-door-the-owners-steps).
+- [ ] `SECURITY.md` with a private reporting route and a 72-hour acknowledgement; private vulnerability reporting on. Written; the owner switches reporting on, [step 1](#the-front-door-the-owners-steps).
+- [x] `CONTRIBUTING.md`: clone, `npm install`, `npm run dev`, the gate command, DCO, and how releases and their notes are made. No changesets: the repository has none.
 - [ ] Dependabot weekly in grouped PRs, majors on their own; secret scanning with push protection; CodeQL for TypeScript and Go.
 - [ ] Labels: the commit types plus `breaking`, `good first issue`, `needs decision`, sizes. `main` is the only long-lived branch.
 
@@ -112,3 +112,32 @@ Do these in this order. None asks you to edit, build or commit anything. Do step
 **When a release turns out bad.** Publish a new version. Until it is there, move `latest` back by hand on your own machine, for `baori` and for `create-baori`: `npm dist-tag add baori@<the good version> latest`. No workflow or script moves a tag.
 
 Deprecating the seven placeholders afterwards is optional: `npm deprecate @baori/contract@0.0.1 "an empty placeholder"`, and the same for the other six.
+
+## The front door: the owner's steps
+
+None asks you to edit, build or commit anything. Steps 1 to 4 can be done at any time; step 5 waits until the front door is on `main`.
+
+1. **Switch on private vulnerability reporting.**
+   - Do: Settings, Code security, Private vulnerability reporting, Enable. Or run `gh api --method PUT repos/baori-ai/baori/private-vulnerability-reporting`.
+   - Expect: `gh api repos/baori-ai/baori/private-vulnerability-reporting --jq .enabled` prints `true`, and the Security tab shows "Report a vulnerability".
+   - If not: a 403 or 404 means that `gh` is signed in as somebody else: run `gh auth login` as the owner.
+2. **Require review from code owners on `main`, and check the code owners file.**
+   - Do: in the branch rule or ruleset of `main` (Settings, Rules), switch on "Require review from Code Owners".
+   - Expect: `gh api repos/baori-ai/baori/codeowners/errors --jq '.errors | length'` prints `0`, and `.github/CODEOWNERS` on GitHub shows no warning.
+   - If not: an error names the line. `@HLasani` needs write access to the repository; give it, or send the error to the developer.
+3. **Set the repository's description, website link and topics.**
+   - Do: `gh repo edit baori-ai/baori --description "<one sentence>" --homepage "<the website>" --add-topic ai-agents,typescript,go`, with your own words and topics.
+   - Expect: the About box on the repository's front page shows them.
+   - If not: run `gh auth login` as the owner and run it again.
+4. **Set up the Discussions categories and post a welcome.**
+   - Do: in the Discussions tab, edit the categories (for example Q&A, Ideas, Show and tell, Announcements), then post a short welcome and pin it.
+   - Expect: "Ask a question" on the new issue page opens the Discussions with your categories.
+   - If not: Settings, General, Features: tick Discussions.
+5. **Once, after the front door is on `main`: the notes of v0.1.1.**
+   - Do: `gh workflow run release-notes.yml --repo baori-ai/baori -f tag=v0.1.1`.
+   - Expect: `gh release view v0.1.1 --repo baori-ai/baori` shows the release with its notes. Later releases get theirs by themselves after `npm-release`.
+   - If not: "exists already" means the release is there; edit its notes on GitHub if you wish. Any other red run: send its last lines to the developer.
+6. **Optional: enforce the DCO sign-off.**
+   - Do: install the free [DCO app](https://github.com/apps/dco) on `baori-ai/baori`, then add its `DCO` check to the required checks of `main`.
+   - Expect: each pull request shows a `DCO` check.
+   - Then: tell the developer, so `CONTRIBUTING.md` stops saying that no check enforces it.

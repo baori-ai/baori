@@ -1,0 +1,9 @@
+# Who reviews what. The last matching line wins, so the catch-all comes first.
+# A maintainer or team added later goes on every line, such as `* @HLasani @baori-ai/maintainers`.
+* @HLasani
+
+# The maintainers' paths: the contract, the runtime, the workflows and this file, and the security policy.
+/packages/contract/ @HLasani
+/runtime/ @HLasani
+/.github/ @HLasani
+/SECURITY.md @HLasani

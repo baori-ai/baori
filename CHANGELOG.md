@@ -1,0 +1,16 @@
+# Changelog
+
+What each Baori release holds, newest first. Every Baori package is released at one version. This file holds the first releases by hand. From 0.1.2 on, each release also has notes on [the releases page](https://github.com/baori-ai/baori/releases), written from its merged pull requests, and later versions are listed there.
+
+## 0.1.2, the next release
+
+The first release with a public install that works.
+
+- `@baori/contract`, `@baori/view` and `@baori/tokens` are on npm, in the 0.x line, at the version of the release.
+- The guard and the deploy program ship as ready programs, one npm package for each platform, for macOS and Linux on arm64 and x64. No Go is needed.
+- Before each start, `baori` checks the program's sha256 and version, and refuses a program built for another processor.
+- A clean-machine check installs and walks the packed release on Linux and macOS before it is published, and again from npm after it.
+
+## 0.1.1, 17 December 2026
+
+The first release on npm: 42 packages, each with provenance. Its public install fails, because `@baori/contract`, `@baori/view` and `@baori/tokens` are not on npm. Use 0.1.2 or later, or [try it from a clone](README.md#try-it-from-a-clone).

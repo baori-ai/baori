@@ -1,0 +1,65 @@
+{
+  "id": "D-01MB0QQ50FS5P6C0MRJ33JE45B",
+  "category": "fix.proof_method",
+  "title": "155 Part B: local gate cannot pass without golangci-lint; prove the change in CI",
+  "context": "Local runs of node scripts/checks.mjs on this machine stop at brand-change-acceptance AC-17, which calls golangci-lint directly although the runner skips lint-go when the tool is missing. golangci-lint is not installed here; CI installs v2.15.0. No file this branch changes is involved. Every branch-owned test passes locally on Node 25.",
+  "options": [
+    {
+      "option_key": "ci",
+      "label": "Push without the local pre-push gate (after running paqad's check-push job by hand) and prove the change with the full CI gate",
+      "one_line_preview": "Push without the local pre-push gate (after running paqad's check-push job by hand) and prove the change with the full CI gate",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "install",
+      "label": "Install golangci-lint locally and rerun the full gate",
+      "one_line_preview": "Install golangci-lint locally and rerun the full gate",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "Run paqad's check-push job by hand, push with the local hook's checks step skipped for this one push, and treat the full CI gate (which installs golangci-lint v2.15.0 and runs the same scripts/checks.mjs) as the proof. Do not install tools on the developer's machine.",
+      "one_line_preview": "Run paqad's check-push job by hand, push with the local hook's checks step skipped for this one push, and treat the full CI gate (which installs golangci-lint v2.15.0 and runs the same scripts/checks.mjs) as the proof. Do not install tools on the developer's machine.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "ci",
+  "created_at": "2026-12-29T11:07:11.247Z",
+  "status": "resolved",
+  "change": "01MB0K8FFQTVRRAK8NK5X45V0H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 25
+  },
+  "suggestion": {
+    "earlier_id": "D-01M9WHVQM9JZATNEZ1MQZSSZ2F",
+    "option_key": "ci",
+    "reason": "Same question: the owner chose the push hook and CI as the proof; here the push hook cannot run its Go lint step on this machine, so CI's identical gate is the proof.",
+    "at": "2026-12-29T11:07:11.738Z"
+  },
+  "chosen": "other",
+  "rationale": "Chief ruling on the owner's criteria, following D-01M9WHVQM9JZATNEZ1MQZSSZ2F (owner: push hook and CI are the proof). Security: CI runs the identical gate with pinned tool versions, and nothing new is downloaded or installed on the developer's machine. Scalability: CI is the one place every contributor's change is proved the same way. Maintenance: no local tool drift to manage. Cost: one CI run, already needed for the PR; no extra local install. Ease of use: no owner action. The gap (brand-change AC-17 not honouring the runner's golangci-lint skip) is pre-existing and outside this change; it is noted in the PR.",
+  "resolved_at": "2026-12-29T11:07:11.903Z",
+  "decision_id": "D-01MB0QQ50FS5P6C0MRJ33JE45B",
+  "fingerprint": "sha256:2227e004ef4872598a4271ec686854509778a87d584be096f43db8d68796658e",
+  "question": "155 Part B: local gate cannot pass without golangci-lint; prove the change in CI",
+  "recommendation_reason": "Same question: the owner chose the push hook and CI as the proof; here the push hook cannot run its Go lint step on this machine, so CI's identical gate is the proof.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MB0K8FFQTVRRAK8NK5X45V0H",
+  "ttl_until": "2027-01-28T11:07:11.247Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-29T11:07:11.903Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Chief ruling on the owner's criteria, following D-01M9WHVQM9JZATNEZ1MQZSSZ2F (owner: push hook and CI are the proof). Security: CI runs the identical gate with pinned tool versions, and nothing new is downloaded or installed on the developer's machine. Scalability: CI is the one place every contributor's change is proved the same way. Maintenance: no local tool drift to manage. Cost: one CI run, already needed for the PR; no extra local install. Ease of use: no owner action. The gap (brand-change AC-17 not honouring the runner's golangci-lint skip) is pre-existing and outside this change; it is noted in the PR."
+  }
+}

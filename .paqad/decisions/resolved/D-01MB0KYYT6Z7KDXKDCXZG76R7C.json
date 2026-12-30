@@ -1,0 +1,80 @@
+{
+  "id": "D-01MB0KYYT6Z7KDXKDCXZG76R7C",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on new SECURITY.md",
+  "context": "Chief architect: All three claims name GitHub private vulnerability reporting and the owner switch; the security-auditor claim is the strictest (no invented or personal address) and the other two hold under it. Security: reports stay private and no personal mailbox is exposed to spam or phishing. Scalability: the form scales to any number of reporters and maintainers with no inbox to staff. Maintenance: nothing to host or rotate. Cost: free for us and for reporters. Ease of use: reporters use their GitHub account and one form; the owner step is one click (Settings, Security, Private vulnerability reporting, Enable). The 72-hour acknowledgement is stated in SECURITY.md.\n\nTarget: new SECURITY.md\n- security-auditor: SECURITY.md must not publish an invented or personal email address; with no owner-given address, the private route is the repository's Report a vulnerability form, and turning that setting on is listed as an owner step in docs/repository-setup.md.\n- application-architect: With no owner address, the private route is GitHub private vulnerability reporting (repository Security tab), which needs no mailbox; turning it on is an owner step listed in docs/repository-setup.md.\n- qa-engineer: SECURITY.md states a private reporting route (no public issue) and a 72-hour acknowledgement; with no owner address the route must be one that works without one (GitHub private vulnerability reporting) and enabling it is listed as an owner step in docs/repository-setup.md\n\n[expert-conflict-fork:84aac6a41a4e92fa]",
+  "options": [
+    {
+      "option_key": "security-md-must-not-publish-an-invented",
+      "label": "SECURITY.md must not publish an invented or personal email address; with no owner-given address, the private route is the repository's Report a vulnerability form, and turning that setting on is listed as an owner step in docs/repository-setup.md. — security-auditor",
+      "one_line_preview": "SECURITY.md must not publish an invented or personal email address; with no owner-given address, the private route is the repository's Report a vulnerability form, and turning that setting on is listed as an owner step in docs/repository-setup.md. — security-auditor",
+      "trade_off": "Easy maintenance: no mailbox to keep; one setting Security: forbids any invented or personal address, so no leak and no spoofable route Cost effectiveness: free; one owner click Usability: reporter uses one GitHub form",
+      "quality_notes": {
+        "easy_maintenance": "no mailbox to keep; one setting",
+        "security": "forbids any invented or personal address, so no leak and no spoofable route",
+        "cost_effectiveness": "free; one owner click",
+        "usability": "reporter uses one GitHub form"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "with-no-owner-address-the-private-route-",
+      "label": "With no owner address, the private route is GitHub private vulnerability reporting (repository Security tab), which needs no mailbox; turning it on is an owner step listed in docs/repository-setup.md. — application-architect",
+      "one_line_preview": "With no owner address, the private route is GitHub private vulnerability reporting (repository Security tab), which needs no mailbox; turning it on is an owner step listed in docs/repository-setup.md. — application-architect",
+      "trade_off": "Easy maintenance: same single setting Security: private route, but does not forbid adding a personal email later Cost effectiveness: free Usability: form is under the Security tab, easy to find",
+      "quality_notes": {
+        "easy_maintenance": "same single setting",
+        "security": "private route, but does not forbid adding a personal email later",
+        "cost_effectiveness": "free",
+        "usability": "form is under the Security tab, easy to find"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "security-md-states-a-private-reporting-r",
+      "label": "SECURITY.md states a private reporting route (no public issue) and a 72-hour acknowledgement; with no owner address the route must be one that works without one (GitHub private vulnerability reporting) and enabling it is listed as an owner step in docs/repository-setup.md — qa-engineer",
+      "one_line_preview": "SECURITY.md states a private reporting route (no public issue) and a 72-hour acknowledgement; with no owner address the route must be one that works without one (GitHub private vulnerability reporting) and enabling it is listed as an owner step in docs/repository-setup.md — qa-engineer",
+      "trade_off": "Easy maintenance: same single setting Security: private route and no public issue; silent on personal addresses Cost effectiveness: free Usability: states the 72-hour promise alongside the route",
+      "quality_notes": {
+        "easy_maintenance": "same single setting",
+        "security": "private route and no public issue; silent on personal addresses",
+        "cost_effectiveness": "free",
+        "usability": "states the 72-hour promise alongside the route"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "SECURITY.md names one private route: the repository's Report a vulnerability form (GitHub private vulnerability reporting). No email address is published until the owner names one. It promises acknowledgement within 72 hours, asks reporters never to open a public issue, lists supported versions (the latest 0.x release) and says what happens after a report. Turning the setting on is an owner click listed in docs/repository-setup.md.",
+      "one_line_preview": "SECURITY.md names one private route: the repository's Report a vulnerability form (GitHub private vulnerability reporting). No email address is published until the owner names one. It promises acknowledgement within 72 hours, asks reporters never to open a public issue, lists supported versions (the latest 0.x release) and says what happens after a report. Turning the setting on is an owner click listed in docs/repository-setup.md.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "security-md-must-not-publish-an-invented",
+  "created_at": "2026-12-29T10:01:32.742Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01MB0K8FFQTVRRAK8NK5X45V0H",
+  "chosen": "other",
+  "rationale": "Chief ruling on the owner's criteria. Security (us and customers): no invented or personal address, so nothing to spoof or leak; reports stay private and GitHub keeps them with the advisory, CVE request and fix branch in one place. Scalability: the form scales with any number of reporters and maintainers with no inbox to triage by hand. Maintenance: no mailbox to staff or rotate; one setting. Cost: free for us and for reporters. Ease of use: a reporter clicks one button on the Security tab, no PGP or email etiquette. All three seats agree on the route; this ruling merges them and adds supported versions and the no-public-issue line.",
+  "resolved_at": "2026-12-29T10:02:22.349Z",
+  "decision_id": "D-01MB0KYYT6Z7KDXKDCXZG76R7C",
+  "fingerprint": "sha256:fa7de09f6fc6c186c3c89d8ac497bd943e9459b9495068a45b8dbf867d45d9f7",
+  "question": "Experts disagree on new SECURITY.md",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01MB0K8FFQTVRRAK8NK5X45V0H",
+  "ttl_until": "2027-01-28T10:01:32.742Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-29T10:02:22.349Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Chief ruling on the owner's criteria. Security (us and customers): no invented or personal address, so nothing to spoof or leak; reports stay private and GitHub keeps them with the advisory, CVE request and fix branch in one place. Scalability: the form scales with any number of reporters and maintainers with no inbox to triage by hand. Maintenance: no mailbox to staff or rotate; one setting. Cost: free for us and for reporters. Ease of use: a reporter clicks one button on the Security tab, no PGP or email etiquette. All three seats agree on the route; this ruling merges them and adds supported versions and the no-public-issue line."
+  }
+}

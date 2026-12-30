@@ -4127,3 +4127,74 @@ Status: accepted.
 - **Security:** neutral; `sameToken` still compares in constant time and refuses a missing token.
 - **Usability:** neutral.
 - **Edits to earlier suites.** `doctor-store.test.ts` AC-15 passes `io` without the `never` cast; every title is kept.
+
+## 2026-12-29: the repository's front door, issue 155 part B (change 01MB0K8FFQTVRRAK8NK5X45V0H)
+
+Status: accepted. The developer handed the decisions to the paqad chief architect, who ruled on every fork against the owner's criteria. The packets are D-01MB0KYYT6Z7KDXKDCXZG76R7C (F1, `SECURITY.md`) and D-01MB0KYYTM5KRPM853D2HF0812 (`CODEOWNERS`); the other rulings are in the change's expert synthesis.
+
+- **F1, the private reporting route: GitHub private vulnerability reporting only.** `SECURITY.md` links the repository's "Report a vulnerability" form, promises an acknowledgement within 72 hours, and publishes no email address until the owner names one.
+  - _Scalability:_ the form serves any number of reporters and maintainers, with no inbox to staff.
+  - _Maintenance:_ no mailbox to host or rotate; one setting.
+  - _Cost, us and customers:_ free for us and for reporters.
+  - _Ease of use:_ a reporter uses one form with a GitHub account, and the owner's part is one click.
+  - _Security, us and customers:_ reports stay private, and GitHub keeps them with the advisory and the fix. No invented or personal address can be spoofed or leak.
+  - _Rejected:_ an email address (none was given, and it would need staffing), and an address added later beside the form.
+- **F2, release notes: both a changelog and generated notes.** `CHANGELOG.md` holds 0.1.1 and 0.1.2 by hand and points to the releases page. A new `release-notes.yml` runs after a good `npm-release`, or by hand with a tag, and runs `gh release create <tag> --verify-tag --generate-notes`, with `--notes-start-tag` set to the `v<version>` tag before it, so a `contract-v` release never starts the notes. It skips a release that exists. `npm-release.yml` does not change.
+  - _Scalability:_ every later release gets its notes with no human step.
+  - _Maintenance:_ one small workflow, no new dependency, and no file to edit at each release.
+  - _Cost, us and customers:_ free Actions minutes.
+  - _Ease of use:_ upgraders find the notes on the release page, and the early history in the repository.
+  - _Security, us and customers:_ the job holds `contents: write` only, with the job's own token, no checkout and no action. The publish identity (`id-token: write`) never sits beside a write grant, and a failure here never changes npm. `contract-pack-workflow.test.ts` AC-45 pins it as the third and last exception to its `contents: write` check, beside contract-pack and the paqad-chain release job (D-01MB0PV65ESTQ8ZTWKWAMR6A1Q).
+  - _Rejected:_ changesets (new tooling the repository does not have), a notes job inside `npm-release.yml` (a write grant beside the publish), and a changelog alone (a hand step at every release).
+- **F3, how `CONTRIBUTING.md` states DCO: asked, not enforced.** It asks for `git commit -s`, links the DCO text, gives the fix (`git commit --amend -s` or `git rebase --signoff main`), and says that no check enforces it yet. The free DCO app is an optional owner step.
+  - _Scalability:_ the same line holds for any number of contributors.
+  - _Maintenance:_ nothing new to run or keep.
+  - _Cost, us and customers:_ free.
+  - _Ease of use:_ one flag for a contributor, and one command to fix a missed sign-off.
+  - _Security, us and customers:_ clear legal origin for every change, and no file claims a check that does not exist.
+  - _Rejected:_ a DCO check in CI now (out of scope), and leaving DCO out.
+- **`CODEOWNERS`: a catch-all, then the maintainers' paths.** `* @HLasani` comes first, then `/packages/contract/`, `/runtime/`, `/.github/` and `/SECURITY.md`. A comment says that a later maintainer or team goes on every line.
+  - _Scalability:_ a team handle replaces the user on one line each.
+  - _Maintenance:_ a short file, checked by a test, so a broken rule shows in CI and not after merge.
+  - _Cost, us and customers:_ free.
+  - _Ease of use:_ a reviewer is requested automatically.
+  - _Security, us and customers:_ a pull request cannot change the workflows, the review rules or the security policy without a maintainer. `@HLasani` is the only account seen with write access; the owner confirms it and requires code-owner review on `main`.
+  - _Rejected:_ only the contract and the runtime, which left `.github/` to the catch-all.
+- **The examples in the readme: the five that ship.** They are the names in `packages/baori/scripts/ship-examples.mjs`, each with its readme and `npm create baori my-app -- --example <name>`. `pilot-brain` is not shipped and not listed.
+  - _Scalability:_ a test fails when a new shipped example is not listed.
+  - _Maintenance:_ one list is the source.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ each command makes a working app.
+  - _Security, us and customers:_ every example plays on fakes, with no key.
+- **The install wording before 0.1.2 is out: show it now.** The readme shows `npm create baori`, says it works from 0.1.2 on with `npm view baori version` as the live answer, and keeps "Try it from a clone".
+  - _Scalability and maintenance:_ no edit is needed at release time.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ no visitor is stranded before or after the release.
+  - _Security, us and customers:_ the install named is the one with provenance.
+- **The tracing link: the guide that exists.** The readme links `docs/instructions/telemetry/README.md`, "Traces in Langfuse or Grafana". No new page is written.
+  - _Maintenance:_ one guide, not two.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ five minutes to a first trace.
+  - _Scalability and security:_ unchanged.
+- **Questions before the Discussions are set up: both routes.** The issue chooser keeps blank issues and links the Discussions; `CONTRIBUTING.md` says to ask there or, until they are set up, in an issue.
+  - _Scalability:_ the Discussions take the questions as they grow.
+  - _Maintenance:_ no edit is needed when the owner sets them up.
+  - _Cost, us and customers:_ free.
+  - _Ease of use:_ a question never dead-ends.
+  - _Security, us and customers:_ the chooser sends a vulnerability to private reporting first.
+- **Edits to earlier suites.** `workflow-guard.test.ts` gains two tests, for `release-notes.yml` and for `npm-release.yml` writing no release; its earlier tests keep their titles and text. `contract-pack-workflow.test.ts` renames its AC-45 `contents: write` test to name the three jobs it allows, and pins the release-notes job.
+
+## 2026-12-30: the placeholder test skips the fixture folders other tests remove (change 01MB0K8FFQTVRRAK8NK5X45V0H)
+
+Status: accepted. Ruled by the paqad chief architect on the owner's delegation, in D-01MB2MXNZRTK4EPC4SWSYKH8R7.
+
+- **Issue:** `packages/baori/test/baori-placeholder.test.ts` read `test/` with a recursive `readdirSync` and dropped `__fixtures__/tmp-*` paths only afterwards. When a test running at the same time deleted its `tmp-*` folder mid-walk, the walk threw `ENOENT` and the gate went red once on this change, which does not touch `packages/baori`. The race was already on `main`.
+- **Chosen:** the test walks the tree itself. It never goes into a `tmp-*` folder directly under `__fixtures__`, and a folder that vanishes while it walks counts as empty. It still reads every other `.ts` file under `test/`, so a bare `BAORI` import outside the scratch folders still fails it. The fix is its own commit in this change.
+- **Supersedes or amends:** supersedes nothing. It follows D-01M8XDASCX0EFGY87RK8CVPQDR, which fixed red tests from `main` in the change they blocked.
+- **Scalability:** the walk keeps working as more tests make scratch folders in parallel, where the filter after the walk broke more often as the suite grew.
+- **Maintenance:** one small function, no new dependency; the race is gone, not hidden.
+- **Cost:** no more 15-minute reruns of a flaky gate for us or for contributors.
+- **Security:** neutral; a test-only change, with no product code and no new grant.
+- **Usability:** the gate is red only for a real fault.
+- **Rejected:** re-running the gate unchanged (the race stays for every later pull request) and a separate pull request (it blocks this one's gate now).
+- **Edits to earlier suites.** `baori-placeholder.test.ts` changes only how it lists the test files; its title, "every test project that imports BAORI has it rewritten to the source path, as a case-sensitive file system needs", and its assertion are kept.

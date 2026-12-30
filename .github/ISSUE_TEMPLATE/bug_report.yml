@@ -1,0 +1,61 @@
+name: Bug report
+description: Something in Baori does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. A vulnerability never goes here: report it privately, as [SECURITY.md](https://github.com/baori-ai/baori/blob/main/SECURITY.md) says.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did Baori do?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: What should it have done?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: The steps
+      description: The smallest set of steps that shows the problem, starting from a new project if you can.
+      placeholder: |
+        1. npm create baori my-app -- --example support-triage
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: baori-version
+    attributes:
+      label: The version of baori
+      description: '`npm view baori version` prints the latest; `npm ls baori` prints yours.'
+      placeholder: 0.1.2
+    validations:
+      required: true
+  - type: input
+    id: node-version
+    attributes:
+      label: The version of Node
+      description: '`node --version` prints it.'
+      placeholder: v25.0.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: The operating system
+      placeholder: macOS 26 on arm64
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Remove secrets, tokens and customer data from logs and traces before you paste them.
+      render: text

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { type Dirent, existsSync, readFileSync, readdirSync } from 'node:fs'
+import { basename, dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
@@ -9,11 +9,29 @@ const placeholder = /from '(BAORI)'/u
 const rewrite = /\.replace(All)?\(\s*'BAORI'/u
 const localImport = /from '(\.{1,2}\/[^']+)\.js'/gu
 
-const testFiles = (): string[] =>
-  readdirSync(testRoot, { withFileTypes: true, recursive: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.ts'))
-    .map((entry) => join(entry.parentPath, entry.name))
-    .filter((path) => !path.includes('__fixtures__/tmp-'))
+/** A `tmp-*` folder under `__fixtures__` belongs to a test that may delete it while this one walks. */
+const scratch = (dir: string, name: string): boolean =>
+  basename(dir) === '__fixtures__' && name.startsWith('tmp-')
+
+/** The directory's entries, or none when another test removed it after its parent was read. */
+const entries = (dir: string): Dirent[] => {
+  try {
+    return readdirSync(dir, { withFileTypes: true })
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw error
+  }
+}
+
+/** Every `.ts` file under the directory, never going into another test's scratch folder. */
+const walk = (dir: string): string[] =>
+  entries(dir).flatMap((entry) => {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) return scratch(dir, entry.name) ? [] : walk(path)
+    return entry.isFile() && entry.name.endsWith('.ts') ? [path] : []
+  })
+
+const testFiles = (): string[] => walk(testRoot)
 
 /** Whether the file, or a test module it imports, rewrites BAORI to the source path before writing it. */
 const rewrites = (file: string, seen = new Set<string>()): boolean => {

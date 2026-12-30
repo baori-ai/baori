@@ -74,8 +74,24 @@ void test('AC-45 UE-02: only a contract-v1.0.0-rc.<N> or contract-v<version> tag
   assert.equal(attachRun?.startsWith(attach), true)
 })
 
+const RELEASE_NOTES = '.github/workflows/release-notes.yml'
+
+/** The release notes of issue 155 part B (D-01MB0PV65ESTQ8ZTWKWAMR6A1Q): one job that writes releases, and nothing else. */
+const releaseNotesIsPinned = (): string => {
+  const flow = parse(readFileSync(join(root, RELEASE_NOTES), 'utf8')) as Workflow
+  assert.deepEqual(Object.keys(flow.jobs), ['notes'])
+  assert.deepEqual(flow.jobs.notes?.permissions, { contents: 'write' })
+  assert.deepEqual(flow.permissions, { contents: 'read' })
+  assert.deepEqual(
+    Object.values(flow.jobs).flatMap(({ steps }) => steps.flatMap((step) => step.uses ?? [])),
+    [],
+    `${RELEASE_NOTES} uses an action`,
+  )
+  return RELEASE_NOTES
+}
+
 // @obligation AC-45
-void test('AC-45: contents: write is granted on the contract-pack job only', () => {
+void test('AC-45: contents: write is granted on the contract-pack job, the paqad-chain release job and the release-notes job only', () => {
   const { jobs } = workflow()
   assert.deepEqual(Object.keys(jobs), ['contract-pack', 'contract-oci'])
   assert.deepEqual(jobs['contract-pack']?.permissions, { contents: 'write' })
@@ -87,8 +103,10 @@ void test('AC-45: contents: write is granted on the contract-pack job only', () 
     if (name === 'release') continue
     assert.ok(!Object.values(job.permissions ?? {}).includes('write'), name)
   }
+  const notes = releaseNotesIsPinned()
+  const allowed = new Set([FILE, chain, notes])
   for (const file of tracked().filter((path) => path.startsWith('.github/workflows/'))) {
-    if (file === FILE || file === chain) continue
+    if (allowed.has(file)) continue
     assert.doesNotMatch(readFileSync(join(root, file), 'utf8'), /contents:\s*write/, file)
   }
 })

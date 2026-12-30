@@ -1,0 +1,25 @@
+name: Feature request
+description: Something Baori should do that it does not do yet.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what stops you today?
+    validations:
+      required: true
+  - type: textarea
+    id: api-sentence
+    attributes:
+      label: The sentence the API would read
+      description: Write the line of a flow as you would like to read it. Baori's API reads like a sentence.
+      placeholder: agent.step(new FraudCheck()).tries(3)
+      render: typescript
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: The alternatives
+      description: What else did you consider, or do today instead?

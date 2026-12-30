@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/baori-ai/baori/security/advisories/new
+    about: Report a vulnerability privately. Never in a public issue.
+  - name: Ask a question
+    url: https://github.com/baori-ai/baori/discussions
+    about: Ask in the Discussions. Until they are set up, open a blank issue.

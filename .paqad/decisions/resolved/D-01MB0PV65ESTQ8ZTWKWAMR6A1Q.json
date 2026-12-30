@@ -1,0 +1,59 @@
+{
+  "id": "D-01MB0PV65ESTQ8ZTWKWAMR6A1Q",
+  "category": "spec.contradiction",
+  "title": "AC-45 allows contents: write only on contract-pack and the paqad-chain release job; release-notes.yml needs it",
+  "context": "Frozen spec F2 adds .github/workflows/release-notes.yml with one job holding contents: write to run gh release create. test/contract-pack-workflow.test.ts AC-45 forbids contents: write in every other workflow file, with paqad-chain's release job as a pinned exception.",
+  "options": [
+    {
+      "option_key": "pin-exception",
+      "label": "Add release-notes.yml as a pinned exception in AC-45",
+      "one_line_preview": "Add release-notes.yml as a pinned exception in AC-45",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "drop-workflow",
+      "label": "Drop release-notes.yml and keep CHANGELOG.md only",
+      "one_line_preview": "Drop release-notes.yml and keep CHANGELOG.md only",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "Keep release-notes.yml and widen AC-45 the way it already treats paqad-chain's release job: release-notes.yml may hold contents: write only on its single 'notes' job, pinned to exactly { contents: write }, with workflow-level contents: read, no checkout and no 'uses:' step. Every other workflow file still may not match contents: write.",
+      "one_line_preview": "Keep release-notes.yml and widen AC-45 the way it already treats paqad-chain's release job: release-notes.yml may hold contents: write only on its single 'notes' job, pinned to exactly { contents: write }, with workflow-level contents: read, no checkout and no 'uses:' step. Every other workflow file still may not match contents: write.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-29T10:51:54.926Z",
+  "status": "resolved",
+  "change": "01MB0K8FFQTVRRAK8NK5X45V0H",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 24,
+    "none_reason": "No earlier ruling covers release-notes.yml; INV-2 (D-01MABMP56CVPT32JH2858636KM) is about id-token, not contents: write."
+  },
+  "chosen": "other",
+  "rationale": "Chief ruling on the owner's criteria. Security: the grant stays as narrow and as test-pinned as the existing paqad-chain exception; the job holds no id-token, checks out no code and runs no third-party action, so it cannot publish to npm or run pull-request code; any widening fails AC-45. Scalability: generated notes cover every future release with no hand work, while CHANGELOG.md alone would grow by hand each release. Maintenance: one pinned exception in one test, same pattern as the existing one; dropping the workflow would leave every release page empty and owe a hand edit per release. Cost: free GitHub-hosted minutes, about 10 seconds per release; nothing for customers. Ease of use: customers read what changed on the release page they already land on.",
+  "resolved_at": "2026-12-29T10:52:10.210Z",
+  "decision_id": "D-01MB0PV65ESTQ8ZTWKWAMR6A1Q",
+  "fingerprint": "sha256:037bc3e34c9d66fbf98d92341483a8323cabec92924515bd2956b754a354aa8f",
+  "question": "AC-45 allows contents: write only on contract-pack and the paqad-chain release job; release-notes.yml needs it",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MB0K8FFQTVRRAK8NK5X45V0H",
+  "ttl_until": "2027-01-05T10:51:54.926Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-29T10:52:10.210Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Chief ruling on the owner's criteria. Security: the grant stays as narrow and as test-pinned as the existing paqad-chain exception; the job holds no id-token, checks out no code and runs no third-party action, so it cannot publish to npm or run pull-request code; any widening fails AC-45. Scalability: generated notes cover every future release with no hand work, while CHANGELOG.md alone would grow by hand each release. Maintenance: one pinned exception in one test, same pattern as the existing one; dropping the workflow would leave every release page empty and owe a hand edit per release. Cost: free GitHub-hosted minutes, about 10 seconds per release; nothing for customers. Ease of use: customers read what changed on the release page they already land on."
+  }
+}
