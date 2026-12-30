@@ -73,6 +73,20 @@ func (c Client) Pointed(ctx context.Context, name string) (string, error) {
 	return alias.Version, err
 }
 
+// Describe writes the live alias's description, which AWS keeps apart from every version.
+func (c Client) Describe(ctx context.Context, name, words string) error {
+	return c.rest(ctx, http.MethodPut, functions+name+"/aliases/"+Alias, nil, map[string]string{"Description": words}, nil)
+}
+
+// Described gives the live alias's description.
+func (c Client) Described(ctx context.Context, name string) (string, error) {
+	var alias struct {
+		Description string `json:"Description"`
+	}
+	err := c.rest(ctx, http.MethodGet, functions+name+"/aliases/"+Alias, nil, nil, &alias)
+	return alias.Description, err
+}
+
 // The settings the function address of the live alias always has: only callers signed with IAM, answers streamed.
 const (
 	authIAM   = "AWS_IAM"

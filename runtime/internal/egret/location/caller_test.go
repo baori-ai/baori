@@ -102,3 +102,17 @@ func TestAKeyThatDoesNotReadIsNeverAGateKey(t *testing.T) {
 		t.Error("a value that is no key is held")
 	}
 }
+
+// Egret may raise a stop and never release one, and the driver is not asked; a person's key releases it.
+//
+// @obligation AC-89
+func TestAC89EgretsKeyAsksForAReleaseAndIsNotAllowed(t *testing.T) {
+	r := newOpsRig(t)
+	r.start()
+	r.send(t, egretKey, r.ask(OpStopRaise)).good(t)
+	r.called(t, callRaise)
+	r.send(t, egretKey, r.ask(OpStopRelease)).is(t, http.StatusForbidden, chain.CodeGateCallerNotAllowed)
+	r.called(t, callRaise)
+	r.send(t, person, r.ask(OpStopRelease)).good(t)
+	r.called(t, callRaise, "release baori-env-staging")
+}

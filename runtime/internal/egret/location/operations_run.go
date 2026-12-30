@@ -84,6 +84,9 @@ func do(ctx context.Context, driver drivers.Driver, c *asked, now time.Time) (di
 // stop raises or releases the emergency stop and names each half, and every location the environment is held by.
 func stop(ctx context.Context, stopper drivers.Stopper, c *asked, now time.Time) (did, error) {
 	who := drivers.Asked{Kind: string(c.who.kind), Key: c.who.key, At: now}
+	if len(c.who.by.Persons) > 0 {
+		who.Person = c.who.by.Persons[0]
+	}
 	run := stopper.RaiseStop
 	if c.operation == OpStopRelease {
 		run = stopper.ReleaseStop

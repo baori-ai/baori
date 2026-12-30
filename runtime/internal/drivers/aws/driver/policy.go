@@ -266,7 +266,13 @@ func workStatements(n names, scope string) []scopedStatement {
 			Sid: "SelfInvoke", Action: []string{invokeFunction},
 			Resource: []string{n.functionARN(), n.functionARN() + ":*"},
 		},
+		{Sid: "OwnCapacity", Action: capacityRights(), Resource: []string{n.functionARN()}},
 	}
+}
+
+// capacityRights are the two rights an emergency stop moves the cap of the function's own running copies with.
+func capacityRights() []string {
+	return []string{"lambda:PutFunctionConcurrency", "lambda:DeleteFunctionConcurrency"}
 }
 
 // rdsSecretTag is the tag RDS puts on the secret it keeps a cluster's master password in, naming the cluster.

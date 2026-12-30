@@ -40,11 +40,13 @@ type DatabaseWaker interface {
 	WakeDatabase(ctx context.Context, environment EnvironmentRef) (string, error)
 }
 
-// Asked is who asked for a stop or its release, and when: the kind and id of the key, never the key.
+// Asked is who asked for a stop or its release, and when: the kind and id of the key, never the key, and the person
+// it belongs to when there is one.
 type Asked struct {
-	Kind string
-	Key  string
-	At   time.Time
+	Kind   string
+	Key    string
+	Person string
+	At     time.Time
 }
 
 // StopHalves is each half of an emergency stop, or of its release, by itself, so a half that failed is never called

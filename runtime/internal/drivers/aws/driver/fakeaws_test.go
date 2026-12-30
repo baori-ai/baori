@@ -53,7 +53,12 @@ type fakeAWS struct {
 	refuseBoundary string
 	// page is how many APIs one list answer holds before it gives a next token; zero holds them all.
 	page int
+	// invoked answers an invoke of a function with its payload, as the function would; nil answers an empty object.
+	invoked func(payload []byte) (int, any)
 }
+
+// opInvoke is an invoke of a function.
+const opInvoke = "POST 2015-03-31 functions invocations"
 
 type function struct {
 	config map[string]any
@@ -61,8 +66,10 @@ type function struct {
 	address  map[string]string
 	versions []map[string]string
 	alias    string
-	lanes    *int
-	image    string
+	// words is the live alias's description.
+	words string
+	lanes *int
+	image string
 	// retries is the MaximumRetryAttempts of the function's asynchronous invocations by qualifier ("" for the
 	// unqualified function), empty until set.
 	retries map[string]any
@@ -118,7 +125,7 @@ func (f *fakeAWS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if text, isText := answer.(string); isText {
 		w.WriteHeader(status)
-		_, _ = w.Write([]byte(text)) //nolint:gosec // a test fake writes its own fixed answer
+		_, _ = w.Write([]byte(text))
 		return
 	}
 	if code, isError := answer.(errorCode); isError {

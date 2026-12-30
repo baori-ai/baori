@@ -90,6 +90,10 @@ func BoundaryPolicy(account string) (string, error) {
 			Sid: "InvokeFunctions", Action: []string{"lambda:InvokeFunction"},
 			Resource: []string{"arn:aws:lambda:" + scope + ":function:baori-*"},
 		},
+		{
+			Sid: "EmergencyStopCapacity", Action: capacityRights(),
+			Resource: []string{"arn:aws:lambda:" + scope + ":function:baori-*"},
+		},
 	}...)
 	statements = append(statements, environmentUse(account, scope)...)
 	for at := range statements {

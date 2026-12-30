@@ -1,9 +1,10 @@
-// @obligation AC-85
+// @obligation AC-85 AC-86 AC-87 AC-88 AC-89 AC-90 AC-92
 import { test } from 'node:test'
 
 import { goProof } from './go-proofs/runner.js'
 
 const lambda = (name: string): string => `internal/drivers/aws/lambdart/${name}`
+const driver = (name: string): string => `internal/drivers/aws/driver/${name}`
 
 void test(
   'AC-85: the control event works as a direct invoke alone and is plain content at every door, queue and schedule',
@@ -15,4 +16,44 @@ void test(
     'cmd/bootstrap/TestAC85AControlEventRunsTheGuardsOwnCommandOnTheImagesStore',
     'cmd/guard/TestAC85TheGuardsOwnCommandRaisesTheStopOnItsKeptStore',
   ),
+)
+
+void test(
+  'AC-86: a stop asked twice raises the flag before the cap, holds every run and ticket, and leaves the console',
+  goProof(driver('TestAC86AStopAskedTwiceRaisesTheFlagFirstHoldsEverythingAndLeavesTheConsole')),
+)
+
+void test(
+  'AC-87: a half that failed is named, and a second press finishes the job without a second stop',
+  goProof(
+    driver('TestAC87AHalfThatFailedIsNamedAndASecondPressFinishesTheJobOnce'),
+    driver('TestAC87AStopWithNeitherHalfIsAnErrorAndTheDriverStandsInForAGuardWithoutTheRight'),
+  ),
+)
+
+void test(
+  'AC-88: from a cap of 40 with 3 runs the cap reads 34, then 10, and 40 again after release',
+  goProof(driver('TestAC88TheCapFollowsTheRunningRunsAndComesBackOnRelease')),
+)
+
+void test(
+  'AC-89: a person or the console releases a stop, the cap first, and a failed restore leaves it in force',
+  goProof(
+    driver('TestAC89OnlyAPersonOrTheConsoleReleasesAndTheCapComesBackFirst'),
+    driver('TestAC89AReleaseWhoseFlagStaysNamesTheFlagAndAFunctionThatFailsIsAnError'),
+    'internal/egret/location/TestAC89EgretsKeyAsksForAReleaseAndIsNotAllowed',
+  ),
+)
+
+void test(
+  "AC-90: the emergency stop keeps the console's lanes, and the two capacity rights are on the own function alone",
+  goProof(
+    driver('TestScalingWakeSleepAndTheEmergencyStop'),
+    driver('TestAC90TheTwoCapacityRightsAreOnTheFunctionsOwnARNAndNowhereElse'),
+  ),
+)
+
+void test(
+  'AC-92: through a flood of refused calls the operator signs in, reads the controls and undoes the stop',
+  goProof(lambda('TestAC92TheOperatorSignsInReadsAndUndoesTheStopThroughAFloodOfRefusedCalls')),
 )

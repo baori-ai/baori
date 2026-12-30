@@ -81,8 +81,37 @@ func (f *fakeAWS) eventConfig(operation string, r *http.Request, in map[string]a
 	return http.StatusOK, map[string]any{}, true
 }
 
+// point changes the version or the words of the live alias, whichever the request names.
+func (f *function) point(in map[string]any) {
+	if version, given := in["FunctionVersion"].(string); given {
+		f.alias = version
+	}
+	if words, given := in["Description"].(string); given {
+		f.words = words
+	}
+}
+
+// pointed answers a read of the live alias.
+func (f *function) pointed() (int, any) {
+	if f == nil || f.alias == "" {
+		return http.StatusNotFound, errorCode("ResourceNotFoundException")
+	}
+	return http.StatusOK, map[string]string{"FunctionVersion": f.alias, "Description": f.words}
+}
+
+// invoke lets the function call the fake itself, as a guard that moves its own cap does.
+func (f *fakeAWS) invoke(body []byte) (int, any, bool) {
+	if f.invoked == nil {
+		return http.StatusOK, map[string]any{}, true
+	}
+	f.mu.Unlock()
+	defer f.mu.Lock()
+	status, answer := f.invoked(body)
+	return status, answer, true
+}
+
 //nolint:gocyclo // one scenario, read top to bottom
-func (f *fakeAWS) lambdaVersions(operation string, r *http.Request, in map[string]any, _ []byte) (int, any, bool) {
+func (f *fakeAWS) lambdaVersions(operation string, r *http.Request, in map[string]any, body []byte) (int, any, bool) {
 	switch operation {
 	case "PUT 2015-03-31 functions code":
 		f.functions[last(r, 1)].image, _ = in["ImageUri"].(string)
@@ -102,19 +131,19 @@ func (f *fakeAWS) lambdaVersions(operation string, r *http.Request, in map[strin
 		} else if held.alias != "" {
 			return http.StatusConflict, errorCode("ResourceConflictException"), true
 		}
-		held.alias, _ = in["FunctionVersion"].(string)
+		held.point(in)
 		return http.StatusOK, map[string]any{}, true
 	case "GET 2015-03-31 functions aliases":
 		held := f.functions[last(r, 2)]
-		if held == nil || held.alias == "" {
-			return http.StatusNotFound, errorCode("ResourceNotFoundException"), true
-		}
-		return http.StatusOK, map[string]string{"FunctionVersion": held.alias}, true
+		status, answer := held.pointed()
+		return status, answer, true
 	case "POST 2015-03-31 functions policy":
 		f.permissions = append(f.permissions, in)
 		return http.StatusOK, map[string]any{}, true
+	case opInvoke:
+		return f.invoke(body)
 	case "PUT 2019-09-30 functions provisioned-concurrency",
-		"DELETE 2019-09-30 functions provisioned-concurrency", "POST 2015-03-31 functions invocations":
+		"DELETE 2019-09-30 functions provisioned-concurrency":
 		return http.StatusOK, map[string]any{}, true
 	}
 	return 0, nil, false

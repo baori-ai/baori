@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/baori-ai/baori/runtime/internal/controls/capacity"
+
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/apigw"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambda"
@@ -151,14 +153,19 @@ func (d *Driver) Stop(context.Context, drivers.EnvironmentRef, drivers.Target) e
 	return drivers.ErrNotSupported
 }
 
-// EmergencyStop caps the function at zero lanes, so no call, schedule or WebSocket message starts a copy until
-// scaling is applied again; a deploy leaves the cap in place.
+// EmergencyStop caps the function at the console's lanes, never above the cap already set, and removes the warm
+// copies, until scaling is applied again; a deploy leaves the cap in place. The console, its sign-in and its controls
+// stay reachable. It raises no flag, so new runs are refused only by RaiseStop.
 func (d *Driver) EmergencyStop(ctx context.Context, environment drivers.EnvironmentRef) error {
 	n, err := namesOf(environment)
 	if err != nil {
 		return err
 	}
-	if err := d.functions(n).Lanes(ctx, n.function(), 0); err != nil {
+	earlier, err := d.functions(n).LanesOf(ctx, n.function())
+	if err != nil {
+		return err
+	}
+	if err := d.functions(n).Lanes(ctx, n.function(), capacity.Target(earlier, 0)); err != nil {
 		return err
 	}
 	return d.functions(n).Warm(ctx, n.function(), 0)

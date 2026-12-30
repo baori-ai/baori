@@ -129,10 +129,13 @@ type harness struct {
 func env(endpoint string) func(string) string { return envKeyed(endpoint, customerKey) }
 
 // envKeyed is env with the customer's access key id set to key.
+// regionKey is the setting that names the region.
+const regionKey = "AWS_REGION"
+
 func envKeyed(endpoint, key string) func(string) string {
 	values := map[string]string{
 		"BAORI_DRIVERS_AWS_ENDPOINT": endpoint, "ACME_AWS_ACCESS_KEY_ID": key,
-		"ACME_AWS_SECRET_ACCESS_KEY": customerSecret, "ACME_AWS_SESSION_TOKEN": customerToken, "AWS_REGION": region,
+		"ACME_AWS_SECRET_ACCESS_KEY": customerSecret, "ACME_AWS_SESSION_TOKEN": customerToken, regionKey: region,
 	}
 	return func(key string) string { return values[key] }
 }
