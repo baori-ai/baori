@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Controls } from '@baori/contract'
 
 import type { ControlBody, ControlsApi, HeldMove } from '../../data/controls-api.js'
+import { stopHold } from '../../data/stop-hold.js'
+import { readsOnlyControls } from '../../state/controls/capacity.js'
 import { asksConfirm, type Move } from '../../state/controls/controls.js'
 
 /** How often the view reads the control state again, so a control applied elsewhere shows. */
@@ -10,6 +12,8 @@ const READ_EVERY_MS = 5_000
 export interface ControlsModel {
   /** The controls answer; undefined while unknown, as when the guard did not answer. */
   readonly read: Controls | undefined
+  /** The last answer there was, kept while the state is unknown. */
+  readonly last: Controls | undefined
   /** The move being applied, so every button is disabled until it ends. */
   readonly busy: Move | HeldMove | undefined
   /** The guard's sentence when it refused the last move. */
@@ -29,14 +33,26 @@ export interface ControlsModel {
 const sentenceOf = (error: unknown): string =>
   error instanceof Error ? error.message : 'The guard did not take the control.'
 
+interface Refresh {
+  readonly refresh: () => Promise<void>
+}
+
 /** Reads the control state now and every few seconds; a read that fails leaves it unknown, never none. */
-const useRead = (api: ControlsApi): readonly [Controls | undefined, () => Promise<void>] => {
+const useRead = (api: ControlsApi): Pick<ControlsModel, 'read' | 'last'> & Refresh => {
   const [read, setRead] = useState<Controls | undefined>(undefined)
+  const [last, setLast] = useState<Controls | undefined>(undefined)
   const refresh = useCallback(
     () =>
-      api.read().then(setRead, () => {
-        setRead(undefined)
-      }),
+      api.read().then(
+        (answer) => {
+          stopHold.set(readsOnlyControls(answer))
+          setRead(answer)
+          setLast(answer)
+        },
+        () => {
+          setRead(undefined)
+        },
+      ),
     [api],
   )
   useEffect(() => {
@@ -47,7 +63,7 @@ const useRead = (api: ControlsApi): readonly [Controls | undefined, () => Promis
       clearInterval(every)
     }
   }, [refresh])
-  return [read, refresh]
+  return { read, last, refresh }
 }
 
 /** Applies one move at a time: every button waits while it goes, and a refusal keeps the guard's sentence. */
@@ -68,7 +84,7 @@ const useApplying = (refresh: () => Promise<void>) => {
 
 /** The Console's controls: reads the state, applies a move after its confirmation, and releases or cancels held runs. */
 export function useControls(api: ControlsApi): ControlsModel {
-  const [read, refresh] = useRead(api)
+  const { read, last, refresh } = useRead(api)
   const { busy, refusal, run } = useApplying(refresh)
   const [confirming, setConfirming] = useState<Move | undefined>(undefined)
   const [releasing, setReleasing] = useState(false)
@@ -82,6 +98,7 @@ export function useControls(api: ControlsApi): ControlsModel {
   }
   return {
     read,
+    last,
     busy,
     refusal,
     confirming,

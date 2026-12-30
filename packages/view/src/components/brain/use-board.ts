@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer } from 'react'
 
 import type { BoardApi } from '../../data/brain/board-api.js'
+import { stopHold } from '../../data/stop-hold.js'
 import {
   failureSentence,
   firstBoard,
@@ -35,7 +36,9 @@ export function useBoard(api: BoardApi): {
   }, [api])
   useEffect(() => {
     const first = setTimeout(read)
-    const every = setInterval(read, READ_EVERY_MS)
+    const every = setInterval(() => {
+      if (!stopHold.held()) read()
+    }, READ_EVERY_MS)
     return () => {
       clearTimeout(first)
       clearInterval(every)

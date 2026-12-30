@@ -1,6 +1,8 @@
 import type { Control, ControlAction, Controls, ControlTable } from '@baori/contract'
 import { controlTable } from '@baori/contract/controls'
 
+import { capacityLines, lastKnownLines } from './capacity.js'
+
 /** A move a person can press: a control or its undo. */
 export type Move = Exclude<ControlAction, 'release' | 'cancel'>
 
@@ -57,8 +59,8 @@ const toneOf = (action: Control): Banner['tone'] =>
   action === 'emergencyStop' ? 'danger' : 'attention'
 
 /** The banner: the state in force, who applied it, when, the reason, and the action's row of the B7 table. */
-export const bannerOf = (read: Controls | undefined): Banner => {
-  if (read === undefined) return { tone: 'attention', lines: [UNKNOWN] }
+export const bannerOf = (read: Controls | undefined, last?: Controls): Banner => {
+  if (read === undefined) return { tone: 'attention', lines: [UNKNOWN, ...lastKnownLines(last)] }
   const { state, table } = read
   if (state.action === 'none') return { tone: 'info', lines: ['No control is in force.'] }
   const name = table.rows.find((row) => row.action === state.action)?.name ?? state.action
@@ -67,7 +69,12 @@ export const bannerOf = (read: Controls | undefined): Banner => {
   const reason = state.reason === undefined ? [] : [`Reason: ${cleanReason(state.reason)}`]
   return {
     tone: toneOf(state.action),
-    lines: [`${name} is in force${by}${at}.`, ...reason, ...rowWords(state.action, table)],
+    lines: [
+      `${name} is in force${by}${at}.`,
+      ...capacityLines(read),
+      ...reason,
+      ...rowWords(state.action, table),
+    ],
   }
 }
 
@@ -118,9 +125,14 @@ const UNDOS: Readonly<Record<Control, Move | undefined>> = {
 }
 
 /** The state card: everything normal, or the control in force with who, when, the reason, its row and its undo. */
-export const stateCard = (read: Controls | undefined): StateCard => {
+export const stateCard = (read: Controls | undefined, last?: Controls): StateCard => {
   if (read === undefined)
-    return { state: 'unknown', title: 'Not known', lines: [UNKNOWN], undo: undefined }
+    return {
+      state: 'unknown',
+      title: 'Not known',
+      lines: bannerOf(read, last).lines,
+      undo: undefined,
+    }
   const { action } = read.state
   const lines =
     action === 'none'
@@ -141,7 +153,7 @@ export const CONTROL_CARDS: readonly {
   },
   {
     move: 'emergencyStop',
-    what: 'Everything halts at once, even mid-step. Runs are held so a person can release or cancel each one.',
+    what: 'New runs are refused at once, and running work stops at its next checkpoint. Runs are held so a person can release or cancel each one.',
   },
 ]
 

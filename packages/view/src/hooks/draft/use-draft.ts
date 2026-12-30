@@ -3,6 +3,7 @@ import type { Plan } from '@baori/contract'
 
 import type { Api } from '../../data/api.js'
 import type { Clock } from '../../data/clock.js'
+import { stopHold } from '../../data/stop-hold.js'
 import { draftView, type DraftView, type StepTestResult } from '../../state/draft/draft-status.js'
 
 /** A result shows within one second of the test run. */
@@ -23,7 +24,7 @@ export function useDraftFeed(
   useEffect(() => {
     let live = true
     const read = (): void => {
-      if (document.hidden) return
+      if (document.hidden || stopHold.held()) return
       api.stepTests().then(
         (found) => {
           if (live) setResults(found)
