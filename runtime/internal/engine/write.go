@@ -2,7 +2,6 @@ package engine
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -10,6 +9,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/approved"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
+	"github.com/baori-ai/baori/runtime/internal/engine/replay"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 
 	"github.com/baori-ai/baori/runtime/internal/bind"
@@ -30,9 +30,9 @@ type writer struct {
 	key       []string
 	firstSent time.Time
 	unknown   bool
-	// kept is the operation an item that ran again inside a loop found already done, with its answer (B6).
+	// kept is the operation a write that runs again found already done.
 	kept *store.Operation
-	// prior is the operation an item that ran again inside a loop found sent with no answer (B6).
+	// prior is the operation a write that runs again found sent with no answer.
 	prior *store.Operation
 }
 
@@ -48,7 +48,7 @@ func (r *runner) runWrite(ctx context.Context, a at) store.StepResult {
 		}
 		answer, err := w.send(ctx, attempt)
 		if err == nil {
-			return w.done(attempt, answer)
+			return w.done(ctx, attempt, answer)
 		}
 		if res, again := w.afterError(ctx, attempt, err); !again {
 			return res
@@ -56,21 +56,20 @@ func (r *runner) runWrite(ctx context.Context, a at) store.StepResult {
 	}
 }
 
-// operationFor gives the id an approval already bound for a write path, or a new one.
+// operationFor gives the id an approval already bound for a write path, or else the action id of the run and the path,
+// so a run that comes back after a crash meets its own operation and never sends it twice.
 func (r *runner) operationFor(path string) string {
 	for _, approval := range r.approvalsOf(path) {
 		return approval.Binding.OperationID
 	}
-	if loop.Inside(path) {
-		return loop.ActionID(r.run.ID, path)
-	}
-	return "op_" + r.e.options.IDs.Hex(stepplan.IDSize)
+	return loop.ActionID(r.run.ID, path)
 }
 
 // sentBefore finds the operation of this write that an earlier drive of the run sent and got no answer for, read
 // before this attempt records itself over it. Inside a loop it is the item's own action id. Elsewhere it is the one
-// unresolved operation at the write's path, whose id the write takes over, so a run resumed after a crash sends again
-// only under that same id, inside the provider's retention, or parks for a person: never under a new id (P3-05).
+// unresolved operation at the write's path, which an older guard may have given another id: the write takes that id
+// over, so a run resumed after a crash sends again only under it, inside the provider's retention, or parks for a
+// person: never under a new id (P3-05).
 func (w *writer) sentBefore() *store.Operation {
 	found, err := w.r.e.options.Store.Unresolved(w.r.run.ID)
 	if err != nil {
@@ -86,15 +85,14 @@ func (w *writer) sentBefore() *store.Operation {
 	return nil
 }
 
-// again carries a write that runs again after a crash: inside a loop a settled operation gives its kept answer and
-// sends nothing, and one sent with no answer goes through the unknown-write rules, a same-id retry or a person.
+// again carries a write that runs again after a crash: a done operation gives its kept answer and sends nothing, a done
+// one that kept none waits for a person, and one sent with no answer goes through the unknown-write rules.
 func (w *writer) again(ctx context.Context, attempt int) (store.StepResult, bool) {
 	if w.kept != nil {
-		var output any
-		_ = json.Unmarshal(w.kept.Answer, &output)
-		res := stepplan.DoneWith(output, wire.ExecuteResponse{})
-		res.Attempt = attempt
-		return res, true
+		if res, answered := replay.Result(ctx, *w.kept); answered {
+			return w.under(res), true
+		}
+		return w.parkUnanswered(), true
 	}
 	if w.prior == nil {
 		return store.StepResult{}, false
@@ -212,7 +210,7 @@ func (w *writer) record(attempt int) string {
 		Digest: w.digest, Status: stepplan.OpStatus(w.unknown || w.prior != nil), Key: key, Created: options.Clock.Now(),
 	})
 	var settled *store.SettledOperation
-	if errors.As(err, &settled) && loop.Inside(w.a.path) {
+	if errors.As(err, &settled) && w.a.expired == nil {
 		w.kept = &settled.Operation
 		return ""
 	}
@@ -269,34 +267,31 @@ func (w *writer) send(ctx context.Context, attempt int) (wire.ExecuteResponse, e
 }
 
 func (w *writer) update(status string) {
-	err := w.r.e.options.Store.UpdateOperation(w.operation, store.Outcome{Status: status})
+	w.move(store.Outcome{Status: status})
+}
+
+// move records the operation's outcome in one durable update.
+func (w *writer) move(outcome store.Outcome) {
+	err := w.r.e.options.Store.UpdateOperation(w.operation, outcome)
 	if err != nil && !w.settledAgain(err) {
-		w.r.fail(fmt.Errorf("recording operation %s as %s: %w", w.operation, status, err))
+		w.r.fail(fmt.Errorf("recording operation %s as %s: %w", w.operation, outcome.Status, err))
 	}
 }
 
-func (w *writer) done(attempt int, answer wire.ExecuteResponse) store.StepResult {
-	w.settle(answer.Output)
-	w.reconciled(store.OpDone, attempt)
+func (w *writer) done(ctx context.Context, attempt int, answer wire.ExecuteResponse) store.StepResult {
 	res := stepplan.DoneWith(answer.Output, answer)
 	res.Attempt = attempt
+	w.move(replay.Outcome(ctx, res))
+	w.reconciled(store.OpDone, attempt)
+	return w.under(res)
+}
+
+// under puts a slow write's operation id on its result, so a retry after its ticket deadline goes under it again.
+func (w *writer) under(res store.StepResult) store.StepResult {
 	if w.a.step.Slow {
 		res.Operation = w.operation
 	}
 	return res
-}
-
-// settle records the operation done; inside a loop it keeps the answer, so an item that runs again gives it (B6).
-func (w *writer) settle(output any) {
-	if !loop.Inside(w.a.path) {
-		w.update(store.OpDone)
-		return
-	}
-	answer, _ := json.Marshal(output)
-	err := w.r.e.options.Store.UpdateOperation(w.operation, store.Outcome{Status: store.OpDone, Answer: answer})
-	if err != nil && !w.settledAgain(err) {
-		w.r.fail(fmt.Errorf("recording operation %s as %s: %w", w.operation, store.OpDone, err))
-	}
 }
 
 func (w *writer) reconciled(outcome string, attempt int) {
@@ -345,6 +340,18 @@ func (w *writer) park(attempt int) store.StepResult {
 	return store.StepResult{
 		Status: events.StatusParked, Attempt: attempt, NoFallback: true,
 		Error: "the write was sent and no answer came back, a person must say whether it happened",
+	}
+}
+
+// parkUnanswered parks a write that is done and kept no answer. It is never sent again: a person says what it answered.
+func (w *writer) parkUnanswered() store.StepResult {
+	w.r.custom(w.a, events.NameRunParked, map[string]any{
+		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest, keyReason: "the guard does not know " +
+			replay.Unknown(*w.kept),
+	})
+	return store.StepResult{
+		Status: events.StatusParked, Attempt: w.kept.Attempt, NoFallback: true,
+		Error: "the write was done and its answer was not kept, a person must say what it answered",
 	}
 }
 

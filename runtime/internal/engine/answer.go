@@ -2,6 +2,7 @@ package engine
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
 	"github.com/baori-ai/baori/runtime/internal/engine/cards"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
+	"github.com/baori-ai/baori/runtime/internal/engine/replay"
 	"github.com/baori-ai/baori/runtime/internal/engine/waitdue"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -226,14 +228,14 @@ func (e *Engine) Parked() ([]ParkedWrite, error) {
 	}
 	parked := []ParkedWrite{}
 	for _, run := range runs {
-		ops, err := e.options.Store.Unresolved(run.ID)
+		ops, err := replay.Unsettled(e.options.Store, run.ID)
 		if err != nil {
-			return nil, fmt.Errorf("listing the writes of run %s: %w", run.ID, err)
+			return nil, err
 		}
 		for _, op := range ops {
 			parked = append(parked, ParkedWrite{
 				RunID: run.ID, Step: op.Path, Tool: op.Tool, OperationID: op.ID, Key: op.Key,
-				Unknown: "whether " + op.Tool + " took effect: it was sent and no answer came back",
+				Unknown: replay.Unknown(op),
 				Needs:   e.needsOf(run.ID, op.Path),
 			})
 		}
@@ -270,9 +272,9 @@ func (e *Engine) settleLocked(runID string, settlement Settlement) (store.Operat
 	if r.run.Status != store.RunParked {
 		return store.Operation{}, fmt.Errorf("run %s: %w", runID, ErrNotParked)
 	}
-	ops, err := e.options.Store.Unresolved(runID)
+	ops, err := replay.Unsettled(e.options.Store, runID)
 	if err != nil {
-		return store.Operation{}, fmt.Errorf("listing the writes of run %s: %w", runID, err)
+		return store.Operation{}, err
 	}
 	at := slices.IndexFunc(ops, func(op store.Operation) bool { return op.ID == settlement.OperationID })
 	if at < 0 {
@@ -282,13 +284,26 @@ func (e *Engine) settleLocked(runID string, settlement Settlement) (store.Operat
 	op, outcome := ops[at], answering.Outcome(settlement.Happened)
 	output, err := answering.Saved(r.stepOutput(op.Path), settlement.Happened, settlement.By, settlement.Output)
 	if err == nil {
-		err = e.options.Store.UpdateOperation(op.ID, store.Outcome{Status: outcome})
+		err = e.settleStored(op, settlement.Happened, output)
 	}
 	if err != nil {
 		return store.Operation{}, fmt.Errorf("settling the write of run %s: %w", runID, err)
 	}
 	r.finishSettled(op, outcome, settlement, output)
 	return op, r.failed()
+}
+
+// settleStored records a person's word, with what they say the write answered in the same update. A write already saved
+// done stays done when they say it did not happen, so it can never be sent again.
+func (e *Engine) settleStored(op store.Operation, happened bool, output any) error {
+	outcome := store.Outcome{Status: answering.Outcome(happened)}
+	if happened {
+		outcome = replay.Outcome(context.Background(), store.StepResult{Output: output})
+	}
+	if op.Status == store.OpDone && !happened {
+		return nil
+	}
+	return e.options.Store.UpdateOperation(op.ID, outcome)
 }
 
 func (r *runner) finishSettled(op store.Operation, outcome string, settlement Settlement, output any) {

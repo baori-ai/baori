@@ -14,7 +14,6 @@
 - [TD-01M92QWHAQ5J1FYMTE1KHQWF0W](TD-01M92QWHAQ5J1FYMTE1KHQWF0W.md) (debt, medium): The framework CI job runs 15 minutes, unsharded, since its coverage floor cannot be merged from lcov shards
 - [TD-01M90MQ7Z3V9K2T5W8XYJAKRF0](TD-01M90MQ7Z3V9K2T5W8XYJAKRF0.md) (debt, low): The view ships Plus Jakarta Sans as TrueType, not woff2
 - [TD-01M902CRCXS6EZ6F58R7Y24ZEN](TD-01M902CRCXS6EZ6F58R7Y24ZEN.md) (gap, low): A trust policy that allows a GitHub ref ending in * cannot release keylessly
-- [TD-01M902CQEQ1CFKNRN97XJ0TVA2](TD-01M902CQEQ1CFKNRN97XJ0TVA2.md) (gap, medium): A write that finished right before its step was saved can be repeated after a crash
 - [TD-01M902CPJFQXVWBA6MFB8C7YZZ](TD-01M902CPJFQXVWBA6MFB8C7YZZ.md) (gap, low): The per-run cancel path is unreachable in the engine
 - [TD-01M902CN12DD2DYKHD0AYCEJY5](TD-01M902CN12DD2DYKHD0AYCEJY5.md) (debt, low): Firefox 159 will not start on the maintainer's Mac (macOS 27), so npm run test:firefox fails locally
 - [TD-01M902CJDTJEPEQWMS1ET48GYJ](TD-01M902CJDTJEPEQWMS1ET48GYJ.md) (gap, low): There is no local TLS front for the connector, so a browser needs a real origin
