@@ -4393,6 +4393,10 @@ export interface Controls {
    * The oldest held runs, for the release screen; only the operator gets them.
    */
   heldRuns?: ControlRun[]
+  /**
+   * Given only during an emergency stop of a guard that caps its running copies: lowered to what the console needs, not lowered so the stop is held by its flag alone, or not put back so the stop stays in force.
+   */
+  capacity?: 'lowered' | 'notLowered' | 'restoreFailed'
 }
 export interface ControlState {
   action: Control

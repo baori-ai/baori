@@ -66,7 +66,7 @@
   },
   "controls.json": {
     "version": "1.0.0",
-    "sha256": "335e4823ba681554197ef796dc6ea8e7d4d2b9527385d8d9879445366b0ab0cf",
+    "sha256": "9d9c62204519f7515abaf91ea9d16fb6af739b488bc2db1cec15934132002f2d",
     "mark": "internal"
   },
   "crypto/crypto-report.schema.json": {
