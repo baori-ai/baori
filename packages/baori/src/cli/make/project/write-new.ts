@@ -19,7 +19,7 @@ function nearest(path: string): string {
 }
 
 /** Whether a new file would really land under the root, whatever links its folders are. */
-function staysInside(root: string, file: string): boolean {
+export function staysInside(root: string, file: string): boolean {
   const folder = nearest(join(root, file))
   if (!existsSync(folder)) return false
   const away = relative(realpathSync(root), realpathSync(folder))

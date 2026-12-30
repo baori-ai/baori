@@ -120,6 +120,18 @@ Every file builds and passes strict linting as written. The command names each f
 
 Writes one class into the folder of its layer: `app/memory/` or `app/knowledge/` for the whole business, `app/<module>/memory/` or `app/<module>/knowledge/` for a module, and `app/<module>/agents/<agent>/` for one agent. The name is a noun for what is kept, such as `CustomerNotes` or `Policies`; a name ending in `Memory` or `Knowledge`, or the reserved `Conversation`, is refused. A memory gets a subject (`customer` unless `--subject` names another), a purpose sentence, `keepDays = 365` and a shape whose free text has a maximum length; a knowledge set gets a purpose and `from = 'knowledge/<name>'`. A file that is already there stops it and is not touched. It then prints the flow lines and the grant: a memory is recalled before the reply and remembered after it with `.orContinue()`, so a failed note never fails the reply.
 
+## `baori make:channel <name> [--scope <scope>]` and `baori make:package <name> [--scope <scope>]`
+
+`make:channel` writes a connector package into `connector-<name>/` whose one tool, `send-message`, is marked a write and says whom it addresses. It passes the connector suite as written. `make:package` writes a private npm package into `package-<name>/` with one step, its types and its test. `private` in its `package.json` keeps npm from publishing it, and the command publishes nothing. Both name each file and the next command. A folder that is there is never touched.
+
+## `baori make:skill <name> [--module <module>]`
+
+Writes `skills/<name>/SKILL.md` at version 1.0.0 into `app/<module>/`, or into `app/` with no module, and prints the `agent.yaml` line that names it. See [Skills](../../../../instructions/models/README.md#skills).
+
+## `baori stub:publish [--force]`
+
+Copies the template of every make command to `stubs/`, where each make command looks first. A template holds its words as `{{name}}`; a word its command does not have is refused with the words it can hold, and nothing is written. A second run writes what is missing, keeps a template you edited and names it. Only `--force` puts the built-in one back. `make:connector --from` and `--mcp` use a template only for the files they do not work out themselves.
+
 ## `baori release [--image] [--sign test|strict] [--env <name>] [--location <name>]`
 
 Runs the local gate, builds, checks the release rules, signs through the chosen signer and writes the signed release bundle to `.baori/ship/<n>/`. It posts nothing: handing the bundle on is Egret's client's step. Without `--image` the bundle names the source and the server builds it in its sandbox; `--image` builds and signs the image on this machine instead. `--sign` picks the signer scope: `test` (the default) or `strict`.

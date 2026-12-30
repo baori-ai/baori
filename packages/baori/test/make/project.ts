@@ -65,9 +65,10 @@ export async function lintProblems(root: string, files: readonly string[]): Prom
   const eslint = new ESLint({
     cwd: repo,
     ignore: false,
-    overrideConfig: {
-      languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: root } },
-    },
+    overrideConfig: [
+      { languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: root } } },
+      { files: ['**/*.js'], languageOptions: { parserOptions: { projectService: false } } },
+    ],
   })
   const results = await eslint.lintFiles(files.map((file) => join(root, file)))
   return results.flatMap(({ filePath, messages }) =>

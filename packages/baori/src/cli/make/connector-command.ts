@@ -8,6 +8,8 @@ import type { Io } from '../io.js'
 import { connectorFiles, type Scaffold } from './connector-files.js'
 import { connectorFilesFrom, leftForAPerson } from './connector-from.js'
 import { connectorFilesMcp } from './connector-mcp.js'
+import { packageWords } from './packages/package-stubs.js'
+import { withOwnStubs } from './packages/write-package.js'
 
 const usage =
   'baori make:connector <name> [--scope <scope>] [--from <API description> [--only <operationId,...>]]'
@@ -86,7 +88,13 @@ export function makeConnectorCommand(scaffold: Asked, io: Io): number {
       : from === undefined
         ? connectorFiles(scaffold)
         : connectorFilesFrom(scaffold, { cwd: io.cwd, file: from, ...(only && { only }) })
-  for (const [file, text] of Object.entries(files)) {
+  const own = withOwnStubs(io.cwd, {
+    kind: 'connector',
+    files,
+    base: connectorFiles(scaffold),
+    words: packageWords(scaffold),
+  })
+  for (const [file, text] of Object.entries(own)) {
     mkdirSync(dirname(join(target, file)), { recursive: true })
     writeFileSync(join(target, file), text, { flag: 'wx' })
   }

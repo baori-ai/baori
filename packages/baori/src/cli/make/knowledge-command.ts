@@ -1,17 +1,17 @@
 import type { Io } from '../io.js'
 import { grantOf, makeStoreCommand, storeScaffoldOf, type StoreScaffold } from './class-files.js'
+import { filled, type Stub } from './project/stubs.js'
 
 /** The class baori make:knowledge writes: a purpose and a folder to read from. */
-function knowledgeClassText(scaffold: StoreScaffold): string {
-  return [
-    `import { Knowledge } from 'baori'`,
-    '',
-    `export class ${scaffold.name} extends Knowledge {`,
-    `  override readonly purpose = 'Answers from what the business wrote down.'`,
-    `  override readonly from = 'knowledge/${grantOf(scaffold)}'`,
-    '}',
-    '',
-  ].join('\n')
+export const knowledgeStub: Stub = {
+  name: 'knowledge.ts',
+  text: `import { Knowledge } from 'baori'
+
+export class {{name}} extends Knowledge {
+  override readonly purpose = 'Answers from what the business wrote down.'
+  override readonly from = 'knowledge/{{grant}}'
+}
+`,
 }
 
 /** The flow line to add and the grant, with where the documents go. */
@@ -28,8 +28,7 @@ function knowledgeFlowLines(scaffold: StoreScaffold): string[] {
 /** baori make:knowledge: writes a knowledge class into the folder of its layer and prints the flow line. */
 export function makeKnowledgeCommand(args: readonly string[], io: Io): number {
   const scaffold = storeScaffoldOf('knowledge', args)
-  return makeStoreCommand(
-    { scaffold, text: knowledgeClassText(scaffold), next: knowledgeFlowLines(scaffold) },
-    io,
-  )
+  const words = { name: scaffold.name, grant: grantOf(scaffold) }
+  const text = filled(io.cwd, knowledgeStub, words)
+  return makeStoreCommand({ scaffold, text, next: knowledgeFlowLines(scaffold) }, io)
 }
