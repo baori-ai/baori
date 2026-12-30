@@ -406,7 +406,13 @@ role's ARN>`, replace the deployer's granted policy with it, wait a few minutes 
 ### Keeping images
 
 Each deploy adds one agent image to the customer's repository, and the customer pays its storage. Baori sets no ECR
-lifecycle rule and asks for no lifecycle right, and offers no setting for it. A rule the customer can set, keeping the
+lifecycle rule and asks for no lifecycle right, and offers no setting for it.
+
+`baori deploy --target aws --images`, with the account, region and environment of the deploy, says for each image the environment ran: needed by the live version, needed by a run that is not finished, needed for a rollback, or safe to delete. The rollback window is the newest 10 published versions and the last 5 releases in `.baori/releases/`. It reads the function, its own guard and that file. It never reads or writes the registry, needs no new right, and deletes nothing: you delete an image yourself. When the guard cannot answer, a run names no release, or that file cannot be read, no image is called safe. An image that was pushed and never deployed is not listed.
+
+**Warning.** The rule below counts images and knows nothing of runs. It can remove an image that a waiting run or a rollback needs, and that run then stays parked with `version-unavailable`. Read `--images` first, and prefer deleting by hand while runs may wait longer than five releases.
+
+A rule the customer can set, keeping the
 last five agent images (all are tagged `agent-...`):
 
 ```json

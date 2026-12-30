@@ -29,7 +29,8 @@ type Flags struct {
 	Target, FirstPolicyDigest             string
 	Environment, Company, Account, Region string
 	State, Project, Dir, Credentials      string
-	Estimate, Remove                      bool
+	Estimate, Remove, Images              bool
+	Approved                              string
 	// Application names one application of a company, so two of them share no environment; Owner is the project the
 	// environment belongs to when no application is named, and Claim takes an environment made before owners.
 	Application, Owner        string
@@ -100,6 +101,8 @@ func parse(args []string) (Flags, error) {
 	set.StringVar(&f.Credentials, "credentials", "", "where the customer's credentials are read from, never a value")
 	set.BoolVar(&f.Estimate, "estimate", false, "print the cost estimate only")
 	set.BoolVar(&f.Remove, "remove", false, "remove the --environment for good, keeping its data")
+	set.BoolVar(&f.Images, "images", false, "say which images of the --environment are needed, and change nothing")
+	set.StringVar(&f.Approved, "approved", approvedUnread, "the approved releases' image digests, for --images")
 	set.IntVar(&f.Lanes, "lanes", 1, "lanes, for the estimate")
 	set.IntVar(&f.Reserved, "reserved", 0, "reserved lanes, for the estimate")
 	set.IntVar(&f.MemoryMB, "memory-mb", 1024, "memory per lane, for the estimate")
@@ -153,8 +156,8 @@ func deploy(ctx context.Context, args []string, d Deps, log *slog.Logger) (Resul
 	if f, err = ready(f, envOrOS(d.Env)); err != nil {
 		return Result{}, err
 	}
-	if f.Remove {
-		return remove(ctx, target, Options{Flags: f, Log: log, Engine: d.Engine, Env: d.Env})
+	if f.standing() {
+		return standing(ctx, target, Options{Flags: f, Log: log, Engine: d.Engine, Env: d.Env})
 	}
 	if err := checkLambdaStore(f); err != nil {
 		return Result{}, err

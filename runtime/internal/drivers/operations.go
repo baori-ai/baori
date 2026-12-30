@@ -174,3 +174,23 @@ func (e *MissingRightError) Error() string {
 
 // Unwrap gives the refusal of the cloud.
 func (e *MissingRightError) Unwrap() error { return e.Err }
+
+// Why an image is needed. NeededUnknown is an image nobody can call free, as what needs it could not be read in full.
+const (
+	NeededLive     = "live"
+	NeededRun      = "waiting-run"
+	NeededRollback = "rollback"
+	NeededUnknown  = "unknown"
+)
+
+// Image is one agent image an environment was given, by digest, and what needs it; empty when it is safe to delete.
+type Image struct {
+	Digest string
+	Needed string
+}
+
+// ImageReporter is a driver that says which images of an environment are still needed. It reads and changes nothing.
+// Approved are the images of the last approved releases, nil when nobody could read them.
+type ImageReporter interface {
+	Images(ctx context.Context, environment EnvironmentRef, approved []string) ([]Image, error)
+}

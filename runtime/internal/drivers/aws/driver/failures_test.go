@@ -89,7 +89,7 @@ func TestReadsReportAFailedFunctionAndRefusedCalls(t *testing.T) {
 	if _, err := h.driver.Metrics(ctx, ref); err == nil {
 		t.Fatal("a refused lanes read went unnoticed")
 	}
-	fake.answers["GET 2015-03-31 functions versions"] = []int{http.StatusForbidden}
+	fake.answers[opVersions] = []int{http.StatusForbidden}
 	if _, err := h.driver.Current(ctx, ref); err == nil {
 		t.Fatal("a refused versions read went unnoticed")
 	}

@@ -97,7 +97,7 @@ func (f *function) pointed() (int, any) {
 	if f == nil || f.alias == "" {
 		return http.StatusNotFound, errorCode("ResourceNotFoundException")
 	}
-	return http.StatusOK, map[string]string{"FunctionVersion": f.alias, "Description": f.words}
+	return http.StatusOK, map[string]string{"FunctionVersion": f.alias, fieldWords: f.words}
 }
 
 // invoke lets the function call the fake itself, as a guard that moves its own cap does.
@@ -129,7 +129,7 @@ func (f *fakeAWS) lambdaVersions(operation string, r *http.Request, in map[strin
 	case "POST 2015-03-31 functions versions":
 		held := f.functions[last(r, 1)]
 		return http.StatusCreated, map[string]string{"Version": held.publish(in)}, true
-	case "GET 2015-03-31 functions versions":
+	case opVersions:
 		return http.StatusOK, map[string]any{"Versions": f.functions[last(r, 1)].versions}, true
 	case opPostAlias, "PUT 2015-03-31 functions aliases":
 		held := f.functions[last(r, 1)]

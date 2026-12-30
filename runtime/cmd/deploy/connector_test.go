@@ -26,6 +26,14 @@ type awsFake struct {
 	there   []string
 	removed []string
 	waiting error
+	// images is the report of what needs each image, and approved what it was asked with.
+	images   []drivers.Image
+	approved []string
+}
+
+func (a *awsFake) Images(_ context.Context, _ drivers.EnvironmentRef, approved []string) ([]drivers.Image, error) {
+	a.approved = approved
+	return a.images, a.waiting
 }
 
 func (a *awsFake) FindEnvironment(_ context.Context, l drivers.Location, e drivers.Environment) (

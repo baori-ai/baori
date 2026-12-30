@@ -54,7 +54,9 @@ type Result struct {
 	Connector string   `json:"connector,omitempty"`
 	Kept      []string `json:"kept,omitempty"`
 	// KeptData is the data a removed environment kept: never deleted by deploy.
-	KeptData []string     `json:"kept_data,omitempty"`
+	KeptData []string `json:"kept_data,omitempty"`
+	// Images are the images of the environment and what needs each, for --images.
+	Images   []ImageOut   `json:"images,omitempty"`
 	Estimate *EstimateOut `json:"estimate,omitempty"`
 	// Override is true when a test-only setting replaced the embedded runtime pin or release key.
 	Override bool `json:"override,omitempty"`

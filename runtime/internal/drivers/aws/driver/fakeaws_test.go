@@ -59,6 +59,12 @@ type fakeAWS struct {
 	denied string
 }
 
+// opVersions lists the versions of a function, and fieldWords names what one is described by.
+const (
+	opVersions = "GET 2015-03-31 functions versions"
+	fieldWords = "Description"
+)
+
 // opInvoke is an invoke of a function.
 const opInvoke = "POST 2015-03-31 functions invocations"
 

@@ -206,3 +206,67 @@ func printPin(ctx context.Context, target Target, o Options, runtime drivers.Ima
 func pinnedOf(image drivers.ImageRef) PinnedImage {
 	return PinnedImage{Image: refOf(image), Payload: image.Payload, Signature: image.Signature}
 }
+
+// StepImages is the report of which images are still needed.
+const StepImages = "read which images are needed"
+
+// approvedUnread is the --approved of a caller that could not read the approved releases.
+const approvedUnread = "unread"
+
+func (f Flags) standing() bool { return f.Remove || f.Images }
+
+// standing does a step on an environment that is there: its removal, or the report of its images.
+func standing(ctx context.Context, target Target, o Options) (Result, error) {
+	if o.Flags.Images {
+		return reportImages(ctx, target, o)
+	}
+	return remove(ctx, target, o)
+}
+
+// CodeImagesUnsupported names a target that cannot say which images are needed.
+const CodeImagesUnsupported = "deploy-images-unsupported"
+
+// ImageOut is one image of the report: its digest and what needs it, empty when it is safe to delete.
+type ImageOut struct {
+	Digest string `json:"digest"`
+	Needed string `json:"needed_by"`
+}
+
+// approvedOf reads the image digests of the approved releases, nil when the caller could not read them.
+func approvedOf(f Flags) []string {
+	if f.Approved == approvedUnread {
+		return nil
+	}
+	return append([]string{}, strings.FieldsFunc(f.Approved, func(r rune) bool { return r == ',' })...)
+}
+
+// reportImages says which images of the environment are needed and by what. It attaches, changes and deletes nothing.
+func reportImages(ctx context.Context, target Target, o Options) (Result, error) {
+	driver, err := allowed(ctx, target, o)
+	if err != nil {
+		return Result{}, err
+	}
+	found, finds := driver.(finder)
+	reporter, reports := driver.(drivers.ImageReporter)
+	if !finds || !reports {
+		return Result{}, refuse(StepImages, CodeImagesUnsupported, "Give --images with --target aws only.",
+			errors.New("this target cannot say which images are needed"))
+	}
+	environment, there, err := found.FindEnvironment(ctx, locationOf(o.Flags), environmentOf(o.Flags, o.Flags.Environment))
+	if err != nil {
+		return Result{}, ownerRefusal(err)
+	}
+	if !there {
+		return Result{}, refuse(StepImages, CodeNoEnvironment, "Check --environment, --account, --region and "+
+			"--application, then run the command again.", errors.New("there is no environment "+o.Flags.Environment+" here"))
+	}
+	images, err := reporter.Images(ctx, environment, approvedOf(o.Flags))
+	if err != nil {
+		return Result{}, refuse(StepImages, CodeFailed, rerun, err)
+	}
+	result := Result{OK: true, Step: StepImages, Images: []ImageOut{}}
+	for _, one := range images {
+		result.Images = append(result.Images, ImageOut(one))
+	}
+	return result, nil
+}

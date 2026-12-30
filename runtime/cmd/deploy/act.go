@@ -20,9 +20,10 @@ const TrustPolicyKey = "BAORI_TRUST_POLICY_DIGEST"
 // connectorSuffix names the connector's environment beside the runtime's on the server.
 const connectorSuffix = "-connector"
 
-// fatal tells the needs without which a deploy cannot go on. A removal installs nothing, so it needs no image key.
-func fatal(missing string, removing bool) bool {
-	return missing == "container engine" || (missing == "trusted image key" && !removing)
+// fatal tells the needs without which a deploy cannot go on. A removal and the image report
+// install nothing, so they need no image key.
+func fatal(missing string, installsNothing bool) bool {
+	return missing == "container engine" || (missing == "trusted image key" && !installsNothing)
 }
 
 // installation is one pinned image and the environment it is installed into. key, when set, is the key the target
@@ -115,7 +116,7 @@ func allowed(ctx context.Context, target Target, o Options) (drivers.Driver, err
 		return nil, refuse(StepReach, CodeAccess, rerun, err)
 	}
 	for _, missing := range access.Missing {
-		if fatal(missing, o.Flags.Remove) {
+		if fatal(missing, o.Flags.standing()) {
 			return nil, refuse(StepReach, CodeAccess, "Give the deploy command what is "+
 				"missing, then run it again.", fmt.Errorf("missing: %s", strings.Join(access.Missing, ", ")))
 		}

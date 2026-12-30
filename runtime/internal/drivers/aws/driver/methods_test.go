@@ -260,7 +260,7 @@ func TestADeployIsRefusedWithNoKey(t *testing.T) {
 		t.Fatalf("a driver with no key deployed: %v", err)
 	}
 	for _, failing := range []string{
-		"GET 2015-03-31 functions versions", "PUT 2015-03-31 functions code",
+		opVersions, "PUT 2015-03-31 functions code",
 		"POST 2015-03-31 functions versions", opPostAlias, opListAPIs,
 		"POST 2015-03-31 functions policy",
 	} {

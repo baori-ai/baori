@@ -27,6 +27,8 @@ export interface DeployFlags extends EstimateScaling {
   readonly estimate: boolean
   /** Takes the environment away and keeps its data, in place of a deploy. */
   readonly remove?: boolean
+  /** Says which agent images are still needed, in place of a deploy. */
+  readonly images?: boolean
 }
 
 const deployOptions = {
@@ -44,12 +46,13 @@ const deployOptions = {
   'sign-key': { type: 'string' },
   estimate: { type: 'boolean' },
   remove: { type: 'boolean' },
+  images: { type: 'boolean' },
   ...scalingOptions,
 } as const
 
 /** The usage line of baori deploy, said in every flag refusal. */
 export const deployUsage =
-  'baori deploy --target server|aws|azure|gcp|digitalocean --to https://<your runtime address> --presence-key <public key file> [--credentials env|env:<PREFIX> --account <id> --region <name> --sign-key <cosign private key>] [--application <name> | --claim-environment] [--estimate [--lanes <n>] [--reserved <n>] [--memory-mb <n>] | --remove]'
+  'baori deploy --target server|aws|azure|gcp|digitalocean --to https://<your runtime address> --presence-key <public key file> [--credentials env|env:<PREFIX> --account <id> --region <name> --sign-key <cosign private key>] [--application <name> | --claim-environment] [--estimate [--lanes <n>] [--reserved <n>] [--memory-mb <n>] | --remove | --images]'
 
 const named = [
   'target',
@@ -82,5 +85,6 @@ export function deployFlagsOf(args: readonly string[]): DeployFlags {
     ...scalingOf(values),
     estimate: values.estimate === true,
     ...(values.remove === true ? { remove: true } : {}),
+    ...(values.images === true ? { images: true } : {}),
   }
 }

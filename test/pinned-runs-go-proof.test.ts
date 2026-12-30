@@ -1,4 +1,4 @@
-// @obligation AC-100 AC-101 AC-102 AC-103 AC-104 AC-105 AC-106
+// @obligation AC-100 AC-101 AC-102 AC-103 AC-104 AC-105 AC-106 AC-108 AC-109
 import { test } from 'node:test'
 
 import { goProof } from './go-proofs/runner.js'
@@ -71,5 +71,22 @@ void test(
     driver('TestAC106APullIsMarkedInTheEnvironmentsOwnRunDatabase'),
     gate('TestAC106APullReachesTheGuardOfEachEnvironmentOfItsNameAlone'),
     'internal/egret/road/TestAC106APullIsToldToTheGuardsAndAgainWhenOneCouldNotBeReached',
+  ),
+)
+
+void test(
+  'AC-108: only an image nothing needs is safe to delete, and none once a run names no release or a read failed',
+  goProof(
+    driver('TestAC108OnlyAnImageNothingNeedsIsSafeAndNoneOnceSomethingIsUnknown'),
+    driver('TestAC108AFunctionThatCannotBeReadGivesNoReport'),
+    'cmd/deploy/TestAC108TheImageReportNamesWhatNeedsEachImageAndChangesNothing',
+  ),
+)
+
+void test(
+  'AC-109: the image report writes nothing, never reaches the registry and needs no new right',
+  goProof(
+    driver('TestAC109TheImageReportWritesNothingAndNeverReachesTheRegistry'),
+    driver('TestAC5NeededHoldsTheTokenAndPushRightsAndNoDeleteOrLifecycleRight'),
   ),
 )

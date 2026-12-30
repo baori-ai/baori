@@ -18,6 +18,7 @@ The first release with a public install that works.
 - A location gate on AWS sets how long run folders are kept after their run is resolved, 14 to 30 days, with `lifecycle.set`. A signed plan that keeps them longer still counts. Egret may lengthen it and never shorten it.
 - On AWS at most 5 older releases may have runs that are not finished. The deploy that would make a sixth is refused with `gate-pin-limit` and its counts, until runs finish or a person signs at the gate to keep or cancel them, up to 10. A rollback and an emergency stop are never held back.
 - On AWS a waiting run goes on with the function version it started on, also after a deploy or a rollback. When that version is gone, its release was pulled or the store schema changed, the run stays parked and says why. On a server, Azure, Google Cloud and DigitalOcean only the plan is pinned.
+- `baori deploy --target aws --images` says which agent images are still needed, by the live version, a run that is not finished or a rollback, and which are safe to delete. It only reads: Baori deletes no image.
 - Console sign-in works on AWS Lambda: the issuer's redirect reaches the browser, and the way back is checked against the address the browser used.
 - A clean-machine check installs and walks the packed release on Linux and macOS before it is published, and again from npm after it.
 
