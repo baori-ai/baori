@@ -87,10 +87,11 @@ func newestRuns(runs []store.Run) []store.Run {
 	return ordered[:min(len(ordered), runListSize)]
 }
 
-// summarize reads a run's duration and spend from its own events.
+// summarize reads a run's duration and spend from its own events. Its start is given in UTC, as a search gives it.
 func summarize(run store.Run, stream []events.Event) RunRow {
 	row := RunRow{
-		ID: run.ID, Agent: run.Agent, State: run.Status, Created: run.Created, Actor: run.Actor, Reason: run.Reason,
+		ID: run.ID, Agent: run.Agent, State: run.Status, Created: run.Created.UTC(), Actor: run.Actor,
+		Reason: run.Reason,
 	}
 	if len(stream) > 0 {
 		row.DurationMs = stream[len(stream)-1].Timestamp.Sub(stream[0].Timestamp.Time).Milliseconds()

@@ -58,3 +58,8 @@ void test(
     'internal/store/postgres/TestAC1AC22StoreConformanceOnPostgres',
   ),
 )
+
+void test(
+  'AC-25: a run list answers UTC with and without a filter',
+  goProof(server('TestAC25EveryRunListAnswersUTC')),
+)

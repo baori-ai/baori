@@ -113,7 +113,8 @@ func ReadCursor(cursor string) (int64, int64, error) {
 // Summarise reads a run's row from the run and its stored events: its error code, when it finished and its cost.
 func Summarise(run Run, stored []Event) RunRow {
 	row := RunRow{
-		ID: run.ID, Agent: run.Agent, Status: run.Status, Created: run.Created, Mode: run.Mode, Entry: run.Entry,
+		ID: run.ID, Agent: run.Agent, Status: run.Status, Created: run.Created.UTC(), Mode: run.Mode,
+		Entry: run.Entry,
 	}
 	seen := map[string]bool{}
 	for _, event := range stored {
@@ -126,6 +127,7 @@ func Summarise(run Run, stored []Event) RunRow {
 		}
 		row.Read(event)
 	}
+	row.Finished = row.Finished.UTC()
 	return row
 }
 
