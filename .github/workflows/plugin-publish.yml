@@ -1,0 +1,161 @@
+name: plugin-publish
+
+# After a finished npm release of main: builds the plugin of both hosts from that commit and the pinned Paqad, validates
+# them and pushes each to its own repository as "baori v<version>" with its tag, never by force. The push is off until
+# the repository variable BAORI_PLUGIN_PUBLISH is exactly on, and its token sits in the protected environment
+# plugin-release. By hand it runs dry unless told otherwise: a dry run needs no secret and changes nothing.
+on:
+  workflow_run:
+    workflows: [npm-release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The released version, such as v0.1.2
+        required: true
+        type: string
+      dry_run:
+        description: Only say what would change
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+# bash by name stops at a failed command inside a pipe.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: plugin-publish
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version || github.event.workflow_run.head_branch }}
+
+jobs:
+  switches:
+    if: github.repository == 'baori-ai/baori' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      plugin: ${{ steps.switches.outputs.plugin }}
+      homebrew: ${{ steps.switches.outputs.homebrew }}
+      marketplace: ${{ steps.switches.outputs.marketplace }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - name: The tag is a release of main
+        run: |
+          form='^v[0-9]+\.[0-9]+\.[0-9]+$'
+          if [[ ! "$VERSION" =~ $form ]]; then
+            echo "::error::\"$VERSION\" is not of the form v<major>.<minor>.<patch>."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "refs/tags/$VERSION" origin/main; then
+            echo "::error::$VERSION is not a tag on main."
+            exit 1
+          fi
+      - name: Which jobs are on
+        id: switches
+        env:
+          BAORI_PLUGIN_PUBLISH: ${{ vars.BAORI_PLUGIN_PUBLISH }}
+          BAORI_HOMEBREW_PUBLISH: ${{ vars.BAORI_HOMEBREW_PUBLISH }}
+          BAORI_MARKETPLACE_PUBLISH: ${{ vars.BAORI_MARKETPLACE_PUBLISH }}
+        run: node scripts/publish-switches.mjs
+
+  build:
+    needs: switches
+    if: inputs.dry_run == true || needs.switches.outputs.plugin == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.VERSION }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - name: The commit is at the released version
+        run: test "v$(node -p "require('./packages/baori/package.json').version")" = "$VERSION"
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: Install Claude Code, whose own check reads the plugin
+        run: |
+          npm install -g --ignore-scripts --no-audit --no-fund @anthropic-ai/claude-code@2.1.302
+          node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
+      - name: Build the plugin of both hosts from the pinned Paqad and validate each
+        run: |
+          paqad="$(node -p "require('./plugins/baori/paqad-pin.json').version")"
+          npm pack "paqad-ai@$paqad" --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          node scripts/plugin-build.mjs --paqad "$RUNNER_TEMP/paqad-ai-$paqad.tgz" --out dist/plugins
+          node scripts/plugin-validate.mjs dist/plugins
+          tar -czf dist/plugins.tgz -C dist/plugins claude-code codex
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plugins
+          path: dist/plugins.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  dry-run:
+    needs: build
+    if: inputs.dry_run == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.VERSION }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plugins
+          path: dist
+      - name: Say what each push would do
+        run: |
+          mkdir dist/plugins && tar -xzf dist/plugins.tgz -C dist/plugins
+          node scripts/plugin-push.mjs --host claude-code --tree dist/plugins/claude-code --version "$VERSION" --dry-run
+          node scripts/plugin-push.mjs --host codex --tree dist/plugins/codex --version "$VERSION" --dry-run
+
+  push:
+    needs: [switches, build]
+    if: inputs.dry_run != true && needs.switches.outputs.plugin == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: plugin-release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.VERSION }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plugins
+          path: dist
+      - name: Unpack the plugins
+        run: mkdir dist/plugins && tar -xzf dist/plugins.tgz -C dist/plugins
+      - name: Push both plugins
+        env:
+          BAORI_PLUGIN_TOKEN: ${{ secrets.BAORI_PLUGIN_TOKEN }}
+        run: |
+          node scripts/plugin-push.mjs --host claude-code --tree dist/plugins/claude-code --version "$VERSION"
+          node scripts/plugin-push.mjs --host codex --tree dist/plugins/codex --version "$VERSION"
+      - name: Both repositories are at the release
+        run: node scripts/plugin-sync-check.mjs --version "$VERSION"

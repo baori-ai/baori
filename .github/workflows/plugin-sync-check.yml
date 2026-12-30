@@ -1,0 +1,46 @@
+name: plugin-sync-check
+
+# Every night, and by hand: fails when a plugin repository is behind the baori npm gives. It only reads public
+# repositories and holds no secret. It is off while the plugins are not published.
+on:
+  schedule:
+    - cron: '20 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  switches:
+    if: github.repository == 'baori-ai/baori'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      plugin: ${{ steps.switches.outputs.plugin }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - name: Whether the plugins are published
+        id: switches
+        env:
+          BAORI_PLUGIN_PUBLISH: ${{ vars.BAORI_PLUGIN_PUBLISH }}
+        run: node scripts/publish-switches.mjs
+
+  check:
+    needs: switches
+    if: needs.switches.outputs.plugin == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - name: Both plugin repositories are at the released version
+        run: node scripts/plugin-sync-check.mjs
