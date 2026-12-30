@@ -18,6 +18,10 @@ const (
 	CodeNoEngine      = "deploy-no-engine"
 	CodeAccess        = "deploy-access-missing"
 	CodeFailed        = "deploy-failed"
+	// CodeOtherOwner refuses an environment that belongs to another project or application.
+	CodeOtherOwner = "deploy-environment-other-owner"
+	// CodeUnclaimed refuses an environment made before environments had an owner, until a person claims it once.
+	CodeUnclaimed = "deploy-environment-unclaimed"
 	// CodeConnector names a connector install that failed after the runtime was up.
 	CodeConnector = "deploy-connector-failed"
 	// CodeNothingKept refuses a rollback when the release record keeps no earlier release.

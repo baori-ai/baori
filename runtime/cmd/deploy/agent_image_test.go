@@ -214,11 +214,11 @@ func TestAC2APushMissingARightIsRefusedNamingItWithThePolicy(t *testing.T) {
 		len(api.seen()) != 0 {
 		t.Fatalf("AC-2 got %d %+v, calls %v", code, result, api.seen())
 	}
-	if result, _, _ := b.run(t, append(awsArgs(), "--print-pin")); result.Code != CodeAccess {
+	if result, _, _ := b.run(t, append(awsArgs(), printPinFlag)); result.Code != CodeAccess {
 		t.Fatalf("AC-2 --print-pin ran with a missing right: %+v", result)
 	}
 	fake.missing = nil
-	if result, code, _ := b.run(t, append(awsArgs(), "--print-pin")); code != 0 || result.Pin != runtimeRef() {
+	if result, code, _ := b.run(t, append(awsArgs(), printPinFlag)); code != 0 || result.Pin != runtimeRef() {
 		t.Fatalf("AC-2 --print-pin gave %d %+v, want the pinned runtime", code, result)
 	}
 }

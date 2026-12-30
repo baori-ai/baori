@@ -37,6 +37,7 @@ func TestTheCLIArgumentListParses(t *testing.T) {
 		"Target": f.Target, "Account": f.Account, "Region": f.Region, "Credentials": f.Credentials,
 		"State": f.State, "Estimate": f.Estimate, "FirstPolicyDigest": f.FirstPolicyDigest,
 		"Lanes": f.Lanes, "Reserved": f.Reserved, "MemoryMB": f.MemoryMB,
+		"Application": f.Application, "Owner": f.Owner, "Claim": f.Claim,
 	})
 	fmt.Println(parsedMark + string(out))
 }

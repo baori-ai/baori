@@ -34,6 +34,18 @@ void test(
   ),
 )
 
+const deploy = (name: string): string => `cmd/deploy/${name}`
+
+void test(
+  'AC-48: baori deploy refuses an environment of another owner before any write and names the flag, and keeps the id of its own',
+  goProof(
+    deploy('TestAC48ADeployOntoAnotherOwnersEnvironmentIsRefusedBeforeAnyWriteAndNamesTheFlag'),
+    deploy('TestAC48AnAttachedEnvironmentKeepsItsIDWhateverIsPassedLater'),
+    deploy('TestAC48NoStepOfACloudDeployWritesOntoAnotherOwnersEnvironment'),
+    deploy('TestAC48AnApplicationNameNoCloudTakesIsRefusedAtTheFlags'),
+  ),
+)
+
 void test(
   'AC-45: the pinned tables of the driver seam hold what the seam has',
   goProof('internal/drivers/TestDriverMatchesTheB28Table'),

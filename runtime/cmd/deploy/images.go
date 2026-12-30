@@ -71,9 +71,7 @@ func cloudLogin(target Target, o Options, repository string) agentimage.Login {
 		if err != nil {
 			return dockerengine.RegistryAuth{}, err
 		}
-		location, err := driver.CreateLocation(ctx, drivers.Location{
-			Account: o.Flags.Account, Region: o.Flags.Region, Tags: map[string]string{"baori.company": o.Flags.Company},
-		})
+		location, err := driver.CreateLocation(ctx, locationOf(o.Flags))
 		if err != nil {
 			return dockerengine.RegistryAuth{}, err
 		}

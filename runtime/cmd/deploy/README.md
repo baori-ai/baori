@@ -16,6 +16,9 @@ empty, or whose pin does not verify, fails closed (`deploy-key-unset`, `deploy-p
 - **Remove an environment.** `deploy --environment <name> --remove` stops its runtime and connector and deletes their
   records and settings. Their data is kept and listed; deleting it is your own explicit step. Other environments are
   untouched.
+- **Whose environment.** `--application <name>` gives one application its own environment; without it the owner is the
+  project (`--owner`, which `baori deploy` passes). An environment of another owner is refused before any write.
+  `--claim-environment` takes, once, one made before environments had an owner. See `docs/drivers/aws.md`.
 - **Key rotation.** Rotating the release key or the images needs a new npm release, and the previous public key stays
   accepted for one overlap release; the release signer now is the owner's offline Eliyce release key, and keyless CI
   signing may come later by rotation.

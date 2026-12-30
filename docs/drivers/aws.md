@@ -213,6 +213,16 @@ and `baori:project`, the project that attached it. An attach reads them before i
 - An environment made before these tags names no owner. It is refused as `location-environment-unclaimed` until a
   person claims it once. An attachment the location gate recorded goes on under the id it kept.
 
+`baori deploy` gives the project's name as the owner: the one in `.baori/pinned/project.json`, or else the name in
+`package.json`. Before the first write, and before an agent image is built or pushed, it checks whose the environment is:
+
+- `--application <name>` (up to 63 lowercase letters, digits and hyphens) gives one application of a company its own
+  environment. Give it on every deploy of that application, and to `baori rollback --target` as well.
+- `deploy-environment-other-owner`: the environment belongs to another project or application. The answer names it.
+- `deploy-environment-unclaimed`: the environment was made before owners. Every environment deployed before this rule
+  answers so on its next deploy. If it is yours, run the same command once with `--claim-environment`; its id, runs and
+  secrets stay.
+
 At the location gate the location is the application, so two locations never share an environment. A gate that attached
 one environment to two locations before this rule keeps a record for each, and a deploy to either is refused as
 `location-environment-shared`, naming both. To end it, attach one of them under another environment name, then delete that

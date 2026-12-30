@@ -76,14 +76,21 @@ const created = (root: string, creating: Creating): Release['project'] => {
   return project
 }
 
-/** The pinned project, created once when the file is missing. */
-export function pinnedProject(root: string, creating: Creating): Release['project'] {
+const held = (root: string): Release['project'] | undefined => {
   const bytes = bytesOf(root, projectPath)
-  if (bytes === undefined) return created(root, creating)
+  if (bytes === undefined) return undefined
   const read = readProject(jsonOf(bytes, projectPath))
   if (!read.ok) throw releaseInputBroken(projectPath, 'it does not match the project schema')
   return { id: read.value.id, name: nameOf(read.value.name) }
 }
+
+/** The pinned project, created once when the file is missing. */
+export function pinnedProject(root: string, creating: Creating): Release['project'] {
+  return held(root) ?? created(root, creating)
+}
+
+/** The project's name as a release would name it, creating nothing: the pinned one, else its package's. */
+export const projectNameOf = (root: string): string => held(root)?.name ?? nameOf(packageName(root))
 
 /** The local trust policy: the digest of its exact bytes and the keys it trusts. */
 export interface LocalPolicy {

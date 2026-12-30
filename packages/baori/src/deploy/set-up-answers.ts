@@ -64,6 +64,8 @@ function flagsOf(options: SetUpOptions): DeployFlags {
   const answers = [
     'target',
     'company',
+    'application',
+    'claimEnvironment',
     'credentials',
     'account',
     'region',

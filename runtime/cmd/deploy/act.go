@@ -131,17 +131,18 @@ func reach(ctx context.Context, target Target, o Options, name string,
 	if err != nil {
 		return nil, drivers.EnvironmentRef{}, err
 	}
-	location, err := driver.CreateLocation(ctx, drivers.Location{
-		Account: o.Flags.Account, Region: o.Flags.Region, Tags: map[string]string{"baori.company": o.Flags.Company},
-	})
+	if err := checkOwner(ctx, driver, o.Flags, name); err != nil {
+		return nil, drivers.EnvironmentRef{}, err
+	}
+	location, err := driver.CreateLocation(ctx, locationOf(o.Flags))
 	if err != nil {
 		return nil, drivers.EnvironmentRef{}, refuse(StepReach, CodeFailed, rerun, err)
 	}
-	environment, err := driver.AttachEnvironment(ctx, location, drivers.Environment{
-		Name: name, Company: o.Flags.Company, Settings: settings,
-	})
+	asked := environmentOf(o.Flags, name)
+	asked.Settings = settings
+	environment, err := driver.AttachEnvironment(ctx, location, asked)
 	if err != nil {
-		return nil, drivers.EnvironmentRef{}, refuse(StepReach, CodeFailed, rerun, err)
+		return nil, drivers.EnvironmentRef{}, ownerRefusal(err)
 	}
 	return driver, environment, nil
 }
@@ -264,7 +265,8 @@ func agentInstall(f Flags, env func(string) string, runtime drivers.ImageRef) (i
 }
 
 // granted runs the target's access check before any build or push and refuses while a right is missing, naming
-// each one and printing the scoped policy that grants them.
+// each one and printing the scoped policy that grants them. With every right it checks whose the environment is, so an
+// image is never built or pushed for an environment the deploy would be refused.
 func granted(ctx context.Context, target Target, o Options, repository string) error {
 	driver, err := target(o)
 	if err != nil {
@@ -275,7 +277,7 @@ func granted(ctx context.Context, target Target, o Options, repository string) e
 		return refuse(StepReach, CodeAccess, rerun, err)
 	}
 	if len(access.Missing) == 0 {
-		return nil
+		return checkOwner(ctx, driver, o.Flags, o.Flags.Environment)
 	}
 	recovery := "Grant the missing rights named in docs/drivers/" + o.Flags.Target + ".md, then run deploy again."
 	if policy := agentimage.GrantPolicy(o.Flags.Account, repository); policy != "" {

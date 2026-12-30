@@ -24,6 +24,10 @@ export interface SetUpOptions extends FirstPolicySeams, EstimateScaling {
   /** production unless named. */
   readonly environment?: string
   readonly company?: string
+  /** One application of a company that has more, so two of them share no environment. */
+  readonly application?: string
+  /** Takes, once, an environment made before environments had an owner. */
+  readonly claimEnvironment?: boolean
   /** A reference, env or env:<PREFIX>, never a value. */
   readonly credentials?: string
   readonly account?: string
@@ -81,6 +85,8 @@ export const known: ReadonlySet<string> = new Set([
   'environment',
   'limits',
   'company',
+  'application',
+  'claimEnvironment',
   'credentials',
   'account',
   'region',

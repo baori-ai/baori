@@ -8,6 +8,10 @@ export interface DeployFlags extends EstimateScaling {
   readonly target?: string
   readonly environment: string
   readonly company?: string
+  /** One application of a company that has more, so two of them share no environment. */
+  readonly application?: string
+  /** Takes, once, an environment made before environments had an owner. */
+  readonly claimEnvironment?: boolean
   readonly credentials?: string
   readonly account?: string
   readonly region?: string
@@ -27,6 +31,8 @@ const deployOptions = {
   target: { type: 'string' },
   environment: { type: 'string' },
   company: { type: 'string' },
+  application: { type: 'string' },
+  'claim-environment': { type: 'boolean' },
   credentials: { type: 'string' },
   account: { type: 'string' },
   region: { type: 'string' },
@@ -40,9 +46,18 @@ const deployOptions = {
 
 /** The usage line of baori deploy, said in every flag refusal. */
 export const deployUsage =
-  'baori deploy --target server|aws|azure|gcp|digitalocean --to https://<your runtime address> --presence-key <public key file> [--credentials env|env:<PREFIX> --account <id> --region <name> --sign-key <cosign private key>] [--estimate [--lanes <n>] [--reserved <n>] [--memory-mb <n>]]'
+  'baori deploy --target server|aws|azure|gcp|digitalocean --to https://<your runtime address> --presence-key <public key file> [--credentials env|env:<PREFIX> --account <id> --region <name> --sign-key <cosign private key>] [--application <name> | --claim-environment] [--estimate [--lanes <n>] [--reserved <n>] [--memory-mb <n>]]'
 
-const named = ['target', 'company', 'credentials', 'account', 'region', 'state', 'to'] as const
+const named = [
+  'target',
+  'company',
+  'application',
+  'credentials',
+  'account',
+  'region',
+  'state',
+  'to',
+] as const
 
 /** Parses baori deploy's flags; the environment is production unless named. */
 export function deployFlagsOf(args: readonly string[]): DeployFlags {
@@ -59,6 +74,7 @@ export function deployFlagsOf(args: readonly string[]): DeployFlags {
     ...strings,
     ...(signKey === undefined ? {} : { signKey }),
     ...(presence === undefined ? {} : { presenceKey: presence }),
+    ...(values['claim-environment'] === true ? { claimEnvironment: true } : {}),
     environment: text(values.environment) ?? 'production',
     ...scalingOf(values),
     estimate: values.estimate === true,

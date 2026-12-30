@@ -65,6 +65,7 @@ void test('AC-26: a kept image rollback with every cloud flag redeploys the kept
         environment: 'production',
         account: '123456789012',
         region: 'eu-west-3',
+        application: 'desk',
         credentials: 'env:FAKE_',
         signKey: 'cosign.key',
         digest: digestOf(0),
@@ -76,6 +77,7 @@ void test('AC-26: a kept image rollback with every cloud flag redeploys the kept
     const call = s.calls[0] ?? []
     assert.ok(call.includes('--rollback-kept'))
     assert.ok(call.includes('eu-west-3'))
+    assert.equal(call[call.indexOf('--application') + 1], 'desk', 'AC-48')
     assert.ok(out.some((line) => line.startsWith('deployed ')))
   } finally {
     f.drop()
