@@ -10,6 +10,7 @@ The first release with a public install that works.
 - The guard and the deploy program ship as ready programs, one npm package for each platform, for macOS and Linux on arm64 and x64. No Go is needed.
 - Before each start, `baori` checks the program's sha256 and version, and refuses a program built for another processor.
 - `baori release --location <name>` sends a release to a location gate with the signed image `baori deploy` recorded. The location is inside the signed upload, so it works at that location only. A gate now refuses an upload that names no location.
+- A location gate takes signed operations at one route: sleep, wake and the emergency stop. Egret asks with a gate key you pin in `BAORI_EGRET_GATE_KEYS`; with none set it may ask nothing. That key works at no other route.
 - A clean-machine check installs and walks the packed release on Linux and macOS before it is published, and again from npm after it.
 
 ## 0.1.1, 17 December 2026
