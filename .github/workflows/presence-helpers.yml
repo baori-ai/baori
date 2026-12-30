@@ -1,0 +1,181 @@
+name: presence-helpers
+
+# The presence helpers of helpers/presence. Every change builds both, runs the same conformance kit on each and records
+# the sha256 of the release builds; it uploads no program, as none of them is signed. By hand on main, with the tag of
+# a draft release that holds the Mac installer a person signed and Apple's notary accepted, it also builds and signs
+# the Linux programs and publishes that release, but only when every file in it has its right signature.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'helpers/presence/**'
+      - 'scripts/presence/**'
+      - 'scripts/presence-helper.mjs'
+      - 'packages/contract/schema/signer-helper.json'
+      - 'test/presence*'
+      - 'test/presence/**'
+      - '.github/workflows/presence-helpers.yml'
+  pull_request:
+    paths:
+      - 'helpers/presence/**'
+      - 'scripts/presence/**'
+      - 'scripts/presence-helper.mjs'
+      - 'packages/contract/schema/signer-helper.json'
+      - 'test/presence*'
+      - 'test/presence/**'
+      - '.github/workflows/presence-helpers.yml'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The draft release to publish, such as presence-v1.0.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: presence-helpers-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  mac:
+    if: github.event_name != 'workflow_dispatch' || (github.repository == 'baori-ai/baori' && github.ref == 'refs/heads/main')
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract and the signer
+        run: npm run build -w @baori/contract -w @baori/signer
+      - name: The conformance kit and the release build
+        run: npx tsx --test test/presence-helper-mac.test.ts test/presence-helpers-workflow.test.ts
+      - name: Build the release, refuse a software key and record the sha256
+        run: |
+          node scripts/presence-helper.mjs build mac --out dist/presence
+          node scripts/presence-helper.mjs check dist/presence/baori-presence-helper | tee -a "$GITHUB_STEP_SUMMARY"
+
+  linux:
+    if: github.event_name != 'workflow_dispatch' || (github.repository == 'baori-ai/baori' && github.ref == 'refs/heads/main')
+    name: linux (${{ matrix.processor }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            processor: x64
+          - os: ubuntu-24.04-arm
+            processor: arm64
+    env:
+      PROGRAM: dist/presence/baori-presence-helper-linux-${{ matrix.processor }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: helpers/presence/linux/go.mod
+          cache-dependency-path: helpers/presence/linux/go.sum
+      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: v2.15.0
+          install-only: true
+      - name: Vet, lint and race tests of the module
+        working-directory: helpers/presence/linux
+        run: |
+          go mod verify
+          go vet ./...
+          golangci-lint run ./...
+          golangci-lint run --build-tags softwarekey ./...
+          go test -race ./...
+      - name: Install SoftHSM
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends softhsm2
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract and the signer
+        run: npm run build -w @baori/contract -w @baori/signer
+      - name: The conformance kit with SoftHSM
+        env:
+          BAORI_PRESENCE_REQUIRED: '1'
+        run: npx tsx --test test/presence-helper-linux.test.ts test/presence-helpers-workflow.test.ts
+      - name: Build the release, refuse a software key, record the sha256 and list what is inside
+        run: |
+          node scripts/presence-helper.mjs build linux --out dist/presence
+          mv dist/presence/baori-presence-helper "$PROGRAM"
+          node scripts/presence-helper.mjs check "$PROGRAM" | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/presence-helper.mjs sbom "$PROGRAM" > "$PROGRAM.cdx.json"
+      - name: Install cosign
+        if: github.event_name == 'workflow_dispatch'
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign the program and its list as this workflow
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          cosign sign-blob --yes --bundle "$PROGRAM.sigstore.json" "$PROGRAM"
+          node scripts/presence-helper.mjs check --signed "$PROGRAM"
+      - name: Keep the signed program for the publish job
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: presence-linux-${{ matrix.processor }}
+          path: dist/presence
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'baori-ai/baori' && github.ref == 'refs/heads/main'
+    needs: [mac, linux]
+    runs-on: macos-15
+    timeout-minutes: 15
+    environment: presence-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: The signed Linux programs of this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: presence-linux-*
+          path: dist/presence
+          merge-multiple: true
+      - name: Publish the draft release when every file in it has its right signature
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          form='^presence-v[0-9]+\.[0-9]+\.[0-9]+$'
+          if [[ ! "$TAG" =~ $form ]]; then
+            echo "The tag \"$TAG\" is not of the form presence-v<major>.<minor>.<patch>."
+            exit 1
+          fi
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" != true ]; then
+            echo "The release $TAG is no draft, so it stays as it is."
+            exit 1
+          fi
+          gh release download "$TAG" --pattern "baori-presence-helper-${TAG#presence-v}.pkg" --dir dist/presence
+          cd dist/presence
+          node ../../scripts/presence-helper.mjs check --signed ./*.pkg baori-presence-helper-linux-x64 baori-presence-helper-linux-arm64
+          shasum -a 256 baori-presence-helper-* > SHA256SUMS
+          tee -a "$GITHUB_STEP_SUMMARY" < SHA256SUMS
+          gh release upload "$TAG" baori-presence-helper-linux-* SHA256SUMS
+          gh release edit "$TAG" --draft=false

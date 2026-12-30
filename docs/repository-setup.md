@@ -41,9 +41,19 @@ Settings and tooling to put in place as CI, GitHub and releases are set up. Thes
 - [x] The `npm-publish` GitHub environment, with a required reviewer.
 - [ ] The seven new npm names and their trusted publishers: [the owner's steps](#the-public-install-the-owners-steps).
 - [x] A `contract-v<version>` tag runs `.github/workflows/contract-pack.yml`: it packs the contract tarballs and publishes them as an OCI artifact on GHCR (`packages: write`), pinned in `pins.json`.
-- [ ] S6, signing with platform keys: a person signs one envelope on a Mac (Secure Enclave), a Windows PC (Windows Hello) and a Linux machine (hardware key), commits what `scripts/s6-signature.mjs assemble` writes, and runs `.github/workflows/signing-s6.yml` by hand; each signature is checked in TypeScript and Go.
+- [ ] S6, signing with platform keys: a person signs one envelope on a Mac (Secure Enclave), a Windows PC (Windows Hello) and a Linux machine (hardware key), commits what `scripts/s6-signature.mjs sign --helper <presence helper>` writes (on Windows, which has no helper, `assemble`), and runs `.github/workflows/signing-s6.yml` by hand; each signature is checked in TypeScript and Go.
 - [ ] `0.x` until the first stable; the workspace packages release in lockstep.
 - [ ] The runtime binary built reproducibly (`-trimpath`, `CGO_ENABLED=0`, pinned Go), signed, with a checksum and an SBOM (requirements sections 10 and 11).
+
+## Presence helpers: the owner's steps
+
+The `presence-helpers` workflow builds and tests both helpers on every change and uploads no program. To release them:
+
+- [ ] The GitHub environment `presence-release`, with a required reviewer and `main` as its only branch.
+- [ ] Test the Linux helper with a real hardware key, and the Mac helper with Touch ID and with the password of the Mac.
+- [ ] On your Mac, build with `scripts/presence-helper.mjs build mac`, sign the program (`codesign --options runtime --timestamp`), pack it, sign the installer (`productsign`) with Baori's Developer ID, and have Apple notarise and staple it. The certificate stays on that Mac, never in CI.
+- [ ] Make a draft release `presence-v<version>` with `baori-presence-helper-<version>.pkg` in it, then run the workflow by hand on `main` with that tag. It signs the Linux programs, checks every signature, and publishes the release only when all are right.
+- [ ] Write the released sha256 values into `packages/baori/presence-helpers.json`, so `baori doctor` knows them.
 
 ## GitHub
 

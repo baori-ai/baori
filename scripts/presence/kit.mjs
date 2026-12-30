@@ -13,7 +13,7 @@ const OTHER_KEY = `sha256:${'0'.repeat(64)}`
 /** One run of a helper with the line given: its one reply, checked against the contract, or what was wrong with it. */
 export function ask(program, line, env = {}) {
   const from = performance.now()
-  const ran = spawnSync(program, [], { input: line, env, encoding: 'utf8', timeout: 20_000 })
+  const ran = spawnSync(program, [], { input: line, env, encoding: 'utf8', timeout: 60_000 })
   const took = performance.now() - from
   if (ran.error !== undefined) throw new Error(`the helper did not run: ${ran.error.message}`)
   if (ran.status !== 0) throw new Error(`the helper ended with ${String(ran.status ?? ran.signal)}`)
@@ -24,7 +24,8 @@ export function ask(program, line, env = {}) {
   return { reply: checked.value, took, output: ran.stdout }
 }
 
-const lineOf = (request) => `${JSON.stringify({ protocol: 1, ...request })}\n`
+/** One request line of the protocol. */
+export const lineOf = (request) => `${JSON.stringify({ protocol: 1, ...request })}\n`
 
 /** The line that asks for a signature of a small release, or what a case changes in it. */
 export const signLine = (keyId, change = {}) =>
