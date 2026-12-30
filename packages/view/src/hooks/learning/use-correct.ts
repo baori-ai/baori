@@ -2,12 +2,12 @@ import { useState } from 'react'
 
 import type { CorrectApi, Subject, TextRecord } from '../../data/learning/correct-api.js'
 
-export const CORRECTED = 'Corrected. The next run reads the new text.'
-export const CHANGED =
+const CORRECTED = 'Corrected. The next run reads the new text.'
+const CHANGED =
   'The record changed after you opened it, so nothing was corrected. This is its text now. Yours is kept below.'
 
 /** What was found about one person. */
-export interface FoundRecords {
+interface FoundRecords {
   readonly subject: Subject
   readonly records: readonly TextRecord[]
 }

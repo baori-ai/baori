@@ -4,7 +4,7 @@ import { KeyHold, keyHold } from '../key-hold.js'
 import { stepUpTransport } from '../stepup/step-up.js'
 
 /** A guard whose answer holds no records, so nothing is drawn from it. */
-export const NOT_RECORDS = 'The guard did not give the remembered records.'
+const NOT_RECORDS = 'The guard did not give the remembered records.'
 
 /** The person a record is about: what they are and their id. */
 export interface Subject {
@@ -19,14 +19,14 @@ export interface TextRecord {
 }
 
 /** One correction: the record, the text the person read and the text they wrote instead. */
-export interface Correction {
+interface Correction {
   readonly subject: Subject
   readonly record: TextRecord
   readonly text: string
 }
 
 /** How a correction ended: corrected, or refused because the record holds a newer text by now. */
-export type Corrected = { readonly corrected: true } | { readonly current: string }
+type Corrected = { readonly corrected: true } | { readonly current: string }
 
 /** The API of record correction. Both calls ask for step-up, because both handle a person's data. */
 export interface CorrectApi {
@@ -68,7 +68,7 @@ const withCurrent =
     return current === undefined ? response : new Response(JSON.stringify({ current }))
   }
 
-export function createCorrectApi(transport: Transport, hold: KeyHold = new KeyHold()): CorrectApi {
+function createCorrectApi(transport: Transport, hold: KeyHold = new KeyHold()): CorrectApi {
   const call = caller(withCurrent(transport), hold)
   const post = (action: string, body: object): Promise<unknown> =>
     call<unknown>(`/api/subjects/${action}`, {
