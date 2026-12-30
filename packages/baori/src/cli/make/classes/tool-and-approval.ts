@@ -4,6 +4,7 @@ const toolClass = `import { z } from 'zod'
 
 import { Tool, type In } from 'baori'
 
+/** Named for what it does, a verb and its object, such as LookupOrder. */
 export class {{name}} extends Tool {
   readonly key = '{{key}}'
   readonly title = '{{title}}'
@@ -23,6 +24,7 @@ interface Seen {
   readonly input: { readonly text: string }
 }
 
+/** Named for the decision that is asked, such as LargeRefund. */
 export class {{name}} extends Approval {
   readonly key = '{{key}}'
   readonly title = '{{title}}'

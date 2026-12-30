@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util'
 
 import { badFlag } from '../../../errors/cli.js'
 import { makeBadClassName, makeExists } from '../../../errors/make/make.js'
-import { camelCase, kebabCase, pascalCase, sentenceCase } from '../../../names.js'
+import { camelCase, capital, kebabCase, pascalCase, sentenceCase } from '../../../names.js'
 import { scanLayout } from '../../../project/layout.js'
 import type { Io } from '../../io.js'
 import { filled } from '../project/stubs.js'
@@ -95,6 +95,13 @@ function agentFiles(root: string, kind: ClassKind, asked: Asked): Record<string,
 const spoken = (text: string, words: ClassWords): string =>
   text.replace(/\{\{([a-z]+)\}\}/gu, (_, word: string) => words[word] ?? '')
 
+/** A better name for one that ends in its own kind, which the base class already says; it never blocks. */
+function betterName(kind: string, name: string): string | undefined {
+  const suffix = capital(kind)
+  const short = name.slice(0, -suffix.length)
+  return name.endsWith(suffix) && CLASS.test(short) ? short : undefined
+}
+
 /** Runs make:agent, step, tool, approval, notification or event: writes the files, then says what is next. */
 export function makeClassCommand(kind: ClassKind, args: readonly string[], io: Io): number {
   const command = `make:${kind.kind}`
@@ -107,6 +114,11 @@ export function makeClassCommand(kind: ClassKind, args: readonly string[], io: I
       : classFiles(io.cwd)(kind, words, join(words.module, kind.folder))
   writeNew(io.cwd, { command, files })
   for (const file of Object.keys(files)) io.out(`Wrote ${file}`)
+  const better = betterName(kind.kind, words.name)
+  if (better !== undefined)
+    io.out(
+      `${words.name} reads better as ${better}: the class it extends already says ${kind.kind}.`,
+    )
   for (const line of kind.next) io.out(spoken(line, words))
   io.out('Next: npx baori build')
   return 0

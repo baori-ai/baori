@@ -107,6 +107,28 @@ void test('AC-126: the lines each command prints wire its class into the flow of
       )
   }))
 
+void test('AC-126: a name that ends in its own kind is written, and a better one is suggested', () =>
+  inCreated(async (root) => {
+    const names = [
+      'RefundAgent',
+      'TidyStep',
+      'OrderTool',
+      'RefundApproval',
+      'PaidNotification',
+      'PaidEvent',
+    ]
+    for (const [at, [command]] of made.entries()) {
+      const name = names[at] ?? ''
+      const io = keep(root)
+      assert.equal(await main([command, name], io), 0)
+      const better = name.replace(/(?:Agent|Step|Tool|Approval|Notification|Event)$/u, '')
+      assert.ok(io.lines.some((line) => line.startsWith(`${name} reads better as ${better}: `)))
+    }
+    const plain = keep(root)
+    assert.equal(await main(['make:step', 'TidyText'], plain), 0)
+    assert.ok(!plain.lines.some((line) => line.includes('reads better')))
+  }))
+
 void test('AC-126: a taken name is refused and what is there is not touched', () =>
   inCreated(async (root) => {
     await makeAll(root)

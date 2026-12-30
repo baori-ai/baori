@@ -114,7 +114,7 @@ Asks the built guard for a personal sign-in address for the connection, prints i
 
 Each writes one class into the folder of its kind: `app/steps/`, `app/tools/`, `app/approvals/`, `app/notifications/` or `app/events/`, or the same folder under `app/<module>/`. The name is in PascalCase, says what the class does and is not the name of a Baori class. `make:agent` writes three files: the agent's class and `agent.yaml` in `agents/<name>/`, with risk high and no connection, and its first step, so the agent builds as written.
 
-Every file builds and passes strict linting as written. The command names each file, then prints the flow line and the `agent.yaml` line that put it to use, then `npx baori build`. It runs in the folder with `baori.config.ts`. A name that is taken, a bad name, a folder that is no project and a folder that a symbolic link takes outside the project are refused with nothing written.
+Every file builds and passes strict linting as written. The command names each file, then prints the flow line and the `agent.yaml` line that put it to use, then `npx baori build`. A name that ends in its own kind, such as `RefundAgent`, is written, and the command suggests the shorter one. It runs in the folder with `baori.config.ts`. A name that is taken, a bad name, a folder that is no project and a folder that a symbolic link takes outside the project are refused with nothing written.
 
 ## `baori make:memory <Name> [--module <module>] [--agent <agent>] [--subject <kind>]` and `baori make:knowledge <Name> [--module <module>] [--agent <agent>]`
 

@@ -6,6 +6,7 @@ interface Seen {
   readonly input: { readonly text: string }
 }
 
+/** Named for what happened, in the past tense, such as RefundIssued. */
 export class {{name}} extends Notification {
   readonly key = '{{key}}'
   readonly title = '{{title}}'
@@ -20,6 +21,7 @@ const eventClass = `import { z } from 'zod'
 
 import { Event } from 'baori'
 
+/** Named for what happened outside, in the past tense, such as CustomerReplied. */
 export class {{name}} extends Event {
   readonly key = '{{key}}'
   readonly title = '{{title}}'

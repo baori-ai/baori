@@ -6,6 +6,7 @@ import { Agent, type AgentFlow } from 'baori'
 
 import { Start{{name}} } from '{{steps}}/Start{{name}}.js'
 
+/** Named for the matter it handles, a noun, such as Refund. */
 export default class {{name}} extends Agent {
   readonly title = '{{title}}'
   readonly input = z.strictObject({ text: z.string().max(2000) })
@@ -37,6 +38,7 @@ const stepClass = `import { z } from 'zod'
 
 import { CodeStep } from 'baori'
 
+/** Named for what it does, a verb and its object, such as ScoreRisk. */
 export class {{name}} extends CodeStep {
   readonly key = '{{key}}'
   readonly title = '{{title}}'
