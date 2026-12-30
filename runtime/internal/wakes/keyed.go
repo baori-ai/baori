@@ -105,3 +105,17 @@ func keyedOf(prefix, name string, least int) (Keyed, bool) {
 	}
 	return Keyed{Run: parts[1], Path: parts[2], Number: number}, true
 }
+
+// ResumePrefix starts the name of every resume wake, and no other.
+const ResumePrefix = "resume-"
+
+// ForResume is the wake that hands a run to the function version it started on, named resume-<run>-<version key>-0 in
+// full, so ResumeOf reads the run back.
+func ForResume(run, version string, at time.Time) (Wake, error) {
+	return keyedWake(ResumePrefix, Keyed{Run: run, Path: PathKey(version)}, at)
+}
+
+// ResumeOf reads the run a resume wake hands over from its name; false when it is not one.
+func ResumeOf(name string) (Keyed, bool) {
+	return keyedOf(ResumePrefix, name, 0)
+}

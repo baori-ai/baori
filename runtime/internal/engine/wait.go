@@ -473,3 +473,27 @@ func (a acting) Expire(res store.StepResult, deadline time.Time) (bool, error) {
 	a.r.complete(at, waitdue.Expired(at.step, res, deadline))
 	return a.r.run.Status == store.RunWaiting, a.r.failed()
 }
+
+// Resume goes on with a run another version of the guard handed to this one, from its record.
+func (e *Engine) Resume(runID string) { e.resume(runID) }
+
+// ParkUnavailable parks a run that no version here may go on with, and says why in words a person reads.
+func (e *Engine) ParkUnavailable(runID, sentence string) error {
+	defer e.runs.Lock(runID)()
+	r, err := e.load(runID)
+	if err != nil || finalStatus(r.run.Status) {
+		return err
+	}
+	a := at{step: &r.top.Steps[0], path: r.top.Steps[0].ID, frame: frame{parent: r.run.RootSpan}}
+	for _, res := range r.savedSteps() {
+		if res.Status == events.StatusWaiting || res.Status == events.StatusParked {
+			a = r.atPath(res.Path, res)
+		}
+	}
+	r.custom(a, events.NameRunParked, map[string]any{
+		keyStep: ref(a), keyReason: events.ParkVersionUnavailable, keySentence: sentence,
+	})
+	r.run.Reason = events.ParkVersionUnavailable
+	r.setStatus(store.RunParked)
+	return r.failed()
+}

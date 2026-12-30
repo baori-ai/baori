@@ -114,6 +114,17 @@ func TestAC104TheGuardsOwnCommandKeepsAReleaseAndSaysSoInItsPins(t *testing.T) {
 	if err := controlEvent(t.Context(), eventServing(t, path), keep, &bytes.Buffer{}); err != nil {
 		t.Fatal(err)
 	}
+	pull := gateevent.New(gateevent.PullRelease, gateevent.SignerPerson, "sara", time.Now())
+	pull.Release = digest
+	for _, want := range []string{`"already":false`, `"already":true`} {
+		var said bytes.Buffer
+		if err := controlEvent(t.Context(), eventServing(t, path), pull, &said); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(said.String(), `"already":true`) != strings.Contains(want, "true") {
+			t.Fatalf("a pull answered %s, want %s", said.String(), want)
+		}
+	}
 	var out bytes.Buffer
 	read := gateevent.New(gateevent.ReadPins, gateevent.SignerEgret, "egret", time.Now())
 	if err := controlEvent(t.Context(), eventServing(t, path), read, &out); err != nil {

@@ -1,8 +1,9 @@
-// @obligation AC-100 AC-101 AC-102 AC-103 AC-104
+// @obligation AC-100 AC-101 AC-102 AC-103 AC-104 AC-105 AC-106
 import { test } from 'node:test'
 
 import { goProof } from './go-proofs/runner.js'
 
+const resume = (name: string): string => `cmd/guard/keyedwire/${name}`
 const driver = (name: string): string => `internal/drivers/aws/driver/${name}`
 const gate = (name: string): string => `internal/egret/location/${name}`
 
@@ -47,5 +48,28 @@ void test(
     gate('TestAC104APersonCancelsTheWaitingRunsOfOneReleaseAndAnUnknownWriteStays'),
     'cmd/guard/TestAC104TheGuardsOwnCommandKeepsAReleaseAndSaysSoInItsPins',
     'internal/store/embedded/TestAC1StoreConformanceOnTheEmbeddedStore',
+  ),
+)
+
+void test(
+  'AC-105: an answered run goes once to the version it started on, which finishes it, and the live one does nothing',
+  goProof(
+    resume('TestAC105AnAnsweredRunGoesOnceToTheVersionItStartedOnAndFinishesThere'),
+    resume('TestAC105ARunWithNoRecordedVersionGoesOnLive'),
+    resume('TestAC105AHandOverWaitsForTheRunAndLeavesOneThatEnded'),
+    'cmd/guard/TestAC105AGuardOnLambdaHandsARunOfAnotherVersionToIt',
+  ),
+)
+
+void test(
+  'AC-106: with no version to go on with a run stays parked with its reason, and a stop invokes none',
+  goProof(
+    resume('TestAC106ARunNoVersionMayGoOnWithStaysParkedAndTheLiveVersionLeavesItAlone'),
+    resume('TestAC106AStopInForceInvokesNoVersionAndItsReleaseHandsTheRunOver'),
+    resume('TestAC106AHandOverThatFailedIsTriedAgainByTheNextSweep'),
+    'internal/store/sqlstore/keeptable/TestAC106APulledReleaseStaysPulledAndItsSecondPullSaysSo',
+    driver('TestAC106APullIsMarkedInTheEnvironmentsOwnRunDatabase'),
+    gate('TestAC106APullReachesTheGuardOfEachEnvironmentOfItsNameAlone'),
+    'internal/egret/road/TestAC106APullIsToldToTheGuardsAndAgainWhenOneCouldNotBeReached',
   ),
 )

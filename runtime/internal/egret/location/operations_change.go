@@ -128,3 +128,27 @@ func explain(refused *chain.Refused, err error) {
 		refused.WaitingRuns, refused.Oldest, refused.Sentence = limit.Runs, limit.Oldest, limitSentence(limit)
 	}
 }
+
+// TellPulled tells the guard of each environment of a name, at every location that has one, that a person pulled a
+// release, so none of its waiting runs goes on. A driver whose runs continue on the live release has nothing to tell.
+func (o Options) TellPulled(ctx context.Context, environment, digest, person string) error {
+	if o.Attached == nil {
+		return nil
+	}
+	named, err := o.Attached.Named(environment)
+	if err != nil {
+		return err
+	}
+	asked, failed := drivers.Asked{Kind: string(SignerPerson), Person: person, At: o.Now()}, []error{}
+	for _, one := range named {
+		driver, err := o.driverFor(ctx, Place{Location: one.Location, Account: one.Account, Region: one.Region})
+		if err != nil {
+			failed = append(failed, err)
+			continue
+		}
+		if puller, ok := driver.(drivers.ReleasePuller); ok {
+			failed = append(failed, puller.PullRelease(ctx, one.Ref(), digest, asked))
+		}
+	}
+	return errors.Join(failed...)
+}

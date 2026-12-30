@@ -1,5 +1,6 @@
-// Package keeptable keeps the releases a person signed to keep beside one version more, with who and when. Only a guard
-// on Lambda makes the table, outside the numbered versions of the store and at its first use.
+// Package keeptable keeps the releases a person signed to keep beside one version more, and those a person pulled, each
+// with who and when. Only a guard on Lambda makes the tables, outside the numbered versions of the store and at
+// their first use.
 package keeptable
 
 import (
@@ -15,6 +16,9 @@ import (
 var ErrUnreachable = errors.New("the releases a person keeps could not be reached")
 
 const create = `CREATE TABLE IF NOT EXISTS kept_releases (digest TEXT PRIMARY KEY, who TEXT NOT NULL,
+	at TEXT NOT NULL)`
+
+const createPulled = `CREATE TABLE IF NOT EXISTS pulled_releases (digest TEXT PRIMARY KEY, who TEXT NOT NULL,
 	at TEXT NOT NULL)`
 
 // Table is the kept releases over one database.
@@ -77,4 +81,27 @@ func (t *Table) Keep(ctx context.Context, keep Keep, needed []string) error {
 	}
 	return t.exec(ctx, `INSERT INTO kept_releases (digest, who, at) VALUES (?, ?, ?)
 		ON CONFLICT (digest) DO NOTHING`, keep.Digest, keep.Who, keep.At.UTC().Format(time.RFC3339))
+}
+
+// Pull marks a release as pulled, for good, and says whether it was before.
+func (t *Table) Pull(ctx context.Context, pull Keep) (bool, error) {
+	before, err := t.Pulled(ctx, pull.Digest)
+	if err != nil || before {
+		return before, err
+	}
+	return false, t.exec(ctx, `INSERT INTO pulled_releases (digest, who, at) VALUES (?, ?, ?)
+		ON CONFLICT (digest) DO NOTHING`, pull.Digest, pull.Who, pull.At.UTC().Format(time.RFC3339))
+}
+
+// Pulled says whether a person pulled a release.
+func (t *Table) Pulled(ctx context.Context, digest string) (bool, error) {
+	if err := t.exec(ctx, createPulled); err != nil {
+		return false, err
+	}
+	var found int
+	row := t.db.QueryRowContext(ctx, t.q(`SELECT COUNT(*) FROM pulled_releases WHERE digest = ?`), digest)
+	if err := row.Scan(&found); err != nil {
+		return false, fmt.Errorf("%w: %w", ErrUnreachable, err)
+	}
+	return found > 0, nil
 }

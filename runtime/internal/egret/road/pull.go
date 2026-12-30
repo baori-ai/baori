@@ -2,7 +2,9 @@ package road
 
 import (
 	"context"
+	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
@@ -23,6 +25,9 @@ type PullOptions struct {
 	Environment string
 	Now         seams.Now
 	Limiter     *chain.Limiter
+	// Tell gives a pull to the guards that hold runs of the release; nil when this server has none. It is asked again
+	// by the same request sent again, so telling one twice changes nothing.
+	Tell func(ctx context.Context, environment, digest, person string) error
 }
 
 type pullHandler struct {
@@ -52,7 +57,8 @@ type pull struct {
 // digest the one in force (pull-policy-changed), and its environment the one served. A release pulled before answers
 // 200 with its first mark, as pulled is final. Otherwise the release must be among the last five approved
 // (pull-unknown-release), not serving (pull-serving-release), and the release serving now the one the request names
-// (pull-not-serving); it is marked pulled and audited: 201.
+// (pull-not-serving); it is marked pulled and audited: 201. A pull a guard could not be told of answers
+// state-not-writable, and the same request sent again tells it.
 func (h pullHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	route := chain.PullRoute()
 	digest, ok := route.Digest(r)
@@ -71,6 +77,7 @@ func (h pullHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	environment := verified.request.Environment
 	if mark, held, err := h.o.Pulled.Of(environment, digest); err != nil || held {
+		err = errors.Join(err, h.tell(r.Context(), environment, digest, verified))
 		h.answerPulled(w, route, environment, digest, mark, err, false)
 		return
 	}
@@ -82,7 +89,15 @@ func (h pullHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if fresh {
 		audited(h.o.Audit, h.now, eventPullAccepted, verified.signed, verified.digest)
 	}
+	err = errors.Join(err, h.tell(r.Context(), environment, digest, verified))
 	h.answerPulled(w, route, environment, digest, mark, err, fresh)
+}
+
+func (h pullHandler) tell(ctx context.Context, environment, digest string, verified pull) error {
+	if h.o.Tell == nil {
+		return nil
+	}
+	return h.o.Tell(ctx, environment, digest, strings.Join(verified.signed.Persons, ", "))
 }
 
 // answerPulled answers a pulled release: 201 when this request pulled it, 200 with already_pulled when it was pulled

@@ -240,7 +240,7 @@ func handlerOf(s serving, e *engine.Engine, api *server.Server) wakes.Handler {
 	deliver := deliverywire.Keyed(deliveriesFrom(s, storeOf(s), loaded(read)))
 	return wakes.Handler{
 		Sweep: e, Starter: api.Scheduled(), Claims: storeOf(s), Scheduler: s.wakes, Now: nowOf(s), Logger: s.logger,
-		Table: read, Keyed: keyedwire.Wakes(s.logger, e, deliver),
+		Table: read, Keyed: keyedwire.Wakes(s.logger, e, deliver, versionsOf(s, e).Keyed()),
 		Folders: retention.Sweep{
 			Folder: runFoldersOf(s), Runs: storeOf(s), Now: nowOf(s),
 			Pending: runFolderOf(s, storeOf(s), bookOf(s)).FinishPending, Least: leastDaysOf(s),
@@ -427,13 +427,10 @@ func controlEvent(ctx context.Context, s serving, event gateevent.Event, out io.
 	service.Effect(e.Effects())
 	answer, err := command.Event(service, opened.Store, event)
 	if parts, ok := any(opened.Store).(pinwire.Store); ok && err == nil {
-		switch event.Control {
-		case gateevent.SetFolders:
+		if event.Control == gateevent.SetFolders {
 			answer, err = folderwire.Set(ctx, parts, s.options.Plans, event)
-		case gateevent.ChoosePins:
-			answer, err = pinwire.Choose(ctx, parts, e, event)
-		case gateevent.ReadPins:
-			answer, err = pinwire.Mark(ctx, parts, answer)
+		} else {
+			answer, err = pinwire.Event(ctx, parts, e, event, answer)
 		}
 	}
 	if err != nil {

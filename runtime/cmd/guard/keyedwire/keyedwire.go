@@ -71,10 +71,12 @@ type Engine interface {
 }
 
 // Wakes is the keyed map every wakes.Handler of the guard takes: each branch of a parallel group in its own
-// invocation, each waitFor deadline and the delivery handlers given, each logged with its run, wake and outcome.
-func Wakes(logger *slog.Logger, e Engine, deliver map[string]KeyHandler) map[string]KeyHandler {
+// invocation, each waitFor deadline and the other handlers given, each logged with its run, wake and outcome.
+func Wakes(logger *slog.Logger, e Engine, others ...map[string]KeyHandler) map[string]KeyHandler {
 	keyed := map[string]KeyHandler{wakes.BranchPrefix: e.HandleBranch, wakes.WaitDeadlinePrefix: e.WaitDue}
-	maps.Copy(keyed, deliver)
+	for _, other := range others {
+		maps.Copy(keyed, other)
+	}
 	for prefix, h := range keyed {
 		keyed[prefix] = logged(logger, h)
 	}
@@ -107,6 +109,9 @@ func runOfKeyed(name string) string {
 	if keyed, ok := wakes.WaitDeadlineOf(name); ok {
 		return keyed.Run
 	}
+	if keyed, ok := wakes.ResumeOf(name); ok {
+		return keyed.Run
+	}
 	run, _, _ := wakes.DeliveryOf(name)
 	return run
 }
@@ -127,14 +132,25 @@ func RunOfWake(wake wakes.Wake) string {
 // guard's own function, and nil anywhere else, so a server keeps every branch in one process. regionKey names the
 // setting that holds the region.
 func BranchInvoker(env func(string) string, regionKey string, clock scheduler.Clock) wakes.Invoker {
-	function := env(FunctionNameKey)
-	if function == "" {
+	if env(FunctionNameKey) == "" {
 		return nil
 	}
-	return selfInvoker{function: function, version: env(FunctionVersionKey), client: &call.Client{
+	return VersionInvoker(env, regionKey, clock)(env(FunctionVersionKey))
+}
+
+// VersionInvoker is the same async invoke of a published version named at each call, which a run that started on
+// another version goes to.
+func VersionInvoker(
+	env func(string) string, regionKey string, clock scheduler.Clock,
+) func(version string) wakes.Invoker {
+	invoker := selfInvoker{function: env(FunctionNameKey), client: &call.Client{
 		Settings: aws.From(env, env(regionKey)), Host: lambdaService, Service: lambdaService, Credentials: env,
 		Clock: clock,
 	}}
+	return func(version string) wakes.Invoker {
+		invoker.version = version
+		return invoker
+	}
 }
 
 // selfInvoker starts a wake as an async invoke of the exact published version of the guard's own function that the

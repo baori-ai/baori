@@ -24,6 +24,7 @@ const (
 	ReadPins     = "pinned_runs.read"
 	SetFolders   = "lifecycle.set"
 	ChoosePins   = "pinned_runs.choose"
+	PullRelease  = "release.pull"
 )
 
 // Whose signature the gate checked before it sent the event.
@@ -77,7 +78,8 @@ type Event struct {
 	Capped bool `json:"capped,omitempty"`
 	// Days is how long run folders are kept, for SetFolders alone.
 	Days int `json:"run_folder_days,omitempty"`
-	// Release and Choice are what a person says of the waiting runs of one release, for ChoosePins alone.
+	// Release is the release a person chooses for or pulled, and Choice what is chosen for its waiting runs, for
+	// ChoosePins alone.
 	Release string `json:"release_digest,omitempty"`
 	Choice  string `json:"choice,omitempty"`
 }
@@ -101,7 +103,8 @@ func Read(raw []byte) (Event, error) {
 
 func (e Event) check() error {
 	_, badTime := time.Parse(time.RFC3339, e.At)
-	if !slices.Contains([]string{RaiseStop, ReleaseStop, WakeDatabase, ReadPins, SetFolders, ChoosePins}, e.Control) {
+	known := []string{RaiseStop, ReleaseStop, WakeDatabase, ReadPins, SetFolders, ChoosePins, PullRelease}
+	if !slices.Contains(known, e.Control) {
 		return fmt.Errorf("%w: it names no control the guard knows", ErrRefused)
 	}
 	switch {
@@ -121,6 +124,8 @@ func (e Event) fits() error {
 		return fmt.Errorf("%w: only a person releases an emergency stop", ErrRefused)
 	case e.Control == ChoosePins && !person:
 		return fmt.Errorf("%w: only a person chooses for waiting runs", ErrRefused)
+	case e.Control == PullRelease && !person:
+		return fmt.Errorf("%w: only a person pulls a release", ErrRefused)
 	case !e.choiceFits():
 		return fmt.Errorf("%w: it does not say what to do with which release", ErrRefused)
 	case !e.daysFit():
@@ -130,10 +135,13 @@ func (e Event) fits() error {
 }
 
 func (e Event) choiceFits() bool {
-	if e.Control != ChoosePins {
-		return e.Release == "" && e.Choice == ""
+	switch e.Control {
+	case ChoosePins:
+		return e.Release != "" && (e.Choice == Keep || e.Choice == Cancel)
+	case PullRelease:
+		return e.Release != "" && e.Choice == ""
 	}
-	return e.Release != "" && (e.Choice == Keep || e.Choice == Cancel)
+	return e.Release == "" && e.Choice == ""
 }
 
 // daysFit says whether the event names days as it should: 14 to 30 when it sets them, and none otherwise.

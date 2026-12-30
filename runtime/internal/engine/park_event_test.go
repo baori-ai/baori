@@ -47,6 +47,13 @@ func parkPlaces() map[string]parkPlace {
 			b.comesBack(nil).Close()
 			return runID
 		}},
+		"a run whose version is gone": {events.ParkVersionUnavailable, func(b *bench) string {
+			runID := b.runToRest(planOf(b.t, askLead, firstTool), nil)
+			if err := b.engine.ParkUnavailable(runID, "The version it started on is gone."); err != nil {
+				b.t.Fatal(err)
+			}
+			return runID
+		}},
 	}
 }
 

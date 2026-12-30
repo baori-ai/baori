@@ -149,6 +149,8 @@ and `registry:update`. Source: https://docs.digitalocean.com/reference/api/scope
 
 ## Deploy, pinned versions and rollback
 
+Only the plan is pinned. A waiting run keeps the plan it started with, but its next step runs on the code of the release that is live then. Continuing on the version a run started on works on AWS alone ([TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y](../instructions/tech-debt/TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y.md)).
+
 A deploy checks the image first with `runtime/internal/imagesig`: an image named by tag only, an unsigned image, one
 signed with another key, or a payload naming another digest is refused before the driver sends a single call. Then the
 app's spec is sent back with the service's image set to `registry_type: DOCR`, the repository and the digest, and never a

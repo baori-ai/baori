@@ -239,7 +239,7 @@ copied from the location's shared role.
 
 Each signed image becomes a published Lambda version whose description is its digest; publishing the same digest again
 gives the version it already has. Versions are never deleted, so a version a run pins is always kept and listed in
-`Release.Kept`. A rollback goes only to a release you name from the kept record, never to a version because a run waits
+`Release.Kept`, and a waiting run goes on on it ([below](#a-waiting-run-continues-on-its-own-version)). A rollback goes only to a release you name from the kept record, never to a version because a run waits
 on it. `Remove` refuses with `ErrPinned`, how many runs are not finished and when the oldest started, since the
 function's versions go with it. When nobody can say, it refuses too.
 
@@ -505,6 +505,21 @@ A person can answer for one release at a location gate, with a signed `pinned_ru
 - `cancel` ends its waiting, parked, queued and held runs as stopped, with the person's name, and sends nothing. A run that is running goes on. A run with a write whose outcome is unknown stays and is named: settle it in the console first. One request goes through 500 runs or a few more, and says when others are left.
 
 Egret may only read the counts. A deploy that cannot read them goes on, as it may be the repair. Runs that name no release count for none.
+
+## A waiting run continues on its own version
+
+A run that waits, for an approval, an answer, a budget or a time, goes on with the function version it started on, also after a deploy or a rollback moved the live alias. The answer still reaches the live version. That version saves it, checks the controls, and then hands the run over: it takes the run's lease, marks the run running and invokes the run's own version once, asynchronously, with `Qualifier` set to that version and the keyed wake `resume-<run>-<version key>-0` as the body. The older version lets the lease go and drives the run from its record. The live version calls no worker for it and saves no step. The same answer sent again hands over nothing more. A hand-over that Lambda refused for a moment, or a version that never started, is tried again by a later sweep. No new AWS right is needed: it is the self-invoke that parallel branches use.
+
+The limits:
+
+- The hand-over happens only when the run's store schema version is the one the store has now.
+- When it is not, when the version is gone, or when a person pulled the release, the run stays parked with the reason `version-unavailable` and a sentence. No other version takes it over. A person can cancel it.
+- Under a control that holds or cancels waiting runs, no version is invoked: the run is held or cancelled as any other.
+- A run with no recorded version goes on on the live one.
+- The older version reads its own settings and its own image, but the same run database, secrets and connections as the live one.
+- A pull reaches the environment's guard through the location gate. If the guard cannot be reached, the pull is kept, the answer is `state-not-writable`, and the same request sent again tells the guard. An environment attached before the gate kept environment names is told only after it is attached again.
+
+On a server, Azure, Google Cloud and DigitalOcean only the plan is pinned.
 
 ## How long run folders are kept
 

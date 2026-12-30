@@ -1,11 +1,11 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y](TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y.md) (gap, medium): Off AWS a waiting run goes on on the live code, only its plan is pinned
 - [TD-01MAC3K1AAA39YTJT3Q4S04R8E](TD-01MAC3K1AAA39YTJT3Q4S04R8E.md) (debt, low): The guard calls itself 0.1.0 in every release
 - [TD-01MABTKYH7VMY8Q318494VDS92](TD-01MABTKYH7VMY8Q318494VDS92.md) (debt, medium): The contract-oci job packs the contract again instead of using the released files
 - [TD-01MABTKX1CAWYNVVV0J6JG6VE0](TD-01MABTKX1CAWYNVVV0J6JG6VE0.md) (debt, low): Older checks and release jobs may run longer than 8 minutes
 - [TD-01MABTKVBHFMJ0NACC3S3X81KA](TD-01MABTKVBHFMJ0NACC3S3X81KA.md) (follow-up, low): baori/deploy exports no ready runner of the installed deploy program
 - [TD-01MABTKSX82H2ANCBNBSETE1E2](TD-01MABTKSX82H2ANCBNBSETE1E2.md) (gap, high): The shipped guard and deploy program have no signature of our own and no SBOM, to settle before 1.0.0
 - [TD-01MABTKRCXT3GY1W2TPWYRD5RN](TD-01MABTKRCXT3GY1W2TPWYRD5RN.md) (gap, medium): The Baori and Egret plugins carry no guard, so baori dev from a plugin cannot start
-- [TD-01M9BJ5Q1FYSDAZFCA23N7EWDJ](TD-01M9BJ5Q1FYSDAZFCA23N7EWDJ.md) (gap, medium): Gate deploy route: signed upload does not name its location
 - [TD-01M9A886CV45RW7FADK5J85AAD](TD-01M9A886CV45RW7FADK5J85AAD.md) (debt, medium): Published packages depend on the unpublished contract, view and tokens with a star range, so npm install fails with a 404
 - [TD-01M98FP89J9XQJHK6ENPQG6MF1](TD-01M98FP89J9XQJHK6ENPQG6MF1.md) (gap, low): A set-back licence clock loses the guard's downtime on each restart
 - [TD-01M98FJ88RNW3PXWKW1NHB43MS](TD-01M98FJ88RNW3PXWKW1NHB43MS.md) (gap, low): A licence clock stepped forward on purpose can still walk ahead
@@ -150,12 +150,12 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 149 open, 167 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 147 open, 170 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 1    |
-| medium   | 22   |
+| medium   | 20   |
 | low      | 126  |
 
 ## Re-rated as features

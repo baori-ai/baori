@@ -163,10 +163,10 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.AllowRemote,
 		View: viewOf(s.options.View), Mode: s.options.Mode, Samples: samplesOf(s.options.Samples), ModelsLive: p.live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
-		Answers:   cards.Desk(e, people), WaitCap: s.options.WaitCap, StepUp: trusted.gate,
+		Answers:   cards.Desk(e, people), WaitCap: s.options.WaitCap, StepUp: trusted.gate, Broadcast: extra.Broadcast,
 		Subjects: phased(subjectsOf(s, memoryStore, p, folders, book), phase), Reach: reachOf(s, table, tools),
 		PaneOrigin: paneOriginOf(trusted.console), SignIns: signInRoutes(s, table), Controls: p.controls, Notes: folders,
-		Syncs: withRuns(syncsOf(s, plans, p, sourcesOf(s, table, tools)), memoryStore, book, e), Broadcast: extra.Broadcast,
+		Syncs: handing(s, e, withRuns(syncsOf(s, plans, p, sourcesOf(s, table, tools)), memoryStore, book, e)),
 	})
 	mountRest(s, api, extra, phase, front, routes, plans, e)
 	return e, withResend(api, delivered), nil

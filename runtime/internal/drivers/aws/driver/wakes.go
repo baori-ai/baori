@@ -216,3 +216,21 @@ func (d *Driver) ChoosePins(
 	}
 	return drivers.PinsChosen{Already: answer.Already, Ended: answer.Ended, Stays: answer.Stays, More: answer.More}, nil
 }
+
+// PullRelease has the environment's own guard mark a release as pulled. With nothing live there is no guard to tell and
+// no run that waits.
+func (d *Driver) PullRelease(
+	ctx context.Context, environment drivers.EnvironmentRef, digest string, asked drivers.Asked,
+) error {
+	s, err := d.stopping(environment, asked)
+	if err != nil {
+		return err
+	}
+	if live, err := s.on.Pointed(ctx, s.name); err != nil || live == "" {
+		return err
+	}
+	event := s.event(gateevent.PullRelease)
+	event.Release = digest
+	_, err = s.tell(ctx, event)
+	return err
+}

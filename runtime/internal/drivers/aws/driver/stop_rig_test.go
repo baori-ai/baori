@@ -109,13 +109,10 @@ func (r *stopRig) function(payload []byte) (int, any) {
 	}
 	kept, _ := r.kept.Store.(pinwire.Store)
 	answer, err := command.Event(r.service, r.kept, event)
-	switch event.Control {
-	case gateevent.SetFolders:
+	if event.Control == gateevent.SetFolders {
 		answer, err = folderwire.Set(context.Background(), kept, "", event)
-	case gateevent.ChoosePins:
-		answer, err = pinwire.Choose(context.Background(), kept, r.engine, event)
-	case gateevent.ReadPins:
-		answer, err = pinwire.Mark(context.Background(), kept, answer)
+	} else if err == nil {
+		answer, err = pinwire.Event(context.Background(), kept, r.engine, event, answer)
 	}
 	if err != nil {
 		return http.StatusBadRequest, errorCode("InvalidRequestContentException")

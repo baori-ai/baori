@@ -26,6 +26,8 @@ type Attachment struct {
 	EnvironmentID string `json:"environment_id"`
 	// Location names the location that holds the attachment. One kept before this field was added has none.
 	Location string `json:"location,omitempty"`
+	// Environment is the environment's name. One kept before this field was added has none.
+	Environment string `json:"environment,omitempty"`
 	// Production says the attach request called the environment production. One kept before this field was added is
 	// production by its name alone.
 	Production bool `json:"production,omitempty"`
@@ -42,6 +44,7 @@ type Attached interface {
 	Of(location, environment string) (Attachment, bool, error)
 	Forget(location, environment string) error
 	Sharing(attachment Attachment) ([]Attachment, error)
+	Named(environment string) ([]Attachment, error)
 }
 
 // The folders of what the gate keeps of each environment: its attachment, and the release live in it.
@@ -60,7 +63,7 @@ type AttachedFiles struct {
 func (a *AttachedFiles) Mark(location, environment string, attachment Attachment) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	attachment.Location = location
+	attachment.Location, attachment.Environment = location, environment
 	raw, err := json.Marshal(attachment)
 	if err == nil {
 		err = writeKept(a.path(location, environment), raw)

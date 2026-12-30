@@ -165,7 +165,7 @@ const stated: Readonly<Record<string, readonly Stated[]>> = {
     {
       question: REACH,
       file: 'database.go',
-      code: /firewallRule\{Type: "app"/u,
+      code: /firewallRule\{Type: kindApp/u,
       page: /rule type `app`/u,
     },
     {
@@ -258,4 +258,32 @@ void test('AC-61 AC-54: aws open items: every real-AWS number is an open item na
     /\b\d+(\.\d+)?\s?(ms|milliseconds)\b/u,
     'the doc reports a measured time outside the open items, where only real-AWS numbers belong',
   )
+})
+
+/** The text of a page with each run of white space as one space. */
+const pageOf = (name: string): string =>
+  readFileSync(join(root, 'docs/drivers', `${name}.md`), 'utf8').replaceAll(/\s+/gu, ' ')
+
+/** What the AWS page says of the resume on a run's own version and of its limits. */
+const resumeFacts = [
+  'goes on with the function version it started on',
+  "invokes the run's own version once",
+  "only when the run's store schema version is the one the store has now",
+  '`version-unavailable`',
+  'when the version is gone, or when a person pulled the release',
+  'A run with no recorded version goes on on the live one',
+  'no version is invoked',
+] as const
+
+void test("AC-107: AWS describes the resume on the run's own version and its limits, and the other four say only the plan is pinned", () => {
+  const aws = pageOf('aws')
+  for (const fact of resumeFacts) assert.ok(aws.includes(fact), fact)
+  const debt = debts().find((one) => one.title.includes('only its plan is pinned'))
+  assert.equal(debt?.status, 'open')
+  for (const name of ['server', 'azure', 'gcp', 'digitalocean']) {
+    const page = pageOf(name)
+    assert.ok(page.includes('Only the plan is pinned.'), name)
+    assert.ok(page.includes(debt.id), `${name} names the debt`)
+    assert.ok(!page.includes('goes on with the function version'), name)
+  }
 })

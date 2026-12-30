@@ -154,6 +154,8 @@ cannot do is answered `drivers.ErrNotSupported` in the table above: `pause` and 
 
 ## Deploy, pinned versions and rollback
 
+Only the plan is pinned. A waiting run keeps the plan it started with, but its next step runs on the code of the release that is live then. Continuing on the version a run started on works on AWS alone ([TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y](../instructions/tech-debt/TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y.md)).
+
 A deploy checks the image first with `runtime/internal/imagesig` (the same check every deploy path runs): an image named
 by tag only, an unsigned image, one signed with another key, or a payload naming another digest is refused before any
 call to Google. Then it reads the Cloud Run service, sets the container image to `<repository>@sha256:<digest>`, sets the

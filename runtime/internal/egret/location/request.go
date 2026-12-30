@@ -191,24 +191,33 @@ func attachCode(err error) string {
 // Sharing gives the attachments that hold the environment an attachment names, its own among them: more than one when
 // two locations were given one environment before an environment knew its location.
 func (a *AttachedFiles) Sharing(attachment Attachment) ([]Attachment, error) {
+	return a.matching(func(one Attachment) bool { return one.Ref() == attachment.Ref() })
+}
+
+// Named gives the attachments of every environment of a name, one for each location that has one.
+func (a *AttachedFiles) Named(environment string) ([]Attachment, error) {
+	return a.matching(func(one Attachment) bool { return one.Environment == environment })
+}
+
+func (a *AttachedFiles) matching(wanted func(Attachment) bool) ([]Attachment, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	files, err := filepath.Glob(filepath.Join(a.Dir, attachedFolder, "*"))
 	if err != nil {
 		return nil, err
 	}
-	sharing := []Attachment{}
+	found := []Attachment{}
 	for _, file := range files {
 		raw, err := os.ReadFile(filepath.Clean(file))
 		if err != nil {
 			return nil, err
 		}
 		var one Attachment
-		if json.Unmarshal(raw, &one) == nil && one.Ref() == attachment.Ref() {
-			sharing = append(sharing, one)
+		if json.Unmarshal(raw, &one) == nil && wanted(one) {
+			found = append(found, one)
 		}
 	}
-	return sharing, nil
+	return found, nil
 }
 
 // sharedSentence names the locations that hold one environment. One attached before the record kept its location's name

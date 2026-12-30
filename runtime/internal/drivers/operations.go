@@ -117,6 +117,12 @@ type PinChooser interface {
 	ChoosePins(ctx context.Context, environment EnvironmentRef, choice PinChoice, asked Asked) (PinsChosen, error)
 }
 
+// ReleasePuller is a driver that tells an environment's guard a person pulled a release, so no waiting run goes on on
+// it. Telling it twice changes nothing.
+type ReleasePuller interface {
+	PullRelease(ctx context.Context, environment EnvironmentRef, digest string, asked Asked) error
+}
+
 // FolderDays is how many days run folders are kept: Set by the gate, and InForce when a signed plan keeps them longer.
 // Already says the same days were set before.
 type FolderDays struct {

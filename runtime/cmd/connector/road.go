@@ -209,6 +209,7 @@ func (w wiring) mountRoutes(mux *http.ServeMux, on public) {
 	mux.Handle(chain.PullPattern, road.NewPullHandler(road.PullOptions{
 		Policies: p.policies, Signers: signers, Approved: approved, Pulled: r.pulled, Audit: p.audit,
 		Environment: s.Environment, Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
+		Tell: w.locationOptions(on, signers).TellPulled,
 	}))
 	w.mountRunLog(mux, p, r, s.Environment)
 	w.mountErase(mux, p, r, approved, s.Environment)

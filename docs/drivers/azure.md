@@ -167,6 +167,8 @@ under an overall deadline.
 
 ## Deploy, pinned revisions and rollback
 
+Only the plan is pinned. A waiting run keeps the plan it started with, but its next step runs on the code of the release that is live then. Continuing on the version a run started on works on AWS alone ([TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y](../instructions/tech-debt/TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y.md)).
+
 A deploy checks the image first with `runtime/internal/imagesig`, the check the AWS driver uses: an unsigned image, one
 signed with another key, one named by tag only, or a payload naming another digest is refused before any call. Then it
 reads the app and its entity tag, patches the container's image to `repository@sha256:...` and sends the tag as
