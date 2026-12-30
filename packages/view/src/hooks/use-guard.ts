@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, type Dispatch } from 'react'
 
 import type { Api } from '../data/api.js'
 import type { Clock } from '../data/clock.js'
-import { stopHold } from '../data/stop-hold.js'
+import { stopHold } from '../data/hold/stop-hold.js'
 import type { ViewAction } from '../state/reduce-view.js'
 
 const POLL_MS = 2000

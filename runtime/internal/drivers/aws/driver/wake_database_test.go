@@ -89,9 +89,11 @@ func (s *sleeper) wake(t *testing.T, count int) <-chan said {
 
 func eventually(t *testing.T, what string, holds func() bool) {
 	t.Helper()
-	for end := time.Now().Add(20 * time.Second); !holds(); time.Sleep(time.Millisecond) {
-		if time.Now().After(end) {
+	for limit := time.After(20 * time.Second); !holds(); {
+		select {
+		case <-limit:
 			t.Fatalf("waited 20 seconds for %s", what)
+		case <-time.After(time.Millisecond):
 		}
 	}
 }

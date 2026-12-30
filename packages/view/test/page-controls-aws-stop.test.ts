@@ -95,7 +95,6 @@ void test('AC-91: while the stop lasts the page closes the run stream and reads 
     page.on('requestfailed', (request) => {
       if (request.url().includes('/events')) ended += 1
     })
-    // The stream stays open: its answer never comes, as a run with nothing new to say.
     await page.route('**/api/runs/*/events**', () => undefined)
     await page.goto(page.url().replace('#controls', '?run=run_1#live'))
     await page.reload()

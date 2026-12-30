@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Controls } from '@baori/contract'
 
 import type { ControlBody, ControlsApi, HeldMove } from '../../data/controls-api.js'
-import { stopHold } from '../../data/stop-hold.js'
+import { stopHold } from '../../data/hold/stop-hold.js'
 import { readsOnlyControls } from '../../state/controls/capacity.js'
 import { asksConfirm, type Move } from '../../state/controls/controls.js'
 

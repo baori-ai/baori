@@ -89,7 +89,7 @@ func (f *cappedFunction) call(ctx context.Context, method, path, query string, c
 	var api *fakeAPI
 	select {
 	case api = <-f.copies:
-		time.Sleep(copyTakes)
+		<-time.After(copyTakes)
 		defer func() { f.copies <- api }()
 	default:
 		f.turned.Add(1)
@@ -122,7 +122,7 @@ func (f *cappedFunction) call(ctx context.Context, method, path, query string, c
 // patient calls as a person's browser does: a throttled call is sent again, until the deadline.
 func (f *cappedFunction) patient(method, path, query string, cookies []string) doorReply {
 	f.t.Helper()
-	for end := time.Now().Add(20 * time.Second); time.Now().Before(end); time.Sleep(time.Millisecond) {
+	for end := time.Now().Add(20 * time.Second); time.Now().Before(end); <-time.After(time.Millisecond) {
 		got, err := f.call(f.t.Context(), method, path, query, cookies)
 		if err != nil {
 			f.t.Fatal(err)
@@ -249,7 +249,7 @@ func (f *cappedFunction) flood(ctx context.Context, cookies []string, refused *a
 				case strings.Contains(got.Body, "Emergency stop is in force on this guard"):
 					refused.Add(1)
 				}
-				time.Sleep(copyTakes)
+				<-time.After(copyTakes)
 			}
 		})
 	}
@@ -278,7 +278,7 @@ func TestAC92TheOperatorSignsInReadsAndUndoesTheStopThroughAFloodOfRefusedCalls(
 		all.Wait()
 	}()
 	for refused.Load() < 100 || f.turned.Load() == 0 {
-		time.Sleep(time.Millisecond)
+		<-time.After(time.Millisecond)
 	}
 	session := f.signIn(desk)
 	read := f.patient(http.MethodGet, controls.Path, "", session)

@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { controlTable, type Controls } from '@baori/contract'
 
 import { openStream, type StreamSource } from '../src/data/sse.js'
-import { StopHold } from '../src/data/stop-hold.js'
+import { StopHold } from '../src/data/hold/stop-hold.js'
 import {
   capacityLines,
   lastKnownLines,

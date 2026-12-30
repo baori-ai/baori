@@ -3,7 +3,7 @@ import type { Plan } from '@baori/contract'
 
 import type { Api } from '../../data/api.js'
 import type { Clock } from '../../data/clock.js'
-import { stopHold } from '../../data/stop-hold.js'
+import { stopHold } from '../../data/hold/stop-hold.js'
 import { draftView, type DraftView, type StepTestResult } from '../../state/draft/draft-status.js'
 
 /** A result shows within one second of the test run. */

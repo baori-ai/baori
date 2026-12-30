@@ -4,7 +4,7 @@ import { isLiveOnly } from '../state/stream/text.js'
 import type { Clock } from './clock.js'
 import { fetchSource } from './fetch-source.js'
 import { keyHold } from './key-hold.js'
-import { stopHold, type StopHold } from './stop-hold.js'
+import { stopHold, type StopHold } from './hold/stop-hold.js'
 
 export const RETRY_MS = 2000
 
