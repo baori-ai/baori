@@ -16,6 +16,8 @@ export interface Driver {
   readonly secret: (setting: string) => boolean
   readonly fake: 'required' | 'optional'
   readonly address?: string
+  /** True when the address must be https on a host off this machine: a hosted model service, as the guard checks it. */
+  readonly offMachine?: true
   readonly described?: string
   /** True for the driver of a connector package, whose tools and hosts the package declares. */
   readonly connector?: true
