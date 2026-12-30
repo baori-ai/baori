@@ -13,7 +13,7 @@ import { brainCodes } from '../brain/errors.js'
 import { learningCodes } from '../learning/errors.js'
 import { laptopCodes } from '../release/release-errors.js'
 import { usageCodes } from '../usage/errors.js'
-import { makeCodes } from './make/make.js'
+import { madeCodes } from './make/codes.js'
 import { programCodes } from './programs/codes.js'
 
 /** The catalog entries that loading the project and an agent and building its plan raise. */
@@ -114,7 +114,7 @@ export const catalogCodes: readonly [
   ...typeof storyCodes,
   ...typeof workerCodes,
   ...typeof commandCodes,
-  ...typeof makeCodes,
+  ...typeof madeCodes,
   ...typeof programCodes,
   ...typeof webhookCodes,
   ...typeof configCodes,
@@ -135,7 +135,7 @@ export const catalogCodes: readonly [
   ...storyCodes,
   ...workerCodes,
   ...commandCodes,
-  ...makeCodes,
+  ...madeCodes,
   ...programCodes,
   ...webhookCodes,
   ...configCodes,

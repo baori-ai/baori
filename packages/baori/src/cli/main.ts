@@ -34,7 +34,9 @@ import { storyCommand } from './story/story-command.js'
 import { subjectCommand, subjectFlagsOf } from './subject/subject-command.js'
 import { correctFlagsOf, subjectCorrectCommand } from './subject/subject-correct.js'
 import type { CaseSeams } from './test/case-mode.js'
+import type { EvalSeams } from './test/eval-mode.js'
 import { caseAddCommand, caseAddFlagsOf } from './case/case-add-command.js'
+import { captureFlagsOf, evalCaptureCommand } from './case/eval-capture-command.js'
 import { runScrubHook } from './hook/scrub-hook-entry.js'
 import { presenceCommand, presenceFlagsOf, type PresenceHome } from './key/presence-command.js'
 import { aiFirstCommands } from './ai-first/commands.js'
@@ -69,6 +71,8 @@ export interface CliSeams {
   readonly fetch?: typeof fetch
   readonly road?: RoadClientFor
   readonly cases?: CaseSeams
+  /** The built project and the runner of baori test --evals. */
+  readonly evals?: EvalSeams['evals']
   /** The computer whose installed presence helper key:presence asks. */
   readonly presenceHome?: PresenceHome
   readonly stdin?: Readable
@@ -123,6 +127,10 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   [
     'case:add',
     (rest, io) => caseAddCommand(caseAddFlagsOf(rest), io, { scanner: scanText, clock: now }),
+  ],
+  [
+    'eval:capture',
+    (rest, io) => evalCaptureCommand(captureFlagsOf(rest), io, { scanner: scanText, clock: now }),
   ],
   ...aiFirstCommands(),
   ['hook:scrub', (_rest, io, seams) => runScrubHook(seams.stdin ?? process.stdin, writerOf(io))],

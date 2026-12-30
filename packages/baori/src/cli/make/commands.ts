@@ -5,6 +5,7 @@ import type { ClassKind } from './classes/kind.js'
 import { eventKind, notificationKind } from './classes/notification-and-event.js'
 import { approvalKind, toolKind } from './classes/tool-and-approval.js'
 import { makeConnectorCommand, scaffoldOf } from './connector-command.js'
+import { evalStub, makeEvalCommand } from './eval-command.js'
 import { knowledgeStub, makeKnowledgeCommand } from './knowledge-command.js'
 import { makeMemoryCommand, memoryStub } from './memory-command.js'
 import { makeChannelCommand, makePackageCommand } from './packages/package-commands.js'
@@ -29,6 +30,7 @@ const allStubs = (): readonly Stub[] => [
   memoryStub,
   knowledgeStub,
   skillStub,
+  evalStub,
   ...Object.entries(packageStubs()).map(([name, text]) => ({ name, text })),
 ]
 
@@ -43,6 +45,7 @@ export const makeCommands = (): readonly (readonly [string, Handler])[] => [
   ['make:knowledge', (rest, io) => makeKnowledgeCommand(rest, io)],
   ['make:channel', (rest, io) => makeChannelCommand(rest, io)],
   ['make:skill', (rest, io) => makeSkillCommand(rest, io)],
+  ['make:eval', (rest, io) => makeEvalCommand(rest, io)],
   ['make:package', (rest, io) => makePackageCommand(rest, io)],
   ['stub:publish', (rest, io) => stubPublishCommand(allStubs(), rest, io)],
 ]

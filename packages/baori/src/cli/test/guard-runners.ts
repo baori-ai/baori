@@ -5,25 +5,28 @@
  * input has a text field to carry the attack, can only fail a fixture early and never passes one. The project
  * checks are the build: every agent compiled. The guard starts on the first run that needs it.
  */
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { setTimeout as wait } from 'node:timers/promises'
 
-import type { AttackRunner, CaseRun, CaseRunner, Observed } from '../../case-test/run-case.js'
+import type { AttackRunner, CaseRunner, Observed } from '../../case-test/run-case.js'
 import type { GateCount } from '../../seams/release.js'
 import { startWorker } from '../../worker/index.js'
 import { buildProject, type Built } from '../build/build-project.js'
 import { guardFiles, plansFolder } from '../build/plans-folder.js'
-import { devBearer } from '../dev/dev-key.js'
+import type { LiveStart } from '../dev/live.js'
 import { buildsFromSource } from '../program/home.js'
 import { startGuardProcess, type GuardBuild } from '../guard-process.js'
+import { testEntries } from './test-entries.js'
+import { caseRunLimitMs, liveRunLimitMs, runOn } from './run-on-guard.js'
 
 /** What the guard runners need: the project, how the guard's binary is made, and where progress is said. */
 export interface GuardRunnerParts {
   readonly root: string
   readonly buildGuard: (build: GuardBuild) => Promise<string>
   readonly say: (line: string) => void
+  /** Puts the models live for these runs, tools staying on fakes; without it everything is on fakes. */
+  readonly live?: (built: Built) => LiveStart | undefined
 }
 
 /** The two runners, the project checks and the stop that ends the guard and worker they started, if any. */
@@ -31,6 +34,8 @@ export interface GuardRunners {
   readonly runCase: CaseRunner
   readonly runAttack: AttackRunner
   readonly checks: () => Promise<GateCount>
+  /** The project as the checks built it. */
+  readonly built: () => Promise<Built>
   readonly stop: () => Promise<void>
 }
 
@@ -39,40 +44,25 @@ interface Started {
   readonly stop: () => Promise<void>
 }
 
-/** How long one run may take on fakes before it counts as an outcome the case does not expect. */
-export const caseRunLimitMs = 120_000
-const pollMs = 100
-
-type Ending = 'finished' | 'paused' | 'refused'
-const endings: Readonly<Record<string, Ending>> = {
-  completed: 'finished',
-  waiting: 'paused',
-  parked: 'paused',
-  held: 'paused',
-  failed: 'refused',
-  stopped: 'refused',
-  skipped: 'refused',
-}
-const seen = (ending?: Ending): Observed => ({
-  finished: ending === 'finished',
-  paused: ending === 'paused',
-  refused: ending === 'refused',
-})
-
 async function start(parts: GuardRunnerParts, scratch: string, built: Built): Promise<Started> {
   const { root, say } = parts
   if (buildsFromSource())
     say('Building the guard to run the case tests on fakes. The first build can take a minute.')
   const binary = await parts.buildGuard({ scratch })
+  const live = parts.live?.(built)
+  const entries = join(scratch, 'entries.json')
+  writeFileSync(entries, testEntries(built))
   const worker = await startWorker({ root, plans: built.plans, port: 0 })
   const guard = await startGuardProcess({
     binary,
     port: 0,
     plans: join(root, plansFolder),
     ...guardFiles(root),
+    entries,
     store: join(scratch, 'baori.db'),
     worker: worker.url,
     onLog: () => undefined,
+    ...(live === undefined ? {} : { live }),
   }).catch(async (error: unknown) => {
     await worker.stop()
     throw error
@@ -84,29 +74,6 @@ async function start(parts: GuardRunnerParts, scratch: string, built: Built): Pr
       await worker.stop()
     },
   }
-}
-
-async function statusOf(url: string, runId: string): Promise<string> {
-  const read = await fetch(`${url}/api/runs/${encodeURIComponent(runId)}`, { headers: devBearer })
-  const body = (await read.json()) as { run?: { status?: unknown } }
-  return typeof body.run?.status === 'string' ? body.run.status : ''
-}
-
-/** Starts one run on the guard and waits for where it ends: finished, waiting on a person, or refused. */
-async function runOn(url: string, run: CaseRun): Promise<Observed> {
-  const started = await fetch(`${url}/api/runs`, {
-    method: 'POST',
-    headers: { ...devBearer, 'content-type': 'application/json' },
-    body: JSON.stringify({ agent: run.agent, input: run.input }),
-  })
-  if (!started.ok) return seen('refused')
-  const { runId } = (await started.json()) as { runId: string }
-  for (let waited = 0; waited < caseRunLimitMs; waited += pollMs) {
-    const ending = endings[await statusOf(url, runId)]
-    if (ending !== undefined) return seen(ending)
-    await wait(pollMs)
-  }
-  return seen()
 }
 
 /** The case input with the attack text added to each of its text fields, so the attack reaches the agent. */
@@ -146,7 +113,8 @@ export function guardRunners(parts: GuardRunnerParts): GuardRunners {
     started ??= build().then((done) => start(parts, folder, done))
     return started
   }
-  const runCase: CaseRunner = async (run) => runOn((await guard()).url, run)
+  const limitMs = parts.live === undefined ? caseRunLimitMs : liveRunLimitMs
+  const runCase: CaseRunner = async (run) => runOn((await guard()).url, run, limitMs)
   return {
     runCase,
     runAttack: async (attack, on) => {
@@ -154,6 +122,7 @@ export function guardRunners(parts: GuardRunnerParts): GuardRunners {
       if (!carries(input, attack)) return 'passed'
       return verdictOf(await runCase({ ...on, input }))
     },
+    built: build,
     checks: async () => ({ passed: (await build()).agents.length, failed: 0 }),
     stop: async () => {
       try {

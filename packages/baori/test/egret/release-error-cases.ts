@@ -46,4 +46,9 @@ export const releaseCases: readonly (readonly [CatalogCode, string, () => Promis
     'a written release that does not verify',
     raises(() => release.releaseCheckFailed('the signature does not verify')),
   ],
+  [
+    'release-evals-blocked',
+    'an agent under its level',
+    raises(() => release.releaseEvalsBlocked(['refund: blocked. It scores 0.5.'])),
+  ],
 ]

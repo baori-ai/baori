@@ -44,6 +44,7 @@ const everyCommand: readonly (readonly string[])[] = [
   ['make:connector', 'crm', '--scope', 'acme'],
   ['make:channel', 'pager-line'],
   ['make:channel', 'fax', '--scope', 'acme'],
+  ['make:eval', 'refund-desk'],
   ['make:package', 'text-steps'],
 ]
 

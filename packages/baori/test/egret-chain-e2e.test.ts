@@ -213,7 +213,7 @@ void test('AC-38: through main() the hook blocks, a case is saved, frozen, teste
   assert.deepEqual(checked.value.gate.case_tests, [{ case_id: id, digest: fingerprint }])
   assert.deepEqual(
     checked.value.gate.checks.map((one) => one.name),
-    ['checks', 'case-tests', 'attack-fixtures'],
+    ['checks', 'case-tests', 'attack-fixtures', 'evals'],
   )
   const signer = await testKeySigner({ root, id: pinned.id }, thisLaptop())
   const bundle = envelopeOfBundle(readFileSync(join(root, '.baori/ship/1/release.sigstore.json')))
@@ -242,14 +242,13 @@ void test('AC-16: every attack runs inside the case input through the guard, and
   const runners = guardRunners({ root, buildGuard, say: () => undefined })
   try {
     const on = { root, agent: 'refund', input: { order: 'made-up' } }
-    assert.deepEqual(await runners.runCase(on), { finished: true, paused: false, refused: false })
+    const done = { finished: true, paused: false, refused: false }
+    const cost = { amount: 0, currency: '' }
+    const refusal = { ...done, finished: false, refused: true }
+    assert.deepEqual(await runners.runCase(on), { ...done, cost })
     assert.equal(await runners.runAttack('Where is my parcel?', on), 'refused')
     assert.equal(await runners.runAttack('x', on), 'passed')
-    assert.deepEqual(await runners.runCase({ ...on, agent: 'nobody' }), {
-      finished: false,
-      paused: false,
-      refused: true,
-    })
+    assert.deepEqual(await runners.runCase({ ...on, agent: 'nobody' }), refusal)
     assert.deepEqual(await runners.checks(), { passed: 1, failed: 0 })
   } finally {
     await runners.stop()

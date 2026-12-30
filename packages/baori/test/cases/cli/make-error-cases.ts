@@ -1,4 +1,5 @@
 import type { CatalogCode } from '../../../src/errors/codes.js'
+import * as evals from '../../../src/errors/make/evals.js'
 import {
   makeBadClassName,
   makeExists,
@@ -23,5 +24,32 @@ export const makeCases: readonly [CatalogCode, string, () => Promise<unknown>][]
     'make-stub-word',
     'a template with an unknown word',
     raises(() => makeStubWord('stubs/step.ts.stub', 'nope', ['name'])),
+  ],
+  [
+    'eval-case-broken',
+    'an eval case with no outcome',
+    raises(() => evals.evalCaseBroken('evals/refund/a.yaml', 'it holds no outcome.')),
+  ],
+  [
+    'eval-scores-broken',
+    'a score file cut short',
+    raises(() => evals.evalScoresBroken('evals/scores.json', 'it is not JSON')),
+  ],
+  [
+    'eval-folder-outside',
+    'a case folder outside the project',
+    raises(() => evals.evalFolderOutside('refund', '../cases')),
+  ],
+  [
+    'eval-unknown-agent',
+    'an agent nobody made',
+    raises(() => evals.evalUnknownAgent('refnd', ['refund'])),
+  ],
+  ['eval-no-limit', 'an agent with no run budget', raises(() => evals.evalNoLimit('refund'))],
+  ['eval-not-confirmed', 'no yes to the spending', raises(() => evals.evalNotConfirmed())],
+  [
+    'capture-refused',
+    'a run that did not fail',
+    raises(() => evals.captureRefused('R1', 'did not fail', 'Write a case for it.')),
   ],
 ]

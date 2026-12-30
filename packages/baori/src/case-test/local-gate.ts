@@ -1,5 +1,5 @@
 /** The local gate (seam local-gate): the project checks, the frozen case tests and the attack fixtures, run before a release. */
-import type { GateCount, LocalGate } from '../seams/release.js'
+import type { GateCount, GateResult, LocalGate } from '../seams/release.js'
 import { loadAttacks, readSeenSerial, type AttackLoad } from './attacks.js'
 import { runFrozenCases, type AttackRunner, type CaseRunner } from './run-case.js'
 import { tallyOf } from './report.js'
@@ -14,6 +14,8 @@ export interface GateParts {
   readonly runCase: CaseRunner
   readonly runAttack: AttackRunner
   readonly library?: AttackLoad['file']
+  /** Judges the scores of the eval cases on the project the checks built. */
+  readonly evals?: () => Promise<NonNullable<GateResult['evals']>>
 }
 
 /** Makes the LocalGate: runs the checks, then every frozen case test on the made-up copy with its attack fixtures. */
@@ -31,6 +33,7 @@ export function localGateOf(parts: GateParts): LocalGate {
       runCase: parts.runCase,
       runAttack: parts.runAttack,
     })
-    return { checks: await parts.checks(root), ...tallyOf(report) }
+    const counts = { checks: await parts.checks(root), ...tallyOf(report) }
+    return parts.evals === undefined ? counts : { ...counts, evals: await parts.evals() }
   }
 }

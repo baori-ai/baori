@@ -6,12 +6,15 @@
  */
 import { policyStrictKey, signerChoice, thisLaptop, type Signer } from '@baori/signer'
 
+import { judgeEvals } from '../../case-test/evals/gate-evals.js'
 import { localGateOf } from '../../case-test/local-gate.js'
 import type { LocalGate, ReleaseSeams } from '../../seams/release.js'
 import { scanText } from '../../scrub/index.js'
 import type { Io } from '../io.js'
 import type { CliSeams } from '../main.js'
 import { asBuildError } from '../key/signer-refusal.js'
+import { evalFlagsOf } from '../test/eval-flags.js'
+import { evalMode } from '../test/eval-mode.js'
 import { guardRunners } from '../test/guard-runners.js'
 import { testCommand, testFlagsOf } from '../test/test-command.js'
 
@@ -54,8 +57,13 @@ function laptopGate(seams: CliSeams, io: Io, clock: () => Date): LocalGate {
   return async (root) => {
     const runners = guardRunners({ root, buildGuard: seams.buildGuard, say: io.err })
     try {
-      const { runCase, runAttack, checks } = runners
-      return await localGateOf({ checks, clock, runCase, runAttack })(root)
+      const { runCase, runAttack, checks, built } = runners
+      const evals = async () => {
+        const verdicts = await judgeEvals(await built())
+        for (const line of verdicts.flatMap(({ lines }) => lines)) io.err(line)
+        return verdicts
+      }
+      return await localGateOf({ checks, clock, runCase, runAttack, evals })(root)
     } finally {
       await runners.stop()
     }
@@ -97,5 +105,6 @@ export function testThroughGuard(
   io: Io,
   seams: CliSeams,
 ): Promise<number> {
+  if (rest.includes('--evals')) return evalMode(evalFlagsOf(rest), io, seams)
   return testCommand(testFlagsOf(rest), io, seams)
 }

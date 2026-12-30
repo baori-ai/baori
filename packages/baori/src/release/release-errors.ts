@@ -19,6 +19,7 @@ export const releaseCodes = [
   'release-ci-production',
   'release-ci-prompt',
   'release-gate-no-image',
+  'release-evals-blocked',
 ] as const
 
 /** The catalog entries of the Egret chain on the laptop: the FR-12 codes, then those of baori release. */
@@ -115,5 +116,13 @@ export function releaseGateNoImage(environment: string): BuildError {
   return refusal(
     'release-gate-no-image',
     `No signed image is recorded for ${environment}, so nothing was sent. Run baori deploy --target aws first, ${again}`,
+  )
+}
+
+/** An agent's measured score is under its level, or its runs cost more for no better score. */
+export function releaseEvalsBlocked(lines: readonly string[]): BuildError {
+  return refusal(
+    'release-evals-blocked',
+    `The evals stop this release. ${lines.map((line) => line.trim()).join(' ')} Then run baori release again.`,
   )
 }

@@ -43,7 +43,7 @@ void test('AC-27: dev --live on a project with no models file is refused before 
   const saw = { scratch: '', builds: 0 }
   await assert.rejects(
     devCommand({ port: 0, live: true }, keep(copy.root), seamsOf(saw)),
-    /baori dev --live found no \.baori\/models\.json\. Add config\/models\.ts/u,
+    /--live found no \.baori\/models\.json\. Add config\/models\.ts/u,
   )
   assert.equal(saw.builds, 0)
 })

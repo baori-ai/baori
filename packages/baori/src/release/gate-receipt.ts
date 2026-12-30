@@ -10,7 +10,7 @@ import { readCaseTest, type Release } from '@baori/contract'
 import { releaseGateFailed } from '../seams/errors.js'
 import type { GateCount, GateResult } from '../seams/release.js'
 import { casePathsOf, type FrozenRecord } from '../seams/case.js'
-import { releaseInputBroken } from './release-errors.js'
+import { releaseEvalsBlocked, releaseInputBroken } from './release-errors.js'
 
 type Gate = Release['gate']
 type Fixture = Gate['attack_fixtures'][number]
@@ -21,10 +21,20 @@ const total = (count: GateCount): number => count.passed + count.failed
 export function checkGate(result: GateResult): void {
   const failed = result.checks.failed + result.case_tests.failed + result.attack_fixtures.failed
   if (failed > 0) throw releaseGateFailed(result)
+  const blocked = (result.evals ?? []).filter(({ state }) => state === 'blocked')
+  if (blocked.length > 0) throw releaseEvalsBlocked(blocked.flatMap(({ lines }) => lines))
 }
 
-const checksOf = (result: GateResult): Gate['checks'] =>
-  (
+/** The evals of the receipt: inconclusive while an agent has no measured score, so nobody reads it as proven. */
+const evalCheckOf = ({ evals = [] }: GateResult): Gate['checks'] => {
+  if (evals.length === 0) return []
+  const measured = evals.every(({ state }) => state === 'passed')
+  const verdict = measured ? 'pass' : 'inconclusive'
+  return [{ name: 'evals', verdict, strength: 'deterministic' }]
+}
+
+const checksOf = (result: GateResult): Gate['checks'] => [
+  ...(
     [
       ['checks', result.checks],
       ['case-tests', result.case_tests],
@@ -32,7 +42,9 @@ const checksOf = (result: GateResult): Gate['checks'] =>
     ] as const
   )
     .filter(([, count]) => total(count) > 0)
-    .map(([name]) => ({ name, verdict: 'pass', strength: 'deterministic' }))
+    .map(([name]) => ({ name, verdict: 'pass', strength: 'deterministic' }) as const),
+  ...evalCheckOf(result),
+]
 
 const caseTestOf = (root: string, path: string): unknown => {
   try {

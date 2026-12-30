@@ -128,6 +128,19 @@ Writes one class into the folder of its layer: `app/memory/` or `app/knowledge/`
 
 Writes `skills/<name>/SKILL.md` at version 1.0.0 into `app/<module>/`, or into `app/` with no module, and prints the `agent.yaml` line that names it. See [Skills](../../../../instructions/models/README.md#skills).
 
+## Evals: `baori make:eval`, `baori eval:capture` and `baori test --evals`
+
+An eval case is one YAML file in `evals/<agent>/`, or in the folder `evals.cases` of agent.yaml names: the agent, a summary, the input and what is expected. It is committed, so it holds made-up values only.
+
+- `baori make:eval <agent>` writes the folder with a first case to fill in.
+- `baori eval:capture <run id> --url <guard> [--key <key>]` turns a run that failed into a case. Every value the plan marks personal or secret is replaced wherever it stands, and so is what the scrub detectors find. They know no names, so the command lists what to check before you commit. A run that is unknown, not failed, erased or captured before is refused and nothing changes.
+- `baori test --evals [--agent <name>]` runs each case once on fakes. That checks the cases and the code; it is no score.
+- `baori test --evals --live [--yes]` runs each case three times on the real models, tools staying on fakes. It first says the most it can spend, the run budget times the runs, and asks. An agent with no run budget is refused. The score is kept in `evals/scores.json`; commit it, so CI judges the same one.
+
+The score is the share of cases that pass all three runs. A case passes when the run finishes, pauses for a person or refuses, as the case expects; the wording of an answer is not judged. `baori gate` and `baori release` hold the score against `evals.reliability` in agent.yaml, else against the level of the agent's risk: 0.8 low, 0.9 medium, 0.95 high. They stop a release that scores under it, or whose runs cost over 20 percent more than those of the score before with no better score. An unknown cost stops nothing.
+
+Only a measured score stops a release. A score holds for the plan, the models, the prompts and the cases it was made on; when one changes, and when there are no cases, the agent reads "not measured", the release goes through and its receipt says `inconclusive` for the evals. A change inside a step's own code does not show in the plan, so measure again after one.
+
 ## `baori stub:publish [--force]`
 
 Copies the template of every make command to `stubs/`, where each make command looks first. A template holds its words as `{{name}}`; a word its command does not have is refused with the words it can hold, and nothing is written. A second run writes what is missing, keeps a template you edited and names it. Only `--force` puts the built-in one back. `make:connector --from` and `--mcp` use a template only for the files they do not work out themselves.

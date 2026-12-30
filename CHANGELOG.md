@@ -28,6 +28,8 @@ The first release with a public install that works.
 - `baori make:agent`, `make:step`, `make:tool`, `make:approval`, `make:notification` and `make:event` each write a class that builds as written, and print the lines that put it to use.
 - `baori make:channel`, `make:package`, `make:skill` and `stub:publish` write a sending connector, a private package of steps, a versioned skill and your own copies of every template.
 - `baori build` puts the text of the skill an AI step names before its prompt, and stops when the file is missing or is another version.
+- `baori make:eval` writes an eval case and `baori eval:capture` makes a scrubbed one from a failed run. `baori test --evals --live` scores an agent on its real models, three runs a case, after saying the most it can spend. A release stops when a measured score is under its level, or costs over 20 percent more for no better score; an agent with no score only warns.
+- `baori test` and the release gate also run agents that only a schedule or a webhook starts, and no rate limit of the project counts there.
 - After a release, `plugin-publish` can push the plugin of each host to its own repository, the Homebrew formula to the tap and Baori's entry to the marketplace. All three are off until the owner turns each on.
 - A clean-machine check installs and walks the packed release on Linux and macOS before it is published, and again from npm after it.
 
