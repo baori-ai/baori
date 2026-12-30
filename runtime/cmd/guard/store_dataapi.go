@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/server"
+	"github.com/baori-ai/baori/runtime/internal/server/waking"
 	"github.com/baori-ai/baori/runtime/internal/steptests"
 	"github.com/baori-ai/baori/runtime/internal/store/dataapi"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
@@ -70,6 +71,20 @@ func openDataAPI(ctx context.Context, s serving, table *connections.Table, name 
 		return kept{}, fmt.Errorf("guard serve: %w", err)
 	}
 	return keptOf(s, opened, dataapi.Name, name)
+}
+
+// awakeOf waits for the store of this guard to wake, or is nil for one that never pauses.
+func awakeOf(s serving) waking.Awake {
+	if s.kept == nil {
+		return nil
+	}
+	pausing, ok := s.kept.Store.(interface {
+		Awake(ctx context.Context, within time.Duration) error
+	})
+	if !ok {
+		return nil
+	}
+	return pausing.Awake
 }
 
 // resumeBudgetKey is the optional dataapi connection setting that sets how long a statement is retried while the

@@ -23,13 +23,20 @@ type Store struct {
 	*consoletable.Table
 	gatetables.Tables
 	connection string
+	wire       *transport
 }
 
 // Open opens the store on the Data API with the config the seam and secrets filled, migrates the schema forward over
 // the reused Postgres dialect, and gives the store. The connection name, never the url or secret, is what a sentence
 // shows.
 func Open(ctx context.Context, connection string, cfg Config) (*Store, error) {
-	return openWith(ctx, connection, sql.OpenDB(NewConnector(cfg)))
+	connector := NewConnector(cfg)
+	opened, err := openWith(ctx, connection, sql.OpenDB(connector))
+	if err != nil {
+		return nil, err
+	}
+	opened.wire = connector.transport
+	return opened, nil
 }
 
 func openWith(ctx context.Context, connection string, db *sql.DB) (*Store, error) {

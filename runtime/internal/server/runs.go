@@ -19,6 +19,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/mcp"
 	"github.com/baori-ai/baori/runtime/internal/proxied"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
+	"github.com/baori-ai/baori/runtime/internal/server/waking"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -153,7 +154,7 @@ func (s *Server) waitFor(r *http.Request, runID string) (store.Run, bool) {
 		return store.Run{}, false
 	}
 	most, _ := s.waiter.Asked(r)
-	return s.waiter.Wait(r.Context(), runID, most)
+	return s.waiter.Wait(r.Context(), runID, waking.Left(r.Context(), s.now(), most))
 }
 
 // callerWaits says a caller of a way in sent Prefer: wait and will be held for its run; a webhook never is.

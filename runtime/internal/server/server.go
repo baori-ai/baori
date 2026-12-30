@@ -30,6 +30,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/server/guarded"
+	"github.com/baori-ai/baori/runtime/internal/server/waking"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/stream"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
@@ -90,6 +91,8 @@ type Options struct {
 	// most. WaitLimit is how many callers may wait at once; zero takes the default.
 	WaitCap   time.Duration
 	WaitLimit int
+	// Awake waits for a run database that pauses when idle, before a call that needs it. Nil is one that never sleeps.
+	Awake waking.Awake
 	// Controls is Pause, Stop and Emergency stop and their API. Nil serves no controls.
 	Controls *controls.Service
 	// Broadcast publishes live updates beside the built-in SSE. Nil means the built-in SSE only.
@@ -223,7 +226,7 @@ func (s *Server) Handler() http.Handler {
 	s.mounts(mux)
 	s.mountAll(mux)
 	mux.HandleFunc("/", s.front)
-	return s.protect(refuseLeaving(s.locked(mux.ServeMux)))
+	return waking.Arrived(s.protect(refuseLeaving(s.locked(mux.ServeMux))), s.now)
 }
 
 // routeMux is the mux Handler serves on, telling registered of each pattern it is given.

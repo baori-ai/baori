@@ -3,6 +3,7 @@ package cryptowire
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/keystore"
@@ -16,12 +17,18 @@ import (
 // value sealed before the tag opens under the sealing key the guard derived from each environment memory key, which
 // carries its own id and is never written into a tag.
 func (w *Wired) MemoryRing() cryptojob.KeyRing {
-	return memoryRing{KeyRing: keystore.Ring(w.Store, keystore.PurposeMemorySeal), env: w.env}
+	return memoryRing{KeyRing: keystore.Ring(w.Store, keystore.PurposeMemorySeal), env: w.env, now: w.now}
 }
 
 type memoryRing struct {
 	cryptojob.KeyRing
 	env func(string) string
+	now func() time.Time
+}
+
+// Current gives the memory key current on the guard's own clock, the one its rotation announces keys by.
+func (r memoryRing) Current(time.Time) (cryptojob.SecretKey, error) {
+	return r.KeyRing.Current(r.now())
 }
 
 // Legacy gives the derived sealing keys of the environment memory keys: live, previous, then older in list order.
