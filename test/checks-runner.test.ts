@@ -97,6 +97,22 @@ void test('AC-26: shared files run every area, a docs change runs only the check
   )
 })
 
+void test('AC-145: the gate is red when a suite passed and nothing judged its coverage', () => {
+  const needs = Object.fromEntries(
+    ['scope', 'static', 'fast', 'framework', 'view', 'framework-coverage'].map((name) => [
+      name,
+      { result: 'success' },
+    ]),
+  )
+  assert.deepEqual(blocking({ ...needs, 'view-coverage': { result: 'skipped' } }), [
+    'view-coverage: skipped, so no coverage floor was judged',
+  ])
+  assert.deepEqual(blocking({ ...needs, 'view-coverage': { result: 'failure' } }), [
+    'view-coverage: failure',
+  ])
+  assert.deepEqual(blocking({ ...needs, 'view-coverage': { result: 'success' } }), [])
+})
+
 void test('AC-26: the gate is red when scope, static or fast did not pass, or any other job neither passed nor was skipped', () => {
   assert.deepEqual(
     blocking({

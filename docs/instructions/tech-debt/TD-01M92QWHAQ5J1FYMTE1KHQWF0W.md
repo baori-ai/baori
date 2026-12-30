@@ -32,3 +32,9 @@ Node's `--test-shard` splits the test files cleanly: on 5 December the three sha
 ## Fix to consider
 
 Merge the raw V8 coverage of the shards (`NODE_V8_COVERAGE`, keyed by script and byte range) and compute lines, branches and functions as Node does, through the same source maps, then apply the floor in one job; or move the slow end-to-end files of `packages/baori/test` to a suite of their own without a coverage floor, so the covered suite fits in eight minutes. A merge script must give Node's numbers on an unsharded run before it judges anything.
+
+## Built on 31 December 2026, to be closed by a CI run
+
+The framework suite runs in 3 shards and the view suite in 2, dealt by the seconds each file took in CI (`scripts/checks/weights.json`). A shard judges no floor: it hands its raw V8 coverage on, and `scripts/coverage-merge.mjs` gives the files of all shards to Node's own coverage report, once, with the flags of the package's own test script. Nothing is counted by code of ours, so a merged run gives Node's numbers; `test/coverage-merge.test.ts` holds that. No file left the floor.
+
+This item stays open until one full CI run that reused no result shows each job of the checks workflow inside 8 minutes, setup included.

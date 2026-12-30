@@ -86,9 +86,11 @@ void test('AC-144: a measured item is a file or a package that still exists, so 
     }
 })
 
-void test('the tooling, go-race and Docker proof jobs run in shards that cover them whole, each step naming its shard', () => {
+void test('the framework, view, tooling, go-race and Docker proof jobs run in shards that cover them whole, each step naming its shard', () => {
   for (const [job, shards] of [
     ['tooling', numbered(10)],
+    ['framework', numbered(3)],
+    ['view', numbered(2)],
     ['go-race', numbered(2)],
   ] as const) {
     assert.deepEqual(matrixValues(ciJob(job), 'shard'), shards, job)
@@ -99,9 +101,27 @@ void test('the tooling, go-race and Docker proof jobs run in shards that cover t
   assert.deepEqual(matrixValues(ciJob('dockerproofs'), 'shard'), [...numbered(6), ''])
 })
 
+void test('AC-145: one job judges the floor of a sharded suite on as many slices as its matrix holds', () => {
+  for (const suite of ['framework', 'view']) {
+    const total = String(matrixValues(ciJob(suite), 'shard').length)
+    const judge = ciJob(`${suite}-coverage`)
+    assert.deepEqual(judge.needs, ['scope', suite])
+    assert.equal(judge.if, ciJob(suite).if)
+    assert.equal(
+      judge.steps.at(-1)?.run,
+      `node scripts/coverage-merge.mjs ${suite} --slices ${total}`,
+    )
+    const handed = ciJob(suite).steps.find(({ with: given }) => given?.path === 'dist/coverage')
+    assert.equal(handed?.with?.name, `coverage-${suite}-\${{ strategy.job-index }}`)
+    const taken = judge.steps.find(({ with: given }) => given?.path === 'dist/coverage')
+    assert.equal(taken?.with?.pattern, `coverage-${suite}-*`)
+  }
+})
+
 void test('each sharded runner takes its slice from BAORI_SHARD and runs everything without it', () => {
   for (const script of [
     'scripts/test-tooling.mjs',
+    'scripts/test-workspaces.mjs',
     'scripts/go-test-budget.mjs',
     'scripts/dockerproofs-rounds.mjs',
   ])
