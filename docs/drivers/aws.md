@@ -495,6 +495,14 @@ retry ladder leaves no schedule behind. Receivers dedupe on the `Baori-Delivery`
 
 **Existing installs must re-grant.** The function's role needs `lambda:PutFunctionConcurrency` and `lambda:DeleteFunctionConcurrency` on its own function, and the `baori-boundary` policy must allow both on `baori-*` functions. Replace the boundary with the output of `go run ./cmd/awspolicy --account <id> --boundary`, then attach the environment again. Until then the gate moves the capacity with its own rights, and the console's stop is held by the flag alone.
 
+## How long run folders are kept
+
+A location gate sets one number for an environment with `lifecycle.set`: how many days a run folder is kept after its run is resolved, 14 to 30. The environment's own guard keeps it in its run database. The longer of it and the signed plan's `runFolderDays` counts, and the answer says the days in force. Egret may raise the number; lowering it needs a person's key.
+
+The guard's daily sweep is the only thing that deletes a run folder. No expiry rule is written on the bucket, so a setting deletes nothing by itself. While the sweep cannot read the number it deletes nothing.
+
+On AWS a run folder is on the function's own disk today, not in the bucket, and that disk goes with the copy of the function. So the number changes nothing in the bucket yet.
+
 ## Sleep and wake of the run database
 
 A location gate sets how the run database of an environment rests, with `sleep.set`. `pause` sets the least capacity to 0 units with a pause after 300 idle seconds. `stay_awake` sets it to 0.5 units, so the database never pauses and always costs that half unit. Neither moves the largest capacity, and neither keeps a warm copy of the function.

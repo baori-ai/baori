@@ -59,3 +59,36 @@ func TestAControlEventIsRefusedWithNoKeptStoreOrWhenItDoesNotRead(t *testing.T) 
 		}
 	}
 }
+
+// @obligation AC-99
+func TestAC99TheGatesDaysAreKeptInTheStoreAndReadByTheDailySweepOnLambda(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "guard.db")
+	event := gateevent.New(gateevent.SetFolders, gateevent.SignerEgret, "egret", time.Now())
+	event.Days = 30
+	var out bytes.Buffer
+	if err := controlEvent(t.Context(), eventServing(t, path), event, &out); err != nil {
+		t.Fatal(err)
+	}
+	var answer gateevent.Answer
+	if err := json.Unmarshal(out.Bytes(), &answer); err != nil || answer.Days != 30 || answer.DaysInForce != 30 {
+		t.Fatalf("AC-99 the command printed %s, %v", out.String(), err)
+	}
+	s := eventServing(t, path)
+	if leastDaysOf(s) != nil {
+		t.Fatal("AC-99 a guard with no store has least days")
+	}
+	opened, err := startStore(t.Context(), &s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = opened.Close() }()
+	s.kept = &opened
+	s.env = func(string) string { return "" }
+	if leastDaysOf(s) != nil {
+		t.Fatal("AC-99 a guard on a server has a location gate's days")
+	}
+	s.env = func(string) string { return "baori-acme-staging" }
+	if days, err := leastDaysOf(s)(t.Context()); err != nil || days != 30 {
+		t.Fatalf("AC-99 the sweep keeps folders %d days, %v", days, err)
+	}
+}

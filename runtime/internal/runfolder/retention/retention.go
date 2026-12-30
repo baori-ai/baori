@@ -49,6 +49,9 @@ type Sweep struct {
 	// Pending finishes the erasure that waited for a run, once it has ended: runfolder's Indexer.FinishPending. Nil
 	// finishes none.
 	Pending func(ctx context.Context, runID string) (bool, error)
+	// Least gives the days every folder is kept at the least, whatever a run's plan says. Nil is none.
+	Least func(ctx context.Context) (int, error)
+	least int
 }
 
 // FinishPending finishes the erasure that waited for each run that has ended and gives the runs it finished. One that
@@ -78,13 +81,20 @@ func (s Sweep) FinishPending(ctx context.Context) ([]string, error) {
 }
 
 // Run finishes every erasure that waited for an ended run, then removes every folder whose period has passed and
-// gives the runs it removed. A folder that cannot be removed is named in the error, and the sweep goes on with the
-// others.
+// gives the runs it removed. While the least days cannot be read it removes none. A folder that cannot be removed is
+// named in the error, and the sweep goes on with the others.
 func (s Sweep) Run(ctx context.Context) ([]string, error) {
 	now := s.Now()
 	var removed []string
 	_, pending := s.FinishPending(ctx)
 	failed := []error{pending}
+	if s.Least != nil {
+		least, err := s.Least(ctx)
+		if err != nil {
+			return nil, errors.Join(pending, err)
+		}
+		s.least = least
+	}
 	for _, status := range ended() {
 		runs, err := s.Runs.Runs(status)
 		if err != nil {
@@ -138,14 +148,15 @@ func kept(name string) bool {
 	return base == index.Name || base == runfolder.Notes || name == runfolder.Pending || name == runfolder.Swept
 }
 
-// due says whether a resolved run's period has passed: its last event, the moment it ended, plus its days.
+// due says whether a resolved run's period has passed: its last event, the moment it ended, plus its days or
+// the least days, whichever is longer.
 func (s Sweep) due(run store.Run, now time.Time) (bool, error) {
 	found, err := s.Runs.Events(run.ID, 0)
 	if err != nil || len(found) == 0 {
 		return false, err
 	}
 	last := found[len(found)-1].Timestamp.Time
-	return now.After(last.Add(time.Duration(DaysOf(run.Plan)) * day)), nil
+	return now.After(last.Add(time.Duration(max(DaysOf(run.Plan), s.least)) * day)), nil
 }
 
 // DaysOf is the period a run's plan sets in runFolderDays, else DefaultDays.

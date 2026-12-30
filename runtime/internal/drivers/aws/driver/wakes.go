@@ -166,3 +166,27 @@ func (d *Driver) WakeDatabase(ctx context.Context, environment drivers.Environme
 	}
 	return drivers.DatabaseAwake, nil
 }
+
+// KeepRunFolders has the environment's own guard keep its run folders at least so many days after their run is
+// resolved. Its daily sweep is the only thing that deletes one: no rule is set on the bucket and nothing goes here.
+func (d *Driver) KeepRunFolders(
+	ctx context.Context, environment drivers.EnvironmentRef, days int, asked drivers.Asked,
+) (drivers.FolderDays, error) {
+	if days < gateevent.LeastDays || days > gateevent.MostDays {
+		return drivers.FolderDays{}, drivers.ErrFolderDays
+	}
+	s, err := d.stopping(environment, asked)
+	if err != nil {
+		return drivers.FolderDays{}, err
+	}
+	event := s.event(gateevent.SetFolders)
+	event.Days = days
+	answer, err := s.tell(ctx, event)
+	switch {
+	case err != nil:
+		return drivers.FolderDays{}, err
+	case answer.Days != days:
+		return drivers.FolderDays{}, drivers.ErrShorter
+	}
+	return drivers.FolderDays{Set: days, InForce: answer.DaysInForce, Already: answer.Already}, nil
+}

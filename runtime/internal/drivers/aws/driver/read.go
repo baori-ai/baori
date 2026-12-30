@@ -151,17 +151,22 @@ func (d *Driver) Remove(ctx context.Context, environment drivers.EnvironmentRef)
 func (d *Driver) takeAway(ctx context.Context, n names) (drivers.Removed, error) {
 	stopped, failed := d.stopAll(ctx, n)
 	kept, keptErr := d.keptData(ctx, n)
-	removed := drivers.Removed{Stopped: stopped, KeptData: kept, Kept: keptParts(n, kept)}
+	removed := drivers.Removed{Stopped: stopped, KeptData: kept}
 	if len(failed) > 0 {
 		return removed, fmt.Errorf("%w: %s: %w", ErrNotStopped, n.env, errors.Join(append(failed, keptErr)...))
 	}
 	return removed, keptErr
 }
 
-// keptParts names every part a removal leaves, so the same removal asked again names the same. The queues hold the
+// KeptParts names every part a removal leaves, so the same removal asked again names the same. The queues hold the
 // messages that never ran and the log group its lines; the images stay in the customer's repository, which holds the
 // images of every environment, so they are named by the environment.
-func keptParts(n names, kept []drivers.Item) []drivers.Part {
+func (d *Driver) KeptParts(ctx context.Context, environment drivers.EnvironmentRef) ([]drivers.Part, error) {
+	n, err := namesOf(environment)
+	if err != nil {
+		return nil, err
+	}
+	kept, err := d.keptData(ctx, n)
 	parts := []drivers.Part{
 		{Kind: "run-database", Name: n.cluster()},
 		{Kind: "bucket", Name: n.bucket()},
@@ -179,7 +184,7 @@ func keptParts(n names, kept []drivers.Item) []drivers.Part {
 			parts = append(parts, drivers.Part{Kind: "encryption-key", Name: secrets.MemoryKeyID(n.secrets())})
 		}
 	}
-	return parts
+	return parts, err
 }
 
 // The kinds of the kept data that may not be there.

@@ -2,6 +2,7 @@ package drivers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -69,6 +70,37 @@ type Stopper interface {
 	RaiseStop(ctx context.Context, environment EnvironmentRef, asked Asked) (StopHalves, error)
 	ReleaseStop(ctx context.Context, environment EnvironmentRef, asked Asked) (StopHalves, error)
 }
+
+// Part is one part of an environment by its gate-upload.json KeptPart kind and its name, never an ARN or an address.
+type Part struct {
+	Kind string
+	Name string
+}
+
+// PartNamer is a driver that names, in the location gate's own words, every part of an environment its Remove leaves.
+type PartNamer interface {
+	KeptParts(ctx context.Context, environment EnvironmentRef) ([]Part, error)
+}
+
+// FolderDays is how many days run folders are kept: Set by the gate, and InForce when a signed plan keeps them longer.
+// Already says the same days were set before.
+type FolderDays struct {
+	Set     int
+	InForce int
+	Already bool
+}
+
+// FolderKeeper is a driver that sets how many days run folders are kept after their run is resolved, 14 to 30. It
+// deletes nothing. It gives ErrShorter when Egret asks for less than is set.
+type FolderKeeper interface {
+	KeepRunFolders(ctx context.Context, environment EnvironmentRef, days int, asked Asked) (FolderDays, error)
+}
+
+// The refusals of a FolderKeeper.
+var (
+	ErrShorter    = errors.New("drivers: only a person shortens how long run folders are kept")
+	ErrFolderDays = errors.New("drivers: run folders are kept 14 to 30 days")
+)
 
 // PinReader is a driver that says what the runs of an environment that are not finished need: counts, times and release
 // digests only.

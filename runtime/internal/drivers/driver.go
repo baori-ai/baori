@@ -168,16 +168,8 @@ type Item struct {
 	Tags map[string]string
 }
 
-// Removed is what a removal stopped and the data it kept. Kept names, in the location gate's own words, every part that
-// stays; a driver the gate does not serve leaves it empty.
+// Removed is what a removal stopped and the data it kept.
 type Removed struct {
 	Stopped  []Item
 	KeptData []Item
-	Kept     []Part
-}
-
-// Part is one part of an environment by its gate-upload.json KeptPart kind and its name, never an ARN or an address.
-type Part struct {
-	Kind string
-	Name string
 }

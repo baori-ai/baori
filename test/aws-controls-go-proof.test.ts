@@ -1,4 +1,4 @@
-// @obligation AC-85 AC-86 AC-87 AC-88 AC-89 AC-90 AC-92 AC-93 AC-94 AC-95 AC-96 AC-97
+// @obligation AC-85 AC-86 AC-87 AC-88 AC-89 AC-90 AC-92 AC-93 AC-94 AC-95 AC-96 AC-97 AC-98 AC-99
 import { test } from 'node:test'
 
 import { goProof } from './go-proofs/runner.js'
@@ -97,5 +97,21 @@ void test(
   goProof(
     'cmd/deploy/TestAC97OnAWSARemovalWaitsForRunsTakesBothPartsAndAttachesNothing',
     driver('TestAC97AnEnvironmentIsFoundWithoutAnAttachAndItsConnectorGoesUnasked'),
+  ),
+)
+
+void test(
+  'AC-98: of 0, 13, 14, 30 and 31 days only 14 and 30 are taken, nothing is deleted and no expiry rule is written',
+  goProof(
+    driver('TestAC98OnlyFourteenToThirtyDaysAreTakenAndNothingIsDeletedNorAnyExpiryRuleWritten'),
+    driver('TestAC98EgretNeverShortensAndAGuardThatDoesNotAnswerIsAnError'),
+  ),
+)
+
+void test(
+  'AC-99: Egret never shortens retention, a person does, and the longer days of the signed plan still count',
+  goProof(
+    'internal/egret/location/TestAC99EgretNeverShortensRetentionAndTheSignedPlanStillCounts',
+    'cmd/guard/TestAC99TheGatesDaysAreKeptInTheStoreAndReadByTheDailySweepOnLambda',
   ),
 )

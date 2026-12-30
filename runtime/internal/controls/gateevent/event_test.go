@@ -21,15 +21,16 @@ func TestAnEventReadsBackAsItWasMadeAndAnyOtherIsRefused(t *testing.T) {
 		t.Fatalf("got %+v, %v, want %+v", read, err, made)
 	}
 	for name, change := range map[string][2]string{
-		"another mark":     {`"control",`, `"wake",`},
-		"unknown control":  {gateevent.ReleaseStop, "running.remove"},
-		"release by Egret": {`"person"`, `"egret"`},
-		"no such signer":   {`"person"`, `"guest"`},
-		"nobody":           {`"P-1"`, `""`},
-		"a long name":      {`P-1`, strings.Repeat("x", 201)},
-		"no time":          {`2026-12-30T09:00:00Z`, `today`},
-		"more after it":    {`Z"}`, `Z"} {}`},
-		"cut short":        {`Z"}`, `Z"`},
+		"another mark":      {`"control",`, `"wake",`},
+		"unknown control":   {gateevent.ReleaseStop, "running.remove"},
+		"release by Egret":  {`"person"`, `"egret"`},
+		"no such signer":    {`"person"`, `"guest"`},
+		"nobody":            {`"P-1"`, `""`},
+		"a long name":       {`P-1`, strings.Repeat("x", 201)},
+		"days of a release": {`"P-1"`, `"P-1","run_folder_days":20`},
+		"no time":           {`2026-12-30T09:00:00Z`, `today`},
+		"more after it":     {`Z"}`, `Z"} {}`},
+		"cut short":         {`Z"}`, `Z"`},
 	} {
 		text := strings.Replace(string(raw), change[0], change[1], 1)
 		if _, err := gateevent.Read([]byte(text)); text == string(raw) || !errors.Is(err, gateevent.ErrRefused) {

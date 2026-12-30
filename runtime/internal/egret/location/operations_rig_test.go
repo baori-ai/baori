@@ -42,6 +42,16 @@ type cloud struct {
 	lacks string
 	// waiting is what a removal is refused with.
 	waiting error
+	// unnamed is why the kept parts cannot be named.
+	unnamed error
+	// guard keeps how long run folders stay, as the environment's own guard does.
+	guard func(ctx context.Context, days int, asked drivers.Asked) (drivers.FolderDays, error)
+}
+
+func (d *cloud) KeepRunFolders(ctx context.Context, _ drivers.EnvironmentRef, days int, asked drivers.Asked) (
+	drivers.FolderDays, error,
+) {
+	return d.guard(ctx, days, asked)
 }
 
 func (d *cloud) Remove(ctx context.Context, ref drivers.EnvironmentRef) (drivers.Removed, error) {
@@ -50,8 +60,11 @@ func (d *cloud) Remove(ctx context.Context, ref drivers.EnvironmentRef) (drivers
 	}
 	return drivers.Removed{
 		KeptData: []drivers.Item{{Kind: "s3", ID: "arn:aws:s3:::" + ref.ID}},
-		Kept:     []drivers.Part{{Kind: "bucket", Name: ref.ID}, {Kind: "queue", Name: "arn:aws:sqs:" + ref.ID}},
 	}, d.did(ctx, "remove", ref)
+}
+
+func (d *cloud) KeptParts(_ context.Context, ref drivers.EnvironmentRef) ([]drivers.Part, error) {
+	return []drivers.Part{{Kind: "bucket", Name: ref.ID}, {Kind: "queue", Name: "arn:aws:sqs:" + ref.ID}}, d.unnamed
 }
 
 func (d *cloud) did(ctx context.Context, name string, ref drivers.EnvironmentRef) error {

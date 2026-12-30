@@ -60,13 +60,14 @@ func TestAC95ARemovalTakesTheFunctionSchedulesAndDoorsAndNamesEveryPartItKeeps(t
 		{Kind: "secrets-path", Name: "baori/" + ref.ID},
 	}
 	for i, time := range []string{"first", "second"} {
-		removed, err := h.driver.Remove(context.Background(), ref)
-		if err != nil {
+		_, err := h.driver.Remove(context.Background(), ref)
+		kept, unread := h.driver.KeptParts(context.Background(), ref)
+		if err = errors.Join(err, unread); err != nil {
 			t.Fatalf("AC-95 the %s removal gave %v", time, err)
 		}
-		slices.SortFunc(removed.Kept, func(a, b drivers.Part) int { return strings.Compare(a.Kind, b.Kind) })
-		if !slices.Equal(removed.Kept, want) {
-			t.Errorf("AC-95 the %s removal keeps %v, want %v", time, removed.Kept, want)
+		slices.SortFunc(kept, func(a, b drivers.Part) int { return strings.Compare(a.Kind, b.Kind) })
+		if !slices.Equal(kept, want) {
+			t.Errorf("AC-95 the %s removal keeps %v, want %v", time, kept, want)
 		}
 		if _, gone := h.recorder.count(goneGroup); gone != i+1 || len(left(fake)) != 0 {
 			t.Errorf("AC-95 the %s removal left %v and dropped %d groups", time, left(fake), gone)
@@ -107,7 +108,8 @@ func TestAC97AnEnvironmentIsFoundWithoutAnAttachAndItsConnectorGoesUnasked(t *te
 	if _, err := d.RemoveConnector(ctx, r.ref); err != nil || len(left(r.fake)) != 0 {
 		t.Fatalf("AC-97 the connector's removal gave %v and left %v", err, left(r.fake))
 	}
-	if _, err := d.RemoveConnector(ctx, drivers.EnvironmentRef{}); err == nil {
+	_, err = d.RemoveConnector(ctx, drivers.EnvironmentRef{})
+	if _, unnamed := d.KeptParts(ctx, drivers.EnvironmentRef{}); err == nil || unnamed == nil {
 		t.Fatal("AC-97 a connector with no name was removed")
 	}
 }

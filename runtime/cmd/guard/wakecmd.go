@@ -15,6 +15,7 @@ import (
 
 	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
 	"github.com/baori-ai/baori/runtime/cmd/guard/deliverywire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/folderwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/stopwire"
@@ -241,9 +242,17 @@ func handlerOf(s serving, e *engine.Engine, api *server.Server) wakes.Handler {
 		Table: read, Keyed: keyedwire.Wakes(s.logger, e, deliver),
 		Folders: retention.Sweep{
 			Folder: runFoldersOf(s), Runs: storeOf(s), Now: nowOf(s),
-			Pending: runFolderOf(s, storeOf(s), bookOf(s)).FinishPending,
+			Pending: runFolderOf(s, storeOf(s), bookOf(s)).FinishPending, Least: leastDaysOf(s),
 		},
 	}
+}
+
+// leastDaysOf is how long a location gate said run folders are kept at the least, on the store the guard opened.
+func leastDaysOf(s serving) func(context.Context) (int, error) {
+	if s.kept == nil {
+		return nil
+	}
+	return folderwire.Least(envOf(s), s.kept.Store)
 }
 
 // ownerRoutes is a server that names the caller of an owner's route.
@@ -415,7 +424,12 @@ func controlEvent(ctx context.Context, s serving, event gateevent.Event, out io.
 		return err
 	}
 	service.Effect(e.Effects())
-	answer, err := command.Event(service, opened.Store, event)
+	var answer gateevent.Answer
+	if parts, ok := any(opened.Store).(folderwire.Parts); ok && event.Control == gateevent.SetFolders {
+		answer, err = folderwire.Set(ctx, parts, s.options.Plans, event)
+	} else {
+		answer, err = command.Event(service, opened.Store, event)
+	}
 	if err != nil {
 		return fmt.Errorf("guard controls event: %w", err)
 	}

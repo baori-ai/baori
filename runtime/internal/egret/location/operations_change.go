@@ -16,12 +16,19 @@ var errNotForgotten = errors.New("location: the gate could not drop its record o
 // same name can be attached again. A driver refuses it while runs are not finished.
 func remove(ctx context.Context, w work) (did, error) {
 	c := w.asked
-	removed, err := w.driver.Remove(ctx, c.attachment.Ref())
+	namer, ok := w.driver.(drivers.PartNamer)
+	if !ok {
+		return did{}, drivers.ErrNotSupported
+	}
+	if _, err := w.driver.Remove(ctx, c.attachment.Ref()); err != nil {
+		return did{}, err
+	}
+	parts, err := namer.KeptParts(ctx, c.attachment.Ref())
 	if err != nil {
 		return did{}, err
 	}
-	kept := make([]contract.GateUploadKeptPart, 0, len(removed.Kept))
-	for _, part := range removed.Kept {
+	kept := make([]contract.GateUploadKeptPart, 0, len(parts))
+	for _, part := range parts {
 		if resourceName.MatchString(part.Name) {
 			kept = append(kept, contract.GateUploadKeptPart{Kind: part.Kind, Name: part.Name})
 		}
@@ -32,11 +39,26 @@ func remove(ctx context.Context, w work) (did, error) {
 	return did{result: &contract.GateUploadOperationResult{Kept: kept}}, nil
 }
 
+// keepFolders sets how many days run folders are kept, and answers the days in force, as a signed plan may keep them
+// longer.
+func keepFolders(ctx context.Context, w work) (did, error) {
+	keeper, ok := w.driver.(drivers.FolderKeeper)
+	values := w.asked.doc.Values
+	if !ok || values == nil || values.RunFolderDays == nil {
+		return did{}, drivers.ErrNotSupported
+	}
+	kept, err := keeper.KeepRunFolders(ctx, w.asked.attachment.Ref(), int(*values.RunFolderDays), w.who())
+	days := int64(kept.InForce)
+	return did{already: kept.Already, result: &contract.GateUploadOperationResult{RunFolderDays: &days}}, err
+}
+
 // operationCode is the refusal of an operation that did not go well.
 func operationCode(err error) string {
 	switch {
 	case errors.Is(err, errNotForgotten):
 		return chain.CodeStateNotWritable
+	case errors.Is(err, drivers.ErrShorter):
+		return chain.CodeGateCallerNotAllowed
 	case errors.As(err, new(*drivers.RunsWaitingError)):
 		return chain.CodeGateRunsWaiting
 	}

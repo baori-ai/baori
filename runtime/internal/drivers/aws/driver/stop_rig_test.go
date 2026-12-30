@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/cmd/guard/folderwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/stopwire"
 	"github.com/baori-ai/baori/runtime/internal/controls"
 	"github.com/baori-ai/baori/runtime/internal/controls/command"
@@ -105,7 +106,12 @@ func (r *stopRig) function(payload []byte) (int, any) {
 	if err != nil {
 		return http.StatusBadRequest, errorCode("InvalidRequestContentException")
 	}
-	answer, err := command.Event(r.service, r.kept, event)
+	var answer gateevent.Answer
+	if event.Control == gateevent.SetFolders {
+		answer, err = folderwire.Set(context.Background(), r.kept.Store.(folderwire.Parts), "", event)
+	} else {
+		answer, err = command.Event(r.service, r.kept, event)
+	}
 	if err != nil {
 		return http.StatusBadRequest, errorCode("InvalidRequestContentException")
 	}

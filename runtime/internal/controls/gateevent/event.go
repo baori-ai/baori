@@ -22,12 +22,19 @@ const (
 	ReleaseStop  = "emergency_stop.release"
 	WakeDatabase = "run_database.wake"
 	ReadPins     = "pinned_runs.read"
+	SetFolders   = "lifecycle.set"
 )
 
 // Whose signature the gate checked before it sent the event.
 const (
 	SignerEgret  = "egret"
 	SignerPerson = "person"
+)
+
+// LeastDays and MostDays bound how long a location gate keeps run folders after their run is resolved.
+const (
+	LeastDays = 14
+	MostDays  = 30
 )
 
 // whoLimit bounds the name of who asked, which the controls page shows.
@@ -54,6 +61,8 @@ type Event struct {
 	Earlier *int `json:"earlier_cap,omitempty"`
 	// Capped says the driver has lowered or put back the cap itself.
 	Capped bool `json:"capped,omitempty"`
+	// Days is how long run folders are kept, for SetFolders alone.
+	Days int `json:"run_folder_days,omitempty"`
 }
 
 // New is the event of a control, asked at a time.
@@ -75,17 +84,28 @@ func Read(raw []byte) (Event, error) {
 
 func (e Event) check() error {
 	_, badTime := time.Parse(time.RFC3339, e.At)
-	switch {
-	case !slices.Contains([]string{RaiseStop, ReleaseStop, WakeDatabase, ReadPins}, e.Control):
+	if !slices.Contains([]string{RaiseStop, ReleaseStop, WakeDatabase, ReadPins, SetFolders}, e.Control) {
 		return fmt.Errorf("%w: it names no control the guard knows", ErrRefused)
+	}
+	switch {
 	case e.Signer != SignerEgret && e.Signer != SignerPerson:
 		return fmt.Errorf("%w: it does not say whose signature was checked", ErrRefused)
 	case e.Who == "" || len(e.Who) > whoLimit || badTime != nil:
 		return fmt.Errorf("%w: it does not say who asked and when", ErrRefused)
 	case e.Control == ReleaseStop && e.Signer != SignerPerson:
 		return fmt.Errorf("%w: only a person releases an emergency stop", ErrRefused)
+	case !e.daysFit():
+		return fmt.Errorf("%w: run folders are kept 14 to 30 days", ErrRefused)
 	}
 	return nil
+}
+
+// daysFit says whether the event names days as it should: 14 to 30 when it sets them, and none otherwise.
+func (e Event) daysFit() bool {
+	if e.Control != SetFolders {
+		return e.Days == 0
+	}
+	return e.Days >= LeastDays && e.Days <= MostDays
 }
 
 // Answer is what a control did: the control in force after it, whether it was so before, how many runs still run
@@ -99,4 +119,7 @@ type Answer struct {
 	Capacity string          `json:"capacity,omitempty"`
 	Earlier  *int            `json:"earlier_cap,omitempty"`
 	Pins     json.RawMessage `json:"pinned_runs,omitempty"`
+	// Days are the days set for run folders now, and DaysInForce the longer of them and the signed plans'.
+	Days        int `json:"run_folder_days,omitempty"`
+	DaysInForce int `json:"run_folder_days_in_force,omitempty"`
 }

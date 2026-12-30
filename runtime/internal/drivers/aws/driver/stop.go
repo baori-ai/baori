@@ -42,15 +42,23 @@ func (d *Driver) stopping(environment drivers.EnvironmentRef, asked drivers.Aske
 
 // send invokes the function with one control event and reads what its guard did.
 func (s stopping) send(ctx context.Context, control string, earlier *int, capped bool) (gateevent.Answer, error) {
-	event := gateevent.New(control, s.asked.Kind, cmp.Or(s.asked.Person, s.asked.Key, s.asked.Kind), s.asked.At)
+	event := s.event(control)
 	event.Earlier, event.Capped = earlier, capped
+	return s.tell(ctx, event)
+}
+
+func (s stopping) event(control string) gateevent.Event {
+	return gateevent.New(control, s.asked.Kind, cmp.Or(s.asked.Person, s.asked.Key, s.asked.Kind), s.asked.At)
+}
+
+func (s stopping) tell(ctx context.Context, event gateevent.Event) (gateevent.Answer, error) {
 	raw, err := s.on.Invoke(ctx, s.name, event)
 	if err != nil {
 		return gateevent.Answer{}, err
 	}
 	var answer gateevent.Answer
-	if err := json.Unmarshal(raw, &answer); err != nil || answer.Control != control {
-		return gateevent.Answer{}, fmt.Errorf("the function %s gave no answer to %s", s.name, control)
+	if err := json.Unmarshal(raw, &answer); err != nil || answer.Control != event.Control {
+		return gateevent.Answer{}, fmt.Errorf("the function %s gave no answer to %s", s.name, event.Control)
 	}
 	return answer, nil
 }

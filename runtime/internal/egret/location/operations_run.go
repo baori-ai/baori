@@ -66,12 +66,17 @@ type work struct {
 	gate   *operations
 }
 
+// who is who asked, and when.
+func (w work) who() drivers.Asked {
+	return drivers.Asked{Kind: string(w.asked.who.kind), Key: w.asked.who.key, Person: w.asked.person(), At: w.now}
+}
+
 // handlers is what does each operation of the closed list. A handler whose driver has no lever for it answers
 // drivers.ErrNotSupported.
 func handlers() map[string]func(context.Context, work) (did, error) {
 	return map[string]func(context.Context, work) (did, error){
 		OpSleepSet: setSleep, OpDatabaseWake: wakeDatabase, OpConsoleWake: wakeDatabase, OpPinnedRead: readPins,
-		OpStopRaise: stop, OpStopRelease: stop, OpRunningRemove: remove,
+		OpStopRaise: stop, OpStopRelease: stop, OpRunningRemove: remove, OpLifecycleSet: keepFolders,
 	}
 }
 
@@ -130,12 +135,11 @@ func stop(ctx context.Context, w work) (did, error) {
 		return did{}, drivers.ErrNotSupported
 	}
 	c := w.asked
-	who := drivers.Asked{Kind: string(c.who.kind), Key: c.who.key, Person: c.person(), At: w.now}
 	run := stopper.RaiseStop
 	if c.operation == OpStopRelease {
 		run = stopper.ReleaseStop
 	}
-	halves, err := run(ctx, c.attachment.Ref(), who)
+	halves, err := run(ctx, c.attachment.Ref(), w.who())
 	if err != nil {
 		return did{}, err
 	}

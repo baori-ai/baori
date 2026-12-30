@@ -2,6 +2,7 @@ package location
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -85,6 +86,9 @@ func TestARemovalWhoseRecordStaysIsAskedAgain(t *testing.T) {
 	if err := os.RemoveAll(filepath.Dir(stuck)); err != nil {
 		t.Fatal(err)
 	}
+	r.cloud.unnamed = errors.New(plantedSecret)
+	r.send(t, egretKey, r.ask(OpRunningRemove)).is(t, http.StatusBadGateway, chain.CodeLocationDriverFailed)
+	r.cloud.unnamed = nil
 	r.send(t, egretKey, r.ask(OpRunningRemove)).good(t)
-	r.called(t, callRemove, callRemove)
+	r.called(t, callRemove, callRemove, callRemove)
 }
