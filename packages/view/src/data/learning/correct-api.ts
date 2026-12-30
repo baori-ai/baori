@@ -68,7 +68,7 @@ const withCurrent =
     return current === undefined ? response : new Response(JSON.stringify({ current }))
   }
 
-function createCorrectApi(transport: Transport, hold: KeyHold = new KeyHold()): CorrectApi {
+export function createCorrectApi(transport: Transport, hold: KeyHold = new KeyHold()): CorrectApi {
   const call = caller(withCurrent(transport), hold)
   const post = (action: string, body: object): Promise<unknown> =>
     call<unknown>(`/api/subjects/${action}`, {

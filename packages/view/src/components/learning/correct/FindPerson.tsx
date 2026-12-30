@@ -16,8 +16,7 @@ export const FindPerson = ({ busy, onFind }: FindPersonProps): ReactElement => {
   return (
     <form
       className="field"
-      onSubmit={(event) => {
-        event.preventDefault()
+      action={() => {
         if (usable) onFind({ kind: kind.trim(), id: id.trim() })
       }}
     >

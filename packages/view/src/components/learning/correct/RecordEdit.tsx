@@ -24,8 +24,7 @@ export const RecordEdit = ({ api, subject, record }: RecordEditProps): ReactElem
       </dl>
       <form
         className="field"
-        onSubmit={(event) => {
-          event.preventDefault()
+        action={() => {
           if (usable) correct(text)
         }}
       >
