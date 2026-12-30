@@ -26,24 +26,6 @@
   "connections": ["payments:write"],
   "steps": [
     {
-      "id": "fourEyes",
-      "kind": "approval",
-      "title": "When the amount is over 1000, the support lead and finance approve within 2 days",
-      "approval": "four-eyes",
-      "condition": {
-        "reads": ["input.amount"],
-        "label": "when the amount is over 1000",
-        "check": { "read": "input.amount", "op": ">", "value": 1000 }
-      },
-      "approvers": ["support-lead", "finance"],
-      "via": { "email": true },
-      "count": 2,
-      "shows": ["input.orderId", "input.amount"],
-      "within": "2d",
-      "otherwise": { "action": "stop", "reason": "no approval within 2 days" },
-      "binds": "refund"
-    },
-    {
       "id": "largeRefund",
       "kind": "approval",
       "title": "When the amount is over 100, the support lead approves within 2 days",
@@ -58,6 +40,24 @@
       "count": 1,
       "shows": ["input.orderId", "input.amount"],
       "canChange": ["amount"],
+      "within": "2d",
+      "otherwise": { "action": "stop", "reason": "no approval within 2 days" },
+      "binds": "refund"
+    },
+    {
+      "id": "fourEyes",
+      "kind": "approval",
+      "title": "When the amount is over 1000, the support lead and finance approve within 2 days",
+      "approval": "four-eyes",
+      "condition": {
+        "reads": ["input.amount"],
+        "label": "when the amount is over 1000",
+        "check": { "read": "input.amount", "op": ">", "value": 1000 }
+      },
+      "approvers": ["support-lead", "finance"],
+      "via": { "email": true },
+      "count": 2,
+      "shows": ["input.orderId", "input.amount"],
       "within": "2d",
       "otherwise": { "action": "stop", "reason": "no approval within 2 days" },
       "binds": "refund"
