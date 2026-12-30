@@ -204,15 +204,15 @@ func checkLimit(approval *store.Approval, name string, value any) error {
 	if isPlainValue(value) && (!holdsDigits(value) || (baseline != nil && isPlainValue(baseline))) {
 		return nil
 	}
-	return fmt.Errorf("%w: %s has no number to compare %v to", store.ErrRaised, name, value)
+	return fmt.Errorf("%w: %s has no number to compare %s to", store.ErrRaised, name, asJSON(value))
 }
 
 func checkRange(name string, limit float64, inside bool, value any) error {
 	if inside {
 		return nil
 	}
-	return fmt.Errorf("%w: %s is %v and a change must lie between zero and that, not %v",
-		store.ErrRaised, name, limit, value)
+	return fmt.Errorf("%w: %s is %s and a change must lie between zero and that, not %s",
+		store.ErrRaised, name, asJSON(limit), asJSON(value))
 }
 
 // checkTextRange holds text to the limit in the text it replaces. When either will not parse, the change cannot be
@@ -221,7 +221,8 @@ func checkTextRange(name, baseline string, value any) error {
 	limit, limitParsed := decimal(baseline)
 	text, isText := value.(string)
 	if !limitParsed || !isText {
-		return fmt.Errorf("%w: %s is %q and %v cannot be compared to it", store.ErrRaised, name, baseline, value)
+		return fmt.Errorf("%w: %s is %q and %s cannot be compared to it", store.ErrRaised, name, baseline,
+			asJSON(value))
 	}
 	got, gotParsed := decimal(text)
 	return checkRange(name, limit, gotParsed && inRange(got, limit), value)
