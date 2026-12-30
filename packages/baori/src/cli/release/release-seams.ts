@@ -23,6 +23,13 @@ function asBuildError(error: unknown): unknown {
   return error
 }
 
+/** The public key a test key signer carries as PEM, hidden as it is there, so a release signed by it can be checked. */
+function withPublicKey(signer: Signer, from: Signer): Signer {
+  const { publicKeyPem } = from as Signer & { readonly publicKeyPem?: unknown }
+  if (publicKeyPem === undefined) return signer
+  return Object.defineProperty(signer, 'publicKeyPem', { value: publicKeyPem, enumerable: false })
+}
+
 /** The signers of @baori/signer, their refusals turned into BuildErrors on the way out. */
 function refusingAsBuildError(
   choice: ReturnType<typeof signerChoice>,
@@ -34,7 +41,7 @@ function refusingAsBuildError(
     } catch (error) {
       throw asBuildError(error)
     }
-    return {
+    const wrapped: Signer = {
       keyid: signer.keyid,
       scheme: signer.scheme,
       presence: signer.presence,
@@ -46,6 +53,7 @@ function refusingAsBuildError(
         }
       },
     }
+    return withPublicKey(wrapped, signer)
   }
 }
 
