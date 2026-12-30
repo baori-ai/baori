@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { setTimeout as wait } from 'node:timers/promises'
 
 import { parse } from 'yaml'
 
@@ -150,13 +149,11 @@ void test('AC-130: a run that failed on the real guard is captured, and its case
       const said = await started.text()
       assert.equal(started.status, 202, said)
       const { runId } = JSON.parse(said) as { runId: string }
+      const stream = await fetch(`${guard.url}/api/runs/${runId}/events`, { headers: devBearer })
+      assert.match(await stream.text(), /RUN_ERROR/u)
       const io = keep(root)
-      for (let turn = 0; turn < 100; turn += 1) {
-        io.errors.length = 0
-        if ((await main(['eval:capture', runId, '--url', guard.url], io)) === 0) break
-        assert.match(io.errors.join('\n'), /has not failed, it is/u)
-        await wait(100)
-      }
+      const captured = await main(['eval:capture', runId, '--url', guard.url], io)
+      assert.equal(captured, 0, io.errors.join('\n'))
       const file = `evals/${AGENT}/run-${runId}.yaml`
       assert.match(readFileSync(join(root, file), 'utf8'), /text: stop, mail made up/u)
     } finally {

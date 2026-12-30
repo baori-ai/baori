@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 
 import { announcement, stoppedSentence } from '../state/selectors.js'
 import type { ViewState } from '../state/view-state.js'
+import { Disclosure } from './Disclosure.js'
 import { Notice } from './Notice.js'
 
 export interface NoticesProps {
@@ -13,10 +14,6 @@ const GUARD_GONE =
   'The guard is not answering, so the last state stays on screen. It comes back by itself.'
 const STREAM_GONE = 'The stream of this run dropped, so the clock stopped. Trying again.'
 const REMOTE = 'Anyone who can reach this page can answer an approval.'
-
-/** That this is an AI agent, on the first run of a conversation only. */
-const Disclosure = ({ sentence }: { sentence: string | undefined }): ReactElement | null =>
-  sentence === undefined ? null : <Notice tone="info" text={sentence} />
 
 /** The notices, and the run-state announcement, which stays quiet while a replay's caption speaks. */
 export const Notices = ({ state }: NoticesProps): ReactElement => {

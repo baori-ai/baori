@@ -70,7 +70,7 @@ export function levelOf(manifest: Pick<AgentManifest, 'risk' | 'evals'>): Level 
 const passedAll = (one: CaseScore): boolean => one.passes === one.tries
 
 /** The share of cases that passed all their runs. */
-export const shareOf = ({ cases }: Pick<Score, 'cases'>): number =>
+const shareOf = ({ cases }: Pick<Score, 'cases'>): number =>
   cases.filter(passedAll).length / cases.length
 
 /** An amount in whole billionths, so two sums that print the same compare the same. */

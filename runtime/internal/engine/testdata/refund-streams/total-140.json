@@ -2,6 +2,7 @@
   {
     "actor": { "kind": "none" },
     "agent": "refund",
+    "disclosure": "This is an AI agent, not a person.",
     "mode": "fakes",
     "runId": "run_00000000000000000000000002",
     "threadId": "thread_00000000000000000000000001",

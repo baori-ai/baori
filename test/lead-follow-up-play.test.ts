@@ -29,6 +29,10 @@ const robin = {
 const draft =
   'Hi Robin, thanks for your message. We would be glad to help; shall we set up a short call this week?'
 
+/** The email as it leaves: the first message of a conversation says at its top that an AI agent wrote it. */
+const words = 'This is an AI agent, not a person.'
+const mailed = `${words}\n\n${draft}`
+
 const sent = (seen: readonly StreamEvent[]): number => named(seen, 'write.sent').length
 const subject = 'Thanks for getting in touch'
 
@@ -76,6 +80,7 @@ void test('AC-24, AC-28: with no key a lead is looked up, drafted, sent once aft
       { label: 'From', names: ['sales@example.com'], text: 'sales@example.com' },
       { label: 'To', names: [robin.email], text: robin.email },
       { label: 'Cc', names: [], text: 'nobody named' },
+      { label: 'Message starts with', names: [], text: words },
     ],
   })
   assert.equal(sent(first), 0)
@@ -88,7 +93,7 @@ void test('AC-24, AC-28: with no key a lead is looked up, drafted, sent once aft
     ['sales@example.com', [robin.email], subject],
   )
   assert.match(String(mail.id), /^<fake-\d+@example\.com>$/u)
-  assert.deepEqual([sentInput(second)?.subject, sentInput(second)?.body], [subject, draft])
+  assert.deepEqual([sentInput(second)?.subject, sentInput(second)?.body], [subject, mailed])
   const note = named(second, 'approval.requested')[1]
   assert.deepEqual(note?.value?.shows, { contact: '501', note: `Follow-up sent: ${draft}` })
   assert.equal(calls(second).length, 2)
@@ -232,5 +237,5 @@ void test("AC-37: the approved follow-up is sent once through @baori/connector-e
     [mail.from, mail.to, mail.subject],
     ['sales@example.com', [robin.email], subject],
   )
-  assert.deepEqual([sentInput(whole)?.subject, sentInput(whole)?.body], [subject, draft])
+  assert.deepEqual([sentInput(whole)?.subject, sentInput(whole)?.body], [subject, mailed])
 })
