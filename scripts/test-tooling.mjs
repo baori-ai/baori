@@ -4,7 +4,7 @@ import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 
-import { shardOf, sliceOf } from './checks/shard.mjs'
+import { shardOf, sliceOf, weightsOf } from './checks/shard.mjs'
 
 const TEST_LIMIT_MS = 600_000
 
@@ -21,7 +21,11 @@ const testsIn = (folder) =>
     .filter((name) => name.endsWith('.test.ts'))
     .map((name) => `${folder}/${name}`)
 /** This shard's files (every file when BAORI_SHARD is unset); the timed ones run alone inside it. */
-const files = sliceOf([...testsIn('test'), ...testsIn('test/phase-i')], shardOf())
+const files = sliceOf(
+  [...testsIn('test'), ...testsIn('test/phase-i')],
+  shardOf(),
+  weightsOf('tooling'),
+)
 
 /** The tests' environment: the shard picks the files here, so no test sees it and each runs as in a whole run. */
 const testEnv = { ...process.env }

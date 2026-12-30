@@ -2,11 +2,12 @@
 // package at a time, since beside the others its race build and containers ran a 16 GB machine out of memory
 // (TD-01M8XZ01TXYGHKHQ04ZW59DYAS). BAORI_DOCKERPROOFS_ROUND set to rest or connector runs one round only, so CI runs
 // each round on a runner of its own; the connector round alone is verbose, so a hang shows the proof it stopped in.
-// BAORI_SHARD splits the rest round further, by package, over several runners (scripts/checks/shard.mjs).
+// BAORI_SHARD splits the rest round further over several runners, dealt by the measured seconds of each package
+// (scripts/checks/shard.mjs). A package longer than a runner's share is dealt in parts, each part some of its tests.
 import { spawnSync } from 'node:child_process'
 import process from 'node:process'
 
-import { shardOf, sliceOf } from './checks/shard.mjs'
+import { shardOf, sliceOf, weightsOf } from './checks/shard.mjs'
 import { startWatch } from './dockerproofs-watch.mjs'
 
 /**
@@ -35,12 +36,58 @@ function chosenRun({ goTest, flags, jobs, options, env, list }) {
   if (run || path !== './...')
     return goTest([...flags, ...(run ? ['-v', '-run', run] : []), path], options)
   const round = env.BAORI_DOCKERPROOFS_ROUND
-  if (round === 'rest')
-    return goTest([...flags, ...sliceOf(packagesBut(options, list), shardOf(env))], options)
+  if (round === 'rest') return restRound({ goTest, flags, options, list, shard: shardOf(env) })
   if (round === 'connector') return goTest([...alone(flags, jobs), '-v', ALONE], options)
   if (round) throw new Error(`BAORI_DOCKERPROOFS_ROUND is rest or connector, not ${round}`)
   return inTwoRounds({ goTest, flags, jobs, options, list })
 }
+
+/**
+ * The packages dealt in parts, and in how many. A part runs with no other package beside it, so weights.json gives it
+ * twice its share of the package's seconds: elsewhere two packages run at once.
+ */
+export const PARTS = { 'github.com/baori-ai/baori/runtime/cmd/guard': 2 }
+
+/** What the rest round deals: each package once, and one longer than a runner's share as its parts. */
+export const restItems = (packages) =>
+  packages.flatMap((name) =>
+    Array.from({ length: PARTS[name] ?? 1 }, (_, at) =>
+      PARTS[name] === undefined ? name : `${name}#${String(at + 1)}/${String(PARTS[name])}`,
+    ),
+  )
+
+/** The go test arguments of one part: the package's own tests by name, each in exactly one part. */
+export const partArgs = (item, { flags, options, list = spawnSync }) => {
+  const [name, part] = item.split('#')
+  const tags = ['-race', '-tags', 'dockerproofs']
+  const listed = list('go', ['test', ...tags, '-list', '.', name], { ...options, encoding: 'utf8' })
+  if (listed.status !== 0) throw new Error(`go test -list failed: ${listed.stderr}`)
+  const tests = listed.stdout.split('\n').filter((line) => /^(?:Test|Example|Fuzz)/u.test(line))
+  const chosen = sliceOf(tests, shardOf({ BAORI_SHARD: part }))
+  return [...flags, '-run', `^(${chosen.join('|')})$`, name]
+}
+
+async function restRound({ goTest, flags, options, list, shard }) {
+  const packages = packagesBut(options, list)
+  if (shard === undefined) return goTest([...flags, ...packages], options)
+  const items = sliceOf(restItems(packages), shard, weightsOf('dockerproofs'))
+  const whole = items.filter((item) => !item.includes('#'))
+  const runs = [
+    ...items
+      .filter((item) => item.includes('#'))
+      .map((item) => partArgs(item, { flags, options, list })),
+    ...(whole.length === 0 ? [] : [[...flags, ...whole]]),
+  ]
+  const results = []
+  for (const args of runs) results.push(await goTest(args, options))
+  return joined(results)
+}
+
+/** One result of several runs: the first failing status and every failure line. */
+const joined = (results) => ({
+  status: results.find(({ status }) => status !== 0)?.status ?? 0,
+  failed: results.flatMap(({ failed }) => failed),
+})
 
 const alone = (flags, jobs) => flags.map((one) => (one === jobs ? '-p=1' : one))
 
@@ -60,8 +107,5 @@ export const packagesBut = (options, list = spawnSync) => {
 export async function inTwoRounds({ goTest, flags, jobs, options, list = spawnSync }) {
   const rest = await goTest([...flags, ...packagesBut(options, list)], options)
   const last = await goTest([...alone(flags, jobs), ALONE], options)
-  return {
-    status: rest.status !== 0 ? rest.status : last.status,
-    failed: [...rest.failed, ...last.failed],
-  }
+  return joined([rest, last])
 }

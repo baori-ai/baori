@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
@@ -12,11 +12,18 @@ interface Shard {
   index: number
   total: number
 }
-const { shardOf, sliceOf } = (await import(
+interface Weights {
+  other: number
+  seconds: Record<string, number>
+}
+const numbered = (total: number): string[] =>
+  Array.from({ length: total }, (_, at) => `${String(at + 1)}/${String(total)}`)
+const { shardOf, sliceOf, weightsOf } = (await import(
   new URL('../scripts/checks/shard.mjs', import.meta.url).href
 )) as {
   shardOf: (env: Record<string, string>) => Shard | undefined
-  sliceOf: (items: readonly string[], shard: Shard | undefined) => string[]
+  sliceOf: (items: readonly string[], shard: Shard | undefined, weights?: Weights) => string[]
+  weightsOf: (check: string) => Weights
 }
 void test('a shard is i/n, unset means the whole check, and a bad value is refused with the form', () => {
   assert.equal(shardOf({}), undefined)
@@ -44,17 +51,52 @@ void test('the slices of a list hold every item exactly once, and no shard means
   }
 })
 
+void test('AC-144: every sharded round deals each item to exactly one slice, one with no weight included, and no shard gives the whole list', () => {
+  for (const [check, total] of [
+    ['tooling', 10],
+    ['framework', 3],
+    ['view', 2],
+    ['go-race', 2],
+    ['dockerproofs', 6],
+  ] as const) {
+    const weights = weightsOf(check)
+    const items = [...Object.keys(weights.seconds), 'one/never/measured', 'another/never/measured']
+    const slices = numbered(total).map((value) =>
+      sliceOf(items, shardOf({ BAORI_SHARD: value }), weights),
+    )
+    assert.deepEqual(slices.flat().sort(), [...items].sort(), check)
+    assert.deepEqual(sliceOf(items, shardOf({}), weights), items, check)
+    const loads = slices.map((slice) =>
+      slice.reduce((sum, item) => sum + (weights.seconds[item] ?? weights.other), 0),
+    )
+    const longest = Math.max(...Object.values(weights.seconds))
+    assert.ok(Math.max(...loads) - Math.min(...loads) <= longest, `${check}: ${loads.join(' ')}`)
+  }
+})
+
+void test('AC-144: a measured item is a file or a package that still exists, so no weight is kept for nothing', () => {
+  const at = { tooling: '', framework: 'packages/baori/', view: 'packages/view/' } as const
+  for (const [check, folder] of Object.entries(at))
+    for (const file of Object.keys(weightsOf(check).seconds))
+      assert.ok(existsSync(join(root, folder, file)), `${check}: ${file}`)
+  for (const check of ['go-race', 'dockerproofs'])
+    for (const name of Object.keys(weightsOf(check).seconds)) {
+      const folder = name.replace(/^github\.com\/baori-ai\/baori\//u, '').replace(/#.*$/u, '')
+      assert.ok(existsSync(join(root, folder)), `${check}: ${name}`)
+    }
+})
+
 void test('the tooling, go-race and Docker proof jobs run in shards that cover them whole, each step naming its shard', () => {
   for (const [job, shards] of [
-    ['tooling', ['1/8', '2/8', '3/8', '4/8', '5/8', '6/8', '7/8', '8/8']],
-    ['go-race', ['1/2', '2/2']],
+    ['tooling', numbered(10)],
+    ['go-race', numbered(2)],
   ] as const) {
     assert.deepEqual(matrixValues(ciJob(job), 'shard'), shards, job)
     assert.equal(ciJob(job).strategy?.['fail-fast'], true, job)
     const step = ciJob(job).steps.find((one) => one.run?.startsWith(RUN_CHECKS) === true)
     assert.equal(step?.env?.BAORI_SHARD, '${{ matrix.shard }}', job)
   }
-  assert.deepEqual(matrixValues(ciJob('dockerproofs'), 'shard'), ['1/2', '2/2', ''])
+  assert.deepEqual(matrixValues(ciJob('dockerproofs'), 'shard'), [...numbered(6), ''])
 })
 
 void test('each sharded runner takes its slice from BAORI_SHARD and runs everything without it', () => {

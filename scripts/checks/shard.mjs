@@ -1,5 +1,8 @@
 // One slice of a long check, so CI runs it on several runners at once. BAORI_SHARD=i/n (1 <= i <= n) picks slice i of
-// n; unset, a runner runs everything, so a laptop and the pre-push hook run the whole check as before.
+// n; unset, a runner runs everything, so a laptop and the pre-push hook run the whole check as before. The slices are
+// dealt by the seconds each item took on a CI runner (weights.json), so none of them waits for one long package.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import process from 'node:process'
 
 /** The shard BAORI_SHARD names, or undefined when it is unset; a malformed value is refused with the fix. */
@@ -14,8 +17,24 @@ export function shardOf(env = process.env) {
   return { index, total }
 }
 
-/** The items of the shard's slice, dealt round robin over the sorted list so each slice gets a share of each kind. */
-export const sliceOf = (items, shard) =>
-  shard === undefined
-    ? [...items]
-    : [...items].sort().filter((_, at) => at % shard.total === shard.index - 1)
+/** The measured seconds of one check's items. An item that is not listed counts as `other` seconds. */
+export const weightsOf = (check) =>
+  JSON.parse(readFileSync(join(import.meta.dirname, 'weights.json'), 'utf8'))[check]
+
+const EVEN = { other: 1, seconds: {} }
+
+/**
+ * The items of the shard's slice: the longest item goes first, each to the slice with the least so far. Every runner
+ * deals the same list the same way, so each item is in exactly one slice, a new one that was never measured included.
+ */
+export const sliceOf = (items, shard, weights = EVEN) => {
+  if (shard === undefined) return [...items]
+  const weigh = (item) => weights.seconds[item] ?? weights.other
+  const slices = Array.from({ length: shard.total }, () => ({ load: 0, items: [] }))
+  for (const item of [...items].sort().sort((a, b) => weigh(b) - weigh(a))) {
+    const least = slices.reduce((best, one) => (one.load < best.load ? one : best))
+    least.load += weigh(item)
+    least.items.push(item)
+  }
+  return slices[shard.index - 1].items.sort()
+}

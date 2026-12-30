@@ -128,3 +128,37 @@ void test('AC-15: one round by name runs alone, the connector round verbose, and
     /BAORI_DOCKERPROOFS_ROUND is rest or connector, not both/u,
   )
 })
+
+void test('AC-144: the rest round deals a long package in parts that hold each of its tests exactly once', async () => {
+  const guard = 'github.com/baori-ai/baori/runtime/cmd/guard'
+  const tests = ['TestAC1First', 'TestAC2Second', 'TestThird', 'ExampleFourth', 'FuzzFifth']
+  const list = ((_: string, args: string[]) =>
+    args[0] === 'list'
+      ? listed()
+      : { status: 0, stdout: `${tests.join('\n')}\nok  \t${guard}\t0.1s\n`, stderr: '' }) as List
+  const seen: string[][] = []
+  for (const BAORI_SHARD of ['1/2', '2/2']) {
+    const { calls, goTest } = recorder([])
+    const env = { BAORI_DOCKERPROOFS_ROUND: 'rest', BAORI_SHARD }
+    await proofRun({ goTest, flags, jobs: '-p=2', options: {}, env, list })
+    seen.push(...calls)
+  }
+  const parts = seen.filter((args) => args.at(-1) === guard)
+  const named = parts.flatMap((args) =>
+    (args[args.indexOf('-run') + 1] ?? '').replace(/^\^\(|\)\$$/gu, '').split('|'),
+  )
+  assert.equal(parts.length, 2)
+  assert.deepEqual(named.sort(), [...tests].sort())
+  const whole = seen.filter((args) => !args.includes('-run')).flatMap((args) => args.slice(-1))
+  assert.deepEqual(whole, ['github.com/baori-ai/baori/runtime/cmd/awspolicy'])
+})
+
+void test('AC-144: a slice of the rest round reports a failure of any of its runs', async () => {
+  const { calls, goTest } = recorder([{ status: 1, failed: ['--- FAIL: TestPart'] }])
+  const env = { BAORI_DOCKERPROOFS_ROUND: 'rest', BAORI_SHARD: '1/1' }
+  const list = ((_: string, args: string[]) =>
+    args[0] === 'list' ? listed() : { status: 0, stdout: 'TestPart\n', stderr: '' }) as List
+  const result = await proofRun({ goTest, flags, jobs: '-p=2', options: {}, env, list })
+  assert.ok(calls.length > 1)
+  assert.deepEqual(result, { status: 1, failed: ['--- FAIL: TestPart'] })
+})
