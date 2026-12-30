@@ -52,7 +52,9 @@ The `presence-helpers` workflow builds and tests both helpers on every change an
 - [ ] The GitHub environment `presence-release`, with a required reviewer and `main` as its only branch.
 - [ ] Test the Linux helper with a real hardware key, and the Mac helper with Touch ID and with the password of the Mac.
 - [ ] On your Mac, build with `scripts/presence-helper.mjs build mac`, sign the program (`codesign --options runtime --timestamp`), pack it, sign the installer (`productsign`) with Baori's Developer ID, and have Apple notarise and staple it. The certificate stays on that Mac, never in CI.
-- [ ] Make a draft release `presence-v<version>` with `baori-presence-helper-<version>.pkg` in it, then run the workflow by hand on `main` with that tag. It signs the Linux programs, checks every signature, and publishes the release only when all are right.
+- [ ] Name the public SSH key that signs the Linux programs in `helpers/presence/release-signers`, as `release@baori <public key>`. Use a key on a hardware key.
+- [ ] Build the Linux helper on x64 and on arm64 as `baori-presence-helper-linux-<processor>`, write its list with `scripts/presence-helper.mjs sbom <file> > <file>.cdx.json`, and sign it with `ssh-keygen -Y sign -n baori-presence-helper -f <key> <file>`.
+- [ ] Make a draft release `presence-v<version>` with `baori-presence-helper-<version>.pkg`, the two Linux programs and their `.sig` and `.cdx.json` files, then run the workflow by hand on `main` with that tag. It checks every signature and publishes the release only when all are right.
 - [ ] Write the released sha256 values into `packages/baori/presence-helpers.json`, so `baori doctor` knows them.
 
 ## GitHub

@@ -1,17 +1,16 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const MARKER = 'baori-software-key-test-build'
 
-const WORKFLOW = 'https://github.com/baori-ai/baori/.github/workflows/presence-helpers.yml'
-const SIGNED_BY = [
-  '--certificate-identity',
-  `${WORKFLOW}@refs/heads/main`,
-  '--certificate-oidc-issuer',
-  'https://token.actions.githubusercontent.com',
-]
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
+/** Who may sign a Linux program, in the format of ssh-keygen: a name, then a public key. */
+const SIGNERS = join(ROOT, 'helpers/presence/release-signers')
+const SIGNER = 'release@baori'
+const PURPOSE = 'baori-presence-helper'
 
 const filesIn = (folder) =>
   readdirSync(folder, { recursive: true, encoding: 'utf8' })
@@ -49,15 +48,15 @@ const signedByApple = (file) => {
   return said.status === 0 && APPLE.every((line) => line.test(said.stdout))
 }
 
-const signedByWorkflow = (file) => {
-  const bundle = `${file}.sigstore.json`
-  if (!existsSync(bundle)) return false
-  const args = ['verify-blob', '--bundle', bundle, ...SIGNED_BY, file]
-  return spawnSync('cosign', args, { stdio: 'ignore' }).status === 0
+const signedByPerson = (file, signers) => {
+  const signature = `${file}.sig`
+  if (!existsSync(signature) || !existsSync(signers)) return false
+  const args = ['-Y', 'verify', '-f', signers, '-I', SIGNER, '-n', PURPOSE, '-s', signature]
+  return spawnSync('ssh-keygen', args, { input: readFileSync(file) }).status === 0
 }
 
-/** Refuses a file nobody signed: a Mac installer needs Apple's notary, a Linux program the workflow of main. */
-export function checkSigned(file) {
-  const signed = file.endsWith('.pkg') ? signedByApple(file) : signedByWorkflow(file)
+/** Refuses a file nobody signed: a Mac installer needs Apple's notary, a Linux program a release signer. */
+export function checkSigned(file, signers = SIGNERS) {
+  const signed = file.endsWith('.pkg') ? signedByApple(file) : signedByPerson(file, signers)
   if (!signed) throw new Error(`${basename(file)} has no right signature, so it is not published.`)
 }

@@ -2,7 +2,15 @@
 // @obligation AC-120
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
@@ -14,7 +22,6 @@ import { root } from './presence/support.js'
 interface Step {
   readonly uses?: string
   readonly run?: string
-  readonly if?: string
   readonly env?: Record<string, string>
 }
 
@@ -31,6 +38,7 @@ interface Job {
 
 const flow = parse(readFileSync(join(root, '.github/workflows/presence-helpers.yml'), 'utf8')) as {
   readonly permissions: Record<string, string>
+  readonly defaults: { run: { shell: string } }
   readonly jobs: Readonly<Record<'mac' | 'linux' | 'publish', Job>>
 }
 const scratch = mkdtempSync(join(tmpdir(), 'presence-check-test-'))
@@ -70,7 +78,7 @@ void test('AC-119: a file with no signature, or a wrong one, is not published', 
   const refused = script('check', '--signed', file)
   assert.equal(refused.status, 1)
   assert.match(refused.stderr, /unsigned has no right signature, so it is not published/u)
-  copyFileSync(join(root, 'package.json'), `${file}.sigstore.json`)
+  copyFileSync(join(root, 'package.json'), `${file}.sig`)
   assert.equal(script('check', '--signed', file).status, 1)
   if (process.platform === 'darwin') {
     const stage = mkdtempSync(join(scratch, 'stage-'))
@@ -81,6 +89,46 @@ void test('AC-119: a file with no signature, or a wrong one, is not published', 
     assert.equal(script('check', pkg).status, 0)
     assert.match(script('check', '--signed', pkg).stderr, /unsigned\.pkg has no right signature/u)
   }
+})
+
+void test('AC-119: a Linux program passes only with the signature of a named signer over its own bytes', async () => {
+  const { checkSigned } = (await import(join(root, 'scripts/presence/check.mjs'))) as {
+    checkSigned: (file: string, signers?: string) => void
+  }
+  const folder = mkdtempSync(join(scratch, 'signed-'))
+  const keyOf = (name: string): string => {
+    const key = join(folder, name)
+    execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', name, '-f', key])
+    return key
+  }
+  const file = join(folder, 'program')
+  writeFileSync(file, 'the program')
+  const own = keyOf('own')
+  const signers = join(folder, 'signers')
+  writeFileSync(signers, `release@baori ${readFileSync(`${own}.pub`, 'utf8')}`)
+  const sign = (key: string, purpose: string): void => {
+    rmSync(`${file}.sig`, { force: true })
+    execFileSync('ssh-keygen', ['-Y', 'sign', '-f', key, '-n', purpose, file], { stdio: 'ignore' })
+  }
+  const purpose = 'baori-presence-helper'
+  sign(own, purpose)
+  checkSigned(file, signers)
+  assert.throws(() => {
+    checkSigned(file, join(folder, 'nobody'))
+  }, /not published/u)
+  sign(keyOf('other'), purpose)
+  assert.throws(() => {
+    checkSigned(file, signers)
+  }, /not published/u)
+  sign(own, 'another-purpose')
+  assert.throws(() => {
+    checkSigned(file, signers)
+  }, /not published/u)
+  sign(own, purpose)
+  writeFileSync(file, 'other bytes')
+  assert.throws(() => {
+    checkSigned(file, signers)
+  }, /not published/u)
 })
 
 void test('AC-119: both systems run the same kit and check the release build', () => {
@@ -95,12 +143,10 @@ void test('AC-119: both systems run the same kit and check the release build', (
   assert.ok(linux.steps.some((step) => step.env?.BAORI_PRESENCE_REQUIRED === '1'))
   for (const job of [mac, linux]) {
     assert.match(commands(job), /presence-helper\.mjs check .*GITHUB_STEP_SUMMARY/u)
-    const sent = job.steps.filter((step) =>
-      (step.uses ?? '').startsWith('actions/upload-artifact@'),
-    )
-    assert.ok(sent.every((step) => step.if === "github.event_name == 'workflow_dispatch'"))
+    assert.equal(job.permissions, undefined)
   }
-  assert.equal(mac.steps.filter((step) => (step.uses ?? '').includes('upload')).length, 0)
+  const text = readFileSync(join(root, '.github/workflows/presence-helpers.yml'), 'utf8')
+  assert.doesNotMatch(text, /upload-artifact|id-token/u, 'no unsigned program leaves a job')
 })
 
 void test('AC-119: only a person on main publishes, and only after every signature was checked', () => {
@@ -117,6 +163,46 @@ void test('AC-119: only a person on main publishes, and only after every signatu
     assert.ok(job['timeout-minutes'] <= 30)
     for (const { uses } of job.steps)
       if (uses !== undefined) assert.match(uses, /^[\w./-]+@[0-9a-f]{40}$/u)
+  }
+})
+
+/** Runs the publish step the way GitHub does with shell: bash, with a gh that writes down what it was asked. */
+function published(files: readonly string[]): { status: number | null; asked: string } {
+  const at = mkdtempSync(join(scratch, 'publish-'))
+  const log = join(at, 'asked.txt')
+  symlinkSync(join(root, 'scripts'), join(at, 'scripts'))
+  mkdirSync(join(at, 'dist/presence'), { recursive: true })
+  mkdirSync(join(at, 'bin'))
+  const made = files.map((name) => `echo x > "dist/presence/${name}"`).join('; ')
+  writeFileSync(
+    join(at, 'bin/gh'),
+    `#!/bin/sh\necho "$2" >> '${log}'\ncase $2 in view) echo true;; download) ${made};; esac\n`,
+    { mode: 0o755 },
+  )
+  const ran = spawnSync(
+    'bash',
+    ['--noprofile', '--norc', '-eo', 'pipefail', '-c', commands(flow.jobs.publish)],
+    {
+      cwd: at,
+      env: {
+        ...process.env,
+        PATH: `${join(at, 'bin')}:${process.env.PATH ?? ''}`,
+        TAG: 'presence-v1.0.0',
+        GITHUB_STEP_SUMMARY: join(at, 'summary.md'),
+      },
+    },
+  )
+  return { status: ran.status, asked: readFileSync(log, 'utf8') }
+}
+
+void test('AC-119: the publish step stops before it changes the release when a file is not signed', () => {
+  assert.equal(flow.defaults.run.shell, 'bash')
+  const linux = ['x64', 'arm64'].map((one) => `baori-presence-helper-linux-${one}`)
+  linux.push('baori-presence-helper-1.0.0.pkg')
+  for (const files of [linux, [...linux, 'other.txt']]) {
+    const { status, asked } = published(files)
+    assert.notEqual(status, 0)
+    assert.equal(asked, 'view\ndownload\n')
   }
 })
 
