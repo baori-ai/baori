@@ -1,14 +1,7 @@
 import { cpSync, existsSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { gitEnvironment, PublishRefusal, withClone } from './git.mjs'
-
-const parts = (version) => version.split('.').map(Number)
-const newer = (one, other) => {
-  const [a, b] = [parts(one), parts(other)]
-  const at = a.findIndex((part, index) => part !== b[index])
-  return at !== -1 && a[at] > b[at]
-}
+import { gitEnvironment, newer, PublishRefusal, withClone } from './git.mjs'
 
 /** The version of every v<version> tag of the clone. */
 const taggedVersions = (run) =>

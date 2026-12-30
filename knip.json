@@ -279,7 +279,8 @@
     "pkgbuild",
     "softhsm2-util",
     "lipo",
-    "ssh-keygen"
+    "ssh-keygen",
+    "ruby"
   ],
   "ignoreUnresolved": ["tap"]
 }

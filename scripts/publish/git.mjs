@@ -32,6 +32,21 @@ export function releasedVersion(given) {
   return version
 }
 
+const parts = (version) => version.split('.').map(Number)
+
+/** Whether one released version is newer than another. */
+export function newer(one, other) {
+  const [a, b] = [parts(one), parts(other)]
+  const at = a.findIndex((part, index) => part !== b[index])
+  return at !== -1 && a[at] > b[at]
+}
+
+/** Refuses to take what is published back to an older version. */
+export function refuseOlder(there, version, what) {
+  if (/^\d+\.\d+\.\d+$/u.test(there ?? '') && newer(there, version))
+    throw new PublishRefusal(`${what} is at v${there}, which is newer than v${version}.`)
+}
+
 /** The token of a repository, or a refusal that names the secret. A dry run needs none. */
 export function tokenOf(secret, { dryRun, env = process.env }) {
   if (dryRun) return undefined
