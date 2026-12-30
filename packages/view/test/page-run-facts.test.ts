@@ -67,7 +67,7 @@ void test('AC-26: a run reads one UTC time and the same Started by in the table 
       assert.deepEqual(await factsOf(drawer), facts)
       return facts
     }
-    const heads = page.locator('.run-heads').first()
+    const heads = page.getByRole('region', { name: 'All runs' })
     await heads.getByText('Started (UTC)', { exact: true }).waitFor()
     await heads.getByText('Started by', { exact: true }).waitFor()
     assert.deepEqual(await seen('run_ann'), ['2026-11-06 23:30', 'google#ann'])

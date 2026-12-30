@@ -50,7 +50,7 @@ export const JourneyFace = ({
   if (step.kind === 'gate') return <JourneyGate step={step} status={status} />
   return (
     <>
-      <span className="journey-head">
+      <span className="journey-head" data-journey-head="yes">
         {fallback === undefined ? <StepGlyph icon={stepIcon(step)} /> : null}
         {headOf({ step, untrusted, fallback })}
       </span>

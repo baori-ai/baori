@@ -30,8 +30,8 @@ const allUntrusted = (events: readonly Event[]): Event[] =>
 
 const outside = (page: Page): Promise<readonly Outside[]> =>
   page
-    .locator('.is-journey .is-untrusted.node')
-    .locator('.untrusted-mark, .journey-chip')
+    .locator('[data-step]:has([data-untrusted-mark="journey"])')
+    .locator('[data-untrusted-mark="journey"], [data-journey-chip]')
     .evaluateAll((marks) =>
       marks.flatMap((mark) => {
         const box = mark.closest('.node') ?? mark
@@ -50,7 +50,7 @@ const outside = (page: Page): Promise<readonly Outside[]> =>
     )
 
 const marksIn = (page: Page): Promise<number> =>
-  page.locator('.journey-head .untrusted-mark').count()
+  page.locator('[data-journey-head] [data-untrusted-mark]').count()
 
 /** Steps through the whole story and checks each picture that shows an Untrusted mark. */
 const holdsThroughout = async (page: Page, events: readonly Event[]): Promise<void> => {

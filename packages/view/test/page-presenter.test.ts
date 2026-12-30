@@ -108,12 +108,12 @@ for (const width of [1440, 1024]) {
       await page.setViewportSize({ width, height: 900 })
       await page.keyboard.press('ArrowRight')
       await captionIs(page, story.beats[1]?.caption ?? '')
-      await page.locator('.console-side a').first().focus()
+      await page.locator('[data-sidebar]').getByRole('link', { name: 'Living view' }).focus()
       await presenterButton(page).evaluate((button) => {
         ;(button as HTMLButtonElement).click()
       })
       assert.equal(await presenting(page), 1)
-      assert.equal(await page.locator('.console-side').count(), 0)
+      assert.equal(await page.locator('[data-sidebar]').count(), 0)
       assert.equal((await page.locator('[data-app]').boundingBox())?.x, 0)
       assert.equal((await page.getByRole('main').boundingBox())?.x, 0)
       assert.equal(
@@ -128,7 +128,7 @@ for (const width of [1440, 1024]) {
         [],
       )
       await page.keyboard.press('Escape')
-      await page.locator('.console-side').waitFor()
+      await page.locator('[data-sidebar]').waitFor()
       assert.equal(await presenting(page), 0)
       await captionIs(page, story.beats[1]?.caption ?? '')
     } finally {
@@ -150,7 +150,7 @@ void test('AC-6: with full screen refused the sidebar is still away and axe find
     await page.keyboard.press('f')
     assert.equal(await presenting(page), 1)
     assert.equal(await page.evaluate(() => document.fullscreenElement), null)
-    assert.equal(await page.locator('.console-side').count(), 0)
+    assert.equal(await page.locator('[data-sidebar]').count(), 0)
     assert.deepEqual(await axeViolations(page), [])
   } finally {
     await done()
