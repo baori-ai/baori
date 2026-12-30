@@ -93,6 +93,11 @@ async function eraseEverywhere(flags: EraseFlags, io: Io, seams: EraseSeams): Pr
   return report
 }
 
+const outcomeOf = (id: string, { removed, froze, stillNaming }: EraseReport): string =>
+  removed.length + stillNaming.length === 0 && !froze
+    ? `No file outside signed releases names case ${id}, so nothing was removed.`
+    : `Erased case ${id}: ${String(removed.length)} files removed.`
+
 /** baori erase case: removes the case and everything naming it, then says what it removed and what it could not. */
 export async function eraseCommand(
   flags: EraseFlags,
@@ -107,7 +112,7 @@ export async function eraseCommand(
   const report = await eraseEverywhere(flags, io, seams)
   for (const path of report.removed) io.out(`Removed ${path}`)
   if (report.froze) io.out('Removed its entry in .baori/frozen.json')
-  io.out(`Erased case ${flags.id}: ${String(report.removed.length)} files removed.`)
+  io.out(outcomeOf(flags.id, report))
   io.out(historyNote)
   for (const path of report.inBundles) io.out(`A signed release still names the case: ${path}`)
   io.out(bundleNote)

@@ -42,7 +42,7 @@ export function subjectEraseFlagsOf(args: readonly string[]): SubjectEraseFlags 
 }
 
 const whatGoes =
-  'memory records, runs and their files, knowledge documents, entry versions, learning cases, the Brain picture, run logs, shadow answers, people documents and every other store that registered itself on the server. Held test messages are not reached here; they are purged after seven days'
+  'memory records, runs and their files, knowledge documents, entry versions, learning cases, the Brain picture, run logs, shadow answers, held test messages, people documents and every other store that registered itself on the server'
 
 /** baori erase subject: shows what goes, asks once, then signs, sends and prints the receipt. */
 export async function eraseSubjectCommand(

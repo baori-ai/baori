@@ -44,7 +44,7 @@ void test('AC-61: erase subject for production with a test key is refused before
 })
 
 // @obligation AC-62
-void test('AC-62 (PI-13): erase subject erases every seeded part and prints a receipt listing each part with counts', async () => {
+void test('AC-62 (PI-13), AC-15 (B-51-H): erase subject erases every seeded part and prints a receipt listing each part with counts', async () => {
   const { project, server, done } = await run(['subject', 'email', person, '--env', 'qa', '--yes'])
   try {
     assert.equal(await done, 0)
@@ -56,9 +56,9 @@ void test('AC-62 (PI-13): erase subject erases every seeded part and prints a re
     const out = project.io.lines.join('\n')
     assert.match(
       out,
-      /memory records, runs and their files, knowledge documents, entry versions, learning cases, the Brain picture, run logs, shadow answers, people documents and every other store/u,
+      /memory records, runs and their files, knowledge documents, entry versions, learning cases, the Brain picture, run logs, shadow answers, held test messages, people documents and every other store/u,
     )
-    assert.match(out, /Held test messages are not reached here/u)
+    assert.doesNotMatch(out, /not reached here/u)
     for (const part of seededParts)
       assert.match(out, new RegExp(`${part}: 2 records erased\\.`, 'u'))
     assert.match(
