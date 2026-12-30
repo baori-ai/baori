@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import type { ValidateFunction } from 'ajv/dist/2020.js'
 
 import { newAjv, run, type Checked } from '../validate.js'
+import { contractNames, type ContractName } from './contract-names.js'
+import { gateRequestProblems } from './gate-rules.js'
 import { policyRuleProblems } from './policy-rules.js'
 
 /**
@@ -16,55 +18,13 @@ import { policyRuleProblems } from './policy-rules.js'
  * it reads the body (the UploadRequest schema of the OpenAPI document); a policy-upload fixture is the same for its
  * route. Pass means both verdicts are true; fail means the writer refuses it, and the reader verdict says whether a
  * reader still accepts it.
- */
-export const contractNames = [
-  'common',
-  'release',
-  'trust-policy',
-  'state',
-  'case',
-  'receipt',
-  'source-upload',
-  'approval-statement',
-  'policy-upload',
-  'case-test',
-  'attack-library',
-  'signer-helper',
-  'project',
-  'people-map',
-  'erase-request',
-  'people-document',
-  'desired-upload',
-  'trusted-root-upload',
-  'people-upload',
-  'rollback-request',
-  'view-link',
-  'pull-request',
-  'run-log-read',
-  'run-log',
-  'environments',
-  'licence',
-  'erase-receipt',
-  'draft',
-  'code-settings',
-  'config-version',
-  'enrol-request',
-  'config-upload',
-  'location-request',
-  'location-upload',
-  'slice-policy',
-] as const
-
-/**
+ *
  * The contracts that are OpenAPI documents, every one named <route>-upload: a fixture is the UploadRequest the runtime
  * checks before the body.
  */
 const routeContracts: ReadonlySet<string> = new Set(
   contractNames.filter((name) => name.endsWith('-upload')),
 )
-
-/** One of the contracts with conformance fixtures. */
-export type ContractName = (typeof contractNames)[number]
 
 /** Which of the two schemas of a contract gives the verdict. */
 export type SchemaMode = 'writer' | 'reader'
@@ -163,9 +123,14 @@ export function checked<T>(
   return run(checker(contract, mode) as ValidateFunction<T>, value)
 }
 
+const rulesBeside: Partial<Record<ContractName, (value: unknown) => readonly unknown[]>> = {
+  'trust-policy': policyRuleProblems,
+  'gate-request': gateRequestProblems,
+}
+
 /**
- * Gives the verdict of one mode for a fixture's document. A trust policy's writer verdict also holds the C10 rules
- * beside the schema (policy-rules.ts); a reader reads by the schema alone.
+ * Gives the verdict of one mode for a fixture's document. A writer verdict also holds the rules beside the schema: the
+ * C10 rules of a trust policy and the window of a gate request. A reader reads by the schema alone.
  */
 export function verdict(contract: ContractName, value: unknown, mode: SchemaMode): boolean {
   if (contract === 'common') {
@@ -173,8 +138,8 @@ export function verdict(contract: ContractName, value: unknown, mode: SchemaMode
     return commonChecker(def, mode)(inner)
   }
   const schema = checker(contract, mode)(value)
-  const rules = contract === 'trust-policy' && mode === 'writer'
-  return schema && (!rules || policyRuleProblems(value).length === 0)
+  const rules = mode === 'writer' ? rulesBeside[contract] : undefined
+  return schema && (rules === undefined || rules(value).length === 0)
 }
 
 /** Reads every fixture of the contracts under conformance/, in a fixed order. */

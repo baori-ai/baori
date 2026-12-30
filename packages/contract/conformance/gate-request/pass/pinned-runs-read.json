@@ -1,0 +1,11 @@
+{
+  "operation": "pinned_runs.read",
+  "server": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+  "location": "eu-main",
+  "environment": "staging",
+  "idempotency_key": "wish-2026-12-30-0001",
+  "nonce": "FreshNonceFreshNonce0a",
+  "issued_at": "2026-12-30T10:00:00Z",
+  "expires_at": "2026-12-30T10:05:00Z",
+  "contract_version": "1"
+}

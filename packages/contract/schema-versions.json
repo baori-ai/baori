@@ -41,7 +41,7 @@
   },
   "common.json": {
     "version": "1.0.0",
-    "sha256": "e9cbdba01bcd428e2c6496376d84e083d2e8c6f8fad3635c37342522c97206d9",
+    "sha256": "38d402241bb6beff4b6c744bd6c6cc6c881bd9202926c3159eaccb064a43e226",
     "mark": "published"
   },
   "config-upload.json": {
@@ -132,6 +132,16 @@
   "events.json": {
     "version": "1.0.0",
     "sha256": "56237ce4d5cd08d213153545740eef976b73d4f382839917cce7d40eb17a505f",
+    "mark": "published"
+  },
+  "gate-request.json": {
+    "version": "1.0.0",
+    "sha256": "9adc253c3d2589e8c23ce15efc147793657a26ef7632862c2b5a55b7d3c0967a",
+    "mark": "published"
+  },
+  "gate-upload.json": {
+    "version": "1.0.0",
+    "sha256": "193a4d5710b028cc99d9a4871fcb08fb6932b486e978913aeb74fe37f7da65b5",
     "mark": "published"
   },
   "keys.json": {

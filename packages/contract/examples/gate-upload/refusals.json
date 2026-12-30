@@ -1,0 +1,167 @@
+[
+  {
+    "status": 400,
+    "body": {
+      "code": "bad-bundle",
+      "sentence": "Send a signed Sigstore bundle v0.3 as the body or header the route names."
+    }
+  },
+  {
+    "status": 400,
+    "body": {
+      "code": "wrong-media-type",
+      "sentence": "Send the body with the media type the route names."
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "code": "signer-not-trusted",
+      "sentence": "Sign with a key the trust policy on this server lists."
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "code": "gate-operation-not-offered",
+      "sentence": "This gate does not offer that operation. Ask one of the operations in gate-request.json."
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "code": "gate-caller-not-allowed",
+      "sentence": "This key may not ask for that operation. A person signs it with their own key."
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "code": "gate-egret-access-ended",
+      "sentence": "Egret's access to this location has ended. A present person can restore it."
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "code": "location-needs-person",
+      "sentence": "Sign the request yourself with your presence key. This needs a person."
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "code": "location-role-missing",
+      "sentence": "Set BAORI_LOCATION_ROLE_ARN and BAORI_LOCATION_EXTERNAL_ID on the connector to the customer role and its external id, then send the request again."
+    }
+  },
+  {
+    "status": 403,
+    "body": {
+      "code": "location-role-refused",
+      "sentence": "Let the customer role trust this connector with the external id it was given, then send the request again."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "gate-other-server",
+      "sentence": "This request is for another server. Sign it again for this one."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "location-other-location",
+      "sentence": "Sign the request again for the location in the path."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "location-environment-not-attached",
+      "sentence": "Attach the environment to this location first, then send the request again."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "location-environment-shared",
+      "sentence": "Two locations hold this environment, so nothing was changed. Attach one of them under another environment name, then drop its old record as docs/drivers/aws.md says."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "location-environment-unclaimed",
+      "sentence": "This environment was made before environments had an owner. If it is yours, run baori deploy --claim-environment once. If not, attach under another environment name."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "gate-request-expired",
+      "sentence": "Sign the request again. It works for at most 300 seconds."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "gate-request-replayed",
+      "sentence": "This request was sent before. Sign it again with a new nonce."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "gate-request-old",
+      "sentence": "A newer request for this setting was already applied. Read the setting, then sign again if you still want the change."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "gate-idempotency-mismatch",
+      "sentence": "This idempotency key belongs to another request. Use a new one."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "gate-runs-waiting",
+      "waiting_runs": 3,
+      "oldest_started_at": "2026-12-28T08:15:00Z",
+      "sentence": "Runs in this environment are not finished, so nothing was removed. Finish or cancel them, then ask again."
+    }
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "gate-pin-limit",
+      "waiting_runs": 3,
+      "oldest_started_at": "2026-12-28T08:15:00Z",
+      "sentence": "The most older versions already hold waiting runs. Cancel or finish the runs of one, then ask again."
+    }
+  },
+  {
+    "status": 413,
+    "body": {
+      "code": "body-too-large",
+      "sentence": "Send a body within the size limit of the route."
+    }
+  },
+  {
+    "status": 429,
+    "body": {
+      "code": "too-many-uploads",
+      "sentence": "Wait a minute, then send the request again."
+    }
+  },
+  {
+    "status": 502,
+    "body": {
+      "code": "location-driver-failed",
+      "sentence": "The cloud refused or failed the step. Read the connector's log, then sign the request again."
+    }
+  }
+]

@@ -259,6 +259,10 @@
   },
   {
     "def": "payloadType",
+    "value": "application/vnd.baori.gate-request.v1+json"
+  },
+  {
+    "def": "payloadType",
     "value": "application/vnd.baori.crypto-export.v1+json"
   },
   {

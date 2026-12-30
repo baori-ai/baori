@@ -1,0 +1,6 @@
+{
+  "writer": false,
+  "reader": true,
+  "rule": "window",
+  "code": "gate-request-expired"
+}

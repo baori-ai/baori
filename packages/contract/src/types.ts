@@ -5777,6 +5777,7 @@ export interface SignerHelperRequest {
     | 'application/vnd.baori.licence.v1+json'
     | 'application/vnd.baori.config-version.v1+json'
     | 'application/vnd.baori.location-request.v1+json'
+    | 'application/vnd.baori.gate-request.v1+json'
     | 'application/vnd.baori.crypto-export.v1+json'
   /**
    * The standard base64 of the exact PAE bytes to sign.
@@ -6748,6 +6749,86 @@ export interface SlicePolicy {
 }
 
 /**
+ * One operation asked of a location gate for the parts of the customer's cloud Baori runs. It is signed by Egret's gate key or a person's key of the current trust policy and sent as a Sigstore bundle v0.3 whose DSSE envelope has payload type application/vnd.baori.gate-request.v1+json, to POST /_baori/v1/locations/{location}/operations. It names an operation of the closed list, places and choices, and never carries an account, an ARN, an address, a capacity, a command or key material. It works once and expires at most 300 seconds after issued_at, which the reader checks beside this schema; a retry is signed afresh with a new nonce and the same idempotency_key.
+ */
+export interface GateRequest {
+  /**
+   * What to do. Egret's key may ask all but the last three, which only a person's key may: emergency_stop.release, pinned_runs.choose and egret_access.restore. In production running.remove also needs a present person. Any other name is refused with gate-operation-not-offered, before the shape is read.
+   */
+  operation:
+    | 'sleep.set'
+    | 'run_database.wake'
+    | 'console.wake'
+    | 'lifecycle.set'
+    | 'running.remove'
+    | 'emergency_stop.raise'
+    | 'pinned_runs.read'
+    | 'egret_access.end'
+    | 'emergency_stop.release'
+    | 'pinned_runs.choose'
+    | 'egret_access.restore'
+  /**
+   * The server this request is for: the server fingerprint the connector prints, as 64 lowercase hex characters. Another server refuses it with gate-other-server.
+   */
+  server: string
+  /**
+   * The location; it equals the path location, or the request is refused with location-other-location.
+   */
+  location: string
+  /**
+   * The environment the operation acts on. It is left out for egret_access.end and egret_access.restore, which cover every environment of the location, and required for every other operation.
+   */
+  environment?: string
+  /**
+   * The choices of an operation that takes any: mode for sleep.set, run_folder_days for lifecycle.set, release_digest and choice for pinned_runs.choose. Every other operation has no values.
+   */
+  values?: {
+    /**
+     * pause lets the run database pause after 300 idle seconds; stay_awake keeps it on.
+     */
+    mode?: 'pause' | 'stay_awake'
+    /**
+     * How many days a run folder is kept after its run is resolved.
+     */
+    run_folder_days?: number
+    /**
+     * The one release whose waiting runs the choice is about.
+     */
+    release_digest?: string
+    /**
+     * keep lets its waiting runs go on beside one version more; cancel ends them as stopped.
+     */
+    choice?: 'keep' | 'cancel'
+  }
+  /**
+   * Names this one wish. The same key with the same operation, environment and values answers the outcome kept for 24 hours; with others it is refused with gate-idempotency-mismatch.
+   */
+  idempotency_key: string
+  /**
+   * At least 128 random bits in base64url without padding; a nonce seen before is refused with gate-request-replayed, also after a failure in the cloud.
+   */
+  nonce: string
+  /**
+   * When the request was signed.
+   */
+  issued_at: string
+  /**
+   * At most 300 seconds after issued_at; else gate-request-expired.
+   */
+  expires_at: string
+  contract_version: '1'
+}
+
+/**
+ * A location name.
+ */
+export interface GateUploadRequest {
+  location: Location
+  content_type: 'application/vnd.dev.sigstore.bundle.v0.3+json'
+  content_length?: number
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [
@@ -7095,6 +7176,7 @@ export const payloadTypes = [
   'application/vnd.baori.licence.v1+json',
   'application/vnd.baori.config-version.v1+json',
   'application/vnd.baori.location-request.v1+json',
+  'application/vnd.baori.gate-request.v1+json',
   'application/vnd.baori.crypto-export.v1+json',
 ] as const
 

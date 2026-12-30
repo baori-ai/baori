@@ -1,0 +1,192 @@
+[
+  {
+    "operation": "sleep.set",
+    "location": "eu-main",
+    "environment": "staging",
+    "outcome": "done",
+    "request_digest": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f"
+  },
+  {
+    "operation": "sleep.set",
+    "location": "eu-main",
+    "environment": "staging",
+    "outcome": "already",
+    "request_digest": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f"
+  },
+  {
+    "operation": "run_database.wake",
+    "location": "eu-main",
+    "environment": "staging",
+    "outcome": "done",
+    "request_digest": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
+    "result": {
+      "database": "waking"
+    }
+  },
+  {
+    "operation": "console.wake",
+    "location": "eu-main",
+    "environment": "staging",
+    "outcome": "done",
+    "request_digest": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
+    "result": {
+      "database": "awake"
+    }
+  },
+  {
+    "operation": "lifecycle.set",
+    "location": "eu-main",
+    "environment": "staging",
+    "outcome": "done",
+    "request_digest": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
+    "result": {
+      "run_folder_days": 30
+    }
+  },
+  {
+    "operation": "running.remove",
+    "location": "eu-main",
+    "environment": "staging",
+    "outcome": "done",
+    "request_digest": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
+    "result": {
+      "kept": [
+        {
+          "kind": "run-database",
+          "name": "baori-acme-staging-1f2e3d4c"
+        },
+        {
+          "kind": "bucket",
+          "name": "baori-acme-staging-1f2e3d4c"
+        },
+        {
+          "kind": "secrets-path",
+          "name": "baori-acme-staging-1f2e3d4c"
+        },
+        {
+          "kind": "queue",
+          "name": "baori-acme-staging-1f2e3d4c"
+        },
+        {
+          "kind": "dead-letter-queue",
+          "name": "baori-acme-staging-1f2e3d4c"
+        },
+        {
+          "kind": "log-group",
+          "name": "baori-acme-staging-1f2e3d4c"
+        },
+        {
+          "kind": "images",
+          "name": "baori-acme-staging-1f2e3d4c"
+        },
+        {
+          "kind": "encryption-key",
+          "name": "baori-acme-staging-1f2e3d4c"
+        }
+      ]
+    }
+  },
+  {
+    "operation": "emergency_stop.raise",
+    "location": "eu-main",
+    "environment": "staging",
+    "outcome": "done",
+    "request_digest": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
+    "result": {
+      "emergency_stop": {
+        "flag": "raised",
+        "capacity": "lowered"
+      }
+    }
+  },
+  {
+    "operation": "emergency_stop.raise",
+    "location": "eu-main",
+    "environment": "staging",
+    "outcome": "done",
+    "request_digest": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
+    "result": {
+      "emergency_stop": {
+        "flag": "failed",
+        "capacity": "lowered"
+      },
+      "audit_gap": true,
+      "shared_locations": ["eu-main", "eu-second"]
+    }
+  },
+  {
+    "operation": "emergency_stop.release",
+    "location": "eu-main",
+    "environment": "staging",
+    "outcome": "done",
+    "request_digest": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
+    "result": {
+      "emergency_stop": {
+        "flag": "cleared",
+        "capacity": "restored"
+      }
+    }
+  },
+  {
+    "operation": "emergency_stop.raise",
+    "location": "eu-main",
+    "environment": "staging",
+    "outcome": "done",
+    "request_digest": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
+    "result": {
+      "emergency_stop": {
+        "flag": "raised",
+        "capacity": "failed"
+      }
+    }
+  },
+  {
+    "operation": "pinned_runs.read",
+    "location": "eu-main",
+    "environment": "staging",
+    "outcome": "done",
+    "request_digest": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
+    "result": {
+      "pinned_runs": {
+        "contract_version": "1",
+        "releases": [],
+        "more": false
+      }
+    }
+  },
+  {
+    "operation": "pinned_runs.choose",
+    "location": "eu-main",
+    "environment": "staging",
+    "outcome": "done",
+    "request_digest": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
+    "result": {
+      "runs_ended": 2
+    }
+  },
+  {
+    "operation": "egret_access.end",
+    "location": "eu-main",
+    "outcome": "done",
+    "request_digest": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
+    "result": {
+      "environments": [
+        {
+          "environment": "staging",
+          "state": "pauses_when_idle"
+        },
+        {
+          "environment": "production",
+          "state": "stays_awake"
+        }
+      ],
+      "note": "The first call after a pause waits 16 to 33 seconds. Remove Egret's key from BAORI_EGRET_GATE_KEYS."
+    }
+  },
+  {
+    "operation": "egret_access.restore",
+    "location": "eu-main",
+    "outcome": "done",
+    "request_digest": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f"
+  }
+]
