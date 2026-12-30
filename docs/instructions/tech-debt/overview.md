@@ -20,7 +20,6 @@
 - [TD-01M902CHJJJC3BS47MEWW49VRE](TD-01M902CHJJJC3BS47MEWW49VRE.md) (gap, low): Baori has no multi-tenancy: one guard serves one company
 - [TD-01M902CGKFCJ0XMA6NC1S6YDK0](TD-01M902CGKFCJ0XMA6NC1S6YDK0.md) (gap, low): Codex and Gemini have no scrub hook, so a real case stays refused there
 - [TD-01M902CFJF0X9E1HSN5N244ZFG](TD-01M902CFJF0X9E1HSN5N244ZFG.md) (gap, low): Mollie signed next-generation webhooks (X-Mollie-Signature) are not checked
-- [TD-01M902CEFP7EYPKBZF3PRA2FQE](TD-01M902CEFP7EYPKBZF3PRA2FQE.md) (gap, medium): The worker does not reconcile a call whose answer was lost: a rerun may call the connector twice
 - [TD-01M8REH1EYMWT96X8MCR7S3CG4](TD-01M8REH1EYMWT96X8MCR7S3CG4.md) (debt, low): The bundled Paqad installs its optional engines on demand from version ranges, not exact versions
 - [TD-01M8KYYKNMRAZQBC5J16597C2X](TD-01M8KYYKNMRAZQBC5J16597C2X.md) (bug, low): run.parked is emitted before the parked status is saved, so an immediate parked listing can miss the run
 - [TD-01M8KYM9CZNSBP5R9NCWZ9PBK5](TD-01M8KYM9CZNSBP5R9NCWZ9PBK5.md) (gap, low): On fakes a withdraw of every sign-in still deletes the rows, so those people run as never signed in

@@ -75,7 +75,7 @@ func (r *runner) runTool(ctx context.Context, a at) store.StepResult {
 }
 
 func (r *runner) runRead(ctx context.Context, a at) store.StepResult {
-	if refused, held := r.readHeldToASkip(a); held {
+	if refused, held := r.readHeldToASkip(ctx, a); held {
 		return refused
 	}
 	return r.retrying(ctx, a, func(ctx context.Context, attempt int) (store.StepResult, error) {
@@ -335,11 +335,11 @@ func (w *writer) heldToTheLineOfASkip(origin string) error {
 
 // readHeldToASkip holds a read step under a write's path to the line of a skip of that write, as a write fallback is
 // held. A fallback under an approval a person answered is left to what the person approved.
-func (r *runner) readHeldToASkip(a at) (store.StepResult, bool) {
+func (r *runner) readHeldToASkip(ctx context.Context, a at) (store.StepResult, bool) {
 	w := &writer{r: r, a: a}
 	for origin := parentPath(a.path); origin != ""; origin = parentPath(origin) {
 		if err := w.heldToTheLineOfASkip(origin); err != nil {
-			return w.refuse(events.NameApprovalRefused, err.Error(), 1), true
+			return w.refuse(ctx, events.NameApprovalRefused, err.Error(), 1), true
 		}
 	}
 	return store.StepResult{}, false

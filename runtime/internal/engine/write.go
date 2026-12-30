@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/approved"
+	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/replay"
@@ -92,7 +93,7 @@ func (w *writer) again(ctx context.Context, attempt int) (store.StepResult, bool
 		if res, answered := replay.Result(ctx, *w.kept); answered {
 			return w.under(res), true
 		}
-		return w.parkUnanswered(), true
+		return w.resolve(ctx, w.kept.Attempt), true
 	}
 	if w.prior == nil {
 		return store.StepResult{}, false
@@ -103,7 +104,7 @@ func (w *writer) again(ctx context.Context, attempt int) (store.StepResult, bool
 	if w.sameIDRetryAllowed(ctx, attempt) {
 		return store.StepResult{}, false
 	}
-	return w.park(attempt), true
+	return w.resolve(ctx, attempt), true
 }
 
 // approvalsOf gives the approvals with an operation id for a write path. A skip's record has none: the id is minted at
@@ -124,15 +125,15 @@ func (w *writer) authorise(ctx context.Context, attempt int) (store.StepResult, 
 	}
 	if err := checkAgainst(w.a.step.Input, w.a.input); err != nil {
 		sentence := fmt.Sprintf("the mapped input of %s does not fit its tool: %s", w.a.path, err)
-		return w.refuse(events.NameGuardBlocked, sentence, attempt), true
+		return w.refuse(ctx, events.NameGuardBlocked, sentence, attempt), true
 	}
 	digest, err := bind.Digest(w.a.input)
 	if err != nil {
-		return w.refuse(events.NameGuardBlocked, err.Error(), attempt), true
+		return w.refuse(ctx, events.NameGuardBlocked, err.Error(), attempt), true
 	}
 	w.digest = digest
 	if err := w.checkApprovals(); err != nil {
-		return w.refuse(events.NameApprovalRefused, err.Error(), attempt), true
+		return w.refuse(ctx, events.NameApprovalRefused, err.Error(), attempt), true
 	}
 	if sibling := w.a.frame.fence.RaisedBy(); sibling != "" && !w.unknown {
 		sentence := fmt.Errorf("step %s did not start, its sibling %s had ended the group", w.a.path, sibling)
@@ -141,7 +142,7 @@ func (w *writer) authorise(ctx context.Context, attempt int) (store.StepResult, 
 		return res, true
 	}
 	if sentence := w.record(attempt); sentence != "" {
-		return w.refuse(events.NameGuardBlocked, sentence, attempt), true
+		return w.refuse(ctx, events.NameGuardBlocked, sentence, attempt), true
 	}
 	return store.StepResult{}, false
 }
@@ -193,7 +194,7 @@ func (w *writer) remap(ctx context.Context, attempt int) (store.StepResult, bool
 		return store.StepResult{}, false
 	}
 	if w.unknown {
-		return w.park(attempt), true
+		return w.resolve(ctx, attempt), true
 	}
 	return res, true
 }
@@ -236,11 +237,11 @@ func (w *writer) uniqueKey() (key []string, sentence string, err error) {
 
 // refuse says why an attempt may not leave. After an attempt with no answer the refusal settles nothing, so the run
 // parks for a person; the retry's own record may have moved the operation on, so it is put back as unknown first.
-func (w *writer) refuse(name, sentence string, attempt int) store.StepResult {
+func (w *writer) refuse(ctx context.Context, name, sentence string, attempt int) store.StepResult {
 	w.r.custom(w.a, name, map[string]any{keyStep: ref(w.a), keyOperation: w.operation, keyReason: sentence})
 	if w.unknown {
 		w.update(store.OpUnknown)
-		return w.park(attempt)
+		return w.resolve(ctx, attempt)
 	}
 	return store.StepResult{Status: store.StepRefused, Attempt: attempt, Error: sentence, NoFallback: true}
 }
@@ -282,7 +283,7 @@ func (w *writer) done(ctx context.Context, attempt int, answer wire.ExecuteRespo
 	res := stepplan.DoneWith(answer.Output, answer)
 	res.Attempt = attempt
 	w.move(replay.Outcome(ctx, res))
-	w.reconciled(store.OpDone, attempt)
+	w.reconciled(store.OpDone, "retry", attempt)
 	return w.under(res)
 }
 
@@ -294,14 +295,14 @@ func (w *writer) under(res store.StepResult) store.StepResult {
 	return res
 }
 
-func (w *writer) reconciled(outcome string, attempt int) {
+func (w *writer) reconciled(outcome, by string, attempt int) {
 	if !w.unknown {
 		return
 	}
 	w.unknown = false
 	w.r.custom(w.a, events.NameWriteReconciled, map[string]any{
 		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest,
-		keyOutcome: outcome, "resolvedBy": "retry", keyAttempt: attempt,
+		keyOutcome: outcome, "resolvedBy": by, keyAttempt: attempt,
 	})
 }
 
@@ -315,10 +316,10 @@ func (w *writer) afterError(ctx context.Context, attempt int, err error) (store.
 		if w.sameIDRetryAllowed(ctx, attempt) && w.r.backoff(ctx, w.a.step, attempt) == nil {
 			return store.StepResult{}, true
 		}
-		return w.park(attempt), false
+		return w.resolve(ctx, attempt), false
 	}
 	w.update(store.OpFailed)
-	w.reconciled(store.OpFailed, attempt)
+	w.reconciled(store.OpFailed, "retry", attempt)
 	if attempt >= stepplan.Tries(w.a.step) || !wire.Retryable(err) {
 		return failureOf(err, attempt), false
 	}
@@ -331,6 +332,40 @@ func (w *writer) afterError(ctx context.Context, attempt int, err error) (store.
 func (w *writer) sameIDRetryAllowed(ctx context.Context, attempt int) bool {
 	age := w.r.e.options.Clock.Now().Sub(w.firstSent)
 	return ctx.Err() == nil && stepplan.SameIDRetry(w.a.step, age, attempt)
+}
+
+// resolve ends a write no same-id retry can settle: the tool's own reconcile says it is done, or a person has to. It is
+// asked once, within the step's timeout, and anything but done with an answer parks the run.
+func (w *writer) resolve(ctx context.Context, attempt int) store.StepResult {
+	answer, found := w.reconcile(ctx)
+	switch {
+	case found:
+		w.unknown = true
+		res := stepplan.DoneWith(answer.Output, wire.ExecuteResponse{})
+		res.Attempt = attempt
+		w.move(replay.Outcome(ctx, res))
+		w.reconciled(store.OpDone, "reconcile", attempt)
+		return w.under(res)
+	case w.kept != nil:
+		return w.parkUnanswered()
+	default:
+		return w.park(attempt)
+	}
+}
+
+// reconcile asks the worker what happened to the operation when the step declares it. A live connector tool's call does
+// not pass the worker, so nothing there can answer.
+func (w *writer) reconcile(ctx context.Context) (wire.ReconcileResponse, bool) {
+	r := w.r
+	if !w.a.step.Reconcile || r.e.options.Mode == ModeLive && grant.IsConnector(w.a.step) {
+		return wire.ReconcileResponse{}, false
+	}
+	bounded, cancel := stepplan.WithTimeout(ctx, w.a.step)
+	defer cancel()
+	answer, err := r.worker().Reconcile(bounded, wire.ReconcileRequest{
+		Agent: r.top.Agent, Path: plan.StepPathOf(w.a.path), OperationID: w.operation,
+	})
+	return answer, err == nil && answer.Outcome == store.OpDone
 }
 
 func (w *writer) park(attempt int) store.StepResult {
