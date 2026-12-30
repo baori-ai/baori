@@ -2,8 +2,8 @@
 
 `deploy` installs or updates the Baori runtime and its connector on a target (`--target server|aws`), one runtime per
 `--environment`. It installs only the images named in `runtime-pin.json`, checked with Baori's release public key in
-`release-key.pub`. Both files ship empty, so deploy fails closed (`deploy-key-unset`, `deploy-pin-mismatch`) until the
-owner fills them before npm publish.
+`release-key.pub`. Both files are filled by the release and checked before each npm publish. A build whose pin or key is
+empty, or whose pin does not verify, fails closed (`deploy-key-unset`, `deploy-pin-mismatch`).
 
 - **Fill the pin.** After the images are built and signed, run
   `node scripts/deploy-pin.mjs fill --runtime <repo@sha256:...> --connector <repo@sha256:...> --key <path outside the repository>`

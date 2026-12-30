@@ -4,6 +4,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
+import { debts } from './tech-debt/overview.js'
+
 const root = join(import.meta.dirname, '..')
 
 /** The ten B28 capability questions, word for word from docs/design/remaining-build.md. */
@@ -24,6 +26,9 @@ const questions = [
 const drivers = [
   { doc: 'docs/drivers/server.md', code: 'runtime/internal/drivers/server/driver.go' },
   { doc: 'docs/drivers/aws.md', code: 'runtime/internal/drivers/aws/driver' },
+  { doc: 'docs/drivers/azure.md', code: 'runtime/internal/drivers/azure/driver.go' },
+  { doc: 'docs/drivers/gcp.md', code: 'runtime/internal/drivers/gcp/driver.go' },
+  { doc: 'docs/drivers/digitalocean.md', code: 'runtime/internal/drivers/digitalocean/driver.go' },
 ] as const
 
 /** The text under a heading naming the question, up to the next heading, or nothing. */
@@ -70,6 +75,138 @@ void test('AC-51: every driver doc answers all ten B28 capability questions, and
       assert.ok(before(docCommit, codeCommit), `${doc} was committed after ${code}`)
     }
   }
+})
+
+/** One capability a cloud's driver code fixes, and the words its page must answer with. */
+interface Stated {
+  readonly question: (typeof questions)[number]
+  readonly file: string
+  readonly code: RegExp
+  readonly page: RegExp
+}
+
+const REACH = questions[0]
+const PAUSE = questions[1]
+const CEILING = questions[3]
+const WAKES = questions[5]
+const SECRETS = questions[7]
+const SCALING = questions[9]
+
+/** The capabilities each later cloud's driver fixes in code, as its page states them. */
+const stated: Readonly<Record<string, readonly Stated[]>> = {
+  azure: [
+    { question: REACH, file: 'database.go', code: /"Standard_B1ms"/u, page: /Standard_B1ms/u },
+    { question: REACH, file: 'database.go', code: /serverVersion += "16"/u, page: /version 16/u },
+    {
+      question: REACH,
+      file: 'database.go',
+      code: /AllowAzureServices/u,
+      page: /AllowAzureServices/u,
+    },
+    {
+      question: PAUSE,
+      file: 'access.go',
+      code: /flexibleServers\/stop\/action/u,
+      page: /`stop` and `start`/u,
+    },
+    {
+      question: CEILING,
+      file: 'schedule.go',
+      code: /runTimeout += 30 \* time\.Minute/u,
+      page: /30 minutes/u,
+    },
+    {
+      question: WAKES,
+      file: 'schedule.go',
+      code: /"\*\/1 \* \* \* \*"/u,
+      page: /\*\/1 \* \* \* \*/u,
+    },
+    { question: SCALING, file: 'compute.go', code: /maxLanes += 8\b/u, page: /at most 8/u },
+    { question: SCALING, file: 'compute.go', code: /maxMemoryMB += 8192/u, page: /8192 MB/u },
+  ],
+  gcp: [
+    { question: REACH, file: 'database.go', code: /"db-f1-micro"/u, page: /db-f1-micro/u },
+    {
+      question: REACH,
+      file: 'database.go',
+      code: /cloudsql\.iam_authentication/u,
+      page: /cloudsql\.iam_authentication/u,
+    },
+    { question: PAUSE, file: 'database.go', code: /activationPolicy/u, page: /activationPolicy/u },
+    { question: CEILING, file: 'compute.go', code: /requestTimeout += "3600s"/u, page: /3600s/u },
+    {
+      question: CEILING,
+      file: 'jobs.go',
+      code: /dueTimeout = 5 \* time\.Minute/u,
+      page: /--time-left 5m0s/u,
+    },
+    {
+      question: WAKES,
+      file: '../jobrun/drive.go',
+      code: /DueCadence *= "\* \* \* \* \*"/u,
+      page: /\* \* \* \* \*/u,
+    },
+    {
+      question: SCALING,
+      file: 'compute.go',
+      code: /defaultMaxLanes = 10\b/u,
+      page: /starts at 10/u,
+    },
+    { question: SCALING, file: 'compute.go', code: /concurrency += 80\b/u, page: /is\s+80/u },
+  ],
+  digitalocean: [
+    { question: REACH, file: 'database.go', code: /"db-s-1vcpu-1gb"/u, page: /db-s-1vcpu-1gb/u },
+    {
+      question: REACH,
+      file: 'attach.go',
+      code: /"PGSSLMODE", "verify-full"/u,
+      page: /PGSSLMODE=verify-full/u,
+    },
+    {
+      question: REACH,
+      file: 'database.go',
+      code: /firewallRule\{Type: "app"/u,
+      page: /rule type `app`/u,
+    },
+    {
+      question: PAUSE,
+      file: 'scale.go',
+      code: /return drivers\.ErrNotSupported/u,
+      page: /drivers\.ErrNotSupported/u,
+    },
+    { question: SECRETS, file: 'attach.go', code: /"type": "SECRET"/u, page: /type `SECRET`/u },
+    { question: SCALING, file: 'attach.go', code: /"instance_count": 1\b/u, page: /exactly one/u },
+  ],
+}
+
+// @obligation AC-2
+void test('AC-2: the Azure, Google Cloud and DigitalOcean pages state the capabilities their driver code fixes', () => {
+  for (const [cloud, facts] of Object.entries(stated)) {
+    const page = readFileSync(join(root, `docs/drivers/${cloud}.md`), 'utf8')
+    for (const { question, file, code, page: words } of facts) {
+      const source = readFileSync(join(root, 'runtime/internal/drivers', cloud, file), 'utf8')
+      assert.match(source, code, `${cloud}/${file} no longer holds what its page states`)
+      assert.match(answerTo(page, question), words, `${cloud}.md, "${question}"`)
+    }
+  }
+})
+
+// @obligation AC-2
+void test('AC-2: the compose proof debt and the filled pin debt are closed and name their proof', () => {
+  const all = debts()
+  const proofs: readonly (readonly [string, RegExp])[] = [
+    ['TD-01M8M1X5ZA5GCV9B4FB7N3348Y', /TestComposeCallsBetweenAgentsWithEgretStopped.*e06d02c5/u],
+    ['TD-01M8E6ZJKRWTQ2Y87CQ2532GWB', /deploy-pin\.mjs check.*bf88f352/u],
+  ]
+  for (const [id, proof] of proofs) {
+    const debt = all.find((one) => one.id === id)
+    assert.equal(debt?.status, 'closed', id)
+    assert.match(debt.closedReason, proof, id)
+  }
+  const readme = readFileSync(join(root, 'runtime/cmd/deploy/README.md'), 'utf8')
+  assert.doesNotMatch(readme, /ship empty/u)
+  const pin = readFileSync(join(root, 'runtime/cmd/deploy/runtime-pin.json'), 'utf8')
+  assert.match(pin, /@sha256:[0-9a-f]{64}/u)
 })
 
 /** The real-AWS numbers the AWS driver doc must keep open, each with its layer 3 sandbox test. */

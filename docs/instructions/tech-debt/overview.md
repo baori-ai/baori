@@ -25,7 +25,6 @@
 - [TD-01M902CFJF0X9E1HSN5N244ZFG](TD-01M902CFJF0X9E1HSN5N244ZFG.md) (gap, low): Mollie signed next-generation webhooks (X-Mollie-Signature) are not checked
 - [TD-01M902CEFP7EYPKBZF3PRA2FQE](TD-01M902CEFP7EYPKBZF3PRA2FQE.md) (gap, medium): The worker does not reconcile a call whose answer was lost: a rerun may call the connector twice
 - [TD-01M8REH1EYMWT96X8MCR7S3CG4](TD-01M8REH1EYMWT96X8MCR7S3CG4.md) (debt, low): The bundled Paqad installs its optional engines on demand from version ranges, not exact versions
-- [TD-01M8M1X5ZA5GCV9B4FB7N3348Y](TD-01M8M1X5ZA5GCV9B4FB7N3348Y.md) (bug, medium): The compose proof of calls between agents hangs on main: the caller key is read as not P-256
 - [TD-01M8KYYKNMRAZQBC5J16597C2X](TD-01M8KYYKNMRAZQBC5J16597C2X.md) (bug, low): run.parked is emitted before the parked status is saved, so an immediate parked listing can miss the run
 - [TD-01M8KYM9CZNSBP5R9NCWZ9PBK5](TD-01M8KYM9CZNSBP5R9NCWZ9PBK5.md) (gap, low): On fakes a withdraw of every sign-in still deletes the rows, so those people run as never signed in
 - [TD-01M8KYHN90EVJWVFYKJVFNC2AT](TD-01M8KYHN90EVJWVFYKJVFNC2AT.md) (gap, low): A sign-in refused at a write step still records write.sent
@@ -42,7 +41,6 @@
 - [TD-01M8HYA7ZZM43N1T6FPHE6HXQ5](TD-01M8HYA7ZZM43N1T6FPHE6HXQ5.md) (follow-up, medium): The Google Cloud driver has not been run on a live project
 - [TD-01M8HYA779X1T32KWJR856T5TZ](TD-01M8HYA779X1T32KWJR856T5TZ.md) (follow-up, medium): The Azure driver has not been run on a live subscription
 - [TD-01M8HYA6A990A9D7KFYTKCA1CP](TD-01M8HYA6A990A9D7KFYTKCA1CP.md) (follow-up, medium): Azure and Google Cloud sign in with a secret; keyless federation is not built
-- [TD-01M8E6ZJKRWTQ2Y87CQ2532GWB](TD-01M8E6ZJKRWTQ2Y87CQ2532GWB.md) (gap, medium): The owner has not yet filled the runtime pin and the Baori release key files
 - [TD-01M8CXNAPWCD855WQ4AC9QJ3N4](TD-01M8CXNAPWCD855WQ4AC9QJ3N4.md) (debt, low): Tests leave tmp-egret-* folders under packages/baori/test/__fixtures__, which feed false duplication rows
 - [TD-01M89KN1B5E2PFQKC2114GM69W](TD-01M89KN1B5E2PFQKC2114GM69W.md) (bug, low): A deployed guard tells public visitors to run npm run build
 - [TD-01M89KN0D8HCX792GX3HDX5YEK](TD-01M89KN0D8HCX792GX3HDX5YEK.md) (gap, low): The sandbox sweep skips the tables the front desk suite makes for itself
@@ -156,12 +154,12 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 153 open, 163 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 151 open, 165 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 1    |
-| medium   | 24   |
+| medium   | 22   |
 | low      | 128  |
 
 ## Re-rated as features
