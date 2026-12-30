@@ -269,7 +269,7 @@ func (s *Store) runOf(doc, plan string) (store.Run, error) {
 }
 
 func (s *Store) searchDB() runsearch.DB {
-	return runsearch.DB{Query: s.db, Rewrite: s.q}
+	return runsearch.DB{Query: s.db, Rewrite: s.q, Actor: s.d.Field("actor")}
 }
 
 // SearchRuns gives one page of the matching runs from the runs columns, newest first, marked filling while runs

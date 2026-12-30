@@ -207,7 +207,13 @@ func Dialect() sqlstore.Dialect {
 	return sqlstore.Dialect{
 		Steps: steps(), Numbered: true, HexScopes: true, AddsColumnIfMissing: true,
 		ForUpdate: " FOR UPDATE", LockWait: `SET LOCAL lock_timeout = '5s'`, Words: words(), Meaning: meaning(),
+		Field: field,
 	}
+}
+
+// field reads one field of a document as Postgres does.
+func field(name string) string {
+	return `CASE WHEN doc IS JSON OBJECT THEN COALESCE((doc::json -> '` + name + `')::text, '') ELSE '' END`
 }
 
 // verified asks for a verified certificate when the url names no TLS mode, so the password is only sent to the server

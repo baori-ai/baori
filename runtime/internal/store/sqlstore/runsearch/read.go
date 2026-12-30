@@ -3,6 +3,7 @@ package runsearch
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -14,29 +15,33 @@ type Queryer interface {
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
 
-// DB is a database and how it writes its placeholders.
+// DB is a database, how it writes its placeholders and how it reads who started a run out of the run's document.
 type DB struct {
 	Query   Queryer
 	Rewrite func(string) string
+	Actor   string
 }
 
+// scanRow reads one row. A run whose document cannot be read has no actor, and the page says that it is not recorded.
 func scanRow(rows *sql.Rows) (store.RunRow, error) {
 	var row store.RunRow
 	var created, finished int64
 	var called, unknown int
+	var actor string
 	err := rows.Scan(&row.ID, &row.Agent, &row.Status, &row.ErrorCode, &created, &finished, &row.Cost.Amount,
-		&row.Cost.Currency, &row.Cost.Tokens, &called, &unknown, &row.Order)
+		&row.Cost.Currency, &row.Cost.Tokens, &called, &unknown, &row.Order, &actor)
 	row.Created = time.Unix(0, created).UTC()
 	if finished != 0 {
 		row.Finished = time.Unix(0, finished).UTC()
 	}
 	row.Cost.Called, row.Cost.Unknown = called == 1, unknown == 1
+	_ = json.Unmarshal([]byte(actor), &row.Actor)
 	return row, err
 }
 
 // Page runs one search and gives its page.
 func (db DB) Page(ctx context.Context, q store.RunQuery) (store.RunPage, error) {
-	query, args, err := Search(q)
+	query, args, err := Search(q, db.Actor)
 	if err != nil {
 		return store.RunPage{}, err
 	}

@@ -132,9 +132,14 @@ const busyTimeout = "&_pragma=busy_timeout(5000)"
 func dialect(path string, db *sql.DB, schema [][]string) sqlstore.Dialect {
 	return sqlstore.Dialect{
 		Steps: schema, Sync: `PRAGMA synchronous = FULL`, Unsync: `PRAGMA synchronous = NORMAL`,
-		Compact: compact, Words: words(),
+		Compact: compact, Words: words(), Field: Field,
 		BeforeMigrate: func(ctx context.Context, found int) error { return backup(ctx, db, path, found) },
 	}
+}
+
+// Field is the expression that reads one field of a document as SQLite does.
+func Field(name string) string {
+	return `CASE WHEN json_valid(doc) THEN COALESCE(json_extract(doc, '$.` + name + `'), '') ELSE '' END`
 }
 
 // compact checkpoints the write-ahead log into the file, vacuums the freed pages away and empties the log again, so

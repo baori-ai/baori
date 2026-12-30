@@ -1,6 +1,7 @@
 package conformance
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
@@ -23,6 +24,24 @@ func search(t suite.T, h Harness) {
 		func(t suite.T) { countedOnce(t, fresh(t, h)) })
 	t.Run("43 AC-24 a run is found by its agent once it is created, before any event, with the same row unfiltered",
 		func(t suite.T) { foundOnceCreated(t, fresh(t, h)) })
+	t.Run("44 AC-26 a found run says who started it",
+		func(t suite.T) { saysWhoStarted(t, fresh(t, h)) })
+}
+
+func saysWhoStarted(t suite.T, s store.Store) {
+	t.Helper()
+	named, nobody := runOf("named", noon()), runOf("nobody", noon().Add(time.Second))
+	nobody.Actor = events.Actor{}
+	if err := errors.Join(s.CreateRun(named), s.CreateRun(nobody)); err != nil {
+		t.Fatal(err)
+	}
+	page, err := s.SearchRuns(store.RunQuery{})
+	if err != nil || len(page.Runs) != 2 {
+		t.Fatalf("found %+v (%v), want both runs", page, err)
+	}
+	if page.Runs[1].Actor != named.Actor || page.Runs[0].Actor != nobody.Actor {
+		t.Errorf("the rows say %+v and %+v started them", page.Runs[1].Actor, page.Runs[0].Actor)
+	}
 }
 
 // foundOnceCreated creates a run that appends no RUN_STARTED, as a knowledge sync does.

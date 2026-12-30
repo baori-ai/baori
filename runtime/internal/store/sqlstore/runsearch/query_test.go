@@ -18,7 +18,7 @@ func TestAC22EveryFilterIsABoundParameterAndTheCursorIsKeyset(t *testing.T) {
 	query, args, err := runsearch.Search(store.RunQuery{
 		Agent: "refund'; DROP TABLE runs; --", Status: "failed", Code: "x", From: at, To: at,
 		Agents: []string{agentName, "triage"}, Cursor: cursor, Limit: 500,
-	})
+	}, `''`)
 	if err != nil || strings.Contains(query, "DROP") || len(args) != 11 || args[len(args)-1] != store.PageSize+1 {
 		t.Fatalf("query %s args %v (%v)", query, args, err)
 	}
@@ -28,7 +28,7 @@ func TestAC22EveryFilterIsABoundParameterAndTheCursorIsKeyset(t *testing.T) {
 }
 
 func TestAC23AForgedCursorAndTheCodesListAreChecked(t *testing.T) {
-	if _, _, err := runsearch.Search(store.RunQuery{Cursor: "not-a-cursor"}); err == nil {
+	if _, _, err := runsearch.Search(store.RunQuery{Cursor: "not-a-cursor"}, `''`); err == nil {
 		t.Fatal("a forged cursor was accepted")
 	}
 	codes, codeArgs := runsearch.Codes([]string{agentName})

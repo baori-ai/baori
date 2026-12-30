@@ -43,6 +43,9 @@ type Dialect struct {
 	BeforeMigrate func(ctx context.Context, found int) error
 	// HexScopes keeps a repeat scope as hex, for an engine whose text refuses the NUL a scope holds.
 	HexScopes bool
+	// Field is the expression that takes one field out of a row's document inside the database, as JSON text, and empty
+	// text when the document has no such field or cannot be read. With none, no field is read.
+	Field func(name string) string
 	// Words is how the knowledge driver searches passages by words.
 	Words Words
 	// Meaning is how it searches by meaning; nil searches by words only.
@@ -66,6 +69,9 @@ var ErrWrite = errors.New("the store could not save it")
 // New brings the database's schema to this guard's version and gives the store over it. A schema ahead of this guard
 // is refused with a sentence and left as it is.
 func New(ctx context.Context, db *sql.DB, name string, d Dialect) (*Store, error) {
+	if d.Field == nil {
+		d.Field = func(string) string { return `''` }
+	}
 	s := &Store{db: db, d: d, name: name}
 	if err := s.migrate(ctx); err != nil {
 		return nil, err

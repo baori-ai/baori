@@ -28,11 +28,12 @@ func searchDB(t *testing.T) (*sql.DB, runsearch.DB) {
 	}
 	if _, err := db.ExecContext(context.Background(), `INSERT INTO runs (id, status, created, doc, plan, agent,
 		error_code, finished, cost_amount, currency, tokens, cost_called, filled) VALUES
-		('r1', 'failed', 10, '{}', '{}', 'refund', 'x', 20, 0.5, 'EUR', 9, 1, 1),
+		('r1', 'failed', 10, '{"actor":{"kind":"user","name":"ann"}}', '{}', 'refund', 'x', 20, 0.5, 'EUR', 9, 1, 1),
 		('r2', 'completed', 11, '{}', '{}', 'refund', NULL, NULL, 0, NULL, 0, 0, 0)`); err != nil {
 		t.Fatal(err)
 	}
-	return db, runsearch.DB{Query: db, Rewrite: func(query string) string { return query }}
+	plain := func(query string) string { return query }
+	return db, runsearch.DB{Query: db, Rewrite: plain, Actor: `COALESCE(json_extract(doc, '$.actor'), '')`}
 }
 
 func TestAC22APageCodesAndUnfilledRunsAreReadFromTheColumns(t *testing.T) {
@@ -45,6 +46,14 @@ func TestAC22APageCodesAndUnfilledRunsAreReadFromTheColumns(t *testing.T) {
 	next, err := search.Page(ctx, store.RunQuery{Cursor: page.Next})
 	if err != nil || len(next.Runs) != 1 || next.Runs[0].Cost.Amount != 0.5 || next.Runs[0].Finished.IsZero() {
 		t.Fatalf("next %+v (%v)", next, err)
+	}
+}
+
+func TestAC26APageSaysWhoStartedEachRunAndNobodyWhenTheRunNamesNobody(t *testing.T) {
+	_, search := searchDB(t)
+	page, err := search.Page(context.Background(), store.RunQuery{})
+	if err != nil || len(page.Runs) != 2 || page.Runs[1].Actor.Name != "ann" || page.Runs[0].Actor.Kind != "" {
+		t.Fatalf("page %+v (%v)", page, err)
 	}
 }
 

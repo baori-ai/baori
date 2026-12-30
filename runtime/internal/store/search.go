@@ -55,7 +55,9 @@ type RunRow struct {
 	Cost      RunCost   `json:"cost"`
 	Mode      string    `json:"mode,omitempty"`
 	Entry     string    `json:"entry,omitempty"`
-	Order     int64     `json:"-"`
+	// Actor is who started the run.
+	Actor events.Actor `json:"actor,omitzero"`
+	Order int64        `json:"-"`
 }
 
 // RunPage is one page of a search, the cursor of the next page empty on the last. Filling is true while runs stored
@@ -114,7 +116,7 @@ func ReadCursor(cursor string) (int64, int64, error) {
 func Summarise(run Run, stored []Event) RunRow {
 	row := RunRow{
 		ID: run.ID, Agent: run.Agent, Status: run.Status, Created: run.Created.UTC(), Mode: run.Mode,
-		Entry: run.Entry,
+		Entry: run.Entry, Actor: run.Actor,
 	}
 	seen := map[string]bool{}
 	for _, event := range stored {
