@@ -232,11 +232,15 @@ func (l Loop) post(ctx context.Context, id, kind, contentType string, body []byt
 
 func (l Loop) url(rest string) string { return "http://" + l.API + invocation + rest }
 
+// client is the client the guard and the Runtime API are called with. It follows no redirect: one the guard answers,
+// as the console's sign-in does, is the caller's to follow.
 func (l Loop) client() *http.Client {
+	client := http.Client{}
 	if l.Client != nil {
-		return l.Client
+		client = *l.Client
 	}
-	return &http.Client{}
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return &client
 }
 
 func (l Loop) now() time.Time {

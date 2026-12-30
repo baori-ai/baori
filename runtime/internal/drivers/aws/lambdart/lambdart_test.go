@@ -16,9 +16,11 @@ import (
 )
 
 const (
-	fixed    = `{"answered":true}`
-	sourceIP = "203.0.113.7"
-	jsonType = "application/json"
+	fixed      = `{"answered":true}`
+	sourceIP   = "203.0.113.7"
+	jsonType   = "application/json"
+	typeHeader = "content-type"
+	runsPath   = "/api/runs"
 	// fieldMethod is where payload 2.0 names the HTTP method.
 	fieldMethod = "method"
 	// fieldSource is where payload 2.0 names the caller's address.
@@ -77,20 +79,20 @@ func TestAC1AFunctionAddressRequestReachesTheGuardWithItsKeyAndWithoutSigningOrH
 		bodies <- string(body)
 	})
 	api := newFakeAPI(t, queued{id: "a1", event: urlEvent(t, func(e map[string]any) {
-		e["rawPath"], e["rawQueryString"] = "/api/runs", "wait=20"
+		e["rawPath"], e["rawQueryString"] = runsPath, "wait=20"
 		e["body"], e["isBase64Encoded"] = base64.StdEncoding.EncodeToString([]byte(`{"agent":"refund"}`)), true
 		e["cookies"] = []string{"a=1", "b=2"}
 		e["headers"] = map[string]string{
 			"authorization": "AWS4-HMAC-SHA256 Credential=fake", "x-amz-date": "20261124T120000Z",
 			"x-amz-security-token": "fake-token", "x-amz-content-sha256": "fake", "connection": "keep-alive",
-			"proxy-authorization": "fake", "content-type": jsonType, proxied.Header: "10.0.0.1",
+			"proxy-authorization": "fake", typeHeader: jsonType, proxied.Header: "10.0.0.1",
 			"baori-authorization": "Bearer fake-guard-key",
 		}
 		e["requestContext"].(map[string]any)["http"] = map[string]string{fieldMethod: "POST", fieldSource: sourceIP}
 	})})
 	once(t, loop(api, g))
 	r, body := <-seen, <-bodies
-	if r.Method != http.MethodPost || r.URL.Path != "/api/runs" || r.URL.RawQuery != "wait=20" ||
+	if r.Method != http.MethodPost || r.URL.Path != runsPath || r.URL.RawQuery != "wait=20" ||
 		body != `{"agent":"refund"}` || !strings.HasPrefix(r.Host, "127.0.0.1:") {
 		t.Fatalf("the guard got %s %s?%s %q on %s", r.Method, r.URL.Path, r.URL.RawQuery, body, r.Host)
 	}

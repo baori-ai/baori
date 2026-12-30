@@ -18,6 +18,19 @@ const Header = "Baori-Caller-Address"
 // header, as the function address does with an AWS signature; the proxy hands it to the guard as Authorization.
 const KeyHeader = "Baori-Authorization"
 
+// HostHeader carries the domain the caller reached the proxy at, as the proxy itself knows it.
+const HostHeader = "Baori-Caller-Host"
+
+// Host gives the host the caller reached: the one a loopback proxy named beside the caller's address, else the
+// request's own.
+func Host(r *http.Request) string {
+	named := r.Header.Get(HostHeader)
+	if _, forwarded := Caller(r); !forwarded || named == "" {
+		return r.Host
+	}
+	return named
+}
+
 // Caller gives the address a loopback proxy named for the request, and whether there is one. The header counts only
 // on a loopback connection; from any other connection, or when it is not an address, it is ignored.
 func Caller(r *http.Request) (netip.Addr, bool) {

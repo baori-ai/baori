@@ -79,7 +79,7 @@ func (e event) socket() bool {
 func forwarded(name string) bool {
 	switch name {
 	case "Connection", "Keep-Alive", "Transfer-Encoding", "Upgrade", "Te", "Trailer", "Host", "Content-Length",
-		"Authorization", "X-Amz-Date", "X-Amz-Security-Token", "X-Amz-Content-Sha256", proxied.KeyHeader:
+		"Authorization", "X-Amz-Date", "X-Amz-Security-Token", "X-Amz-Content-Sha256", proxied.KeyHeader, proxied.HostHeader:
 		return false
 	}
 	return !strings.HasPrefix(name, "Proxy-")
@@ -88,7 +88,7 @@ func forwarded(name string) bool {
 // request builds the guard request the event names, refusing a path that does not start with "/", which could
 // otherwise name another host: its method, raw path and query and body, its headers less the
 // dropped ones, the guard key the caller sent in proxied.KeyHeader as Authorization, its cookies, and the caller's own
-// address in proxied.Header in place of any the caller sent.
+// address and the domain it called in proxied.Header and proxied.HostHeader, in place of any the caller sent.
 func (e event) request(ctx context.Context, guard string) (*http.Request, error) {
 	body := e.Body
 	if e.Base64 {
@@ -114,11 +114,13 @@ func (e event) request(ctx context.Context, guard string) (*http.Request, error)
 			req.Header.Set(canonical, value)
 		}
 	}
-	if key := e.header(proxied.KeyHeader); key != "" {
-		req.Header.Set("Authorization", key)
-	}
-	if len(e.Cookies) > 0 {
-		req.Header.Set("Cookie", strings.Join(e.Cookies, "; "))
+	for name, value := range map[string]string{
+		"Authorization": e.header(proxied.KeyHeader), "Cookie": strings.Join(e.Cookies, "; "),
+		proxied.HostHeader: e.Context.DomainName,
+	} {
+		if value != "" {
+			req.Header.Set(name, value)
+		}
 	}
 	req.Header.Set(proxied.Header, e.Context.HTTP.SourceIP)
 	return req, nil
