@@ -52,6 +52,15 @@ type Function struct {
 	Update     string     `json:"LastUpdateStatus"`
 	VpcConfig  *vpcConfig `json:"VpcConfig"`
 	PackageTyp string     `json:"PackageType"`
+	Settings   settings   `json:"Environment"`
+}
+
+// settings are the environment variables of a function, or the code of why AWS could not read them back.
+type settings struct {
+	Variables map[string]string `json:"Variables"`
+	Error     *struct {
+		Code string `json:"ErrorCode"`
+	} `json:"Error"`
 }
 
 type vpcConfig struct {

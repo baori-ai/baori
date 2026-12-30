@@ -1,13 +1,11 @@
-package driver
+// Package estimate works out what an environment on AWS costs a month, from list prices and its scaling alone.
+package estimate
 
 import (
-	"context"
 	"math"
 	"strconv"
-	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
-	"github.com/baori-ai/baori/runtime/internal/scheduler"
 )
 
 // The list prices an estimate is worked out from, in US dollars, for x86 Lambda in us-east-1 as published on
@@ -30,20 +28,11 @@ const (
 	basisAssumedCallsLines = " calls a month of "
 )
 
-func (d *Driver) now() time.Time {
-	if d.cfg.Clock == nil {
-		return scheduler.SystemClock{}.Now()
-	}
-	return d.cfg.Clock.Now()
-}
-
-// EstimateCost works out a monthly estimate from the scaling alone, labelled as an estimate, with every assumption
+// Monthly works out a monthly estimate from the scaling alone, labelled as an estimate, with every assumption
 // in its basis. It reads nothing from the account. Every region is priced at the us-east-1 list prices, which the
 // first line of the basis names and deploy prints in the estimate line, and the figure is rounded to the cent, so
 // the JSON and every consumer get the same rounded value.
-func (d *Driver) EstimateCost(
-	_ context.Context, _ drivers.EnvironmentRef, scaling drivers.Scaling,
-) (drivers.Estimate, error) {
+func Monthly(scaling drivers.Scaling) drivers.Estimate {
 	memory := scaling.MemoryMB
 	if memory <= 0 {
 		memory = defaultMemoryMB
@@ -61,7 +50,7 @@ func (d *Driver) EstimateCost(
 				" seconds each, with two front desk writes per call",
 			basisNotIncludedLine,
 		},
-	}, nil
+	}
 }
 
 // cents rounds a figure to the cent, half a cent up. It rounds to a millionth first, so a figure such as 1.005, which

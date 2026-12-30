@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/release"
 )
 
 // Version is one published version of the function and the image digest it was published for.
@@ -32,7 +34,7 @@ func (c Client) Release(ctx context.Context, name, imageURI, digest string) (str
 		nil); err != nil {
 		return "", err
 	}
-	if _, err := c.Settled(ctx, name); err != nil {
+	if err := c.nameRelease(ctx, name, digest); err != nil {
 		return "", err
 	}
 	var published Version
@@ -41,13 +43,46 @@ func (c Client) Release(ctx context.Context, name, imageURI, digest string) (str
 	return published.Version, err
 }
 
-// Versions lists the function's versions.
-func (c Client) Versions(ctx context.Context, name string) ([]Version, error) {
-	var listed struct {
-		Versions []Version `json:"Versions"`
+// nameRelease puts the release digest among the function's settings, which AWS replaces as a whole, so the version
+// published next keeps every other setting and says which release it is. Settings AWS cannot read back are left alone
+// and the release stops.
+func (c Client) nameRelease(ctx context.Context, name, digest string) error {
+	function, err := c.Settled(ctx, name)
+	if err != nil {
+		return err
 	}
-	err := c.rest(ctx, http.MethodGet, functions+name+"/versions", nil, nil, &listed)
-	return listed.Versions, err
+	if function.Settings.Error != nil {
+		return fmt.Errorf("the settings of the function %s cannot be read back (%s), so the release was not published", name,
+			function.Settings.Error.Code)
+	}
+	variables := map[string]string{}
+	maps.Copy(variables, function.Settings.Variables)
+	variables[release.DigestSetting] = digest
+	if err := c.rest(ctx, http.MethodPut, functions+name+"/configuration", nil,
+		map[string]any{"Environment": map[string]any{"Variables": variables}}, nil); err != nil {
+		return err
+	}
+	_, err = c.Settled(ctx, name)
+	return err
+}
+
+// Versions lists the function's versions, oldest first, every page of them: AWS gives 50 at most in one.
+func (c Client) Versions(ctx context.Context, name string) ([]Version, error) {
+	all, query := []Version{}, url.Values{}
+	for {
+		var listed struct {
+			Versions []Version `json:"Versions"`
+			Next     string    `json:"NextMarker"`
+		}
+		if err := c.rest(ctx, http.MethodGet, functions+name+"/versions", query, nil, &listed); err != nil {
+			return nil, err
+		}
+		all = append(all, listed.Versions...)
+		if listed.Next == "" {
+			return all, nil
+		}
+		query = url.Values{"Marker": {listed.Next}}
+	}
 }
 
 // Point sets the live alias to the version, creating the alias the first time.

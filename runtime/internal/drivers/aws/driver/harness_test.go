@@ -12,9 +12,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/pins"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivertest"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 )
@@ -164,16 +166,18 @@ func newHarnessOn(
 	return h
 }
 
-func (h *harness) pins(_ context.Context, _ drivers.EnvironmentRef) ([]string, error) {
+func (h *harness) pins(_ context.Context, _ drivers.EnvironmentRef) (contract.PinnedRuns, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	list := []string{}
+	held := pins.None()
 	for digest, on := range h.pinned {
 		if on {
-			list = append(list, digest)
+			held.Releases = append(held.Releases, contract.PinnedRunsPinnedReleaseDef{
+				ReleaseDigest: contract.Digest(digest), Runs: 1, OldestStartedAt: "2026-12-28T08:15:00Z",
+			})
 		}
 	}
-	return list, nil
+	return held, nil
 }
 
 func (h *harness) setup(t drivertest.T, trusted *drivertest.Signer, name string) drivertest.Setup {
@@ -184,9 +188,11 @@ func (h *harness) setup(t drivertest.T, trusted *drivertest.Signer, name string)
 		Environment: drivers.Environment{Name: envName, Company: name, Tags: map[string]string{"tier": "p"}},
 		PresentID:   "baori-acme-production-bcf72b97",
 		Repository:  "registry.example/acme/agent", Trusted: trusted, Other: drivertest.NewSigner(t),
-		Pin:      func(digest string) { h.mu.Lock(); h.pinned[digest] = true; h.mu.Unlock() },
-		Unpin:    func(digest string) { h.mu.Lock(); h.pinned[digest] = false; h.mu.Unlock() },
-		Rollback: h.driver.Rollback,
+		Pin:   func(digest string) { h.mu.Lock(); h.pinned[digest] = true; h.mu.Unlock() },
+		Unpin: func(digest string) { h.mu.Lock(); h.pinned[digest] = false; h.mu.Unlock() },
+		Rollback: func(ctx context.Context, environment drivers.EnvironmentRef) (drivers.Release, error) {
+			return h.driver.RollbackTo(ctx, environment, drivertest.Digest(1))
+		},
 		Current: func(environment drivers.EnvironmentRef) string {
 			current, _ := h.driver.Current(t.Context(), environment)
 			return current

@@ -239,8 +239,16 @@ copied from the location's shared role.
 
 Each signed image becomes a published Lambda version whose description is its digest; publishing the same digest again
 gives the version it already has. Versions are never deleted, so a version a run pins is always kept and listed in
-`Release.Kept`. Rollback points the live alias at the newest earlier version a run still pins. `Remove` refuses with
-`ErrPinned` while a run pins a version, since the function's versions go with it.
+`Release.Kept`. A rollback goes only to a release you name from the kept record, never to a version because a run waits
+on it. `Remove` refuses with `ErrPinned`, how many runs are not finished and when the oldest started, since the
+function's versions go with it. When nobody can say, it refuses too.
+
+Before it publishes a version, a deploy puts the release digest in the function's settings as `BAORI_RELEASE_DIGEST`.
+Each run then records what it started on: the release digest, the function version and the schema version of the store.
+An update never changes them. A run from before this has none of the three and is counted as unrecorded. The gate, and
+`baori deploy`, ask the environment's own guard which releases runs that are not finished need; `guard pins` prints the
+same on any store. The answer holds release digests, counts and times only, at most 100 releases, never a run. If the
+guard cannot answer, a deploy goes on and names no kept release, since a deploy may be what repairs that guard.
 
 For the project agent image (below), rollback needs no rebuild (change 01M8HT3D7RWRDKE506V8H6E9JV, 28 November 2026,
 ruling OQ-H). Each deploy writes `.baori/releases/aws-<environment>.json` in the project, newest 10 releases, each with
@@ -267,7 +275,7 @@ An older guard still reads runs that carry the new optional `delivery` field.
 one of them fails. It then gives what it stopped and the data it kept, and an error matching `driver.ErrNotStopped`
 that names each piece it could not stop and why. A piece already gone counts as stopped, so running `Remove` again
 finishes what a failure left. It keeps the bucket, the desk table, the memory key and the run database, lists as kept
-only the table and memory key that exist, and refuses with `ErrPinned`, touching nothing, while a run pins a version.
+only the table and memory key that exist, and refuses with `ErrPinned`, touching nothing, while a run is not finished.
 Finding an API by name reads every page of the account's APIs, so an account with many environments loses none.
 
 `AttachEnvironment` undoes nothing when a step fails: an attach run again on a working environment must never tear it

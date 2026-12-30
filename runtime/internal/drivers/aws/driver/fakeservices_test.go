@@ -48,12 +48,13 @@ func (f *fakeAWS) lambda(operation string, r *http.Request, in map[string]any, _
 		return http.StatusOK, map[string]any{"Configuration": map[string]any{
 			"FunctionArn": "arn:fn:" + last(r, 0), "State": "Active", "LastUpdateStatus": "Successful",
 			"MemorySize": held.config["MemorySize"], "VpcConfig": held.config["VpcConfig"], "PackageType": "Image",
+			"Environment": held.config["Environment"],
 		}, "Code": map[string]string{"ImageUri": held.image}}, true
 	case "DELETE 2015-03-31 functions":
 		delete(f.functions, last(r, 0))
 		return http.StatusNoContent, map[string]any{}, true
 	case "PUT 2015-03-31 functions configuration":
-		f.functions[last(r, 1)].config["MemorySize"] = in["MemorySize"]
+		maps.Copy(f.functions[last(r, 1)].config, in)
 		return http.StatusOK, map[string]any{}, true
 	case "PUT 2017-10-31 functions concurrency":
 		lanes := int(in["ReservedConcurrentExecutions"].(float64))
@@ -110,6 +111,15 @@ func (f *fakeAWS) invoke(body []byte) (int, any, bool) {
 	return status, answer, true
 }
 
+// publish keeps a version of the function as its settings stand, and gives its number.
+func (f *function) publish(in map[string]any) string {
+	version := strconv.Itoa(len(f.versions) + 1)
+	description, _ := in["Description"].(string)
+	f.versions = append(f.versions, map[string]string{"Version": version, "Description": description})
+	f.settings = append(f.settings, f.config["Environment"])
+	return version
+}
+
 //nolint:gocyclo // one scenario, read top to bottom
 func (f *fakeAWS) lambdaVersions(operation string, r *http.Request, in map[string]any, body []byte) (int, any, bool) {
 	switch operation {
@@ -118,10 +128,7 @@ func (f *fakeAWS) lambdaVersions(operation string, r *http.Request, in map[strin
 		return http.StatusOK, map[string]any{}, true
 	case "POST 2015-03-31 functions versions":
 		held := f.functions[last(r, 1)]
-		version := strconv.Itoa(len(held.versions) + 1)
-		description, _ := in["Description"].(string)
-		held.versions = append(held.versions, map[string]string{"Version": version, "Description": description})
-		return http.StatusCreated, map[string]string{"Version": version}, true
+		return http.StatusCreated, map[string]string{"Version": held.publish(in)}, true
 	case "GET 2015-03-31 functions versions":
 		return http.StatusOK, map[string]any{"Versions": f.functions[last(r, 1)].versions}, true
 	case opPostAlias, "PUT 2015-03-31 functions aliases":

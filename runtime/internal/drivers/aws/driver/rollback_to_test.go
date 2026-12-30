@@ -54,10 +54,6 @@ func TestAC30RollbackToADigestNoVersionHoldsIsRefusedNamingTheRecovery(t *testin
 			t.Errorf("AC-30 a rollback to %q gave %v", digest, err)
 		}
 	}
-	if _, err := h.driver.Rollback(context.Background(), ref); !errors.Is(err, driver.ErrNothingKept) ||
-		!strings.Contains(err.Error(), driver.Recovery) {
-		t.Errorf("AC-30 nothing kept did not name the recovery: %v", err)
-	}
 }
 
 func TestAC30RollbackToRefusedReadsAndUnknownEnvironmentsStopBeforeAnyChange(t *testing.T) {

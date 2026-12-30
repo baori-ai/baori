@@ -55,6 +55,7 @@ func (f *flagStore) SetControl(state store.ControlState, record store.ControlRec
 type stopRig struct {
 	fake    *fakeAWS
 	driver  drivers.Stopper
+	harness *harness
 	ref     drivers.EnvironmentRef
 	kept    *flagStore
 	service *controls.Service
@@ -72,7 +73,9 @@ func newStopRig(t *testing.T, earlier int) *stopRig {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = opened.Close() })
-	r := &stopRig{fake: fake, driver: h.driver, ref: ref, stub: workertest.New(), kept: &flagStore{Store: opened}}
+	r := &stopRig{
+		fake: fake, driver: h.driver, harness: h, ref: ref, stub: workertest.New(), kept: &flagStore{Store: opened},
+	}
 	r.kept.lanesAtFlag = func() { r.atFlag = append(r.atFlag, r.lanes()) }
 	if earlier >= 0 {
 		fake.functions[ref.ID].lanes = &earlier

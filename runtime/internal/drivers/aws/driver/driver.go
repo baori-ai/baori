@@ -12,7 +12,9 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws"
@@ -53,8 +55,9 @@ type Config struct {
 	BaseImage string
 	// Lifecycle is the object store lifecycle the customer chose; empty is s3.DefaultRules.
 	Lifecycle []s3.Rule
-	// Pinned gives the image digests runs of the environment still pin; nil pins nothing.
-	Pinned func(ctx context.Context, environment drivers.EnvironmentRef) ([]string, error)
+	// Pinned gives what the runs of the environment that are not finished need; nil asks the environment's own guard,
+	// which reads it from the run database.
+	Pinned func(ctx context.Context, environment drivers.EnvironmentRef) (contract.PinnedRuns, error)
 	// MemoryKey makes the memory key an attach stores; nil is secrets.MemoryKey.
 	MemoryKey func() (string, error)
 	// Log names each role the permissions boundary is attached to; nil is slog.Default().
@@ -89,16 +92,17 @@ func New(cfg Config) (*Driver, error) {
 	if len(cfg.Lifecycle) == 0 {
 		cfg.Lifecycle = s3.DefaultRules()
 	}
-	if cfg.Pinned == nil {
-		cfg.Pinned = func(context.Context, drivers.EnvironmentRef) ([]string, error) { return nil, nil }
-	}
 	if cfg.MemoryKey == nil {
 		cfg.MemoryKey = secrets.MemoryKey
 	}
 	if cfg.Log == nil {
 		cfg.Log = slog.Default()
 	}
-	return &Driver{cfg: cfg, credentials: read, board: &waking.Board{}}, nil
+	made := &Driver{cfg: cfg, credentials: read, board: &waking.Board{}}
+	if cfg.Pinned == nil {
+		made.cfg.Pinned = made.askPins
+	}
+	return made, nil
 }
 
 func (d *Driver) client(region, host, service string) *call.Client {
@@ -106,6 +110,13 @@ func (d *Driver) client(region, host, service string) *call.Client {
 		Settings: aws.From(d.cfg.Env, region), Host: host, Service: service, Credentials: d.credentials,
 		HTTP: d.cfg.HTTP, Clock: d.cfg.Clock, Retry: d.cfg.Retry,
 	}
+}
+
+func (d *Driver) now() time.Time {
+	if d.cfg.Clock == nil {
+		return scheduler.SystemClock{}.Now()
+	}
+	return d.cfg.Clock.Now()
 }
 
 // place is a location read back: the account and the region.

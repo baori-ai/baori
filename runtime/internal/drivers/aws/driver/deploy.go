@@ -4,14 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"slices"
 
+	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/controls/capacity"
-
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/apigw"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambda"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambdart"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/pins"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
@@ -37,6 +39,11 @@ func (d *Driver) Deploy(
 	if err != nil {
 		return drivers.Release{}, err
 	}
+	held, err := d.cfg.Pinned(ctx, environment)
+	if err != nil {
+		d.cfg.Log.Warn("the waiting runs could not be read before the deploy, so the releases they need are not listed",
+			slog.String("environment", n.env), slog.String("error", err.Error()))
+	}
 	functions := d.functions(n)
 	version, err := functions.Release(ctx, n.function(), reference, image.Digest)
 	if err != nil {
@@ -54,7 +61,7 @@ func (d *Driver) Deploy(
 	if err := d.allowDoors(ctx, n, functions); err != nil {
 		return drivers.Release{}, err
 	}
-	kept, err := d.kept(ctx, environment, functions, n, image.Digest)
+	kept, err := d.kept(ctx, functions, n, image.Digest, held)
 	return drivers.Release{Digest: image.Digest, Kept: kept}, err
 }
 
@@ -75,11 +82,11 @@ func (d *Driver) allowDoors(ctx context.Context, n names, functions lambda.Clien
 
 // kept lists the earlier digests runs still pin that the function still holds as versions.
 func (d *Driver) kept(
-	ctx context.Context, environment drivers.EnvironmentRef, functions lambda.Client, n names, current string,
+	ctx context.Context, functions lambda.Client, n names, current string, held contract.PinnedRuns,
 ) ([]string, error) {
-	pinned, err := d.cfg.Pinned(ctx, environment)
-	if err != nil || len(pinned) == 0 {
-		return []string{}, err
+	pinned := pins.Digests(held)
+	if len(pinned) == 0 {
+		return []string{}, nil
 	}
 	versions, err := functions.Versions(ctx, n.function())
 	if err != nil {

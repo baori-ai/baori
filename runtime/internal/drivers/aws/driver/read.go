@@ -11,9 +11,10 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/apigw"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/estimate"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/frontdesk"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/pins"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/secrets"
-	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 )
 
 // The health codes.
@@ -62,6 +63,13 @@ func (d *Driver) Metrics(ctx context.Context, environment drivers.EnvironmentRef
 	}
 	lanes, err := functions.LanesOf(ctx, n.function())
 	return drivers.Metrics{"memory_mb": float64(function.MemoryMB), "lanes": float64(lanes)}, err
+}
+
+// EstimateCost gives a monthly estimate from the scaling alone. It reads nothing from the account.
+func (*Driver) EstimateCost(
+	_ context.Context, _ drivers.EnvironmentRef, scaling drivers.Scaling,
+) (drivers.Estimate, error) {
+	return estimate.Monthly(scaling), nil
 }
 
 // Inventory lists every resource of the location this driver tagged, by the tagging API.
@@ -120,14 +128,19 @@ var ErrNotStopped = errors.New("the AWS environment was not fully removed")
 // Remove stops what runs (the schedules, the front door and WebSocket API, and the function) and keeps every piece of
 // data: the object store, the front desk table, the secrets path with the memory key and the run database. It tries
 // every piece even when one fails, and then returns what it stopped and kept with an error matching ErrNotStopped that
-// names each piece it could not stop. It refuses, touching nothing, while a run still pins a version, since the
-// function's versions go with it. It also cleans up after an attach that failed part way.
+// names each piece it could not stop. It refuses, touching nothing, with a drivers.RunsWaitingError while a run is not
+// finished, or when nobody can say, since the function's versions go with it. It
+// also cleans up after an attach that failed part way.
 func (d *Driver) Remove(ctx context.Context, environment drivers.EnvironmentRef) (drivers.Removed, error) {
 	n, err := namesOf(environment)
 	if err != nil {
 		return drivers.Removed{}, err
 	}
-	if err := drivercommon.Unpinned(ctx, d.cfg.Pinned, environment); err != nil {
+	held, err := d.cfg.Pinned(ctx, environment)
+	if err != nil {
+		return drivers.Removed{}, err
+	}
+	if err := pins.NoneLeft(held); err != nil {
 		return drivers.Removed{}, err
 	}
 	stopped, failed := d.stopAll(ctx, n)

@@ -173,3 +173,23 @@ func TestReleaseStepsReportRefusals(t *testing.T) {
 		}
 	}
 }
+
+func TestEveryPageOfVersionsIsReadAndSettingsThatDoNotReadBackStopARelease(t *testing.T) {
+	_, client := serve(t, map[string][]reply{
+		"GET " + fn + "/versions": {
+			{status: 200, body: `{"Versions":[{"Version":"1","Description":"sha256:1"}],"NextMarker":"m"}`},
+			{status: 200, body: `{"Versions":[{"Version":"2","Description":"sha256:2"}]}`},
+		},
+		"GET " + fn: {{status: 200, body: `{"Configuration":{"State":"Active","LastUpdateStatus":"Successful",` +
+			`"Environment":{"Error":{"ErrorCode":"AccessDeniedException"}}}}`}},
+	})
+	c := lambda.Client{Call: client}
+	versions, err := c.Versions(context.Background(), "f")
+	if err != nil || len(versions) != 2 || versions[1].Version != "2" {
+		t.Fatalf("the versions are %+v, %v, want both pages", versions, err)
+	}
+	if _, err := c.Release(context.Background(), "f", "r@sha256:3", "sha256:3"); err == nil ||
+		!strings.Contains(err.Error(), "cannot be read back (AccessDeniedException)") {
+		t.Fatalf("a release over settings nobody could read gave %v", err)
+	}
+}

@@ -55,7 +55,7 @@ func TestAnUnknownLocationOrEnvironmentIsRefusedBeforeAnyCall(t *testing.T) {
 		_, healthErr := d.Health(ctx, ref)
 		_, metricsErr := d.Metrics(ctx, ref)
 		_, removeErr := d.Remove(ctx, ref)
-		_, rollbackErr := d.Rollback(ctx, ref)
+		_, rollbackErr := d.RollbackTo(ctx, ref, "")
 		_, currentErr := d.Current(ctx, ref)
 		_, attachErr := d.AttachEnvironment(ctx, ref.Location, drivers.Environment{})
 		for _, err := range []error{
@@ -252,12 +252,9 @@ func TestRepeatingWakesAreArmedOnTheirCadence(t *testing.T) {
 	}
 }
 
-func TestADeployIsRefusedWithNoKeyAndARollbackWithNothingKept(t *testing.T) {
+func TestADeployIsRefusedWithNoKey(t *testing.T) {
 	fake, h, ref := deployed(t)
 	ctx := context.Background()
-	if _, err := h.driver.Rollback(ctx, ref); !errors.Is(err, driver.ErrNothingKept) {
-		t.Fatalf("a rollback with nothing kept gave %v", err)
-	}
 	unkeyed, _ := driver.New(driver.Config{Env: env(fake.url)})
 	if _, err := unkeyed.Deploy(ctx, ref, drivers.ImageRef{}); !errors.Is(err, imagesig.ErrNoKey) {
 		t.Fatalf("a driver with no key deployed: %v", err)

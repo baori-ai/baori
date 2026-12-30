@@ -1,4 +1,4 @@
-package driver
+package estimate
 
 import (
 	"testing"
@@ -21,11 +21,7 @@ func TestAC39TheEstimateRoundsHalfACentUpAndZeroToZero(t *testing.T) {
 // Covers AC-40
 // Covers AC-38
 func TestAC40AC38TheEstimateThatPrinted3Point6033IsRoundedAndNamesUSEast1Prices(t *testing.T) {
-	estimate, err := (&Driver{}).EstimateCost(t.Context(), drivers.EnvironmentRef{ID: "eu-west-3"},
-		drivers.Scaling{Lanes: 1, MemoryMB: 1024})
-	if err != nil {
-		t.Fatal(err)
-	}
+	estimate := Monthly(drivers.Scaling{Lanes: 1, MemoryMB: 1024})
 	if estimate.Monthly != 3.6 || estimate.Basis[0] != "x86 Lambda list prices in us-east-1 on 21 November 2026" {
 		t.Fatalf("the estimate is %+v", estimate)
 	}

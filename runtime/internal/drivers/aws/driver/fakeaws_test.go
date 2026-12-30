@@ -67,6 +67,8 @@ type function struct {
 	// address is the function address of the live alias: its qualifier, sign-in and invoke mode.
 	address  map[string]string
 	versions []map[string]string
+	// settings are the environment variables each version was published with.
+	settings []any
 	alias    string
 	// words is the live alias's description.
 	words string

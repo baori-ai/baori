@@ -2,7 +2,10 @@ package drivers
 
 import (
 	"context"
+	"fmt"
 	"time"
+
+	"github.com/baori-ai/baori/runtime/internal/contract"
 )
 
 // The two ways a run database rests: SleepPause lets it pause when idle, SleepStayAwake keeps it on.
@@ -66,6 +69,25 @@ type Stopper interface {
 	RaiseStop(ctx context.Context, environment EnvironmentRef, asked Asked) (StopHalves, error)
 	ReleaseStop(ctx context.Context, environment EnvironmentRef, asked Asked) (StopHalves, error)
 }
+
+// PinReader is a driver that says what the runs of an environment that are not finished need: counts, times and release
+// digests only.
+type PinReader interface {
+	ReadPins(ctx context.Context, environment EnvironmentRef) (contract.PinnedRuns, error)
+}
+
+// RunsWaitingError refuses to take away what runs that are not finished still need. It matches ErrPinned.
+type RunsWaitingError struct {
+	Runs   int64
+	Oldest string
+}
+
+func (e *RunsWaitingError) Error() string {
+	return fmt.Sprintf("%s: %d not finished, the oldest started at %s", ErrPinned.Error(), e.Runs, e.Oldest)
+}
+
+// Unwrap gives ErrPinned.
+func (*RunsWaitingError) Unwrap() error { return ErrPinned }
 
 // MissingRightError is an operation the cloud refused because the gate's role lacks one right, which it names.
 type MissingRightError struct {

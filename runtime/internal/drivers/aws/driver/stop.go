@@ -9,10 +9,12 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/controls/capacity"
 	"github.com/baori-ai/baori/runtime/internal/controls/gateevent"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambda"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/pins"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -51,6 +53,32 @@ func (s stopping) send(ctx context.Context, control string, earlier *int, capped
 		return gateevent.Answer{}, fmt.Errorf("the function %s gave no answer to %s", s.name, control)
 	}
 	return answer, nil
+}
+
+// ReadPins asks the environment's own guard what its runs that are not finished need. An environment with no live
+// version has no such run.
+func (d *Driver) ReadPins(ctx context.Context, environment drivers.EnvironmentRef) (contract.PinnedRuns, error) {
+	return d.cfg.Pinned(ctx, environment)
+}
+
+func (d *Driver) askPins(ctx context.Context, environment drivers.EnvironmentRef) (contract.PinnedRuns, error) {
+	s, err := d.stopping(environment, drivers.Asked{Kind: gateevent.SignerEgret, At: d.now()})
+	if err != nil {
+		return contract.PinnedRuns{}, err
+	}
+	live, err := s.on.Pointed(ctx, s.name)
+	if err != nil {
+		return contract.PinnedRuns{}, err
+	}
+	if live == "" {
+		return pins.None(), nil
+	}
+	s.on.Call.Retry.Attempts = 1
+	answer, err := s.send(ctx, gateevent.ReadPins, nil, false)
+	if err != nil {
+		return contract.PinnedRuns{}, err
+	}
+	return pins.Read(answer.Pins)
 }
 
 // noted is the cap the driver noted before it lowered it itself, nil when it did not.
