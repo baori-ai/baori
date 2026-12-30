@@ -68,6 +68,9 @@ func (a *awsFake) record(kind string, e drivers.EnvironmentRef, image drivers.Im
 
 func (a *awsFake) Deploy(_ context.Context, e drivers.EnvironmentRef, image drivers.ImageRef) (drivers.Release, error) {
 	a.record("deploy", e, image)
+	if a.waiting != nil {
+		return drivers.Release{}, a.waiting
+	}
 	return drivers.Release{Digest: image.Digest}, nil
 }
 
@@ -136,5 +139,16 @@ func TestAC18AFailedAWSConnectorInstallNamesItsStepAndARetry(t *testing.T) {
 	result, code, _ = b.run(t, awsArgs())
 	if code != 0 || result.Digest != drivertest.Digest(1) || result.Connector != drivertest.Digest(101) {
 		t.Fatalf("the retry gave %d %+v, want the same runtime and the connector", code, result)
+	}
+}
+
+// @obligation AC-103
+func TestAC103ADeployOverTheLimitSaysSoAndNamesTheNextStep(t *testing.T) {
+	b, fake := awsBench(t)
+	fake.waiting = &drivers.PinLimitError{Releases: 6, Allowed: 5, Runs: 14, Oldest: "2026-12-28T08:15:00Z"}
+	result, code, _ := b.run(t, awsArgs())
+	if code != exitRefused || result.Code != chain.CodeGatePinLimit || !strings.Contains(result.Message, "14 runs") ||
+		!strings.Contains(result.Recover, "Nothing was deployed") || len(fake.installs) != 1 {
+		t.Fatalf("AC-103 the deploy gave %d %+v and installed %v", code, result, fake.installs)
 	}
 }

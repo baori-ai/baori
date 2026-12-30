@@ -315,6 +315,13 @@
     "status": 409
   },
   {
+    "status": 409,
+    "body": {
+      "code": "gate-pin-limit",
+      "sentence": "6 older releases have runs that are not finished, 14 runs in all, the oldest since 2026-12-28T08:15:00Z. Finish or cancel the runs of one, or sign that it stays, then send the deploy again."
+    }
+  },
+  {
     "body": {
       "code": "action-off-list",
       "sentence": "Name only pull, verify-image, start, replace, health and report in the desired state. Nothing ran."

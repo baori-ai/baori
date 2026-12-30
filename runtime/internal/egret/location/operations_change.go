@@ -3,8 +3,11 @@ package location
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/controls/gateevent"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 )
@@ -52,6 +55,48 @@ func keepFolders(ctx context.Context, w work) (did, error) {
 	return did{already: kept.Already, result: &contract.GateUploadOperationResult{RunFolderDays: &days}}, err
 }
 
+// choosePins does a person's choice for the waiting runs of one release. A run that stays is named, so the person can
+// settle its write.
+func choosePins(ctx context.Context, w work) (did, error) {
+	chooser, ok := w.driver.(drivers.PinChooser)
+	values := w.asked.doc.Values
+	if !ok || values == nil || values.ReleaseDigest == nil || values.Choice == nil {
+		return did{}, drivers.ErrNotSupported
+	}
+	choice := drivers.PinChoice{Release: string(*values.ReleaseDigest), Cancel: *values.Choice == gateevent.Cancel}
+	chosen, err := chooser.ChoosePins(ctx, w.asked.attachment.Ref(), choice, w.who())
+	if err != nil || !choice.Cancel {
+		return did{already: chosen.Already}, err
+	}
+	ended := int64(chosen.Ended)
+	result := &contract.GateUploadOperationResult{RunsEnded: &ended}
+	if note := staysNote(chosen); note != "" {
+		result.Note = &note
+	}
+	return did{partly: chosen.More, result: result}, nil
+}
+
+// mostNamed is how many runs that stay a note names, so it fits its 400 characters.
+const mostNamed = 5
+
+func staysNote(chosen drivers.PinsChosen) string {
+	switch {
+	case len(chosen.Stays) > 0:
+		return fmt.Sprintf("%d runs stay, as a write of theirs has no known outcome: %s. Settle each in the console, then "+
+			"cancel again.", len(chosen.Stays), strings.Join(chosen.Stays[:min(len(chosen.Stays), mostNamed)], ", "))
+	case chosen.More:
+		return "More waiting runs are left. Send the request again to cancel them."
+	}
+	return ""
+}
+
+// limitSentence says how many older releases hold runs that are not finished, how many runs and since when.
+func limitSentence(limit *drivers.PinLimitError) string {
+	return fmt.Sprintf("%d older releases have runs that are not finished, %d runs in all, the oldest since %s. "+
+		"Finish or cancel the runs of one, or sign that it stays, then ask again. At most %d may be kept.", limit.Releases,
+		limit.Runs, limit.Oldest, gateevent.MostOlder)
+}
+
 // operationCode is the refusal of an operation that did not go well.
 func operationCode(err error) string {
 	switch {
@@ -59,6 +104,8 @@ func operationCode(err error) string {
 		return chain.CodeStateNotWritable
 	case errors.Is(err, drivers.ErrShorter):
 		return chain.CodeGateCallerNotAllowed
+	case errors.As(err, new(*drivers.PinLimitError)):
+		return chain.CodeGatePinLimit
 	case errors.As(err, new(*drivers.RunsWaitingError)):
 		return chain.CodeGateRunsWaiting
 	}
@@ -70,11 +117,14 @@ func explain(refused *chain.Refused, err error) {
 	var (
 		lacks   *drivers.MissingRightError
 		waiting *drivers.RunsWaitingError
+		limit   *drivers.PinLimitError
 	)
 	switch {
 	case errors.As(err, &lacks):
 		refused.Sentence = lacksSentence(lacks.Right)
 	case errors.As(err, &waiting):
 		refused.WaitingRuns, refused.Oldest = waiting.Runs, waiting.Oldest
+	case errors.As(err, &limit):
+		refused.WaitingRuns, refused.Oldest, refused.Sentence = limit.Runs, limit.Oldest, limitSentence(limit)
 	}
 }

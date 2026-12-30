@@ -8,6 +8,7 @@ var _ json.RawMessage
 
 // PinnedRunsPinnedReleaseDef One release and the runs that started on it and are not finished.
 type PinnedRunsPinnedReleaseDef struct {
+	Kept            *bool   `json:"kept,omitempty"`
 	OldestStartedAt UtcTime `json:"oldest_started_at"`
 	ReleaseDigest   Digest  `json:"release_digest"`
 	Runs            int64   `json:"runs"`

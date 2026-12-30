@@ -82,6 +82,41 @@ type PartNamer interface {
 	KeptParts(ctx context.Context, environment EnvironmentRef) ([]Part, error)
 }
 
+// PinLimitError refuses a deploy, or one keep more, that would leave more older releases with runs that are not
+// finished than may be held at once.
+type PinLimitError struct {
+	Releases int
+	Allowed  int
+	Runs     int64
+	Oldest   string
+}
+
+func (e *PinLimitError) Error() string {
+	return fmt.Sprintf("%d older releases would have runs that are not finished and %d may, %d runs in all, the oldest "+
+		"since %s", e.Releases, e.Allowed, e.Runs, e.Oldest)
+}
+
+// PinChoice is what a person says of the waiting runs of one release: they stay, or Cancel ends them.
+type PinChoice struct {
+	Release string
+	Cancel  bool
+}
+
+// PinsChosen is what a choice did: whether it was so before, how many waiting runs ended, the runs that stay because a
+// write of theirs has no known outcome, and whether more are left for the next request.
+type PinsChosen struct {
+	Already bool
+	Ended   int
+	Stays   []string
+	More    bool
+}
+
+// PinChooser is a driver that does a person's choice for the waiting runs of one release. It gives a PinLimitError when
+// no release more can be kept.
+type PinChooser interface {
+	ChoosePins(ctx context.Context, environment EnvironmentRef, choice PinChoice, asked Asked) (PinsChosen, error)
+}
+
 // FolderDays is how many days run folders are kept: Set by the gate, and InForce when a signed plan keeps them longer.
 // Already says the same days were set before.
 type FolderDays struct {

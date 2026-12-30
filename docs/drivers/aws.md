@@ -495,6 +495,17 @@ retry ladder leaves no schedule behind. Receivers dedupe on the `Baori-Delivery`
 
 **Existing installs must re-grant.** The function's role needs `lambda:PutFunctionConcurrency` and `lambda:DeleteFunctionConcurrency` on its own function, and the `baori-boundary` policy must allow both on `baori-*` functions. Replace the boundary with the output of `go run ./cmd/awspolicy --account <id> --boundary`, then attach the environment again. Until then the gate moves the capacity with its own rights, and the console's stop is held by the flag alone.
 
+## How many older releases may wait
+
+At most 5 releases beside the live one may have runs that are not finished. A deploy that would make a sixth is refused with `gate-pin-limit` before anything changes, and says how many releases, how many runs and since when. A rollback and an emergency stop are never held back.
+
+A person can answer for one release at a location gate, with a signed `pinned_runs.choose`:
+
+- `keep` lets its runs go on beside one release more. Each keep makes room for one, up to 10 releases. An eleventh is refused whatever is kept.
+- `cancel` ends its waiting, parked, queued and held runs as stopped, with the person's name, and sends nothing. A run that is running goes on. A run with a write whose outcome is unknown stays and is named: settle it in the console first. One request goes through 500 runs or a few more, and says when others are left.
+
+Egret may only read the counts. A deploy that cannot read them goes on, as it may be the repair. Runs that name no release count for none.
+
 ## How long run folders are kept
 
 A location gate sets one number for an environment with `lifecycle.set`: how many days a run folder is kept after its run is resolved, 14 to 30. The environment's own guard keeps it in its run database. The longer of it and the signed plan's `runFolderDays` counts, and the answer says the days in force. Egret may raise the number; lowering it needs a person's key.

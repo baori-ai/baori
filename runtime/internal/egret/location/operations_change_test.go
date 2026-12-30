@@ -13,7 +13,10 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 )
 
-const callRemove = "remove baori-env-staging"
+const (
+	callRemove = "remove baori-env-staging"
+	oldestWait = "2026-12-28T08:15:00Z"
+)
 
 // Egret takes staging away and never production, which a present person's key removes. The answer names what stays by
 // name, and the gate's record of the environment is gone, so its name can be attached again.
@@ -52,7 +55,7 @@ func TestAC96EgretRemovesStagingAndOnlyAPresentPersonProduction(t *testing.T) {
 // @obligation AC-95 AC-96
 func TestAC95TheGateRefusesARemovalUnderWaitingRunsWithTheirCountAndAge(t *testing.T) {
 	r := newOpsRig(t)
-	r.cloud.waiting = &drivers.RunsWaitingError{Runs: 3, Oldest: "2026-12-28T08:15:00Z"}
+	r.cloud.waiting = &drivers.RunsWaitingError{Runs: 3, Oldest: oldestWait}
 	got := r.send(t, person, r.ask(OpRunningRemove))
 	got.is(t, http.StatusConflict, chain.CodeGateRunsWaiting)
 	var refusal struct {
@@ -60,7 +63,7 @@ func TestAC95TheGateRefusesARemovalUnderWaitingRunsWithTheirCountAndAge(t *testi
 		Oldest string `json:"oldest_started_at"`
 	}
 	if err := json.Unmarshal(got.raw, &refusal); err != nil || refusal.Runs != 3 ||
-		refusal.Oldest != "2026-12-28T08:15:00Z" {
+		refusal.Oldest != oldestWait {
 		t.Fatalf("AC-95 the refusal is %s (%v)", got.raw, err)
 	}
 	checker, err := contract.New(contract.Writer)

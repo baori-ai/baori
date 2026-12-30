@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -90,5 +91,35 @@ func TestAC99TheGatesDaysAreKeptInTheStoreAndReadByTheDailySweepOnLambda(t *test
 	s.env = func(string) string { return "baori-acme-staging" }
 	if days, err := leastDaysOf(s)(t.Context()); err != nil || days != 30 {
 		t.Fatalf("AC-99 the sweep keeps folders %d days, %v", days, err)
+	}
+}
+
+// @obligation AC-104
+func TestAC104TheGuardsOwnCommandKeepsAReleaseAndSaysSoInItsPins(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "guard.db")
+	digest := "sha256:" + strings.Repeat("ab", 32)
+	s := eventServing(t, path)
+	opened, err := startStore(t.Context(), &s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = opened.CreateRun(store.Run{
+		ID: "run_1", Status: store.RunParked, Created: time.Now(), Origin: store.Origin{ReleaseDigest: digest},
+	})
+	if err = errors.Join(err, opened.Close()); err != nil {
+		t.Fatal(err)
+	}
+	keep := gateevent.New(gateevent.ChoosePins, gateevent.SignerPerson, "sara", time.Now())
+	keep.Release, keep.Choice = digest, gateevent.Keep
+	if err := controlEvent(t.Context(), eventServing(t, path), keep, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	read := gateevent.New(gateevent.ReadPins, gateevent.SignerEgret, "egret", time.Now())
+	if err := controlEvent(t.Context(), eventServing(t, path), read, &out); err != nil {
+		t.Fatal(err)
+	}
+	if text := out.String(); !strings.Contains(text, `"kept":true`) || !strings.Contains(text, digest) {
+		t.Fatalf("AC-104 the pins are %s", text)
 	}
 }

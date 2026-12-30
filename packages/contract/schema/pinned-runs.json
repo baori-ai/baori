@@ -61,6 +61,10 @@
         "oldest_started_at": {
           "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime",
           "description": "When the oldest of them started."
+        },
+        "kept": {
+          "type": "boolean",
+          "description": "True when a person signed keep for this release, so one version more may hold waiting runs, 10 at most. Left out otherwise."
         }
       }
     }

@@ -1,4 +1,4 @@
-// @obligation AC-100 AC-101 AC-102
+// @obligation AC-100 AC-101 AC-102 AC-103 AC-104
 import { test } from 'node:test'
 
 import { goProof } from './go-proofs/runner.js'
@@ -29,4 +29,23 @@ void test(
 void test(
   'AC-102: a rollback goes to the named release and never to one a run pins',
   goProof(driver('TestAC102ARollbackGoesToTheNamedReleaseAndNeverToOneARunPins')),
+)
+
+void test(
+  'AC-103: a sixth older release with waiting runs needs a signed keep, an eleventh is refused, and rollback and stop pass',
+  goProof(
+    driver('TestAC103ASixthOlderReleaseNeedsASignedKeepAndAnEleventhIsRefusedEvenSo'),
+    driver('TestAC103AKeepOfAReleaseNothingWaitsOnChangesNothing'),
+    gate('TestAC103TheGateRefusesADeployOverTheLimitWithItsCountsAndPutsNothingBack'),
+    'cmd/deploy/TestAC103ADeployOverTheLimitSaysSoAndNamesTheNextStep',
+  ),
+)
+
+void test(
+  'AC-104: a person cancels the waiting runs of one release, a run with an unknown write is named and stays',
+  goProof(
+    gate('TestAC104APersonCancelsTheWaitingRunsOfOneReleaseAndAnUnknownWriteStays'),
+    'cmd/guard/TestAC104TheGuardsOwnCommandKeepsAReleaseAndSaysSoInItsPins',
+    'internal/store/embedded/TestAC1StoreConformanceOnTheEmbeddedStore',
+  ),
 )

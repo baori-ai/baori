@@ -4,7 +4,8 @@
     {
       "release_digest": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
       "runs": 4,
-      "oldest_started_at": "2026-12-28T08:15:00Z"
+      "oldest_started_at": "2026-12-28T08:15:00Z",
+      "kept": true
     },
     {
       "release_digest": "sha256:a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",

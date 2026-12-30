@@ -6878,6 +6878,10 @@ export interface PinnedRelease {
    * When the oldest of them started.
    */
   oldest_started_at: string
+  /**
+   * True when a person signed keep for this release, so one version more may hold waiting runs, 10 at most. Left out otherwise.
+   */
+  kept?: boolean
 }
 
 /**

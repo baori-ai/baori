@@ -19,9 +19,30 @@ func pinned(t suite.T, h Harness) {
 	t.Run("AC-100 the pins count unfinished runs by the release they started on", func(t suite.T) {
 		pinsByRelease(t, fresh(t, h))
 	})
+	t.Run("AC-104 the runs of one release are listed by id, a page at a time", func(t suite.T) {
+		runsOfOneRelease(t, fresh(t, h))
+	})
 	t.Run("AC-100 an update keeps what the run started on", func(t suite.T) { originStays(t, fresh(t, h)) })
 	t.Run("AC-100 at most 100 releases are named, with a more mark", func(t suite.T) { pinsBounded(t, fresh(t, h)) })
 	t.Run("AC-100 the pins outlive a step down to 13 and up again", func(t suite.T) { pinsOutliveAStep(t, h) })
+}
+
+func runsOfOneRelease(t suite.T, s store.Store) {
+	t.Helper()
+	seedPins(t, s)
+	want := []string{"held1", "parked1", "queued1", "running1", "waiting1"}
+	after, got := "", []string{}
+	for range want {
+		page, err := s.RunsOn(digestOf(1), after, 2)
+		must(t, err)
+		if len(page) == 0 {
+			break
+		}
+		got, after = append(got, page...), page[len(page)-1]
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("the runs of one release are %v, want %v", got, want)
+	}
 }
 
 func digestOf(n int) string {

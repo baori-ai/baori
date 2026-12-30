@@ -16,6 +16,7 @@ The first release with a public install that works.
 - Each run on AWS records the release, the function version and the store schema it started on. `guard pins`, and the gate operation `pinned_runs.read`, say per release how many runs are not finished and since when, and never name a run. A rollback on AWS goes only to a release you name.
 - `baori deploy --remove` takes an environment away on AWS and on a server, keeps its data and lists it. A location gate does the same on AWS with `running.remove`: Egret may remove staging, and only a present person production. Both are refused while a run is not finished, with how many and since when.
 - A location gate on AWS sets how long run folders are kept after their run is resolved, 14 to 30 days, with `lifecycle.set`. A signed plan that keeps them longer still counts. Egret may lengthen it and never shorten it.
+- On AWS at most 5 older releases may have runs that are not finished. The deploy that would make a sixth is refused with `gate-pin-limit` and its counts, until runs finish or a person signs at the gate to keep or cancel them, up to 10. A rollback and an emergency stop are never held back.
 - Console sign-in works on AWS Lambda: the issuer's redirect reaches the browser, and the way back is checked against the address the browser used.
 - A clean-machine check installs and walks the packed release on Linux and macOS before it is published, and again from npm after it.
 

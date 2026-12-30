@@ -164,6 +164,7 @@ void test('AC-0: location-upload carries the gate deploy route with the desired-
     'location-environment-not-attached',
     'location-environment-shared',
     'gate-image-key-missing',
+    'gate-pin-limit',
     'gate-image-key-wrong',
     'desired-other-location',
   ]) {

@@ -23,6 +23,7 @@ const (
 	WakeDatabase = "run_database.wake"
 	ReadPins     = "pinned_runs.read"
 	SetFolders   = "lifecycle.set"
+	ChoosePins   = "pinned_runs.choose"
 )
 
 // Whose signature the gate checked before it sent the event.
@@ -35,6 +36,19 @@ const (
 const (
 	LeastDays = 14
 	MostDays  = 30
+)
+
+// What a person chooses for the waiting runs of one release.
+const (
+	Keep   = "keep"
+	Cancel = "cancel"
+)
+
+// OlderReleases is how many releases beside the live one may hold runs that are not finished. Each one a person keeps
+// makes room for one more, to MostOlder.
+const (
+	OlderReleases = 5
+	MostOlder     = 10
 )
 
 // whoLimit bounds the name of who asked, which the controls page shows.
@@ -63,6 +77,9 @@ type Event struct {
 	Capped bool `json:"capped,omitempty"`
 	// Days is how long run folders are kept, for SetFolders alone.
 	Days int `json:"run_folder_days,omitempty"`
+	// Release and Choice are what a person says of the waiting runs of one release, for ChoosePins alone.
+	Release string `json:"release_digest,omitempty"`
+	Choice  string `json:"choice,omitempty"`
 }
 
 // New is the event of a control, asked at a time.
@@ -84,7 +101,7 @@ func Read(raw []byte) (Event, error) {
 
 func (e Event) check() error {
 	_, badTime := time.Parse(time.RFC3339, e.At)
-	if !slices.Contains([]string{RaiseStop, ReleaseStop, WakeDatabase, ReadPins, SetFolders}, e.Control) {
+	if !slices.Contains([]string{RaiseStop, ReleaseStop, WakeDatabase, ReadPins, SetFolders, ChoosePins}, e.Control) {
 		return fmt.Errorf("%w: it names no control the guard knows", ErrRefused)
 	}
 	switch {
@@ -92,12 +109,31 @@ func (e Event) check() error {
 		return fmt.Errorf("%w: it does not say whose signature was checked", ErrRefused)
 	case e.Who == "" || len(e.Who) > whoLimit || badTime != nil:
 		return fmt.Errorf("%w: it does not say who asked and when", ErrRefused)
-	case e.Control == ReleaseStop && e.Signer != SignerPerson:
+	}
+	return e.fits()
+}
+
+// fits says whether the event holds what its control needs and nothing another control needs.
+func (e Event) fits() error {
+	person := e.Signer == SignerPerson
+	switch {
+	case e.Control == ReleaseStop && !person:
 		return fmt.Errorf("%w: only a person releases an emergency stop", ErrRefused)
+	case e.Control == ChoosePins && !person:
+		return fmt.Errorf("%w: only a person chooses for waiting runs", ErrRefused)
+	case !e.choiceFits():
+		return fmt.Errorf("%w: it does not say what to do with which release", ErrRefused)
 	case !e.daysFit():
 		return fmt.Errorf("%w: run folders are kept 14 to 30 days", ErrRefused)
 	}
 	return nil
+}
+
+func (e Event) choiceFits() bool {
+	if e.Control != ChoosePins {
+		return e.Release == "" && e.Choice == ""
+	}
+	return e.Release != "" && (e.Choice == Keep || e.Choice == Cancel)
 }
 
 // daysFit says whether the event names days as it should: 14 to 30 when it sets them, and none otherwise.
@@ -122,4 +158,10 @@ type Answer struct {
 	// Days are the days set for run folders now, and DaysInForce the longer of them and the signed plans'.
 	Days        int `json:"run_folder_days,omitempty"`
 	DaysInForce int `json:"run_folder_days_in_force,omitempty"`
+	// Full says no release more can be kept. Ended is how many waiting runs a cancel ended, Stays the runs it left
+	// because a write of theirs has no known outcome, and More that others were not reached yet.
+	Full  bool     `json:"full,omitempty"`
+	Ended int      `json:"runs_ended,omitempty"`
+	Stays []string `json:"runs_left,omitempty"`
+	More  bool     `json:"more,omitempty"`
 }

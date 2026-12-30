@@ -394,6 +394,7 @@
               "location-environment-shared",
               "gate-image-key-missing",
               "gate-image-key-wrong",
+              "gate-pin-limit",
               "action-off-list",
               "retry-next-sync"
             ],
@@ -600,6 +601,7 @@
               "location-environment-unclaimed",
               "gate-image-key-missing",
               "gate-image-key-wrong",
+              "gate-pin-limit",
               "action-off-list",
               "retry-next-sync"
             ]

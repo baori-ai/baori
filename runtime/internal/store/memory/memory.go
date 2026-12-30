@@ -112,6 +112,20 @@ func (m *Store) PinnedRuns() (store.PinnedRuns, error) {
 	return store.PinnedOf(slices.Collect(maps.Values(byRelease))), nil
 }
 
+// RunsOn lists the runs that are not finished and started on a release, by id.
+func (m *Store) RunsOn(digest, after string, limit int) ([]string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	ids := []string{}
+	for id, record := range m.runs {
+		if id > after && record.run.ReleaseDigest == digest && slices.Contains(store.Unfinished(), record.run.Status) {
+			ids = append(ids, id)
+		}
+	}
+	slices.Sort(ids)
+	return ids[:min(len(ids), limit)], nil
+}
+
 // SaveStep records a step's latest result at its path.
 func (m *Store) SaveStep(runID, path string, r store.StepResult) error {
 	m.mu.Lock()

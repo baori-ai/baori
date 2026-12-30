@@ -18,6 +18,7 @@ import (
 	"github.com/baori-ai/baori/runtime/cmd/guard/folderwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/pinwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/stopwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/unblockwire"
 	"github.com/baori-ai/baori/runtime/internal/controls"
@@ -424,11 +425,16 @@ func controlEvent(ctx context.Context, s serving, event gateevent.Event, out io.
 		return err
 	}
 	service.Effect(e.Effects())
-	var answer gateevent.Answer
-	if parts, ok := any(opened.Store).(folderwire.Parts); ok && event.Control == gateevent.SetFolders {
-		answer, err = folderwire.Set(ctx, parts, s.options.Plans, event)
-	} else {
-		answer, err = command.Event(service, opened.Store, event)
+	answer, err := command.Event(service, opened.Store, event)
+	if parts, ok := any(opened.Store).(pinwire.Store); ok && err == nil {
+		switch event.Control {
+		case gateevent.SetFolders:
+			answer, err = folderwire.Set(ctx, parts, s.options.Plans, event)
+		case gateevent.ChoosePins:
+			answer, err = pinwire.Choose(ctx, parts, e, event)
+		case gateevent.ReadPins:
+			answer, err = pinwire.Mark(ctx, parts, answer)
+		}
 	}
 	if err != nil {
 		return fmt.Errorf("guard controls event: %w", err)

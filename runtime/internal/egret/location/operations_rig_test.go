@@ -46,6 +46,14 @@ type cloud struct {
 	unnamed error
 	// guard keeps how long run folders stay, as the environment's own guard does.
 	guard func(ctx context.Context, days int, asked drivers.Asked) (drivers.FolderDays, error)
+	// choose does a person's choice for waiting runs, as the environment's own guard does.
+	choose func(ctx context.Context, choice drivers.PinChoice, asked drivers.Asked) (drivers.PinsChosen, error)
+}
+
+func (d *cloud) ChoosePins(
+	ctx context.Context, _ drivers.EnvironmentRef, choice drivers.PinChoice, asked drivers.Asked,
+) (drivers.PinsChosen, error) {
+	return d.choose(ctx, choice, asked)
 }
 
 func (d *cloud) KeepRunFolders(ctx context.Context, _ drivers.EnvironmentRef, days int, asked drivers.Asked) (

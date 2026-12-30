@@ -363,3 +363,8 @@ func (s *Store) TableParts() (*sql.DB, func(context.Context, bool, func(*sql.Tx)
 func (s *Store) PinnedRuns() (store.PinnedRuns, error) {
 	return s.searchDB().Pinned(s.ctx(), s.d.Field(releaseField))
 }
+
+// RunsOn lists the runs that are not finished and started on a release, by id.
+func (s *Store) RunsOn(digest, after string, limit int) ([]string, error) {
+	return s.searchDB().On(s.ctx(), s.d.Field(releaseField), digest, runsearch.Page{After: after, Limit: limit})
+}

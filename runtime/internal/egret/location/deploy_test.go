@@ -43,6 +43,8 @@ type deployDriver struct {
 	fail   map[string]bool
 	// wrongKey is the digest of the image another key signed.
 	wrongKey string
+	// refuses is what every deploy is refused with.
+	refuses error
 }
 
 func (d *deployDriver) Deploy(_ context.Context, ref drivers.EnvironmentRef, img drivers.ImageRef,
@@ -50,6 +52,9 @@ func (d *deployDriver) Deploy(_ context.Context, ref drivers.EnvironmentRef, img
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.refs, d.images = append(d.refs, ref), append(d.images, img)
+	if d.refuses != nil {
+		return drivers.Release{}, d.refuses
+	}
 	if img.Digest == d.wrongKey {
 		return drivers.Release{}, imagesig.ErrWrongKey
 	}

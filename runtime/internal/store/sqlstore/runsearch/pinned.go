@@ -42,3 +42,33 @@ func (db DB) Pinned(ctx context.Context, digest string) (store.PinnedRuns, error
 	}
 	return store.PinnedOf(counted), rows.Err()
 }
+
+// Page is one page of runs by id: those after an id, at most a limit.
+type Page struct {
+	After string
+	Limit int
+}
+
+// On lists the ids of the runs that are not finished and started on a release. field reads the release of a run.
+func (db DB) On(ctx context.Context, field, digest string, page Page) ([]string, error) {
+	args := []any{digest, page.After}
+	for _, status := range store.Unfinished() {
+		args = append(args, status)
+	}
+	rows, err := db.Query.QueryContext(ctx, db.Rewrite(`SELECT id FROM runs WHERE `+Recorded(field)+
+		` = ? AND id > ? AND status IN (?`+strings.Repeat(", ?", len(args)-3)+`) ORDER BY id LIMIT `+
+		strconv.Itoa(page.Limit)), args...)
+	if err != nil {
+		return nil, fmt.Errorf("listing the runs of a release: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	ids := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("listing the runs of a release: %w", err)
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}

@@ -195,6 +195,11 @@ func installOne(ctx context.Context, target Target, o Options, one installation,
 		return installer.InstallConnector(ctx, environment, one.image)
 	}
 	release, err := driver.Deploy(ctx, environment, one.image)
+	if errors.As(err, new(*drivers.PinLimitError)) {
+		return drivers.Release{}, refuse(StepDeploy, chain.CodeGatePinLimit, "Nothing was deployed. Let the runs of one "+
+			"older release finish, or end them in the console, then run the command again. A location gate can also "+
+			"keep or cancel them with pinned_runs.choose.", err)
+	}
 	if err != nil {
 		return drivers.Release{}, refuse(StepDeploy, CodeFailed, rerun, err)
 	}

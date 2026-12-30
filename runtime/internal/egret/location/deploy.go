@@ -28,6 +28,7 @@ type DriverExecutor struct {
 	driver drivers.Driver
 	ref    drivers.EnvironmentRef
 	code   string
+	limit  *drivers.PinLimitError
 	calls  int
 }
 
@@ -75,6 +76,9 @@ func (e *DriverExecutor) deploy(desired egret.DesiredState) {
 	e.code = codeOf(err)
 	if errors.Is(err, imagesig.ErrWrongKey) {
 		e.code = chain.CodeGateImageKeyWrong
+	}
+	if errors.As(err, &e.limit) {
+		e.code = chain.CodeGatePinLimit
 	}
 }
 
@@ -299,7 +303,8 @@ func (g gateRunner) attachmentOf(c *deployCall, environment string) (Attachment,
 // deploy reads the attachment, builds the driver for this call, runs the pipeline over it and, when Deploy failed,
 // deploys the environment's last live release again with the same driver. A rollback that is not kept or does not go
 // live lists its release in refused_releases as location-driver-failed, so Egret is told the environment may be in
-// neither release. An image signed with another key changed nothing, so nothing is rolled back.
+// neither release. An image signed with another key, or one release more than may wait, changed nothing, so nothing is
+// rolled back.
 func (g gateRunner) deploy(ctx context.Context, c *deployCall, up seams.DesiredUpload) seams.Outcome {
 	h, location := g.h, c.location
 	environment := up.Desired.Environment
@@ -316,8 +321,8 @@ func (g gateRunner) deploy(ctx context.Context, c *deployCall, up seams.DesiredU
 	switch code := h.exec.unbind(); code {
 	case "":
 		return outcome
-	case chain.CodeGateImageKeyWrong:
-		return failed(code)
+	case chain.CodeGateImageKeyWrong, chain.CodeGatePinLimit:
+		return g.unchanged(c, code)
 	}
 	last, ok := h.memo.of(keyOf(location, environment))
 	if !ok {
@@ -329,6 +334,14 @@ func (g gateRunner) deploy(ctx context.Context, c *deployCall, up seams.DesiredU
 		h.o.Releases.RefusedRelease(environment, last.Release, chain.CodeLocationDriverFailed)
 	}
 	return failed(chain.CodeLocationDriverFailed)
+}
+
+// unchanged is the refusal of a deploy that changed nothing, with the counts of one over the limit of waiting releases.
+func (g gateRunner) unchanged(c *deployCall, code string) seams.Outcome {
+	if code == chain.CodeGatePinLimit {
+		c.sentence = limitSentence(g.h.exec.limit)
+	}
+	return failed(code)
 }
 
 // outcomeRefusal is the refusal of a run's code: as the route lists it, and a code it does not list, such as an action

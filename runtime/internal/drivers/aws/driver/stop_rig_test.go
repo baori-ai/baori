@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/folderwire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/pinwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/stopwire"
 	"github.com/baori-ai/baori/runtime/internal/controls"
 	"github.com/baori-ai/baori/runtime/internal/controls/command"
@@ -106,11 +107,15 @@ func (r *stopRig) function(payload []byte) (int, any) {
 	if err != nil {
 		return http.StatusBadRequest, errorCode("InvalidRequestContentException")
 	}
-	var answer gateevent.Answer
-	if event.Control == gateevent.SetFolders {
-		answer, err = folderwire.Set(context.Background(), r.kept.Store.(folderwire.Parts), "", event)
-	} else {
-		answer, err = command.Event(r.service, r.kept, event)
+	kept, _ := r.kept.Store.(pinwire.Store)
+	answer, err := command.Event(r.service, r.kept, event)
+	switch event.Control {
+	case gateevent.SetFolders:
+		answer, err = folderwire.Set(context.Background(), kept, "", event)
+	case gateevent.ChoosePins:
+		answer, err = pinwire.Choose(context.Background(), kept, r.engine, event)
+	case gateevent.ReadPins:
+		answer, err = pinwire.Mark(context.Background(), kept, answer)
 	}
 	if err != nil {
 		return http.StatusBadRequest, errorCode("InvalidRequestContentException")

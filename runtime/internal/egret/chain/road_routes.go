@@ -114,7 +114,7 @@ func GateCodes() []string {
 	return []string{
 		CodeLocationRoleMissing, CodeLocationRoleRefused, CodeLocationNotAttached, CodeActionOffList, CodeRetryNextSync,
 		CodeLocationShared, CodeLocationUnclaimed, CodeGateImageKeyMissing, CodeGateImageKeyWrong,
-		CodeDesiredOtherLocation,
+		CodeGatePinLimit, CodeDesiredOtherLocation,
 	}
 }
 
@@ -134,7 +134,7 @@ func LocationDeployRoute() Route {
 		CodeReleaseDigestMismatch, CodeReleasePolicyUnknown, CodeReleaseOutsidePolicy, CodeReleaseWrongEnvironment,
 		CodeReleaseTestKeyScope, CodeReleaseRoad, CodeReleaseSequenceOlder, CodeReleaseProjectionDiffers,
 		CodeReleaseImageNotTarget, CodeLocationNotAttached, CodeLocationShared, CodeGateImageKeyMissing,
-		CodeGateImageKeyWrong, CodeActionOffList, CodeRetryNextSync,
+		CodeGateImageKeyWrong, CodeGatePinLimit, CodeActionOffList, CodeRetryNextSync,
 	})
 	route.Codes[http.StatusBadGateway] = []string{CodeLocationDriverFailed}
 	return route

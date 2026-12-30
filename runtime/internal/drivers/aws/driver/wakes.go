@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -15,6 +16,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/pins"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/rds"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/waking"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
@@ -189,4 +191,28 @@ func (d *Driver) KeepRunFolders(
 		return drivers.FolderDays{}, drivers.ErrShorter
 	}
 	return drivers.FolderDays{Set: days, InForce: answer.DaysInForce, Already: answer.Already}, nil
+}
+
+// ChoosePins has the environment's own guard keep the waiting runs of one release or cancel them. It changes nothing in
+// AWS: the versions stay whatever is chosen.
+func (d *Driver) ChoosePins(
+	ctx context.Context, environment drivers.EnvironmentRef, choice drivers.PinChoice, asked drivers.Asked,
+) (drivers.PinsChosen, error) {
+	s, err := d.stopping(environment, asked)
+	if err != nil {
+		return drivers.PinsChosen{}, err
+	}
+	event := s.event(gateevent.ChoosePins)
+	if event.Release, event.Choice = choice.Release, gateevent.Keep; choice.Cancel {
+		event.Choice = gateevent.Cancel
+	}
+	answer, err := s.tell(ctx, event)
+	if err != nil {
+		return drivers.PinsChosen{}, err
+	}
+	if answer.Full {
+		held, err := d.cfg.Pinned(ctx, environment)
+		return drivers.PinsChosen{}, errors.Join(err, pins.Full(held))
+	}
+	return drivers.PinsChosen{Already: answer.Already, Ended: answer.Ended, Stays: answer.Stays, More: answer.More}, nil
 }

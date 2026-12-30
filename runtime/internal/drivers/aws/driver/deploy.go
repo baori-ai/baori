@@ -27,7 +27,8 @@ func (d *Driver) functions(n names) lambda.Client {
 
 // Deploy checks the image's signature against the customer's key before any call, then releases it as a new version
 // of the function, points the live alias at it and makes sure the alias has its streaming function address. Earlier
-// versions are never removed, so every version a run pins is kept and listed.
+// versions are never removed, so every version a run pins is kept and listed. It changes nothing when too many older
+// releases would then hold runs that are not finished (drivers.PinLimitError).
 func (d *Driver) Deploy(
 	ctx context.Context, environment drivers.EnvironmentRef, image drivers.ImageRef,
 ) (drivers.Release, error) {
@@ -43,6 +44,9 @@ func (d *Driver) Deploy(
 	if err != nil {
 		d.cfg.Log.Warn("the waiting runs could not be read before the deploy, so the releases they need are not listed",
 			slog.String("environment", n.env), slog.String("error", err.Error()))
+	}
+	if err := pins.Room(held, image.Digest); err != nil {
+		return drivers.Release{}, err
 	}
 	functions := d.functions(n)
 	version, err := functions.Release(ctx, n.function(), reference, image.Digest)

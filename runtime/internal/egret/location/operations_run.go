@@ -77,6 +77,7 @@ func handlers() map[string]func(context.Context, work) (did, error) {
 	return map[string]func(context.Context, work) (did, error){
 		OpSleepSet: setSleep, OpDatabaseWake: wakeDatabase, OpConsoleWake: wakeDatabase, OpPinnedRead: readPins,
 		OpStopRaise: stop, OpStopRelease: stop, OpRunningRemove: remove, OpLifecycleSet: keepFolders,
+		OpPinnedChoose: choosePins,
 	}
 }
 
