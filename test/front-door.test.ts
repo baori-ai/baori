@@ -271,3 +271,50 @@ void test('AC-18: every front-door file is formatted as prettier formats it', as
     )
   }
 })
+
+interface ApprovalOf {
+  readonly approvers: readonly string[]
+}
+
+/** The approvals of an example's agents, by key, as its agent.yaml files declare them. */
+const approvalsOf = (example: string): Map<string, ApprovalOf> => {
+  const files = execFileSync('git', ['ls-files', `examples/${example}/agents/app/**/agent.yaml`], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+  const declared = files
+    .split('\n')
+    .filter((file) => file !== '')
+    .map((file) => parse(read(file)) as { approvals?: Record<string, ApprovalOf> })
+  return new Map(declared.flatMap(({ approvals }) => Object.entries(approvals ?? {})))
+}
+
+// @obligation AC-4
+void test('AC-4: no shipped example readme holds the repository-only build line, and each says how to get the guard', async () => {
+  for (const example of await shipped()) {
+    const text = read(`examples/${example}/README.md`)
+    assert.doesNotMatch(text, /`npm run build` at the repository root builds/u, example)
+    assert.match(section(text, 'Install'), /The guard comes ready with `npm install`/u, example)
+  }
+})
+
+// @obligation AC-4
+void test('AC-4: each approver an example readme names can answer the approval it is shown for', async () => {
+  const named: string[] = []
+  for (const example of await shipped()) {
+    const text = read(`examples/${example}/README.md`)
+    const approvals = approvalsOf(example)
+    for (const [, person = '', key = ''] of text.matchAll(/`(\w+)` can answer `(\w+)`/gu)) {
+      const people = read(`examples/${example}/agents/config/approvers.ts`)
+      const roles = new RegExp(`${person}: \\{ roles: \\[([^\\]]*)\\]`, 'u').exec(people)?.[1] ?? ''
+      const slots = approvals.get(key)?.approvers ?? []
+      assert.ok(
+        slots.some((slot) => roles.includes(`'${slot}'`)),
+        `${example}: ${person} cannot answer ${key}`,
+      )
+      named.push(`${person} ${key}`)
+    }
+    assert.doesNotMatch(text, /in this demo/u, example)
+  }
+  assert.deepEqual(named, ['sara largeRefund', 'sara fourEyes', 'maya fourEyes'])
+})

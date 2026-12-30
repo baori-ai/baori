@@ -13,7 +13,7 @@ npm install
 npm run build
 ```
 
-`npm run build` at the repository root builds `@baori/contract` and `baori`. In `agents/`, `npm run build` builds the follow-up agent into `.baori/plans/` and `npx baori doctor` lists the `hubspot`, `mail` and `anthropic` connections, each with its dot.
+`npm run build` builds the follow-up agent into `.baori/plans/` and `npx baori doctor` lists the `hubspot`, `mail` and `anthropic` connections, each with its dot.
 
 ## The story
 
