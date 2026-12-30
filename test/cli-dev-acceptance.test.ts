@@ -112,10 +112,10 @@ void test('AC-5: the printed curl pauses at largeRefund, and a filled-in answer 
   const pending = listed.approvals.find((approval) => approval.runId === runId)
   assert.ok(pending)
   const printed = printedCommand(dev, '/api/approvals/<approvalId>')
-  assert.ok(printed.includes('"by":"maya"'), 'the answer names the first approver')
+  assert.ok(printed.includes('"by":"<approver>"'), 'maya has no slot at largeRefund')
   const answer = printed
     .replace('<approvalId>', pending.id)
-    .replace('"by":"maya"', '"by":"sara"')
+    .replace('"by":"<approver>"', '"by":"sara"')
     .replace('<revision>', String(pending.revision))
   const answered = JSON.parse(runPrinted(answer)) as { status: string }
   assert.equal(answered.status, 'approved')

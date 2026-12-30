@@ -12,7 +12,9 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { bannerOf, firstApprover } from '../src/cli/dev/banner.js'
+import type { Plan } from '@baori/contract'
+
+import { bannerOf, exampleApprover } from '../src/cli/dev/banner.js'
 import { devCommand } from '../src/cli/dev-command.js'
 import { liveStart } from '../src/cli/dev/live.js'
 import { registerDrivers } from '../src/connections/drivers.js'
@@ -170,12 +172,39 @@ void test('AC-306: the answer example uses the first approver, else a pointer to
   assert.ok(none.includes('Edits to baori.config.ts, config/ or entries/ apply after baori build.'))
   const { root, drop } = project()
   try {
-    assert.equal(firstApprover(root), undefined)
+    assert.equal(exampleApprover(root, []), undefined)
     writeFileSync(
       join(root, '.baori/approvers.json'),
       JSON.stringify({ format: 1, people: { sara: {}, maya: {} } }),
     )
-    assert.equal(firstApprover(root), 'sara')
+    assert.equal(exampleApprover(root, []), 'sara')
+  } finally {
+    drop()
+  }
+})
+
+void test('AC-16: an approver outside a gate the agents hold is never named; the command holds <approver> and says where names come from', () => {
+  const { root, drop } = project()
+  const gate = (approvers: string[]) =>
+    ({ steps: [{ id: 'g', kind: 'approval', approvers }] }) as unknown as Plan
+  try {
+    writeFileSync(
+      join(root, '.baori/approvers.json'),
+      JSON.stringify({
+        format: 1,
+        people: { maya: { roles: ['finance'] }, sara: { roles: ['support-lead'] } },
+      }),
+    )
+    assert.equal(exampleApprover(root, [gate(['finance'])]), 'maya')
+    assert.equal(exampleApprover(root, [gate(['maya'])]), 'maya')
+    assert.equal(exampleApprover(root, []), 'maya')
+    const approver = exampleApprover(root, [gate(['finance']), gate(['support-lead'])])
+    const block = bannerOf({ agents, guardUrl, start, entries: noRoutes, approver })
+    assert.ok(block.includes('"by":"<approver>"'), block)
+    assert.ok(block.includes('Use a name the approval lists in its open slots.'), block)
+    assert.doesNotMatch(block, /maya|sara/u)
+    const fits = bannerOf({ agents, guardUrl, start, entries: noRoutes, approver: 'maya' })
+    assert.doesNotMatch(fits, /open slots/u)
   } finally {
     drop()
   }

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { Entries } from '@baori/contract'
+import { walkPlan, type Entries, type Plan } from '@baori/contract'
 
 import { waysBlock } from '../entries/ways-block.js'
 import type { StartChoice } from './samples.js'
@@ -16,20 +16,38 @@ export interface BannerFacts {
   readonly entries: Entries
   /** True when the guard calls tools live: it refuses the dev key, so the block names an operator key. */
   readonly liveTools?: boolean
-  /** The first approver in .baori/approvers.json: the name the answer example uses. */
+  /** The name the answer example uses, as exampleApprover picks it. */
   readonly approver?: string | undefined
 }
 
 const operatorKey = '<operator key>'
 const noApprover = '<an approver named in config/approvers.ts>'
+const openApprover = '<approver>'
 
-/** The first approver the build compiled, or undefined when there is no file or no one in it. */
-export function firstApprover(root: string): string | undefined {
+/** True when each approval of the plans has a slot for the person, by name or by role. */
+function fitsEveryApproval(plans: readonly Plan[], name: string, roles: readonly string[]) {
+  let fits = true
+  for (const plan of plans)
+    walkPlan(plan, (step) => {
+      if (step.kind !== 'approval') return
+      fits &&= step.approvers.some((slot) => slot === name || roles.includes(slot))
+    })
+  return fits
+}
+
+/**
+ * The first approver the build compiled, or undefined when there is no file or no one in it. One whom an approval
+ * of the plans would refuse is never named: a marked spot stands there instead.
+ */
+export function exampleApprover(root: string, plans: readonly Plan[]): string | undefined {
   try {
     const parsed = JSON.parse(readFileSync(join(root, '.baori/approvers.json'), 'utf8')) as {
-      people?: Record<string, unknown>
+      people?: Record<string, { roles?: string[] }>
     }
-    return Object.keys(parsed.people ?? {})[0]
+    const [first] = Object.entries(parsed.people ?? {})
+    if (first === undefined) return undefined
+    const [name, { roles = [] }] = first
+    return fitsEveryApproval(plans, name, roles) ? name : openApprover
   } catch {
     return undefined
   }
@@ -66,6 +84,7 @@ export function bannerOf({
   const key = liveTools ? operatorKey : devKey
   const runs = `${guardUrl}/api/runs`
   const approvals = `${guardUrl}/api/approvals`
+  const slots = approver === openApprover ? ' Use a name the approval lists in its open slots.' : ''
   const marked = start.sample === undefined ? ' Put the input in place of <input>.' : ''
   return [
     '',
@@ -81,18 +100,23 @@ export function bannerOf({
     `Watch its events: ${runs}/<runId>/events`,
     '  The <runId> comes from the answer to the command above.',
     `Approvals: ${approvals}`,
-    'Answer an approval: <approvalId> and <revision> come from the approvals address.',
+    `Answer an approval: <approvalId> and <revision> come from the approvals address.${slots}`,
     `  ${postCommand(`${approvals}/<approvalId>`, answerBody(approver ?? noApprover), key)}`,
   ].join('\n')
 }
 
 /** The block for a built project: its approver comes from the compiled file, its key line from the guard's mode. */
 export function devBanner(
-  built: { agents: BannerFacts['agents']; entries: Entries; project: { root: string } },
+  built: {
+    agents: BannerFacts['agents']
+    entries: Entries
+    plans: readonly Plan[]
+    project: { root: string }
+  },
   guardUrl: string,
   mode: { start: StartChoice; liveTools: boolean },
 ): string {
-  const { agents, entries, project } = built
-  const approver = firstApprover(project.root)
+  const { agents, entries, plans, project } = built
+  const approver = exampleApprover(project.root, plans)
   return bannerOf({ agents, guardUrl, entries, approver, ...mode })
 }
