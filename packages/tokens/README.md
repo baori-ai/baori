@@ -3,7 +3,7 @@
 Every visual value of a Baori UI, from Baori developer kit 1.0 (the Teal architecture): the semantic colours,
 type, space, radius, motion and shadows, as CSS custom properties on `:root`.
 
-Since 0.2 the kit roles replace the old palette: `--color-well`, `--color-sandstone`, `--color-water`,
+From 0.1.2, its first release on npm, the kit roles replace the old palette: `--color-well`, `--color-sandstone`, `--color-water`,
 `--color-marigold`, `--color-sindoor` and the `-deep` shades are removed. Use the semantic names; the kit adds
 `--color-surface-2`, `--color-control`, `--color-on-accent`, `--color-selected`, `--color-success`, the three status
 tints and `--color-logo`. The type is Plus Jakarta Sans with the system monospace.

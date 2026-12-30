@@ -110,7 +110,7 @@ function readme({ driver, name }: Scaffold): string {
     `The ${driver} connector for Baori. It is data: the baori block of package.json declares ` +
     'the hosts, the env key names, the scopes and each tool; openapi.json describes the ' +
     'operations; fake.js answers every tool on fakes. It holds no call code and never reads a ' +
-    'key.\n\n' +
+    'key. In live mode the Baori guard makes the real calls.\n\n' +
     '## Tools\n\n' +
     '| Tool | Access | What it does |\n| --- | --- | --- |\n' +
     '| `get-item` | read | Reads one item by its id. |\n\n' +

@@ -44,7 +44,7 @@ Baori is not live yet, so every contract changes in place at 1.0.0 until launch 
 `test/schema-version-guard.test.ts` fails when a schema carries any version other than 1.0.0, when its bytes change
 and its sha256 is not recorded, when a schema has no row and when a row has no mark. Change the 1.0.0 schema, then
 record the new sha256. Until launch Egret pins release candidates `contract-v1.0.0-rc.N`, N rising from 1, each cut
-from `main` with the `@baori/contract` and `@baori/signer` tarballs and their sha256. At launch the final
+from `main` with the `@baori/contract`, `@baori/signer`, `@baori/tokens` and `@baori/view` tarballs and their sha256. At launch the final
 `contract-v1.0.0` is cut from the last candidate and `PRE_LAUNCH` is turned off; the guard fails while the tag exists
 and the switch is still on. From then on a change raises the version.
 

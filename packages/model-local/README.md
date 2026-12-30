@@ -8,10 +8,10 @@ The metadata of Baori's local model driver, for a model served on this machine t
 
 ## Install
 
-The package is private to this repository for now. A project lists it in its dependencies, and installing at the root links it:
+Install it in your project:
 
 ```sh
-npm install
+npm install @baori/model-local
 ```
 
 ## Example

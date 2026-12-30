@@ -200,10 +200,9 @@ A project that installs an MCP-backed package gets the pin and answers it ships 
 | [`@baori/connector-email`](../../../packages/connector-email/README.md)                       | `search-mail`, `read-mail` (read), `send-mail` (write)                                                                                                        |
 | [`@baori/connector-postgres`](../../../packages/connector-postgres/README.md)                 | none of its own: each statement a `postgres` connection declares becomes a read or write tool                                                                 |
 
-Each is private to this repository for now. Each plays on its fake with no key and runs live through the guard, as [Running connectors live](live.md) says. Each runs the suite with `npm test --workspace packages/connector-<name>`.
+Each is on npm, at the version of the Baori release. Each plays on its fake with no key and runs live through the guard, as [Running connectors live](live.md) says. Each runs the suite with `npm test --workspace packages/connector-<name>`.
 
 ## Not built yet
 
 - Registering through a vendor API that holds one topic per registration, sets one address per bot or number, is a GraphQL mutation, or needs a person's sign-in (WooCommerce, Telegram, Twilio, Shopify, GitHub, Zendesk): those print the paste lines for now.
-- Real calls. The guard will make them, and a package will still hold no call code.
-- Publishing a package and the verified listing (L7).
+- The verified listing (L7).

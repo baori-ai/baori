@@ -35,10 +35,10 @@ A call whose answer carries no usage counts its most possible tokens and is mark
 
 ## Install
 
-The package is private to this repository for now. A project lists it in its dependencies, and installing at the root links it:
+Install it in your project:
 
 ```sh
-npm install
+npm install @baori/model-compatible
 ```
 
 ## Example
@@ -48,7 +48,7 @@ npm install
 mistral: { driver: 'compatible', url: 'https://api.mistral.ai/v1', key: env('MISTRAL_API_KEY') }
 
 // config/models.ts
-cheap: [{ model: 'compatible:mistral-small-2506', connection: 'mistral' }]
+cheap: [{ model: 'compatible:mistral-small-2603', connection: 'mistral' }]
 ```
 
 ## Smoke test
