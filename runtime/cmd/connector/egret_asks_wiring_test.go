@@ -208,7 +208,7 @@ func TestAC29TheLocationGateAssumesTheCustomersRoleAndMountsTheDeployRoute(t *te
 	if err != nil || roads.roleOf == nil {
 		t.Fatalf("the AWS settings gave no role driver: %v", err)
 	}
-	place := location.Place{Location: "acme-prod", Account: "123456789012", Region: "eu-west-1"}
+	place := location.Place{Location: "acme-prod", Account: "123456789012", Region: placeRegion}
 	driver, err := roads.roleOf(t.Context(), place)
 	sts.mu.Lock()
 	forms := sts.forms

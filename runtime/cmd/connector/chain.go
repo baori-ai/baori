@@ -9,9 +9,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/baori-ai/baori/runtime/internal/cryptojob"
-	"github.com/baori-ai/baori/runtime/internal/drivers"
-	awsdriver "github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
 	"github.com/baori-ai/baori/runtime/internal/egret/builder"
@@ -261,6 +258,14 @@ func warningOf(devices []string) string {
 // in the observer's releases. With AWS each call assumes the customer's role. A gate folder that cannot be made is
 // not an error here: the deploy route answers state-not-writable.
 func (w wiring) mountLocations(mux *http.ServeMux, on public, signers roadseams.PolicySigners) {
+	o := w.locationOptions(on, signers)
+	mux.Handle(chain.LocationPattern, location.NewCreateHandler(o))
+	mux.Handle(chain.LocationEnvironmentPattern, location.NewAttachHandler(o))
+	mux.Handle(chain.LocationDeployPattern, location.NewDeployHandler(w.deployOptions(on, signers, o)))
+}
+
+// locationOptions are what the three routes of the location gate share.
+func (w wiring) locationOptions(on public, signers roadseams.PolicySigners) location.Options {
 	p, r, s := on.chain, on.road, on.settings
 	o := location.Options{
 		Signers: signers, Driver: r.driver, DriverFor: r.roleOf, Attached: &location.AttachedFiles{Dir: dirOf(s.Env)},
@@ -270,8 +275,12 @@ func (w wiring) mountLocations(mux *http.ServeMux, on public, signers roadseams.
 	if r.driver != nil {
 		o.Names = awsNames
 	}
-	mux.Handle(chain.LocationPattern, location.NewCreateHandler(o))
-	mux.Handle(chain.LocationEnvironmentPattern, location.NewAttachHandler(o))
+	return o
+}
+
+// deployOptions are the deploy route's own pipeline and road over the location Options.
+func (w wiring) deployOptions(on public, signers roadseams.PolicySigners, o location.Options) location.DeployOptions {
+	p, r, s := on.chain, on.road, on.settings
 	dir := filepath.Join(dirOf(s.Env), gateFolder)
 	_ = os.MkdirAll(dir, 0o700)
 	pipe := &apply.Pipeline{
@@ -281,20 +290,15 @@ func (w wiring) mountLocations(mux *http.ServeMux, on public, signers roadseams.
 			return w.releaseGate(p, r, on.pipe, environment)
 		}},
 	}
-	mux.Handle(chain.LocationDeployPattern, location.NewDeployHandler(location.DeployOptions{
-		Options: o, Pipeline: pipe, Releases: r.releases,
-		Road: func(runner roadseams.DesiredRunner) http.Handler {
+	return location.DeployOptions{
+		Options: o, Pipeline: pipe, Releases: r.releases, NoImageKey: r.noImageKey,
+		Road: func(runner roadseams.DesiredRunner, check roadseams.DesiredCheck) http.Handler {
 			return road.NewDesiredHandler(road.DesiredOptions{
 				Policies: p.policies, Signers: policyapi.WithCIKeys(p.policies, signers), Runner: runner,
-				Sequences: &road.Sequences{Dir: dir}, Progress: &road.Progress{}, Pulled: r.pulled,
+				Check: check, Sequences: &road.Sequences{Dir: dir}, Progress: &road.Progress{}, Pulled: r.pulled,
 				Server: serverIDOf(s.Store), Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
 				Walls: &gate.Walls{Now: w.clock.Now}, Keyless: road.Keyless(on.pipe, w.clock.Now),
 			})
 		},
-	}))
-}
-
-// awsDeploy builds the AWS driver over the reader an assumed role answers, for one gate call.
-func awsDeploy(env func(string) string) (drivers.Driver, error) {
-	return awsdriver.ForDeploy(env, cryptojob.PublicKey{}, "env")
+	}
 }

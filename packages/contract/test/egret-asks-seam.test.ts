@@ -163,6 +163,8 @@ void test('AC-0: location-upload carries the gate deploy route with the desired-
     'location-driver-failed',
     'location-environment-not-attached',
     'location-environment-shared',
+    'gate-image-key-missing',
+    'gate-image-key-wrong',
   ]) {
     assert.ok(codes.includes(code), code)
   }

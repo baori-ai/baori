@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/seams"
+	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
 // The names the deploy tests use more than once.
@@ -40,6 +41,8 @@ type deployDriver struct {
 	refs   []drivers.EnvironmentRef
 	images []drivers.ImageRef
 	fail   map[string]bool
+	// wrongKey is the digest of the image another key signed.
+	wrongKey string
 }
 
 func (d *deployDriver) Deploy(_ context.Context, ref drivers.EnvironmentRef, img drivers.ImageRef,
@@ -47,6 +50,9 @@ func (d *deployDriver) Deploy(_ context.Context, ref drivers.EnvironmentRef, img
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.refs, d.images = append(d.refs, ref), append(d.images, img)
+	if img.Digest == d.wrongKey {
+		return drivers.Release{}, imagesig.ErrWrongKey
+	}
 	if d.fail[img.Digest] {
 		return drivers.Release{}, errors.New("UpdateFunctionCode failed for arn:aws:lambda:eu-west-1:123456789012")
 	}
@@ -227,5 +233,28 @@ func TestAC26TheDeployGateFailsClosedWithoutItsParts(t *testing.T) {
 	}
 	if _, ok, err := (&AttachedFiles{Dir: t.TempDir()}).Of(place, qa); ok || err != nil {
 		t.Fatalf("an environment never attached reads as attached (%v, %v)", ok, err)
+	}
+}
+
+// A gate with no image key refuses every deploy before the road takes its sequence, and lists the refusal; the image
+// signed with another key is refused with its own code, and nothing is rolled back for it.
+//
+// @obligation AC-50
+func TestAC50TheImageKeyRefusalsHaveTheirOwnCodesAndRollNothingBack(t *testing.T) {
+	r := newDeployRig(t, nil)
+	r.noKey = true
+	r.mount()
+	body := r.upload(t, 1, 1)
+	for range 2 {
+		r.send(t, stagingPath, body).is(t, http.StatusConflict, chain.CodeGateImageKeyMissing)
+	}
+	r.recorder.has(t, staging, release(1), chain.CodeGateImageKeyMissing)
+	r.noKey = false
+	r.mount()
+	r.send(t, stagingPath, body).is(t, http.StatusCreated, "")
+	r.deploy.wrongKey = image(2)
+	r.send(t, stagingPath, r.upload(t, 2, 2)).is(t, http.StatusConflict, chain.CodeGateImageKeyWrong)
+	if want := []string{image(1), image(2)}; !slices.Equal(r.deploy.deployed(), want) {
+		t.Fatalf("AC-50 Driver.Deploy ran %v, want %v", r.deploy.deployed(), want)
 	}
 }

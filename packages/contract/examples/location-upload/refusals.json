@@ -295,6 +295,20 @@
   },
   {
     "body": {
+      "code": "gate-image-key-missing",
+      "sentence": "This gate has no key to check images with, so nothing was deployed. Set BAORI_IMAGE_KEY on the connector to your cosign public key, start it again, then send the deploy again."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "gate-image-key-wrong",
+      "sentence": "The image was not signed with the key this gate trusts, so nothing was deployed. Sign it with that key, or set BAORI_IMAGE_KEY on the connector to the key that signed it."
+    },
+    "status": 409
+  },
+  {
+    "body": {
       "code": "action-off-list",
       "sentence": "Name only pull, verify-image, start, replace, health and report in the desired state. Nothing ran."
     },

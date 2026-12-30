@@ -30,6 +30,7 @@ type deployRig struct {
 	base        Options
 	pipelineDir string
 	ref         egret.RootRef
+	noKey       bool
 }
 
 func newDeployRig(t *testing.T, driverFor func(context.Context, Place) (drivers.Driver, error)) deployRig {
@@ -64,13 +65,13 @@ func (r *deployRig) mount() {
 			Store: &egret.MemoryStore{}, Clock: clock{now: clockNow}, Record: r.recorder, Dir: r.pipelineDir,
 			PolicyCheck: refusing{policy: release(7)}, ReleaseGate: refusing{gate: release(8)},
 		},
-		Road: func(runner seams.DesiredRunner) http.Handler {
+		Road: func(runner seams.DesiredRunner, check seams.DesiredCheck) http.Handler {
 			return road.NewDesiredHandler(road.DesiredOptions{
-				Signers: r.w.signers, Runner: runner, Server: func() string { return server }, Now: clockNow,
+				Signers: r.w.signers, Runner: runner, Check: check, Server: func() string { return server }, Now: clockNow,
 				Limiter: r.base.Limiter,
 			})
 		},
-		Releases: r.recorder,
+		Releases: r.recorder, NoImageKey: r.noKey,
 	}
 	r.handler, _ = NewDeployHandler(o).(*deployHandler)
 	r.mux = http.NewServeMux()

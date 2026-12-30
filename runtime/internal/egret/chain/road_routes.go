@@ -90,6 +90,13 @@ const (
 	CodeLocationUnclaimed = "location-environment-unclaimed"
 )
 
+// The image key codes of the deploy route: the gate has no key to check an image with, and the image was signed with
+// another key than the gate's.
+const (
+	CodeGateImageKeyMissing = "gate-image-key-missing"
+	CodeGateImageKeyWrong   = "gate-image-key-wrong"
+)
+
 // The two run codes the deploy route answers 409: an action off the gate's list (pull, verify-image, start, replace,
 // health, report), and a passing failure the next sync tries again. They are the codes egret.CodeActionOffList and
 // apply.CodeRetry name.
@@ -102,7 +109,7 @@ const (
 func GateCodes() []string {
 	return []string{
 		CodeLocationRoleMissing, CodeLocationRoleRefused, CodeLocationNotAttached, CodeActionOffList, CodeRetryNextSync,
-		CodeLocationShared, CodeLocationUnclaimed,
+		CodeLocationShared, CodeLocationUnclaimed, CodeGateImageKeyMissing, CodeGateImageKeyWrong,
 	}
 }
 
@@ -121,7 +128,8 @@ func LocationDeployRoute() Route {
 	route.Codes[http.StatusConflict] = slices.Concat(route.Codes[http.StatusConflict], []string{
 		CodeReleaseDigestMismatch, CodeReleasePolicyUnknown, CodeReleaseOutsidePolicy, CodeReleaseWrongEnvironment,
 		CodeReleaseTestKeyScope, CodeReleaseRoad, CodeReleaseSequenceOlder, CodeReleaseProjectionDiffers,
-		CodeReleaseImageNotTarget, CodeLocationNotAttached, CodeLocationShared, CodeActionOffList, CodeRetryNextSync,
+		CodeReleaseImageNotTarget, CodeLocationNotAttached, CodeLocationShared, CodeGateImageKeyMissing,
+		CodeGateImageKeyWrong, CodeActionOffList, CodeRetryNextSync,
 	})
 	route.Codes[http.StatusBadGateway] = []string{CodeLocationDriverFailed}
 	return route

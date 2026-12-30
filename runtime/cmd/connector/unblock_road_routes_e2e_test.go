@@ -103,7 +103,7 @@ func TestAC70AServerWithNoOriginTakesAStatementForItsEnrolledIDAndRefusesAnother
 func locationRequest() []byte {
 	now := testNow()
 	raw, _ := json.Marshal(map[string]any{
-		"location": placeName, "account": "123456789012", "region": "eu-west-1",
+		"location": placeName, "account": "123456789012", "region": placeRegion,
 		"environments": []any{map[string]any{"name": stagingEnv, envProduction: false}},
 		docNonce:       "Zx8q2v7mF0xYp3LkT9wZbaaa", docIssued: now.Add(-10 * time.Second).Format(time.RFC3339),
 		"expires_at": now.Add(200 * time.Second).Format(time.RFC3339), "contract_version": "1",

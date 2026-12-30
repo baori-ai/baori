@@ -373,7 +373,7 @@
             }
           },
           "409": {
-            "description": "Another environment or server, an old sequence, over the plan limit, a pulled release, a release the release gate refuses, an environment not attached to the location or held by two, an action off the gate's list (pull, verify-image, start, replace, health, report), or a passing failure the next sync tries again.",
+            "description": "Another environment or server, an old sequence, over the plan limit, a pulled release, a release the release gate refuses, an environment not attached to the location or held by two, a gate with no image key or an image signed with another, an action off the gate's list (pull, verify-image, start, replace, health, report), or a passing failure the next sync tries again.",
             "x-baori-refusals": [
               "desired-other-environment",
               "desired-other-server",
@@ -391,6 +391,8 @@
               "release-image-not-target",
               "location-environment-not-attached",
               "location-environment-shared",
+              "gate-image-key-missing",
+              "gate-image-key-wrong",
               "action-off-list",
               "retry-next-sync"
             ],
@@ -594,6 +596,8 @@
               "location-environment-not-attached",
               "location-environment-shared",
               "location-environment-unclaimed",
+              "gate-image-key-missing",
+              "gate-image-key-wrong",
               "action-off-list",
               "retry-next-sync"
             ]

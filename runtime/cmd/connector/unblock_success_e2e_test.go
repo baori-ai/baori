@@ -24,7 +24,8 @@ import (
 // header that names a body, and the WebAuthn bits the wired passkey writes.
 const (
 	placeCompany   = "acme"
-	testPlaceID    = "123456789012:eu-west-1"
+	placeRegion    = "eu-west-1"
+	testPlaceID    = "123456789012:" + placeRegion
 	typeHeader     = "Content-Type"
 	wiredMapMajor  = 5
 	wiredByteMajor = 2
@@ -78,8 +79,23 @@ func locationRequestAt(t *testing.T, place, nonce string) []byte {
 // bound to driver, served on a test server.
 func drivenMux(t *testing.T, r *unblockRig, driver drivers.Driver) *httptest.Server {
 	t.Helper()
+	w, on, err := gateParts(t, r, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	on.road.driver = driver
+	server := httptest.NewServer(w.publicMux(on))
+	t.Cleanup(server.Close)
+	return server
+}
+
+// gateParts wires the connector again over the rig's folder and settings, with more settings over them, as a restart
+// does; the error is the road's, which stops the start.
+func gateParts(t *testing.T, r *unblockRig, more map[string]string) (wiring, public, error) {
+	t.Helper()
 	values := maps.Clone(r.env)
 	values[locationCompanySetting] = placeCompany
+	maps.Copy(values, more)
 	env := envFrom(values)
 	w := wiring{clock: chainClock{}, log: &bytes.Buffer{}, ctx: t.Context()}
 	parts, err := w.chainOf(env, r.dir)
@@ -88,17 +104,14 @@ func drivenMux(t *testing.T, r *unblockRig, driver drivers.Driver) *httptest.Ser
 	}
 	roads, err := w.roadOf(env, r.dir, parts)
 	if err != nil {
-		t.Fatal(err)
+		return w, public{}, err
 	}
-	roads.driver = driver
 	s := egret.Settings{Env: env, Store: r.store, Environment: stagingEnv}
 	pipe, _, err := w.pipeline(s, egret.Pinned{}, parts, roads)
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := httptest.NewServer(w.publicMux(public{chain: parts, road: roads, pipe: pipe, settings: s}))
-	t.Cleanup(server.Close)
-	return server
+	return w, public{chain: parts, road: roads, pipe: pipe, settings: s}, nil
 }
 
 // sendTo sends one request to a server with the headers given and reads the answer.

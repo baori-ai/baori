@@ -252,6 +252,10 @@ type Outcome struct {
 	Pending bool
 }
 
+// DesiredCheck gives the refusal code of a desired state whose signer, environment and server are checked, before its
+// sequence is taken, or nothing.
+type DesiredCheck func(ctx context.Context, desired egret.DesiredState) string
+
 // DesiredRunner runs the verify, check, admit, reconcile, gate and execute pipeline for one desired upload.
 type DesiredRunner interface {
 	Run(ctx context.Context, up DesiredUpload) Outcome

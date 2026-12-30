@@ -199,7 +199,7 @@ func (w wiring) observer(s egret.Settings, refusals *observe.Refusals, parts cha
 }
 
 func (w wiring) executor(s egret.Settings) (egret.Executor, error) {
-	imageKey, err := egretpins.ImageKey(egret.Secret(s.Env, "BAORI_IMAGE_KEY"))
+	imageKey, err := egretpins.ImageKey(egret.Secret(s.Env, imageKeySetting))
 	if err != nil {
 		return egret.Executor{}, err
 	}

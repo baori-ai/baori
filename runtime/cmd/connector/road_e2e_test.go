@@ -103,8 +103,13 @@ func desiredNaming(t *testing.T, key signingKey, policy chain.Signed, server str
 	release string,
 ) []byte {
 	t.Helper()
+	return desiredUpload(t, key, desiredDoc(policy, server, sequence, release))
+}
+
+// desiredDoc is the desired state desiredNaming signs, before anything in it is changed.
+func desiredDoc(policy chain.Signed, server string, sequence int64, release string) map[string]any {
 	fresh := egret.NewFreshness(testNow(), 30*time.Minute, sequence)
-	doc := map[string]any{
+	return map[string]any{
 		docEnvironment: stagingEnv, "server": server, docRelease: release,
 		"sigstore_bundle_ref": map[string]any{fieldDigest: release, "media_type": dsse.BundleMediaType},
 		"target_platform":     "linux/amd64",
@@ -115,6 +120,11 @@ func desiredNaming(t *testing.T, key signingKey, policy chain.Signed, server str
 		"actions": []string{"replace", "health", "report"}, docIssued: fresh.IssuedAt, docExpires: fresh.ExpiresAt,
 		"nonce": fresh.Nonce, docSequence: sequence, docContract: "1",
 	}
+}
+
+// desiredUpload is the upload of a desired state signed by the laptop's key.
+func desiredUpload(t *testing.T, key signingKey, doc map[string]any) []byte {
+	t.Helper()
 	payload, _ := json.Marshal(doc)
 	body, _ := json.Marshal(map[string]any{
 		"desired": json.RawMessage(envelopeOf(t, dsse.PayloadTypeC9DesiredState, payload, key)),

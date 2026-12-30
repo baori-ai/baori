@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"errors"
 	"io"
 	"maps"
 	"net/http"
@@ -15,6 +16,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/seams"
+	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
 // DriverExecutor is the apply.Executor of the deploy route: Driver.Deploy is the only thing it runs. The route binds
@@ -24,13 +26,14 @@ type DriverExecutor struct {
 	ctx    context.Context //nolint:containedctx // the one call's context, bound only while that call runs
 	driver drivers.Driver
 	ref    drivers.EnvironmentRef
-	failed bool
+	code   string
 	calls  int
 }
 
 // Apply checks the whole list first: an action other than pull, verify-image, start, replace, health and report is off
 // the gate's list and nothing runs. The image actions are one Driver.Deploy of the pinned image, which checks its
-// signature; health and report need nothing more. A failed Deploy is reported location-driver-failed.
+// signature; health and report need nothing more. A failed Deploy is reported location-driver-failed, and an image the
+// gate's key did not sign gate-image-key-wrong.
 func (e *DriverExecutor) Apply(desired egret.DesiredState) []egret.Report {
 	for _, action := range desired.Actions {
 		if !imageAction(action) && action != egret.ActionHealth && action != egret.ActionReport {
@@ -44,8 +47,8 @@ func (e *DriverExecutor) Apply(desired egret.DesiredState) []egret.Report {
 	for _, action := range desired.Actions {
 		if imageAction(action) && !deployed {
 			deployed = true
-			if !e.deploy(desired) {
-				return append(reports, egret.Report{Action: action, Code: chain.CodeLocationDriverFailed})
+			if e.deploy(desired); e.code != "" {
+				return append(reports, egret.Report{Action: action, Code: e.code})
 			}
 		}
 		reports = append(reports, egret.Report{Action: action, Code: egret.CodeApplied})
@@ -53,28 +56,35 @@ func (e *DriverExecutor) Apply(desired egret.DesiredState) []egret.Report {
 	return reports
 }
 
-// deploy calls Driver.Deploy with the image the desired state pins; the driver's error is never read.
-func (e *DriverExecutor) deploy(desired egret.DesiredState) bool {
+// deploy calls Driver.Deploy with the image the desired state pins and keeps the code of a failure; nothing else of
+// the driver's error is ever said.
+func (e *DriverExecutor) deploy(desired egret.DesiredState) {
 	e.calls++
+	if e.driver == nil {
+		e.code = chain.CodeLocationDriverFailed
+		return
+	}
 	payload, err := base64.StdEncoding.DecodeString(desired.ImagePayload)
-	if e.driver != nil && err == nil {
+	if err == nil {
 		_, err = e.driver.Deploy(e.ctx, e.ref, drivers.ImageRef{
 			Repository: desired.Registry, Digest: desired.ImageDigest, Payload: payload,
 			Signature: []byte(desired.ImageSignature),
 		})
 	}
-	e.failed = e.driver == nil || err != nil
-	return !e.failed
+	e.code = codeOf(err)
+	if errors.Is(err, imagesig.ErrWrongKey) {
+		e.code = chain.CodeGateImageKeyWrong
+	}
 }
 
-// bind sets the driver and environment of one call, or with a nil driver drops them; it says whether a Deploy failed
-// since the last bind.
-func (e *DriverExecutor) bind(ctx context.Context, driver drivers.Driver, ref drivers.EnvironmentRef) bool {
+// bind sets the driver and environment of one call, or with a nil driver drops them; it gives the code of a Deploy that
+// failed since the last bind.
+func (e *DriverExecutor) bind(ctx context.Context, driver drivers.Driver, ref drivers.EnvironmentRef) string {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	failed := e.failed
-	e.ctx, e.driver, e.ref, e.failed = ctx, driver, ref, false
-	return failed
+	code := e.code
+	e.ctx, e.driver, e.ref, e.code = ctx, driver, ref, ""
+	return code
 }
 
 func imageAction(action egret.Action) bool {
@@ -83,24 +93,26 @@ func imageAction(action egret.Action) bool {
 	}, action)
 }
 
-// unbind drops the driver and environment of a call and says whether a Deploy failed.
-func (e *DriverExecutor) unbind() bool {
+// unbind drops the driver and environment of a call and gives the code of a Deploy that failed.
+func (e *DriverExecutor) unbind() string {
 	return e.bind(context.Background(), nil, drivers.EnvironmentRef{})
 }
 
 // DeployOptions is what the deploy route needs: the location Options (DriverFor, Attached, Now), the gate's own apply
 // pipeline (policy check, release gate, store, Dir the pinned rollback reads; its Executor is set to the route's
-// DriverExecutor), the desired road over a runner (road.NewDesiredHandler with that Runner, its own Limiter and
-// Sequences) and the release recorder the route's own refusals are listed in (observe.Recording). Dir is the
-// connector folder the deploys done and each environment's last live release are kept in, so a restart keeps the
-// repeat answers and the pinned rollback; empty takes the Dir of Attached when it is AttachedFiles, and with neither
-// they are kept in memory only.
+// DriverExecutor), the desired road over a runner and a check (road.NewDesiredHandler with that Runner and Check, its
+// own Limiter and Sequences) and the release recorder the route's own refusals are listed in (observe.Recording). Dir
+// is the connector folder the deploys done and each environment's last live release are kept in, so a restart keeps
+// the repeat answers and the pinned rollback; empty takes the Dir of Attached when it is AttachedFiles, and with
+// neither they are kept in memory only. NoImageKey says the gate has no key to check an image with, so every deploy
+// is refused gate-image-key-missing before its sequence is taken or a driver is built.
 type DeployOptions struct {
 	Options
-	Pipeline *apply.Pipeline
-	Road     func(seams.DesiredRunner) http.Handler
-	Releases apply.ReleaseRecorder
-	Dir      string
+	Pipeline   *apply.Pipeline
+	Road       func(seams.DesiredRunner, seams.DesiredCheck) http.Handler
+	Releases   apply.ReleaseRecorder
+	Dir        string
+	NoImageKey bool
 }
 
 // deployHandler is PUT /_baori/v1/locations/{location}/environments/{environment}/desired.
@@ -130,7 +142,8 @@ func NewDeployHandler(o DeployOptions) http.Handler {
 	h := &deployHandler{o: o, exec: &DriverExecutor{}, memo: memo{dir: o.Dir, kept: map[string]live{}}}
 	o.Pipeline.Executor = h.exec
 	h.runner = o.Pipeline.Desired()
-	h.road = o.Road(gateRunner{h: h})
+	gate := gateRunner{h: h}
+	h.road = o.Road(gate, gate.Check)
 	return h
 }
 
@@ -183,7 +196,7 @@ func (h *deployHandler) finish(w http.ResponseWriter, c *deployCall, got *captur
 	}
 }
 
-// deployCall is what the gate runner did with one call: whether it ran, its outcome and whether it was a repeat.
+// deployCall is what the gate runner did with one call: whether it judged it, its outcome and whether it was a repeat.
 type deployCall struct {
 	location string
 	upload   string
@@ -197,6 +210,20 @@ type callKey struct{}
 
 // gateRunner is the seams.DesiredRunner the desired road hands a verified upload to on the deploy route.
 type gateRunner struct{ h *deployHandler }
+
+// Check refuses every deploy of a gate with no image key, before the road takes the upload's sequence, so the same
+// upload can be sent again once the key is set.
+func (g gateRunner) Check(ctx context.Context, desired egret.DesiredState) string {
+	c, ok := ctx.Value(callKey{}).(*deployCall)
+	if !ok || !g.h.o.NoImageKey {
+		return ""
+	}
+	c.ran, c.outcome = true, failed(chain.CodeGateImageKeyMissing)
+	if g.h.o.Releases != nil {
+		g.h.o.Releases.RefusedRelease(desired.Environment, desired.ReleaseDigest, c.outcome.Code)
+	}
+	return c.outcome.Code
+}
 
 // Run answers the release live now in the environment with its first outcome; else it deploys, keeps the release as
 // live, and lists every refusal in refused_releases. A live release that cannot be kept is answered
@@ -250,7 +277,7 @@ func (g gateRunner) attachmentOf(c *deployCall, environment string) (Attachment,
 // deploy reads the attachment, builds the driver for this call, runs the pipeline over it and, when Deploy failed,
 // deploys the environment's last live release again with the same driver. A rollback that is not kept or does not go
 // live lists its release in refused_releases as location-driver-failed, so Egret is told the environment may be in
-// neither release.
+// neither release. An image signed with another key changed nothing, so nothing is rolled back.
 func (g gateRunner) deploy(ctx context.Context, c *deployCall, up seams.DesiredUpload) seams.Outcome {
 	h, location := g.h, c.location
 	environment := up.Desired.Environment
@@ -264,8 +291,11 @@ func (g gateRunner) deploy(ctx context.Context, c *deployCall, up seams.DesiredU
 	}
 	h.exec.bind(ctx, driver, attachment.Ref())
 	outcome := h.runner.Run(ctx, up)
-	if !h.exec.unbind() {
+	switch code := h.exec.unbind(); code {
+	case "":
 		return outcome
+	case chain.CodeGateImageKeyWrong:
+		return failed(code)
 	}
 	last, ok := h.memo.of(keyOf(location, environment))
 	if !ok {
@@ -273,7 +303,7 @@ func (g gateRunner) deploy(ctx context.Context, c *deployCall, up seams.DesiredU
 	}
 	h.exec.bind(ctx, driver, attachment.Ref())
 	back, kept := h.runner.Rerun(ctx, environment, last.Release)
-	if (h.exec.unbind() || !kept || back.Stage != seams.StageLive) && h.o.Releases != nil {
+	if (h.exec.unbind() != "" || !kept || back.Stage != seams.StageLive) && h.o.Releases != nil {
 		h.o.Releases.RefusedRelease(environment, last.Release, chain.CodeLocationDriverFailed)
 	}
 	return failed(chain.CodeLocationDriverFailed)
