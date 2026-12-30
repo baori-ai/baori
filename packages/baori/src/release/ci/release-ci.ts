@@ -4,8 +4,9 @@
  * release and the desired state with it, for test only. Only a Sigstore outage (connect error, timeout, 5xx after two
  * retries, within 30 s) falls back to the stored test key; a 4xx or a bundle that does not verify stops the release.
  * To a connected server the desired state is signed by the keyless session or the CI's own stored key and
- * never by the stored test key: with neither identity the release stops with ci_identity_missing. Every CI release also
- * needs the protected secret BAORI_RELEASE_LOCK_KEYS, since a release without Baori's two locks cannot pass the pin.
+ * never by the stored test key: with neither identity the release stops with ci_identity_missing. The keyless and
+ * stored-key roads write Baori's two locks, so they need the protected secret BAORI_RELEASE_LOCK_KEYS; the test key
+ * road writes none and asks for none.
  */
 import type { KeyObject } from 'node:crypto'
 
@@ -153,6 +154,7 @@ const keylessCiRelease = async (
   const unpinned = `the trust policy names no keyless ${source.provider} identity`
   if (pins.length === 0 && connected) throw new CiIdentityMissing(unpinned)
   if (pins.length === 0) throw releaseSignFailed(unpinned)
+  requireReleaseLocks(ci.env)
   const setting = settingOf(rootFor(ci.env, run.root, ci.shippedRoot), run.clock())
   const token = await source.token()
   return fallingBack(run, connected, async () => {
@@ -172,7 +174,6 @@ export async function runCiRelease(
   ci: CiReleasing,
   connected = false,
 ): Promise<CiReleased> {
-  requireReleaseLocks(ci.env)
   const base: CiRun = {
     ...run,
     gate: once(run.gate),

@@ -16,7 +16,7 @@ import { releaseSignFailed } from '../release-errors.js'
 import { runRelease, type ReleaseRun } from '../run-release.js'
 import type { CiOrigin } from './identity.js'
 import type { CiReleased, CiSigner } from './release-ci.js'
-import { lockRelease, releaseLocksOf } from './release-locks.js'
+import { lockRelease, releaseLocksOf, requireReleaseLocks } from './release-locks.js'
 
 type Env = (name: string) => string | undefined
 
@@ -130,6 +130,7 @@ export async function storedKeyRelease(
   env: Env,
   stored: StoredKey,
 ): Promise<CiReleased> {
+  requireReleaseLocks(env)
   const locks = releaseLocksOf(env, run.clock())
   const origin = originOf(env)
   const desiredSigner: SignerChoice = () => Promise.resolve(stored.signer)
