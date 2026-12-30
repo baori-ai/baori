@@ -5744,9 +5744,13 @@ export type SignerHelperLine = SignerHelperRequest | SignerHelperReply
  * What the helper answers: a signature, a public key, or a refusal.
  */
 export type SignerHelperReply = SignerHelperSignature | SignerHelperPublicKey | SignerHelperRefused
+/**
+ * Where the helper says the private key sits. It is the helper's word: the protocol carries no attestation. software is a test build, whose key never counts as presence.
+ */
+export type SignerHelperKeyStore = 'secure-enclave' | 'hardware-key' | 'software'
 
 /**
- * What baori asks: sign the PAE bytes under one key, or give the public key of one key.
+ * What baori asks: sign the PAE bytes under one key, or give the public key of one key. A public-key request that names no key asks for the one key the helper holds, as when a person enrols it.
  */
 export interface SignerHelperRequest {
   protocol: 1
@@ -5754,7 +5758,7 @@ export interface SignerHelperRequest {
   /**
    * The id of a trusted key, as an envelope signature names it.
    */
-  key_id: string
+  key_id?: string
   /**
    * The DSSE payload type of each signed document, one per document. The verifier refuses an envelope whose payloadType differs from the one it expects before it reads the payload.
    */
@@ -5799,6 +5803,7 @@ export interface SignerHelperSignature {
   key_id: string
   scheme: 'ecdsa-p256-sha256' | 'rsa-pkcs1v15-sha256'
   signature_base64: string
+  store?: SignerHelperKeyStore
 }
 /**
  * The public key of the key named, for the public-key op.
@@ -5814,6 +5819,7 @@ export interface SignerHelperPublicKey {
    * The public key as SubjectPublicKeyInfo DER, base64. A public key only, never a private one.
    */
   public_key_base64: string
+  store?: SignerHelperKeyStore
 }
 /**
  * The helper could not sign: the person cancelled, the key is missing or the device failed.

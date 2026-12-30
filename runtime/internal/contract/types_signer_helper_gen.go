@@ -6,12 +6,16 @@ import "encoding/json"
 
 var _ json.RawMessage
 
+// SignerHelperKeyStoreDef Where the helper says the private key sits. It is the helper's word: the protocol carries no...
+type SignerHelperKeyStoreDef string
+
 // SignerHelperPublicKeyDef The public key of the key named, for the public-key op.
 type SignerHelperPublicKeyDef struct {
-	KeyID           KeyId  `json:"key_id"`
-	Ok              bool   `json:"ok"`
-	PublicKeyBase64 string `json:"public_key_base64"`
-	Scheme          string `json:"scheme"`
+	KeyID           KeyId                    `json:"key_id"`
+	Ok              bool                     `json:"ok"`
+	PublicKeyBase64 string                   `json:"public_key_base64"`
+	Scheme          string                   `json:"scheme"`
+	Store           *SignerHelperKeyStoreDef `json:"store,omitempty"`
 }
 
 // SignerHelperRefusedDef The helper could not sign: the person cancelled, the key is missing or the device failed.
@@ -24,9 +28,9 @@ type SignerHelperRefusedDef struct {
 // SignerHelperReplyDef What the helper answers: a signature, a public key, or a refusal.
 type SignerHelperReplyDef json.RawMessage
 
-// SignerHelperRequestDef What baori asks: sign the PAE bytes under one key, or give the public key of one key.
+// SignerHelperRequestDef What baori asks: sign the PAE bytes under one key, or give the public key of one key. A public-key...
 type SignerHelperRequestDef struct {
-	KeyID       KeyId        `json:"key_id"`
+	KeyID       *KeyId       `json:"key_id,omitempty"`
 	Op          string       `json:"op"`
 	PaeBase64   *string      `json:"pae_base64,omitempty"`
 	PayloadType *PayloadType `json:"payload_type,omitempty"`
@@ -35,10 +39,11 @@ type SignerHelperRequestDef struct {
 
 // SignerHelperSignatureDef The person confirmed: the signature over the exact PAE bytes, under the key named.
 type SignerHelperSignatureDef struct {
-	KeyID           KeyId  `json:"key_id"`
-	Ok              bool   `json:"ok"`
-	Scheme          string `json:"scheme"`
-	SignatureBase64 string `json:"signature_base64"`
+	KeyID           KeyId                    `json:"key_id"`
+	Ok              bool                     `json:"ok"`
+	Scheme          string                   `json:"scheme"`
+	SignatureBase64 string                   `json:"signature_base64"`
+	Store           *SignerHelperKeyStoreDef `json:"store,omitempty"`
 }
 
 // SignerHelper The stdio protocol of the external presence helper (ruling Q1): baori writes one request line and...
