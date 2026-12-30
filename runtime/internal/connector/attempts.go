@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/connector/vendorwire"
 )
 
 // The bounds of the waits between attempts of a tool call.
@@ -220,8 +221,7 @@ func (e *Executor) refusedStatus(c *call, response *http.Response, data []byte) 
 	case status == http.StatusUnauthorized && c.signIn.person():
 		return e.renewed(c), true
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
-		return outcome{status: status, err: stated(fmt.Errorf("%w: connection %s was refused (%d). Check its "+
-			"credentials", ErrSignIn, name, status))}, true
+		return outcome{status: status, err: stated(turnedAway(name, response, data))}, true
 	case status >= 400 && status <= 499:
 		return outcome{status: status, err: stated(fmt.Errorf("connection %s: the far side answered %d", name,
 			status))}, true
@@ -229,6 +229,26 @@ func (e *Executor) refusedStatus(c *call, response *http.Response, data []byte) 
 		return e.serverFailed(c, response), true
 	}
 	return outcome{}, false
+}
+
+// turnedAway says why a 401 or 403 refused a call. A 403 that names a missing scope or a forbidden record took the
+// sign-in, so its credentials are not blamed; anything else is a sign-in fault.
+func turnedAway(name string, response *http.Response, data []byte) error {
+	cause := vendorwire.NoCause
+	if response.StatusCode == http.StatusForbidden {
+		cause = vendorwire.ForbiddenCause(response.Header, data)
+	}
+	switch cause {
+	case vendorwire.NoCause:
+		return fmt.Errorf("%w: connection %s was refused (%d). Check its credentials", ErrSignIn, name,
+			response.StatusCode)
+	case vendorwire.MissingScope:
+		return fmt.Errorf("connection %s was refused (403): it signed in, but it lacks a scope this call needs. Give it "+
+			"that scope at the vendor, then sign it in again", name)
+	case vendorwire.ForbiddenRecord:
+	}
+	return fmt.Errorf("connection %s was refused (403): it signed in, but it has no right to this record or place. Give "+
+		"it access there at the vendor", name)
 }
 
 // renewed answers a 401 to a person's call: the token is renewed once, and only a read is sent again with it; a

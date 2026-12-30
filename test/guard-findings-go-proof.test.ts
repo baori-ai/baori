@@ -4,6 +4,7 @@ import { goProof } from './go-proofs/runner.js'
 
 const approval = (name: string): string => `internal/store/approval/${name}`
 const server = (name: string): string => `internal/server/${name}`
+const connector = (name: string): string => `internal/connector/${name}`
 const deploy = (name: string): string => `cmd/deploy/${name}`
 
 void test(
@@ -22,4 +23,9 @@ void test(
 void test(
   'AC-19: an input refusal starts with the sentence the documents give',
   goProof(server('TestAC19AnInputRefusalReadsAsTheDocumentsSay')),
+)
+
+void test(
+  'AC-20: a 403 that names a missing scope or a forbidden record states that cause, not the credentials',
+  goProof(connector('TestAC20A403NamingAScopeOrARecordStatesThatCauseAndNotTheCredentials')),
 )
