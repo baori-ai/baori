@@ -150,9 +150,9 @@ uploads it on `PUT /_baori/v1/policies/{digest}`. The server takes it only when 
 
 Deploy installs only the runtime that this Baori version pins. The pin (`runtime/cmd/deploy/runtime-pin.json`) is checked
 with Baori's release public key embedded in deploy (`runtime/cmd/deploy/release-key.pub`); a pin signed with another key
-is refused with `deploy-pin-mismatch` or `deploy-wrong-key`. Both files are placeholders today: the release pipeline
-fills them before `contract-v1.0.0-rc.2`. Until then every run, an estimate too, refuses with `deploy-key-unset`. Tests
-point `BAORI_DEPLOY_PIN_FILE` and `BAORI_DEPLOY_PIN_KEY_FILE` at a test pin and key. Either one makes deploy print one
+is refused with `deploy-pin-mismatch` or `deploy-wrong-key`. The release pipeline fills both files, so a
+published Baori installs with no setting. A build whose files are empty refuses every run, an estimate too, with
+`deploy-key-unset`. Tests point `BAORI_DEPLOY_PIN_FILE` and `BAORI_DEPLOY_PIN_KEY_FILE` at a test pin and key. Either one makes deploy print one
 stderr line saying a test override is in effect, and its JSON line carries `"override": true`.
 
 Since the swappable cryptography change `release-key.pub` and the runtime pin are lists of key records, one per lock, and a pinned release must carry both of Baori's locks (ECDSA P-256 and ML-DSA-65, in `release.locks.json`) from the current key generation; a release signed only by Sigstore or cosign is refused.

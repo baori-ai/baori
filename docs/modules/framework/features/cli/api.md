@@ -109,10 +109,6 @@ Runs the local gate, builds, checks the release rules, signs through the chosen 
 
 `baori release --ci` needs the protected CI secret `BAORI_RELEASE_LOCK_KEYS`, which holds the release lock keys, whenever it signs keyless or with the CI's stored key, and refuses in one sentence naming it and the page that describes it (`docs/modules/guard/features/cryptojob/api.md`) when it is missing. A CI with neither signs with the stored test key, writes no locks and needs no secret. A keyless or stored-key release carries Baori's own two locks, ECDSA P-256 and ML-DSA-65, in `release.locks.json` beside the Sigstore or cosign signature, and the runtime pin refuses a release with only the Sigstore or cosign signature, one lock, or a lock from another key generation. The release keys change every 90 days.
 
-## `baori ship`
-
-The alias of `baori release` for one minor version: it prints one pointer line, then runs the same release with the same flags. It is removed in the next minor version.
-
 ## `baori policy:send --to https://<your runtime address>`
 
 Puts the project's signed trust policy on the customer's own runtime and prints what it answered, or its refusal with the runtime's own code and sentence. It connects to the given address only (https, or http on a loopback address for a local test), never follows a redirect, and refuses to run when a CI variable is set: the policy goes from a person's machine.
