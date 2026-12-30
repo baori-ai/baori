@@ -57,6 +57,22 @@ The `presence-helpers` workflow builds and tests both helpers on every change an
 - [ ] Make a draft release `presence-v<version>` with `baori-presence-helper-<version>.pkg`, the two Linux programs and their `.sig` and `.cdx.json` files, then run the workflow by hand on `main` with that tag. It checks every signature and publishes the release only when all are right.
 - [ ] Write the released sha256 values into `packages/baori/presence-helpers.json`, so `baori doctor` knows them.
 
+## Plugins, Homebrew and the marketplace: the owner's steps
+
+`plugin-publish` runs after each finished npm release. Each of its three writing jobs is off, and green, until its repository variable is exactly `on`. A job that is on without its token is red and names the secret.
+
+| Job           | Variable                    | Environment and secret                           | The token may write to                                            |
+| ------------- | --------------------------- | ------------------------------------------------ | ----------------------------------------------------------------- |
+| `push`        | `BAORI_PLUGIN_PUBLISH`      | `plugin-release`, `BAORI_PLUGIN_TOKEN`           | `baori-ai/baori-claude-plugin` and `baori-ai/baori-openai-plugin` |
+| `homebrew`    | `BAORI_HOMEBREW_PUBLISH`    | `homebrew-release`, `BAORI_HOMEBREW_TOKEN`       | `Eliyce/homebrew-tap`                                             |
+| `marketplace` | `BAORI_MARKETPLACE_PUBLISH` | `marketplace-release`, `BAORI_MARKETPLACE_TOKEN` | `Eliyce/plugins`                                                  |
+
+- [ ] The three environments, each with a required reviewer and `main` as its only branch. Each secret is a fine-grained token with contents write on the repositories of its row and nothing else.
+- [ ] Add Baori's entry once, by hand, to `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json` in `Eliyce/plugins`. A release only moves that entry and touches no other.
+- [ ] Run `plugin-publish` by hand with the version of a release. It runs dry, needs no secret and says what each job would change.
+- [ ] Set the variables: the plugins and the formula once a release installs from npm, the marketplace on launch day.
+- [ ] Install the Codex plugin once in Codex itself. Its files follow the shape of Paqad's published plugin; no Codex has loaded Baori's yet.
+
 ## GitHub
 
 - [ ] Rulesets on `main`: PR required, approvals, required checks, linear history, signed commits, no force push, no deletion, merge queue, a file size limit.

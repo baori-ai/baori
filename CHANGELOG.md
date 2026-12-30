@@ -25,6 +25,7 @@ The first release with a public install that works.
 - The source of a Mac presence helper is in `helpers/presence/mac`: a key in the Secure Enclave that asks for Touch ID or the password of the Mac for each signature and shows what is signed. It is not released yet: it needs Baori's Apple signature first.
 - The source of a Linux presence helper is in `helpers/presence/linux`: it signs with the P-256 key in the PIV signature slot of a hardware key, asks the PIN in the window of the system's pinentry for each signature and shows what is signed. Keys with FIDO2 only are refused. It is not released yet.
 - The Codex plugin also carries the root files Codex plugins are published with: `plugin.json`, `mcp.json` and `.agents/plugins/marketplace.json`. CI builds the plugin of both hosts from the pinned Paqad and validates each. A plugin carries no guard and no deploy program: when one is needed, one line says to run `npm install baori` in the project.
+- After a release, `plugin-publish` can push the plugin of each host to its own repository, the Homebrew formula to the tap and Baori's entry to the marketplace. All three are off until the owner turns each on.
 - A clean-machine check installs and walks the packed release on Linux and macOS before it is published, and again from npm after it.
 
 ## 0.1.1, 17 December 2026

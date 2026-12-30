@@ -3,7 +3,8 @@ name: plugin-publish
 # After a finished npm release of main: builds the plugin of both hosts from that commit and the pinned Paqad, validates
 # them and pushes each to its own repository as "baori v<version>" with its tag, never by force. The push is off until
 # the repository variable BAORI_PLUGIN_PUBLISH is exactly on, and its token sits in the protected environment
-# plugin-release. By hand it runs dry unless told otherwise: a dry run needs no secret and changes nothing.
+# plugin-release. The Homebrew formula and Baori's entry in the marketplace follow in jobs of their own, each with its
+# own variable, token and environment. By hand it runs dry unless told otherwise: a dry run needs no secret and changes nothing.
 on:
   workflow_run:
     workflows: [npm-release]
@@ -131,6 +132,11 @@ jobs:
           node scripts/plugin-push.mjs --host claude-code --tree dist/plugins/claude-code --version "$VERSION" --dry-run
           node scripts/plugin-push.mjs --host codex --tree dist/plugins/codex --version "$VERSION" --dry-run
 
+      - name: Print the formula and say what the tap would get
+        run: node scripts/homebrew-formula.mjs --version "$VERSION" --dry-run
+      - name: Say what the marketplace entry would change
+        run: node scripts/marketplace-entry.mjs --version "$VERSION" --dry-run
+
   push:
     needs: [switches, build]
     if: inputs.dry_run != true && needs.switches.outputs.plugin == 'true'
@@ -159,3 +165,42 @@ jobs:
           node scripts/plugin-push.mjs --host codex --tree dist/plugins/codex --version "$VERSION"
       - name: Both repositories are at the release
         run: node scripts/plugin-sync-check.mjs --version "$VERSION"
+
+  homebrew:
+    needs: switches
+    if: inputs.dry_run != true && needs.switches.outputs.homebrew == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: homebrew-release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.VERSION }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - name: Push the formula of the released tarball
+        env:
+          BAORI_HOMEBREW_TOKEN: ${{ secrets.BAORI_HOMEBREW_TOKEN }}
+        run: node scripts/homebrew-formula.mjs --version "$VERSION"
+
+  # The entry points at the tag of the plugin repositories, so it moves only after both hold the release.
+  marketplace:
+    needs: [switches, push]
+    if: inputs.dry_run != true && needs.switches.outputs.marketplace == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: marketplace-release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.VERSION }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - name: Point Baori's own entry at the release
+        env:
+          BAORI_MARKETPLACE_TOKEN: ${{ secrets.BAORI_MARKETPLACE_TOKEN }}
+        run: node scripts/marketplace-entry.mjs --version "$VERSION"

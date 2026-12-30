@@ -59,6 +59,13 @@ function switches(env: Readonly<Record<string, string>>): Record<string, string>
 /** The jobs that write somewhere, each with its switch, its secret and its environment. */
 const writers = {
   push: ['plugin', 'BAORI_PLUGIN_PUBLISH', 'BAORI_PLUGIN_TOKEN', 'plugin-release'],
+  homebrew: ['homebrew', 'BAORI_HOMEBREW_PUBLISH', 'BAORI_HOMEBREW_TOKEN', 'homebrew-release'],
+  marketplace: [
+    'marketplace',
+    'BAORI_MARKETPLACE_PUBLISH',
+    'BAORI_MARKETPLACE_TOKEN',
+    'marketplace-release',
+  ],
 } as const
 
 void test('AC-123: a switch that is unset, or anything but exactly on, leaves its job skipped', () => {
@@ -89,15 +96,24 @@ const script = (name: string, ...args: string[]) =>
   })
 
 void test('AC-123: a job that is on with no token is red and names its secret and nothing else', () => {
-  const ran = script(
-    'plugin-push.mjs',
-    ...['--host', 'codex', '--tree', scratch, '--version', 'v0.1.2'],
-  )
-  assert.equal(ran.status, 1)
-  assert.equal(
-    ran.stderr,
-    "::error::BAORI_PLUGIN_TOKEN is not set. Add it as a secret of this job's environment, then run the job again.\n",
-  )
+  const plugin = ['--host', 'codex', '--tree', scratch, '--version', 'v0.1.2']
+  const release = ['--version', 'v0.1.2']
+  const commands = [
+    ['BAORI_PLUGIN_TOKEN', script('plugin-push.mjs', ...plugin)],
+    ['BAORI_HOMEBREW_TOKEN', script('homebrew-formula.mjs', ...release)],
+    ['BAORI_MARKETPLACE_TOKEN', script('marketplace-entry.mjs', ...release)],
+  ] as const
+  for (const [secret, ran] of commands) {
+    assert.equal(ran.status, 1)
+    assert.equal(
+      ran.stderr,
+      `::error::${secret} is not set. Add it as a secret of this job's environment, then run the job again.\n`,
+    )
+  }
+})
+
+void test('AC-123: the marketplace entry moves only after both plugins hold the release', () => {
+  assert.deepEqual(jobOf(publish, 'marketplace').needs, ['switches', 'push'])
 })
 
 void test('AC-123: only a job that writes holds a secret, in its protected environment', () => {
@@ -138,7 +154,7 @@ void test('AC-123: the dry run asks for no secret and prints none', () => {
   const dry = jobOf(publish, 'dry-run')
   const commands = dry.steps.flatMap((step) => (step.run ?? '').split('\n'))
   const pushes = commands.filter((line) => line.includes('scripts/') && line.trim() !== '')
-  assert.ok(pushes.length >= 2)
+  assert.equal(pushes.length, 4)
   for (const line of pushes) assert.match(line, /--dry-run$/u)
   const given = 'fake-token-that-must-not-show'
   const at = join(root, 'scripts/publish/git.mjs')
@@ -166,7 +182,12 @@ void test('AC-123: one data file names the repositories, and the design names th
   assert.ok(row !== undefined)
   for (const repository of Object.values(named)) assert.ok(row.includes(repository), repository)
   const scripts = readdirSync(join(root, 'scripts/publish')).map((name) => `publish/${name}`)
-  for (const name of [...scripts, 'plugin-push.mjs', 'plugin-sync-check.mjs'])
+  for (const name of [
+    ...scripts,
+    'plugin-push.mjs',
+    'homebrew-formula.mjs',
+    'marketplace-entry.mjs',
+  ])
     for (const repository of Object.values(named))
       assert.ok(!readFileSync(join(root, 'scripts', name), 'utf8').includes(repository), name)
 })
