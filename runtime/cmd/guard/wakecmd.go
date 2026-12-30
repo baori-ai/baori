@@ -3,11 +3,13 @@ package main
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"os"
 	"sync"
 	"time"
 
@@ -16,6 +18,9 @@ import (
 	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/unblockwire"
+	"github.com/baori-ai/baori/runtime/internal/controls"
+	"github.com/baori-ai/baori/runtime/internal/controls/command"
+	"github.com/baori-ai/baori/runtime/internal/controls/gateevent"
 	"github.com/baori-ai/baori/runtime/internal/delivery"
 	"github.com/baori-ai/baori/runtime/internal/drivers/jobrun"
 	"github.com/baori-ai/baori/runtime/internal/engine"
@@ -334,4 +339,52 @@ func startHeld(ctx context.Context, s *serving) error {
 		s.rearm = make(chan struct{}, 1)
 	}
 	return nil
+}
+
+// controlEventName is the subcommand of guard controls the runtime image's bootstrap runs for a control event.
+const controlEventName = "event"
+
+// errNoKeptStore refuses a control event on a store that ends with this process, where nothing would be in force.
+var errNoKeptStore = errors.New("guard controls event: this guard keeps nothing, so no control can be in force; " +
+	"declare a store in config/store.ts and build again")
+
+// runControlEvent is guard controls event: it reads one control event of the location gate, wires the guard on its own
+// store as guard wake does, without listening, does what the event asks and prints the answer. The bootstrap runs it
+// only for a direct invoke of the function.
+func runControlEvent(ctx context.Context, raw string, args []string, out io.Writer) error {
+	event, err := gateevent.Read([]byte(raw))
+	if err != nil {
+		return fmt.Errorf("guard controls event: %w", err)
+	}
+	options, err := parseCommand(wakeCommandName, append([]string{"--wakes=" + wakesModeOf(osEnv)}, args...))
+	if err != nil {
+		return err
+	}
+	return controlEvent(ctx, serving{
+		options: options, logger: slog.New(slog.NewTextHandler(os.Stderr, nil)), clock: guardclock.Guard(), waking: true,
+	}, event, out)
+}
+
+func controlEvent(ctx context.Context, s serving, event gateevent.Event, out io.Writer) error {
+	opened, e, _, err := start(ctx, &s)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		e.Close()
+		_ = opened.Close()
+	}()
+	if opened.kind == storeMemory {
+		return errNoKeptStore
+	}
+	service, err := controls.New(opened.Store, s.clock)
+	if err != nil {
+		return err
+	}
+	service.Effect(e.Effects())
+	answer, err := command.Event(service, opened.Store, event)
+	if err != nil {
+		return fmt.Errorf("guard controls event: %w", err)
+	}
+	return json.NewEncoder(out).Encode(answer)
 }

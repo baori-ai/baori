@@ -5,7 +5,8 @@
 // through the API Gateway HTTP front door is sent to the guard under the same header, key and caller-address rules and
 // answered buffered, since an HTTP API does not stream. A WebSocket API route event is answered for $connect and
 // $disconnect, and a $default message is posted to the guard's broadcaster. A scheduler wake is handed to the guard's
-// wake handler through the Wake seam. The driver's own warm-up ping gets the image's fixed answer. An invocation of
+// wake handler through the Wake seam, and the location gate's control event to the guard's own command through the
+// Control seam. The driver's own warm-up ping gets the image's fixed answer. An invocation of
 // any other kind is answered on the Runtime API's error path, never with the fixed answer. It uses the standard
 // library alone.
 package lambdart
@@ -69,6 +70,8 @@ type Loop struct {
 	Logf      func(format string, args ...any)
 	// Wake hands a scheduler wake to the guard's wake handler; nil reports every wake as failed.
 	Wake WakeFunc
+	// Control hands a control event to the guard; nil refuses every one.
+	Control ControlFunc
 }
 
 // Run answers invocations until the context ends. A Runtime API that cannot be reached is tried again after a pause.
@@ -99,6 +102,8 @@ func (l Loop) Once(ctx context.Context) error {
 		return l.socket(ctx, next)
 	case kindWake:
 		return l.runWake(ctx, next)
+	case kindControl:
+		return l.runControl(ctx, next)
 	case kindPing:
 		return l.post(ctx, next.id, "/response", jsonType, l.Fallback, nil)
 	case kindUnknown:
@@ -117,6 +122,7 @@ const (
 	kindSocket
 	kindWake
 	kindPing
+	kindControl
 )
 
 // PingEvent is the driver's own warm-up event (Driver.Wake), the one event that keeps the image's fixed answer. The
@@ -149,6 +155,8 @@ func (next invoked) kind() kind {
 		return kindWake
 	case next.ping():
 		return kindPing
+	case next.control():
+		return kindControl
 	}
 	return kindUnknown
 }

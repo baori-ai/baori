@@ -105,6 +105,8 @@ caller on the guard's own machine. A request path that does not start with `/` i
 machine. Any other proxy an operator puts on the guard's loopback must set or remove `Baori-Caller-Address` itself,
 since a client there could otherwise choose the address it is counted under.
 
+**The control event.** One more event is known: `{"baori":"control",...}` (`runtime/internal/controls/gateevent`), which the driver sends to do on the run database what the connector cannot, as it holds no database credential: raise or release an emergency stop, wake the database, or read what waiting runs need. The bootstrap runs `guard controls event` for it, on the store the image declares, and answers what that prints. Only a direct invoke carries it, and AWS allows that to the deploy role and the function's own role. The same bytes in a request, a WebSocket message, a queue record or a schedule are that carrier's content. An event that names an unknown control, or a release that does not say a person signed it, is `Baori.ControlRefused` before the guard runs; one the guard could not do is `Baori.ControlFailed`, with no detail.
+
 A stream that fails after its first byte ends with Lambda's error trailers, a fixed type and sentence only, never the
 guard's own error text. The bootstrap ends a stream cleanly 2 seconds before the invocation's deadline and once it
 reaches 20 MiB, both with those trailers. A caller of a function address does not see the trailers, so an answer is

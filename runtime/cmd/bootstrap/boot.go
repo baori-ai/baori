@@ -71,7 +71,8 @@ func run(ctx context.Context, getenv func(string) string, img image, log io.Writ
 	}
 	err = lambdart.Loop{
 		API: api, Guard: "http://" + probeAddr(addr), Fallback: answer(guardUp, workerUp, version),
-		Wake: waker(log, img.guard, guardArgs(getenv, img, addr)),
+		Wake:    waker(log, img.guard, guardArgs(getenv, img, addr)),
+		Control: controller(log, img.guard, guardArgs(getenv, img, addr)),
 	}.Run(ctx)
 	_, _ = fmt.Fprintf(log, "bootstrap: the Runtime API loop ended: %v\n", err)
 	return 1

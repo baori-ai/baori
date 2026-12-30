@@ -1,13 +1,17 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"slices"
+
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambdart"
 )
 
 // The guard commands a job's arguments may name. A cloud job sets the container command to the bootstrap and passes
@@ -90,4 +94,24 @@ func serveWith(ctx context.Context, getenv func(string) string, img image, log i
 		}
 		return getenv(key)
 	}, img, log)
+}
+
+// controlArgs is the guard's command for one control event of the location gate: the event, then the same store, plans
+// and mode flags as guard wake.
+func controlArgs(serve []string, event []byte) []string {
+	return append([]string{"controls", "event", string(event)}, wakeFlags(serve)[1:]...)
+}
+
+// controller runs the guard's own command for each control event, on the image's store. What it prints is the answer;
+// its log goes to the log.
+func controller(log io.Writer, guard string, serve []string) lambdart.ControlFunc {
+	return func(ctx context.Context, event []byte) (json.RawMessage, error) {
+		var answer bytes.Buffer
+		cmd := exec.CommandContext(ctx, guard, controlArgs(serve, event)...) //nolint:gosec // fixed image path
+		cmd.Stdout, cmd.Stderr = &answer, log
+		if err := cmd.Run(); err != nil {
+			return nil, fmt.Errorf("bootstrap: guard controls event: %w", err)
+		}
+		return bytes.TrimSpace(answer.Bytes()), nil
+	}
 }

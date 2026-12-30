@@ -1,0 +1,88 @@
+// Package gateevent is the one event a location gate's driver invokes an environment's function with to reach the run
+// database: raise or release an emergency stop, wake the database, or read what waiting runs need. The connector holds
+// no database credential, so the function's own guard does each of them on its own store. It uses the standard library
+// alone, so the bootstrap and the driver both read it.
+package gateevent
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"time"
+)
+
+// Mark is the value of the event's baori key, which tells it from the driver's warm-up ping.
+const Mark = "control"
+
+// The controls an event may name.
+const (
+	RaiseStop    = "emergency_stop.raise"
+	ReleaseStop  = "emergency_stop.release"
+	WakeDatabase = "run_database.wake"
+	ReadPins     = "pinned_runs.read"
+)
+
+// Whose signature the gate checked before it sent the event.
+const (
+	SignerEgret  = "egret"
+	SignerPerson = "person"
+)
+
+// whoLimit bounds the name of who asked, which the controls page shows.
+const whoLimit = 200
+
+// ErrRefused marks an event the guard does nothing for.
+var ErrRefused = errors.New("the control event is refused")
+
+// Event is one control: which, whose signature the gate checked, who the record names, and when it was asked.
+type Event struct {
+	Baori   string `json:"baori"`
+	Control string `json:"control"`
+	Signer  string `json:"signer"`
+	Who     string `json:"who"`
+	At      string `json:"at"`
+}
+
+// New is the event of a control, asked at a time.
+func New(control, signer, who string, at time.Time) Event {
+	return Event{Baori: Mark, Control: control, Signer: signer, Who: who, At: at.UTC().Format(time.RFC3339)}
+}
+
+// Read reads an event and refuses one with a field it does not know, a control or signer that is none, no name or
+// time, or a release no person signed.
+func Read(raw []byte) (Event, error) {
+	var event Event
+	from := json.NewDecoder(bytes.NewReader(raw))
+	from.DisallowUnknownFields()
+	if err := from.Decode(&event); err != nil || from.More() || event.Baori != Mark {
+		return Event{}, fmt.Errorf("%w: it is not a control event", ErrRefused)
+	}
+	return event, event.check()
+}
+
+func (e Event) check() error {
+	_, badTime := time.Parse(time.RFC3339, e.At)
+	switch {
+	case !slices.Contains([]string{RaiseStop, ReleaseStop, WakeDatabase, ReadPins}, e.Control):
+		return fmt.Errorf("%w: it names no control the guard knows", ErrRefused)
+	case e.Signer != SignerEgret && e.Signer != SignerPerson:
+		return fmt.Errorf("%w: it does not say whose signature was checked", ErrRefused)
+	case e.Who == "" || len(e.Who) > whoLimit || badTime != nil:
+		return fmt.Errorf("%w: it does not say who asked and when", ErrRefused)
+	case e.Control == ReleaseStop && e.Signer != SignerPerson:
+		return fmt.Errorf("%w: only a person releases an emergency stop", ErrRefused)
+	}
+	return nil
+}
+
+// Answer is what a control did: the control in force after it, whether it was so before, how many runs still run
+// after a raise, and what waiting runs need after a read, as pinned-runs.json.
+type Answer struct {
+	Control string          `json:"control"`
+	InForce string          `json:"in_force"`
+	Already bool            `json:"already,omitempty"`
+	Running int             `json:"running"`
+	Pins    json.RawMessage `json:"pinned_runs,omitempty"`
+}

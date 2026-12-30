@@ -227,6 +227,30 @@ func TestTheWakerRunsTheGuardsWakeCommandAndReportsAFailure(t *testing.T) {
 	}
 }
 
+// The control event goes to the guard's own command with the store flags serve has, what it prints is the answer, and a
+// guard that refuses gives none.
+//
+// @obligation AC-85
+func TestAC85AControlEventRunsTheGuardsOwnCommandOnTheImagesStore(t *testing.T) {
+	log := &lockedLog{}
+	serve := guardArgs(env(map[string]string{keyGuardMode: modeLive}), imageFiles(), loopbackGuard)
+	event := []byte(`{"baori":"control"}`)
+	args := controlArgs(serve, event)
+	if !slices.Equal(args[:3], []string{"controls", "event", string(event)}) || lastValue(args, "--mode") != modeLive ||
+		lastValue(args, "--store") == "" || slices.Contains(args, "--addr") {
+		t.Fatalf("the guard is run with %v", args)
+	}
+	t.Setenv(helperKey, "args")
+	answer, err := controller(log, os.Args[0], serve)(t.Context(), event)
+	if err != nil || !strings.Contains(string(answer), "controls event "+string(event)) {
+		t.Fatalf("the answer is %s, %v", answer, err)
+	}
+	t.Setenv(helperKey, "fail")
+	if answer, err := controller(log, os.Args[0], serve)(t.Context(), event); err == nil || answer != nil {
+		t.Fatalf("a guard that refused gave %s, %v", answer, err)
+	}
+}
+
 // The guard's flags read left to right and the last one wins, so the image's slice policy comes after every flag a
 // job passes on: serve, a scheduler's wake and a job's wake all run at the image's pace.
 // @obligation AC-57

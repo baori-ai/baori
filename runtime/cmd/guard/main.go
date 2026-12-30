@@ -68,15 +68,23 @@ func run(args []string) error {
 	case "webhooks":
 		return registration.Run(context.Background(), args[1:], os.Stdout, osEnv, connections.Fence{})
 	case "controls":
-		return command.Run(context.Background(), args[1:], command.Streams{
-			In: os.Stdin, Out: os.Stdout, Env: osEnv, Client: &http.Client{Timeout: controlsTimeout},
-		})
+		return runControls(context.Background(), args[1:])
 	default:
 		return fmt.Errorf("baori guard %s: %q is not a command, "+
 			"use `guard serve`, `guard wake`, `guard store`, `guard tools`, `guard webhooks`, `guard mcp`, `guard controls`, "+
 			"`guard scale` or `guard version`",
 			version, args[0])
 	}
+}
+
+// runControls runs guard controls against a running guard, or one control event on this guard's own store.
+func runControls(ctx context.Context, args []string) error {
+	if len(args) > 1 && args[0] == controlEventName {
+		return runControlEvent(ctx, args[1], args[2:], os.Stdout)
+	}
+	return command.Run(ctx, args, command.Streams{
+		In: os.Stdin, Out: os.Stdout, Env: osEnv, Client: &http.Client{Timeout: controlsTimeout},
+	})
 }
 
 // runUntilStopped runs a long-lived command, serve, wake or mcp, until an interrupt or SIGTERM stops it.
