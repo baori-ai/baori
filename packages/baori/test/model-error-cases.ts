@@ -15,7 +15,7 @@ import {
   shopSpecs,
 } from './model-support.js'
 import { within } from './config-support.js'
-import { skillCases } from './skill-error-cases.js'
+import { skillCases } from './cases/cli/skill-error-cases.js'
 import { checkMeaning } from '../src/store/knowledge-meaning.js'
 import { compilePinned, pinnedPlan } from './__fixtures__/knowledge-support.js'
 

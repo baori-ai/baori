@@ -1,10 +1,10 @@
-import type { CatalogCode } from '../src/errors/codes.js'
+import type { CatalogCode } from '../../../src/errors/codes.js'
 import {
   skillBadReference,
   skillMissing,
   skillOtherVersion,
   skillUnreadable,
-} from '../src/errors/config/models.js'
+} from '../../../src/errors/config/models.js'
 
 const raises = (make: () => Error) => () => Promise.reject(make())
 const named = { skill: 'replies@1.0.0', file: 'skills/replies/SKILL.md' }

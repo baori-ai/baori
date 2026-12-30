@@ -22,8 +22,8 @@ import {
   type SignerRefusal,
 } from './errors.ts'
 import type { ProjectRef, Signer, SignerScheme } from './types.ts'
-import { resolveHelper } from './helper-path.ts'
-import { runHelper } from './helper-run.ts'
+import { resolveHelper } from './helper/path.ts'
+import { runHelper } from './helper/run.ts'
 import { keyIdOf } from './local-key.ts'
 import type { Laptop } from './places.ts'
 

@@ -10,8 +10,8 @@ import { readTrustPolicy } from '@baori/contract'
 
 import { releaseInputBroken, releaseNoTrustPolicy, signerHelperReply } from './errors.ts'
 import type { ProjectRef } from './types.ts'
-import { resolveHelper } from './helper-path.ts'
-import { runHelper } from './helper-run.ts'
+import { resolveHelper } from './helper/path.ts'
+import { runHelper } from './helper/run.ts'
 import type { Laptop } from './places.ts'
 import { realStore, replyOf, type PresenceKey } from './presence.ts'
 

@@ -30,7 +30,7 @@ import {
   programNoPlatform,
   programNotInstalled,
 } from '../src/errors/programs/programs.js'
-import { makeCases } from './make-error-cases.js'
+import { makeCases } from './cases/cli/make-error-cases.js'
 
 const raising = (raise: () => unknown) => async (): Promise<void> => {
   await Promise.resolve()

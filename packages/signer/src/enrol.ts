@@ -5,8 +5,8 @@
 import type { SignerHelperKeyStore, SignerHelperPublicKey } from '@baori/contract'
 
 import { signerHelperKeyMismatch, signerHelperReply } from './errors.ts'
-import { resolveHelper, resolveInstalled } from './helper-path.ts'
-import { runHelper } from './helper-run.ts'
+import { resolveHelper, resolveInstalled } from './helper/path.ts'
+import { runHelper } from './helper/run.ts'
 import {
   expectedOf,
   realStore,

@@ -1,10 +1,10 @@
-import type { CatalogCode } from '../src/errors/codes.js'
+import type { CatalogCode } from '../../../src/errors/codes.js'
 import {
   presenceCancelled,
   presenceFileTaken,
   presenceNoKey,
   presenceTimeout,
-} from '../src/errors/key/presence.js'
+} from '../../../src/errors/key/presence.js'
 
 const raises = (make: () => Error) => () => Promise.reject(make())
 

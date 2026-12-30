@@ -2,9 +2,10 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import type { DraftDescription } from '@baori/contract'
 import { ESLint } from 'eslint'
 import ts from 'typescript'
+
+import type { DraftDescription } from '@baori/contract'
 
 import { appFiles } from '../../src/create/app-files.js'
 import { within } from '../config-support.js'

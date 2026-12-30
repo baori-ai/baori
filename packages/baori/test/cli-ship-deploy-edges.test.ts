@@ -50,6 +50,6 @@ void test('UE-17: ship is an unknown command, and deploy refuses --image --paylo
     }
     const usage = printed((await runIn(shop, ['deploy', '--loud'], seamsOf(fresh()))).io)
     for (const gone of ['--image', '--payload', '--signature', '--rollback'])
-      assert.ok(!usage.includes(gone), usage)
+      assert.doesNotMatch(usage, new RegExp(`${gone}(?![a-z])`, 'u'))
     assert.ok(usage.includes('--estimate'))
   }))

@@ -7,10 +7,10 @@ import { constants } from 'node:fs'
 import { access, open, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, win32 } from 'node:path'
 
-import { signerHelperMissing, signerHelperUnsafe, signerHelperVariable } from './errors.ts'
-import { onlyAdministratorChanges } from './helper-owner.ts'
-import type { ProjectRef } from './types.ts'
-import { insideProject, type Laptop } from './places.ts'
+import { signerHelperMissing, signerHelperUnsafe, signerHelperVariable } from '../errors.ts'
+import { onlyAdministratorChanges } from './owner.ts'
+import type { ProjectRef } from '../types.ts'
+import { insideProject, type Laptop } from '../places.ts'
 
 /** The variable that names the presence helper; only an absolute path outside the project counts. */
 export const helperVariable = 'BAORI_PRESENCE_HELPER'

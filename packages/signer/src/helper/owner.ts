@@ -6,7 +6,7 @@ import type { Stats } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
-import type { Laptop } from './places.ts'
+import type { Laptop } from '../places.ts'
 
 const othersWrite = 0o022
 const sticky = 0o1000

@@ -1,11 +1,11 @@
-import type { CatalogCode } from '../src/errors/codes.js'
+import type { CatalogCode } from '../../../src/errors/codes.js'
 import {
   makeBadClassName,
   makeExists,
   makeNoProject,
   makeOutsideProject,
   makeStubWord,
-} from '../src/errors/make/make.js'
+} from '../../../src/errors/make/make.js'
 
 const raises = (make: () => Error) => () => Promise.reject(make())
 
