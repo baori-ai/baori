@@ -85,6 +85,8 @@ func (r *runner) runLoop(ctx context.Context, a at) flow {
 	if err != nil {
 		return flow{kind: flowFail, message: err.Error()}
 	}
+	r.countItems(a.path, &host)
+	r.onlyTheParkedItem(a, &host, ended)
 	err = r.pagedSource(a, &host)
 	var output any
 	if err == nil {

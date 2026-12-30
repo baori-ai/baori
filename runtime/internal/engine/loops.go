@@ -12,7 +12,10 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/builtin"
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/engine/finishing"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
+	"github.com/baori-ai/baori/runtime/internal/engine/groupsplit"
+	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop/paged"
 	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
@@ -48,6 +51,10 @@ func (r *runner) checkpointed(
 	resume, count, err := r.resumeLoop(ctx, book, a.path)
 	if err != nil {
 		return nil, fmt.Errorf("reading the checkpoint of loop %s: %w", a.path, err)
+	}
+	if r.finishesIn(a.path) {
+		host.Resume = resume
+		return func() bool { return false }, nil
 	}
 	r.mu.Lock()
 	if r.holds == nil {
@@ -92,6 +99,7 @@ func (r *runner) lanesFor(a at, limited *ratelimit.Seen) func(left int) int {
 		Policy: r.slices(), Loop: slice.LoopRef{Path: a.path, InOrder: a.step.Kind != plan.KindEach},
 	}
 	return func(left int) int {
+		r.itemsLeft(a.path, left)
 		signals := slice.LaneSignals{ItemsLeft: left, RateLimited: limited.Take()}
 		if r.e.options.StoreRoom != nil {
 			signals.Store = r.e.options.StoreRoom()
@@ -178,6 +186,67 @@ func (r *runner) writeCheckpoint(ctx context.Context, a at, book checkpoints.Boo
 	})
 	r.indexMoved()
 	return nil
+}
+
+// countItems counts the items a loop finished, those a checkpoint kept included.
+func (r *runner) countItems(path string, host *loop.Host) {
+	count := &ledger.Count{Total: -1}
+	if host.Resume != nil {
+		count.Finished = len(host.Resume.Results)
+	}
+	r.mu.Lock()
+	if r.loops == nil {
+		r.loops = map[string]*ledger.Count{}
+	}
+	r.loops[path] = count
+	r.mu.Unlock()
+	run := host.RunItem
+	host.RunItem = func(ctx context.Context, prefix string, own *scope.Scope) bool {
+		done := run(ctx, prefix, own)
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if done {
+			count.Finished++
+		}
+		return done
+	}
+}
+
+// itemsLeft keeps how many items a loop has in all, from the items left as a page starts.
+func (r *runner) itemsLeft(path string, left int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if count := r.loops[path]; count != nil && left >= 0 {
+		count.Total = count.Finished + left
+	}
+}
+
+// finishesIn says that a loop holds the step a person let finish and that step has not ended.
+func (r *runner) finishesIn(path string) bool {
+	if r.run.Finish == nil {
+		return false
+	}
+	parked, _ := r.result(r.run.Finish.Step)
+	return finishing.Pending(r.run.Finish, parked, path)
+}
+
+// onlyTheParkedItem drives a loop of a finishing run to the item that parked and no further. Items before it are read
+// back from their saved results, an item that would start is passed over, and the loop pauses after the parked item.
+func (r *runner) onlyTheParkedItem(a at, host *loop.Host, ended *groupsplit.First[flow]) {
+	if !r.finishesIn(a.path) {
+		return
+	}
+	host.RunItem = func(ctx context.Context, prefix string, own *scope.Scope) bool {
+		inner := frame{scope: own, prefix: prefix, parent: a.span, fence: a.frame.fence}
+		outcome := r.runSteps(ctx, inner, host.Step.Steps)
+		if !finishing.Around(r.run.Finish, prefix) {
+			return true
+		}
+		if outcome.kind == flowNext {
+			outcome = flow{kind: flowPause, status: store.RunWaiting}
+		}
+		return ended.Next(outcome)
+	}
 }
 
 // holding holds a done result of a loop's inner step for its checkpoint, by the innermost loop that holds; false when

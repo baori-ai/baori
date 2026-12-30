@@ -83,6 +83,9 @@ type Run struct {
 	ParkedAt time.Time `json:"parkedAt,omitzero"`
 	// Raised holds the run and month envelopes a person raised while the run was parked, by envelope name.
 	Raised map[string]*plan.Envelope `json:"raised,omitempty"`
+	// Finish is set once a person let the parked step finish: only that step runs, and then the run ends. It is saved
+	// with the run's new status, so a guard that dies while the step runs still ends the run after it.
+	Finish *Finish `json:"finish,omitempty"`
 	// HeldFrom is the status a held run had before Emergency stop held it, and goes back to on release.
 	HeldFrom string `json:"heldFrom,omitempty"`
 	// HeldAt is when Emergency stop held the run, so its deadlines continue on release from the time they had left.
@@ -92,6 +95,15 @@ type Run struct {
 	// Delivery is where the run's outcome is sent when it ends, nil when the caller asked for no delivery.
 	Delivery *Delivery `json:"delivery,omitempty"`
 }
+
+// Finish names the step of a parked run that may finish, and who said so.
+type Finish struct {
+	Step string `json:"step"`
+	By   string `json:"by"`
+}
+
+// ReasonFinished is the reason of a run that stopped because a person let only its parked step finish.
+const ReasonFinished = "budget-finished"
 
 // ReasonBudget is the reason of a run waiting at its budget for a person to raise the limit or stop it.
 const ReasonBudget = "budget"
@@ -120,6 +132,8 @@ type StepResult struct {
 	Parked string `json:"parked,omitempty"`
 	// ParkedField names the field of that envelope it reached, money or tokens, the one a raise changes.
 	ParkedField string `json:"parkedField,omitempty"`
+	// ParkedWorst is the worst case of the call that did not fit, so letting the step finish is checked before it runs.
+	ParkedWorst *events.Cost `json:"parkedWorst,omitempty"`
 	// Resumed marks an AI step set to run again after a raise. It took its step of the steps budget when it first
 	// started, so it takes none again.
 	Resumed     bool            `json:"resumed,omitempty"`

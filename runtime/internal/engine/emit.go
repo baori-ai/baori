@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -32,6 +33,8 @@ const (
 	keySentence  = "sentence"
 	keyRunTotal  = "runTotal"
 	keyBudget    = "budget"
+	keyEnvelope  = "envelope"
+	keyField     = "field"
 	keyEvent     = "event"
 )
 
@@ -131,8 +134,8 @@ func (r *runner) emitCost(a at, res store.StepResult) {
 		return
 	}
 	value := map[string]any{keyStep: ref(a), "stepCost": res.Cost, keyRunTotal: r.ledger.Spent()}
-	if r.top.Budget != nil && r.top.Budget.Run != nil {
-		value[keyBudget] = r.top.Budget.Run
+	if r.stated != nil && r.stated.Run != nil {
+		value[keyBudget] = r.stated.Run
 	}
 	r.append(events.Custom(events.NameCostUpdated, value), r.rootTrace())
 }
@@ -208,16 +211,18 @@ func (h modelHost) Settle(id string, cost *events.Cost, estimate bool) {
 func (h modelHost) Park(refusal *ledger.Refusal, sentence string) bool {
 	r := h.r
 	if r.top.Budget == nil || r.top.Budget.Park == nil || refusal.Envelope == ledger.EnvelopeStep ||
-		refusal.Used != "" {
+		refusal.Used != "" || r.run.Finish != nil {
 		return false
 	}
 	r.mu.Lock()
 	r.parked = true
 	r.mu.Unlock()
-	h.Emit(events.NameRunParked, map[string]any{
-		keyReason: events.ParkBudget, keySentence: sentence, "envelope": refusal.Envelope, "field": refusal.Field,
+	value := r.estimate(h.a.path, refusal.Worst)
+	maps.Copy(value, map[string]any{
+		keyReason: events.ParkBudget, keySentence: sentence, keyEnvelope: refusal.Envelope, keyField: refusal.Field,
 		keyRunTotal: refusal.Total, keyBudget: refusal.Limit, "most": r.top.Budget.Park.Most,
 	})
+	h.Emit(events.NameRunParked, value)
 	return true
 }
 
@@ -249,6 +254,27 @@ func (h modelHost) Check(output any) (any, error) {
 
 func (h modelHost) Sleep(ctx context.Context, d time.Duration) error {
 	return h.r.e.options.Clock.Sleep(ctx, d)
+}
+
+// estimate is what the work left would cost, as run.parked says it: for the items left of the innermost loop around
+// the step, or the worst case of the refused call outside a loop.
+func (r *runner) estimate(path string, worst *events.Cost) map[string]any {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	around := ""
+	for loop := range r.loops {
+		if strings.HasPrefix(path, loop+"/") && len(loop) > len(around) {
+			around = loop
+		}
+	}
+	if around == "" {
+		return ledger.OfCall(worst)
+	}
+	calls := func(path string) bool {
+		step := r.stepAt(path)
+		return step != nil && step.Kind == plan.KindAI
+	}
+	return r.loops[around].Loop(around, r.saved, calls).Estimate()
 }
 
 // budgetStopped gives the stated sentence once the run reached its budget, empty before.

@@ -61,6 +61,9 @@ func (r *runner) runStep(ctx context.Context, a at) flow {
 		return flow{kind: flowFail, code: codeStore, message: err.Error()}
 	}
 	saved, ok := r.result(a.path)
+	if held, stop := r.barred(a.path, saved, ok); stop {
+		return held
+	}
 	if retry, again := r.retryExpired(a, saved); ok && again {
 		return r.runLeaf(ctx, retry, r.e.kinds[a.step.Kind])
 	}

@@ -3,13 +3,17 @@ package server_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"testing/fstest"
@@ -18,6 +22,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/approvers/approverstest"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
@@ -141,4 +146,109 @@ func asJSON(t *testing.T, value any) []byte {
 		t.Fatalf("encoding: %v", err)
 	}
 	return data
+}
+
+const parkedPlan = `{"plan":1,"agent":"refund","version":"1.0.0",` +
+	`"budget":{"run":{"money":{"amount":2,"currency":"EUR"}},` +
+	`"park":{"most":{"money":{"amount":10,"currency":"EUR"}},"wait":"1h"}},` +
+	`"steps":[{"id":"judge","kind":"code"},{"id":"after","kind":"code"}]}`
+
+// seedParked keeps a run that waits at its budget on its first step, and gives the path its budget answers go to.
+func (s *site) seedParked(id string) string {
+	s.t.Helper()
+	run := store.Run{
+		ID: id, Agent: agentName, Status: store.RunWaiting, Reason: store.ReasonBudget, Plan: []byte(parkedPlan),
+		Created: instantClock{}.Now(), ParkedAt: instantClock{}.Now(),
+	}
+	euros := func(amount float64) *events.Cost {
+		return &events.Cost{Money: &plan.Money{Amount: amount, Currency: euroCode}}
+	}
+	step := store.StepResult{
+		Path: "judge", Status: events.StatusWaiting, Parked: "run", ParkedField: "money", Cost: euros(1.5),
+		ParkedWorst: euros(1),
+	}
+	if err := errors.Join(s.store.CreateRun(run), s.store.SaveStep(id, "judge", step)); err != nil {
+		s.t.Fatalf("parking a run: %v", err)
+	}
+	return runsPath + "/" + id + "/budget"
+}
+
+const (
+	finishBody = `{"finish":true,"by":"sara"}`
+	stopBody   = `{"stop":true,"by":"omar"}`
+	onlyBy     = `{"by":"sara"}`
+)
+
+// @obligation AC-65
+func TestAC65OfTwoBudgetAnswersAtOnceOneWinsAndTheOtherIsToldTheRunMovedOn(t *testing.T) {
+	s := newSite(t)
+	for i := range 10 {
+		path := s.seedParked(fmt.Sprintf("run_%d", i))
+		bodies := []string{finishBody, stopBody}
+		statuses, answers := make([]int, 2), make([]string, 2)
+		var both sync.WaitGroup
+		for at, body := range bodies {
+			both.Go(func() { statuses[at], answers[at] = s.do(http.MethodPost, path, body) })
+		}
+		both.Wait()
+		s.engine.Wait()
+		lost := slices.Index(statuses, http.StatusConflict)
+		if lost < 0 || statuses[1-lost] != http.StatusOK || !strings.Contains(answers[lost], "already moved on") {
+			t.Fatalf("the two answers got %v, %v, want one taken and one told the run moved on", statuses, answers)
+		}
+		expect(t, "the run", s.engineStatus(fmt.Sprintf("run_%d", i)), store.RunStopped)
+	}
+}
+
+// @obligation AC-65
+func TestAC65ABudgetAnswerIsOneOfRaiseFinishAndStop(t *testing.T) {
+	s := newSite(t)
+	path := s.seedParked("run_parked")
+	for _, body := range []string{
+		onlyBy, `{"finish":false,"by":"sara"}`, `{"finish":true}`, `{"finish":true,"stop":true,"by":"sara"}`,
+		`{"finish":true,"raise":5,"by":"sara"}`, `{"raise":5,"stop":true,"by":"sara"}`,
+	} {
+		s.expectStatus(http.MethodPost, path, body, http.StatusBadRequest)
+	}
+	expect(t, "the run after the bad answers", s.engineStatus("run_parked"), store.RunWaiting)
+	answer := s.expectStatus(http.MethodPost, path, finishBody, http.StatusOK)
+	if !strings.Contains(answer, `"finishing":true`) || !strings.Contains(answer, `"stopped":false`) {
+		t.Errorf("a finish answered %s", answer)
+	}
+	s.engine.Wait()
+	expect(t, "the run after the finish", s.engineStatus("run_parked"), store.RunStopped)
+	expect(t, "steps started after it", len(s.stub.CallsTo(workertest.EndpointExecute, "after")), 0)
+}
+
+// @obligation AC-65
+func TestAC65AFinishWithNoRoomForTheStepIsRefusedWithTheRuleAlone(t *testing.T) {
+	s := newSite(t)
+	path := s.seedParked("run_full")
+	step, err := s.store.Step("run_full", "judge")
+	if err != nil {
+		t.Fatal(err)
+	}
+	step.ParkedWorst.Money.Amount = 9
+	if err := s.store.SaveStep("run_full", "judge", step); err != nil {
+		t.Fatal(err)
+	}
+	said := field(t, s.expectStatus(http.MethodPost, path, finishBody, http.StatusBadRequest), "error")
+	if !strings.HasPrefix(said, engine.ErrFinish.Error()) || !strings.Contains(said, "could cost up to") {
+		t.Errorf("the refusal says %q", said)
+	}
+	expect(t, "the run", s.engineStatus("run_full"), store.RunWaiting)
+}
+
+// @obligation AC-65
+func TestAC65APersonWithoutTheRightCannotAnswerABudget(t *testing.T) {
+	s, _, _ := routedSiteIn(t, true)
+	path := s.seedParked("run_parked")
+	for _, body := range []string{finishBody, stopBody, `{"raise":5,"by":"sara"}`} {
+		expect(t, "no key", s.fetch(http.MethodPost, path, "", body).status, http.StatusUnauthorized)
+		expect(t, "a key of another agent", s.fetch(http.MethodPost, path, s.keys.other, body).status,
+			http.StatusForbidden)
+		expect(t, "a person elsewhere who is no operator",
+			fromElsewhere(s, http.MethodPost, path, s.keys.desk, body).Code, http.StatusForbidden)
+	}
+	expect(t, "the run", s.engineStatus("run_parked"), store.RunWaiting)
 }

@@ -2,6 +2,9 @@ package engine_test
 
 import (
 	"errors"
+	"io/fs"
+	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -205,4 +208,29 @@ func TestAC19AResumedStepCountsItsEarlierAttemptOnceAndTakesNoSecondStep(t *test
 		}
 		b.expectValidStream(runID)
 	})
+}
+
+// @obligation AC-67
+func TestAC67EveryPlaceThatParksARunCarriesAClosedCodeBesideItsSentence(t *testing.T) {
+	here := os.DirFS(".")
+	files, err := fs.Glob(here, "*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	places := 0
+	for _, file := range files {
+		if source, _ := fs.ReadFile(here, file); !strings.HasSuffix(file, "_test.go") {
+			places += strings.Count(string(source), "events.NameRunParked")
+		}
+	}
+	expect(t, "places in the source that say run.parked", places, len(parkPlaces()))
+	closed := []any{events.ParkBudget, events.ParkUnknownWrite, events.ParkVersionUnavailable}
+	for name, place := range parkPlaces() {
+		inBubble(t, func(b *bench) {
+			parked := b.expectParkedFor(place.park(b), place.code)
+			if !slices.Contains(closed, parked["reason"]) || parked["sentence"] == parked["reason"] {
+				t.Errorf("%s: parked for %v, %v", name, parked["reason"], parked["sentence"])
+			}
+		})
+	}
 }

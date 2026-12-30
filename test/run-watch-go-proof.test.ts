@@ -54,3 +54,65 @@ void test(
     'cmd/guard/TestAC60OnlyAStoreWithAPoolOfItsOwnSaysHowMuchIsFree',
   ),
 )
+
+void test(
+  'AC-61: a finish runs only the parked step within the most, and the run stops naming who answered',
+  goProof(
+    engine('TestAC61AFinishRunsOnlyTheParkedStepAndStopsTheRunNamingWhoAnswered'),
+    engine('TestAC61InALoopOnlyTheParkedItemsStepRuns'),
+    engine('TestAC61InALoopOfOneStepTheItemsAfterTheParkedOneNeverStart'),
+    engine('TestAC61WhenSeveralItemsParkedAtOnceOneFinishes'),
+    engine('TestAC61AFinishAtTheMonthBudgetSpendsNoMoreThanTheMostOfTheMonth'),
+    engine('TestAC61InAParallelGroupOnlyTheParkedBranchGoesOnAndItsSiblingIsNotCutOff'),
+    engine('TestAC61AFinishedStepThatNeedsMoreThanTheMostStopsTheRunAndParksItNoSecondTime'),
+    engine('finishing/TestAC61OnlyTheParkedStepAndWhatHoldsItGoOnAndEverythingElseWaitsThenStops'),
+    engine('ledger/TestAC61AtMostLiftsALimitAndNeverLowersOrChangesTheOneOnRecord'),
+  ),
+)
+
+void test(
+  'AC-62: a finish of the last step completes the run',
+  goProof(engine('TestAC62AFinishOfTheLastStepCompletesTheRun')),
+)
+
+void test(
+  'AC-63: a finish whose worst case is above the most is refused and the run stays parked',
+  goProof(
+    engine('TestAC63AFinishWhoseWorstCaseIsAboveTheMostIsRefusedAndTheRunStaysParked'),
+    engine('ledger/TestAC63AFinishIsHeldAgainstTheMostOfTheRunAndOfTheMonth'),
+  ),
+)
+
+void test(
+  'AC-64: a run whose guard dies while the finished step runs still ends after that step',
+  goProof(
+    engine('TestAC64ARunWhoseGuardDiesWhileTheFinishedStepRunsStillEndsAfterThatStep'),
+    engine('TestAC64APromiseSavedJustBeforeTheGuardDiedIsKeptThoughTheStepStillReadsParked'),
+  ),
+)
+
+void test(
+  'AC-65: of two budget answers one wins, a body with none or two is refused, and so is a person without the right',
+  goProof(
+    'internal/server/TestAC65OfTwoBudgetAnswersAtOnceOneWinsAndTheOtherIsToldTheRunMovedOn',
+    'internal/server/TestAC65ABudgetAnswerIsOneOfRaiseFinishAndStop',
+    'internal/server/TestAC65AFinishWithNoRoomForTheStepIsRefusedWithTheRuleAlone',
+    'internal/server/TestAC65APersonWithoutTheRightCannotAnswerABudget',
+  ),
+)
+
+void test(
+  'AC-66: ten items at two cents with ninety left is 1.80 resting on ten, and what nobody knows is unknown, never zero',
+  goProof(
+    engine('ledger/TestAC66TenItemsAtTwoCentsWithNinetyLeftIsOneEightyRestingOnTen'),
+    engine('ledger/TestAC66AnEstimateNobodyKnowsIsTheWordUnknownWithItsReasonAndNeverZero'),
+    engine('loop/TestAC66EveryPageIsAskedItsLanesWithTheItemsLeftAndALastPageAlwaysKnowsThem'),
+    engine('TestAC66ARunParkedInALoopSaysWhatTheItemsLeftWouldCostAndOnHowManyItemsThatRests'),
+    engine('TestAC66ARunParkedOnTheFirstItemOrOutsideALoopSaysWhatIsKnown'),
+  ),
+)
+
+void test(
+  'AC-67: every place that parks a run carries a closed code beside its sentence',
+  goProof(engine('TestAC67EveryPlaceThatParksARunCarriesAClosedCodeBesideItsSentence')),
+)

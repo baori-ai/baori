@@ -23,12 +23,16 @@ func (b *bench) expectParkedFor(runID, code string) map[string]any {
 	return parked[0]
 }
 
-// @obligation AC-53
-func TestAC53EachPlaceThatParksARunPassesTheContractCheck(t *testing.T) {
-	cases := map[string]struct {
-		code string
-		park func(*bench) string
-	}{
+// parkPlace is one place that parks a run: how a test gets a run there, and the closed code its event carries.
+type parkPlace struct {
+	code string
+	park func(*bench) string
+}
+
+// parkPlaces is every place of the engine that says run.parked, held against the engine's source by
+// TestAC67EveryPlaceThatParksARunCarriesAClosedCodeBesideItsSentence.
+func parkPlaces() map[string]parkPlace {
+	return map[string]parkPlace{
 		"a budget reached": {events.ParkBudget, func(b *bench) string {
 			runID, _ := parkedRun(b)
 			return runID
@@ -44,7 +48,11 @@ func TestAC53EachPlaceThatParksARunPassesTheContractCheck(t *testing.T) {
 			return runID
 		}},
 	}
-	for name, tc := range cases {
+}
+
+// @obligation AC-53
+func TestAC53EachPlaceThatParksARunPassesTheContractCheck(t *testing.T) {
+	for name, tc := range parkPlaces() {
 		t.Run(name, func(t *testing.T) {
 			inBubble(t, func(b *bench) { b.expectParkedFor(tc.park(b), tc.code) })
 		})

@@ -35,7 +35,7 @@ func (c *call) authorize(entry models.Entry, req models.Request, id string) (sto
 	if sentence := refusal.Sentence(c.step.Path, parkEnding); c.host.Park(refusal, sentence) {
 		return c.result(store.StepResult{
 			Status: events.StatusWaiting, Error: sentence, NoFallback: true, Parked: refusal.Envelope,
-			ParkedField: refusal.Field,
+			ParkedField: refusal.Field, ParkedWorst: refusal.Worst,
 		}), true
 	}
 	if sentence := c.budgetRefused(refusal); sentence != "" {

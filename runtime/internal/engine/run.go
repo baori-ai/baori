@@ -68,6 +68,10 @@ type runner struct {
 	// ledger holds what the run spent and the reservations of its model calls.
 	ledger  *ledger.Ledger
 	failure error
+	// stated is the budget as the plan and the raises give it, which every event shows.
+	stated *plan.Budget
+	// loops counts, by loop path, the finished items of each running loop and the items it had left.
+	loops map[string]*ledger.Count
 	// budgetStop is the stated sentence once the run reached its budget.
 	budgetStop string
 	// month is the agent's month envelope in the spend store, nil when none is enforced.
@@ -105,7 +109,10 @@ func (e *Engine) load(runID string) (*runner, error) {
 		return nil, fmt.Errorf("reading the plan of run %s: %w", runID, err)
 	}
 	top.Budget = ledger.Raised(top.Budget, run.Raised)
-	r := &runner{e: e, run: run, top: top, saved: make(map[string]store.StepResult, len(steps))}
+	r := &runner{e: e, run: run, top: top, saved: make(map[string]store.StepResult, len(steps)), stated: top.Budget}
+	if run.Finish != nil {
+		top.Budget = ledger.AtMost(top.Budget)
+	}
 	r.hidden = hidden.New(top, e.options.Memory.SubjectKey(), run.Input)
 	r.month, r.steps = r.monthOf(), run.Steps
 	r.ledger = ledger.ForRun(r.month, r.top.Budget)
@@ -131,12 +138,24 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 	}
 	r.setStatus(store.RunRunning)
 	r.stretch = r.e.options.Clock.Now()
-	top := frame{scope: r.newScope(r.run.Input, r.top.UntrustedInput(r.run.Input)), parent: r.run.RootSpan}
+	if r.run.Finish != nil {
+		r.finishParked()
+	}
 	if sentence := r.monthRefused(); sentence != "" {
-		r.finish(ctx, top.scope, flow{kind: flowFail, code: codeBudget, message: sentence})
+		r.finish(ctx, nil, r.endFinishing(ctx, flow{kind: flowFail, code: codeBudget, message: sentence}))
 		return
 	}
-	r.finish(ctx, top.scope, r.runSteps(ctx, top, r.top.Steps))
+	sc, final := r.runTop(ctx)
+	if r.heldBack(final) {
+		sc, final = r.runTop(ctx)
+	}
+	r.finish(ctx, sc, r.endFinishing(ctx, final))
+}
+
+// runTop drives the plan's steps on a fresh context, which the saved results fill again.
+func (r *runner) runTop(ctx context.Context) (*scope.Scope, flow) {
+	top := frame{scope: r.newScope(r.run.Input, r.top.UntrustedInput(r.run.Input)), parent: r.run.RootSpan}
+	return top.scope, r.runSteps(ctx, top, r.top.Steps)
 }
 
 // newScope starts a context with the input, its untrusted fields as the plan states them (ruling A), and the run's

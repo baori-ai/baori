@@ -11,6 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/earlyevent"
+	"github.com/baori-ai/baori/runtime/internal/engine/finishing"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/split"
@@ -181,10 +182,14 @@ var ErrMovedOn = errors.New("the run already moved on")
 // ErrRaise means a raise was refused: not above the spend so far, or above the highest limit the agent allows.
 var ErrRaise = ledger.ErrRaise
 
-// BudgetAnswer is a person's word on a run parked at its budget: a new limit, or stop.
+// ErrFinish means the parked step was not let finish: its worst case does not fit the most the agent allows.
+var ErrFinish = ledger.ErrFinish
+
+// BudgetAnswer is a person's word on a run parked at its budget: a new limit, finish the parked step, or stop.
 type BudgetAnswer = ledger.Answer
 
-// AnswerBudget raises the limit of a run parked at its budget and resumes the step it parked on, or stops the run.
+// AnswerBudget raises the limit of a run parked at its budget and resumes the step it parked on, lets only that step
+// finish and then ends the run, or stops the run.
 // The first answer wins: a later one is told the run already moved on. It never answers or changes an approval.
 func (e *Engine) AnswerBudget(runID string, answer BudgetAnswer) error {
 	resumed, err := e.answerBudgetLocked(runID, answer)
@@ -210,6 +215,9 @@ func (e *Engine) answerBudgetLocked(runID string, answer BudgetAnswer) (bool, er
 		r.stopAtBudget(a, answer.By, answer.By+" stopped the run at its budget")
 		return false, r.failed()
 	}
+	if answer.Finish {
+		return true, errors.Join(r.letFinish(a, saved, answer.By), r.failed())
+	}
 	if err := r.raise(a, saved.Parked, saved.ParkedField, answer); err != nil {
 		return false, err
 	}
@@ -219,26 +227,126 @@ func (e *Engine) answerBudgetLocked(runID string, answer BudgetAnswer) (bool, er
 // raise checks a new limit against the spend so far and the park setting's most, records it with budget.raised and
 // sets the parked step to run again.
 func (r *runner) raise(a at, envelope, reached string, answer BudgetAnswer) error {
-	limit, spent := r.top.Budget.Run, r.ledger.Spent()
+	limit, spent := r.top.Budget.Run, r.spentOf(envelope)
 	if envelope == ledger.EnvelopeMonth {
 		limit = r.top.Budget.Month
-		if total, err := r.e.options.Spend.Month(r.top.Agent, store.MonthOf(r.e.options.Clock.Now())); err == nil {
-			spent = total.Cost
-		}
 	}
 	field, old, raised, err := ledger.Raise(limit, reached, spent, r.top.Budget.Park.Most, answer.Raise)
 	if err != nil {
 		return err
 	}
 	r.append(events.Event{Type: events.TypeCustom, Name: events.NameBudgetRaised, By: answer.By, Value: map[string]any{
-		keyStep: ref(a), "by": answer.By, "envelope": envelope, "field": field, "old": old, "new": answer.Raise,
+		keyStep: ref(a), "by": answer.By, keyEnvelope: envelope, keyField: field, "old": old, "new": answer.Raise,
 	}}, r.stepTrace(a))
 	r.run.Raised = ledger.Keep(r.run.Raised, envelope, raised)
-	saved, _ := r.result(a.path)
-	r.save(a.path, store.StepResult{Status: store.StepRunning, Cost: saved.Cost, Resumed: true})
+	r.runAgain(a.path)
 	r.run.Reason, r.run.ParkedAt = "", time.Time{}
 	r.setStatus(store.RunRunning)
 	return nil
+}
+
+// runAgain sets a parked step to run again, keeping what it already spent.
+func (r *runner) runAgain(path string) {
+	saved, _ := r.result(path)
+	r.save(path, store.StepResult{Status: store.StepRunning, Cost: saved.Cost, Resumed: true})
+}
+
+// spentOf is what an envelope of the run holds so far: the run's saved steps, or the agent's month.
+func (r *runner) spentOf(envelope string) *events.Cost {
+	if envelope == ledger.EnvelopeMonth && r.e.options.Spend != nil {
+		total, err := r.e.options.Spend.Month(r.top.Agent, store.MonthOf(r.e.options.Clock.Now()))
+		if err == nil {
+			return total.Cost
+		}
+	}
+	return r.ledger.Spent()
+}
+
+// letFinish checks that the parked step fits the most the agent allows and then saves the promise with the run's new
+// status, in one write. From there the run can only end after that step, whatever happens to this guard; the step is
+// set to run again after it, and a drive that finds it still parked does so itself.
+func (r *runner) letFinish(a at, saved store.StepResult, by string) error {
+	spent := map[string]*events.Cost{
+		ledger.EnvelopeRun: r.spentOf(ledger.EnvelopeRun), ledger.EnvelopeMonth: r.spentOf(ledger.EnvelopeMonth),
+	}
+	if err := ledger.Finishes(r.top.Budget, a.path, spent, saved.ParkedWorst); err != nil {
+		return err
+	}
+	r.run.Finish = &store.Finish{Step: a.path, By: by}
+	r.run.Reason, r.run.ParkedAt = "", time.Time{}
+	r.setStatus(store.RunRunning)
+	if err := r.failed(); err != nil {
+		return err
+	}
+	r.append(events.Event{
+		Type: events.TypeCustom, Name: events.NameBudgetFinishAllowed, By: by, Value: map[string]any{
+			keyStep: ref(a), "by": by, keyEnvelope: saved.Parked, keyField: saved.ParkedField,
+		},
+	}, r.stepTrace(a))
+	r.runAgain(a.path)
+	return nil
+}
+
+// finishParked sets the step a person let finish to run again when the guard died before it did.
+func (r *runner) finishParked() {
+	if saved, _ := r.result(r.run.Finish.Step); saved.Parked != "" {
+		r.runAgain(r.run.Finish.Step)
+	}
+}
+
+// barred holds back every step of a finishing run but the one a person let finish, as finishing.Say says.
+func (r *runner) barred(path string, saved store.StepResult, known bool) (flow, bool) {
+	finish := r.run.Finish
+	if finish == nil {
+		return flow{}, false
+	}
+	parked, _ := r.result(finish.Step)
+	switch finishing.Say(finish, parked, finishing.Seen{Path: path, Result: saved, Known: known}) {
+	case finishing.Waits:
+		return flow{kind: flowPause, status: store.RunWaiting}, true
+	case finishing.Stops:
+		return r.finishedStop(finish, parked), true
+	case finishing.Goes:
+	}
+	return flow{}, false
+}
+
+// finishedStop is the ending of a finishing run: stopped at the step a person let finish, naming who.
+func (r *runner) finishedStop(finish *store.Finish, parked store.StepResult) flow {
+	step := &events.StepRef{ID: finish.Step, Path: finish.Step}
+	if s := r.stepAt(finish.Step); s != nil {
+		step = ref(at{step: s, path: finish.Step})
+	}
+	return flow{kind: flowStop, stoppedBy: step, message: finishing.Sentence(finish, parked)}
+}
+
+// heldBack says that a drive of a finishing run paused only for the steps held back, so one more pass over the saved
+// results says whether anything is left to start.
+func (r *runner) heldBack(final flow) bool {
+	if final.kind != flowPause || final.status != store.RunWaiting || r.run.Finish == nil {
+		return false
+	}
+	parked, _ := r.result(r.run.Finish.Step)
+	return finishing.Held(r.run.Finish, parked)
+}
+
+// endFinishing gives a finishing run its ending: stopped with who let the step finish, whatever held it back or
+// failed, or completed when the parked step was the last one. A cut-off drive and a control keep their own ending.
+func (r *runner) endFinishing(ctx context.Context, final flow) flow {
+	own := final.kind == flowStop && final.stoppedBy != nil || final.kind == flowFail && !final.cutOff && ctx.Err() == nil
+	if r.run.Finish == nil || !own && !r.heldBack(final) || r.failed() != nil {
+		return final
+	}
+	parked, _ := r.result(r.run.Finish.Step)
+	stop := r.finishedStop(r.run.Finish, parked)
+	r.run.Reason = store.ReasonFinished
+	r.append(events.Event{
+		Type: events.TypeCustom, Name: events.NameBudgetStopped, By: r.run.Finish.By, Value: map[string]any{
+			keyStep: stop.stoppedBy, keyReason: stop.message, "by": r.run.Finish.By,
+			keyRunTotal: ledger.OrNone(r.ledger.Spent()), keyBudget: r.stated.Run,
+		},
+	}, r.rootTrace())
+	return stop
 }
 
 // stopAtBudget ends a parked run as stopped, with budget.stopped naming who stopped it.

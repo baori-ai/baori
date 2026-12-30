@@ -68,12 +68,15 @@ budget:
   park: { most: { money: { amount: 10, currency: EUR } }, wait: 1h }
 ```
 
-With `park`, a call refused at the budget parks the run: steps already under way finish and settle, no new paid step starts, and `run.parked` names the budget reached, the spend so far and the limit. The run waits with the reason `budget`. A person who may answer approvals on this machine answers with `POST /api/runs/{id}/budget`:
+With `park`, a call refused at the budget parks the run: steps already under way finish and settle, no new paid step starts, and `run.parked` names the budget reached, the spend so far, the limit and an estimate of what is left. The run waits with the reason `budget`. A person who may answer approvals on this machine answers with `POST /api/runs/{id}/budget`:
 
 - `{"raise": 5, "by": "sara"}` raises the limit, which must be above the spend so far and at most `park.most`; `budget.raised` records who, and the old and new limit, and the run resumes the step it parked on.
+- `{"finish": true, "by": "sara"}` lets only the parked step finish, with `budget.finish_allowed`, and then ends the run: it completes when that step was the last one, and otherwise stops, with `budget.stopped` naming who. The spend stays at or under `park.most` for the run and for the month, and no limit on record changes. It is refused (400) and the run stays parked when the step could cost more than is left under `park.most`. In a loop only the parked item's step runs.
 - `{"stop": true, "by": "sara"}` ends the run as stopped, with `budget.stopped` naming who.
 
-The first answer wins; a later one is told the run already moved on (409). A parked run nobody answers within `park.wait` stops on its own, and its `budget.stopped` says the budget stopped it. A budget answer never answers or changes an approval. Without `park` the run fails at its budget as before, and steps and time limits never park.
+In a loop the estimate is what each finished item cost so far, times the items left, rounded up to the cent, with the number of items it rests on. Outside a loop it is the worst case of the step that did not fit. It is the word `unknown`, never zero, when the source gives no total, no item has finished or a cost is not known.
+
+An answer gives exactly one of raise, finish and stop. The first answer wins; a later one is told the run already moved on (409). A parked run nobody answers within `park.wait` stops on its own, and its `budget.stopped` says the budget stopped it. A budget answer never answers or changes an approval. Without `park` the run fails at its budget as before, and steps and time limits never park.
 
 At a steps or time limit the step's fallback takes over when it has one, otherwise the run ends with a sentence naming the limit.
 

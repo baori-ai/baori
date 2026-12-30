@@ -65,7 +65,7 @@ func TestAnswersThatMakeNoSenseAreRefused(t *testing.T) {
 		body string
 		want int
 	}{
-		{"no decision", `{"by":"sara"}`, http.StatusBadRequest},
+		{"no decision", onlyBy, http.StatusBadRequest},
 		{"no name", `{"decision":"approved","revision":1}`, http.StatusBadRequest},
 		{"no revision", `{"decision":"approved","by":"s"}`, http.StatusBadRequest},
 		{"a revision that is not a number", `{"decision":"approved","by":"s","revision":"1"}`, http.StatusBadRequest},

@@ -319,6 +319,7 @@ func statusOf(err error) int {
 		{approvers.ErrStarter, http.StatusForbidden},
 		{engine.ErrReconfirm, http.StatusForbidden},
 		{engine.ErrRaise, http.StatusBadRequest},
+		{engine.ErrFinish, http.StatusBadRequest},
 		{store.ErrNoSuchSlot, http.StatusBadRequest},
 		{store.ErrNotChangeable, http.StatusBadRequest},
 		{store.ErrRaised, http.StatusBadRequest},
@@ -359,8 +360,8 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 // they say where the error came from and not what to do. Every other error reads as it is.
 func ruleOf(err error) string {
 	rules := []error{
-		engine.ErrRaise, store.ErrRaised, store.ErrNotChangeable, store.ErrNoSuchSlot, store.ErrStaleRevision,
-		store.ErrAlreadyAnswered, approvers.ErrIneligible, approvers.ErrStarter,
+		engine.ErrRaise, engine.ErrFinish, store.ErrRaised, store.ErrNotChangeable, store.ErrNoSuchSlot,
+		store.ErrStaleRevision, store.ErrAlreadyAnswered, approvers.ErrIneligible, approvers.ErrStarter,
 	}
 	text := err.Error()
 	for _, rule := range rules {

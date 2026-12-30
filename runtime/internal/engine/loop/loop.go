@@ -88,7 +88,7 @@ func Run(ctx context.Context, l Loop) Outcome {
 // step runs one page into the outcome and tells it; false when an item stopped the loop.
 func step(ctx context.Context, l Loop, page Page, out *Outcome) bool {
 	if l.LanesFor != nil {
-		l.Lanes = l.LanesFor(left(l.Items, out.Bookmark))
+		l.Lanes = l.LanesFor(left(l.Items, page, out.Bookmark))
 	}
 	results, carried, ok := runPage(ctx, l, page.Items, out.Carried)
 	out.Results = append(out.Results, results...)
@@ -105,8 +105,11 @@ func step(ctx context.Context, l Loop, page Page, out *Outcome) bool {
 	return true
 }
 
-// left is how many items a source has from a bookmark on, or below zero when it does not say.
-func left(items Items, bookmark string) int {
+// left is how many items a source has from a page on, or below zero when it does not say. A last page says it.
+func left(items Items, page Page, bookmark string) int {
+	if page.Done {
+		return len(page.Items)
+	}
 	if sized, ok := items.(interface{ Left(bookmark string) int }); ok {
 		return sized.Left(bookmark)
 	}
