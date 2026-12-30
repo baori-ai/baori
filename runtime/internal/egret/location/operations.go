@@ -3,7 +3,6 @@ package location
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
 	"slices"
@@ -103,8 +102,8 @@ type asked struct {
 	attached    bool
 	sharing     []Attachment
 	auditGap    bool
-	// lacks is the right the cloud refused the operation for.
-	lacks *drivers.MissingRightError
+	// failed is what the operation ended with, when it did not go well.
+	failed error
 }
 
 // ServeHTTP checks, in this order: the path, the media type, the size, the signature, that the operation is offered,
@@ -223,7 +222,7 @@ func (h *operations) onEnvironment(c *asked) string {
 		return ""
 	}
 	if !c.attached {
-		return chain.CodeLocationNotAttached
+		return h.onNone(c)
 	}
 	sharing, err := h.o.Attached.Sharing(c.attachment)
 	if err != nil && c.operation != OpStopRaise {
@@ -234,6 +233,20 @@ func (h *operations) onEnvironment(c *asked) string {
 	}
 	return ""
 }
+
+// onNone passes a removal that was done and is asked again with its own idempotency key, so a lost answer is given
+// again, and refuses everything else on an environment that is not attached.
+func (h *operations) onNone(c *asked) string {
+	if c.operation == OpRunningRemove {
+		if was, found, err := h.records.outcomeOf(c.key(), h.o.Now()); err == nil && found && was.Wish == c.wish() {
+			return ""
+		}
+	}
+	return chain.CodeLocationNotAttached
+}
+
+// key is what the outcome of the request is kept under: the location, whose key signed, and the idempotency key.
+func (c *asked) key() string { return keyOf(c.location, string(c.who.kind), c.doc.IdempotencyKey) }
 
 // lock names what one request holds while it is checked and done: the environment, or the gate's access.
 func (c *asked) lock() string {
@@ -272,9 +285,7 @@ func (h *operations) refuse(w http.ResponseWriter, c *asked, code string) {
 	if code == chain.CodeLocationShared && len(c.sharing) > 1 {
 		refused.Sentence = sharedSentence(c.location, c.sharing)
 	}
-	if c.lacks != nil {
-		refused.Sentence = lacksSentence(c.lacks.Right)
-	}
+	explain(&refused, c.failed)
 	chain.WriteRefusal(w, refused)
 }
 
@@ -284,7 +295,7 @@ func (h *operations) act(ctx context.Context, w http.ResponseWriter, c *asked) {
 		h.refuse(w, c, code)
 		return
 	}
-	key := keyOf(c.location, string(c.who.kind), c.doc.IdempotencyKey)
+	key := c.key()
 	kept, code := h.kept(c, key)
 	switch {
 	case code != "":
@@ -292,6 +303,9 @@ func (h *operations) act(ctx context.Context, w http.ResponseWriter, c *asked) {
 		return
 	case kept != nil:
 		h.answer(w, c, *kept, kept.Outcome)
+		return
+	case c.environment != "" && !c.attached:
+		h.refuse(w, c, chain.CodeLocationNotAttached)
 		return
 	}
 	if code := h.records.inOrder(c.lock(), c.operation, c.issued, h.o.Now()); code != "" {
@@ -356,11 +370,11 @@ func (h *operations) kept(c *asked, key string) (*contract.GateUploadOperationAn
 // effect does the operation within its limit, keeps the outcome when all of it was done, and answers.
 func (h *operations) effect(ctx context.Context, w http.ResponseWriter, c *asked, driver drivers.Driver, key string) {
 	did, err := h.within(ctx, func(ctx context.Context) (did, error) {
-		return do(ctx, driver, c, h.o.Now())
+		return h.do(ctx, driver, c)
 	})
 	if err != nil {
-		_ = errors.As(err, &c.lacks)
-		h.refuse(w, c, attachCode(err))
+		c.failed = err
+		h.refuse(w, c, operationCode(err))
 		return
 	}
 	answer := c.answer(did)

@@ -1,0 +1,67 @@
+{
+  "id": "D-01MB39QWZ0DAZJR19VEVVBDVS1",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on Q04 lifecycle.set",
+  "context": "Chief architect: Ruling in own words: the daily sweep stays the only deleter of run files. This request sets one number per environment, 14 to 30 days after a run is resolved, and the longer of that number and the signed plan counts. Egret may raise it; lowering it again needs a person key and never goes under the signed plan. The cloud rule keeps what it can do without touching a waiting run: dropping unfinished uploads and moving run folders to cheaper storage. That keeps both lines of B22. Scalability: one number. Maintenance: one deletion path. Cost: storage is bounded. Ease: days after resolved. Security: Egret cannot hasten a deletion.\n\nTarget: Q04 lifecycle.set\n- security-auditor: Ruling: it changes only runFolderDays, applied by Baori's daily sweep, from 14 to 30 days after a run is resolved. Egret's key may lengthen it; shortening needs a strict person key, since it brings deletion forward. It sets no bucket expiry rule, as S3 counts from creation and would delete files of parked runs. Scalability: one number per environment. Maintenance: one retention path. Cost: storage is capped at 30 days. Ease of use: days after resolved is what people expect. Security: Egret cannot hasten loss of customer data or keep personal data without limit. B22 says the cloud driver turns this into the cloud's rule; record this as its amendment.\n- devops-engineer: Ruling: one field, runFolderDays, whole days 14 to 30, never below the value in the signed plan, kept in the run database and read by the daily sweep, which already counts from resolved. It writes no S3 expiry rule. B22 says the cloud driver turns this into a cloud lifecycle rule; S3 counts from creation and would delete a parked run's files, so B22 needs an amending line, not silence. Scalability: one sweep on every store. Maintenance: one deletion path. Cost: no extra AWS calls. Ease: one number. Security: Egret can lengthen but never shorten what the customer signed.\n\n[expert-conflict-fork:ecc752f4a313a9ad]",
+  "options": [
+    {
+      "option_key": "ruling-it-changes-only-runfolderdays-app",
+      "label": "Ruling: it changes only runFolderDays, applied by Baori's daily sweep, from 14 to 30 days after a run is resolved. Egret's key may lengthen it; shortening needs a strict person key, since it brings deletion forward. It sets no bucket expiry rule, as S3 counts from creation and would delete files of parked runs. Scalability: one number per environment. Maintenance: one retention path. Cost: storage is capped at 30 days. Ease of use: days after resolved is what people expect. Security: Egret cannot hasten loss of customer data or keep personal data without limit. B22 says the cloud driver turns this into the cloud's rule; record this as its amendment. — security-auditor",
+      "one_line_preview": "Ruling: it changes only runFolderDays, applied by Baori's daily sweep, from 14 to 30 days after a run is resolved. Egret's key may lengthen it; shortening needs a strict person key, since it brings deletion forward. It sets no bucket expiry rule, as S3 counts from creation and would delete files of parked runs. Scalability: one number per environment. Maintenance: one retention path. Cost: storage is capped at 30 days. Ease of use: days after resolved is what people expect. Security: Egret cannot hasten loss of customer data or keep personal data without limit. B22 says the cloud driver turns this into the cloud's rule; record this as its amendment. — security-auditor",
+      "trade_off": "Easy maintenance: one deletion path Security: Egret can lengthen only, a person may shorten Cost effectiveness: storage capped at 30 days Usability: a person can correct a value set too high",
+      "quality_notes": {
+        "easy_maintenance": "one deletion path",
+        "security": "Egret can lengthen only, a person may shorten",
+        "cost_effectiveness": "storage capped at 30 days",
+        "usability": "a person can correct a value set too high"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "ruling-one-field-runfolderdays-whole-day",
+      "label": "Ruling: one field, runFolderDays, whole days 14 to 30, never below the value in the signed plan, kept in the run database and read by the daily sweep, which already counts from resolved. It writes no S3 expiry rule. B22 says the cloud driver turns this into a cloud lifecycle rule; S3 counts from creation and would delete a parked run's files, so B22 needs an amending line, not silence. Scalability: one sweep on every store. Maintenance: one deletion path. Cost: no extra AWS calls. Ease: one number. Security: Egret can lengthen but never shorten what the customer signed. — devops-engineer",
+      "one_line_preview": "Ruling: one field, runFolderDays, whole days 14 to 30, never below the value in the signed plan, kept in the run database and read by the daily sweep, which already counts from resolved. It writes no S3 expiry rule. B22 says the cloud driver turns this into a cloud lifecycle rule; S3 counts from creation and would delete a parked run's files, so B22 needs an amending line, not silence. Scalability: one sweep on every store. Maintenance: one deletion path. Cost: no extra AWS calls. Ease: one number. Security: Egret can lengthen but never shorten what the customer signed. — devops-engineer",
+      "trade_off": "Easy maintenance: one deletion path Security: never under the signed plan, but nobody can lower a value again Cost effectiveness: no extra cloud calls Usability: a value set too high stays",
+      "quality_notes": {
+        "easy_maintenance": "one deletion path",
+        "security": "never under the signed plan, but nobody can lower a value again",
+        "cost_effectiveness": "no extra cloud calls",
+        "usability": "a value set too high stays"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "the daily sweep stays the only deleter of run files. This request sets one number per environment, 14 to 30 days after a run is resolved, and the longer of that number and the signed plan counts. Egret may raise it; lowering it again needs a person key and never goes under the signed plan. The cloud rule keeps what it can do without touching a waiting run: dropping unfinished uploads and moving run folders to cheaper storage. That keeps both lines of B22. Scalability: one number. Maintenance: one deletion path. Cost: storage is bounded. Ease: days after resolved. Security: Egret cannot hasten a deletion.",
+      "one_line_preview": "the daily sweep stays the only deleter of run files. This request sets one number per environment, 14 to 30 days after a run is resolved, and the longer of that number and the signed plan counts. Egret may raise it; lowering it again needs a person key and never goes under the signed plan. The cloud rule keeps what it can do without touching a waiting run: dropping unfinished uploads and moving run folders to cheaper storage. That keeps both lines of B22. Scalability: one number. Maintenance: one deletion path. Cost: storage is bounded. Ease: days after resolved. Security: Egret cannot hasten a deletion.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "ruling-it-changes-only-runfolderdays-app",
+  "created_at": "2026-12-30T11:00:39.008Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01MB37BD0HW1KNX762YG2NNEKX",
+  "chosen": "other",
+  "rationale": "Ruled by the paqad chief architect under the owner's delegation of 30 December 2026: decide in own words, with a reason per criterion.",
+  "resolved_at": "2026-12-30T11:02:14.643Z",
+  "decision_id": "D-01MB39QWZ0DAZJR19VEVVBDVS1",
+  "fingerprint": "sha256:0d98cfb6008699c1d420443511cb560a4e291f4859aa8fe6c7e510c6ccca6134",
+  "question": "Experts disagree on Q04 lifecycle.set",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01MB37BD0HW1KNX762YG2NNEKX",
+  "ttl_until": "2027-01-29T11:00:39.008Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-30T11:02:14.643Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Ruled by the paqad chief architect under the owner's delegation of 30 December 2026: decide in own words, with a reason per criterion."
+  }
+}

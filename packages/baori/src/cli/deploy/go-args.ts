@@ -31,6 +31,7 @@ export function goArgsOf({ flags, io, firstPolicyDigest }: GoCall): string[] {
   if (flags.claimEnvironment === true) args.push('--claim-environment')
   if (flags.credentials !== undefined) args.push('--credentials', flags.credentials)
   if (firstPolicyDigest !== undefined) args.push('--first-policy-digest', firstPolicyDigest)
+  if (flags.remove === true) args.push('--remove')
   if (flags.estimate) args.push('--estimate', ...scalingArgs(flags))
   return args
 }

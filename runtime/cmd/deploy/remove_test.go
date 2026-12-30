@@ -2,12 +2,14 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivertest"
 )
 
@@ -70,8 +72,40 @@ func TestAC19RemovingOneEnvironmentLeavesNothingNamingItAndTheOtherUntouched(t *
 // @obligation AC-19
 func TestAC19ATargetThatCannotRemoveForGoodSaysSoAndChangesNothing(t *testing.T) {
 	b, fake := awsBench(t)
-	result, code, _ := b.run(t, append(awsArgs(), "--environment", "staging", "--remove"))
+	b.deps.Targets[TargetAzure] = func(Options) (drivers.Driver, error) { return struct{ drivers.Driver }{fake}, nil }
+	for _, key := range []string{"AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_SUBSCRIPTION_ID"} {
+		b.env[key] = "11111111-2222-3333-4444-555555555555"
+	}
+	args := []string{targetFlag, TargetAzure, flagRegion, "westeurope", flagCredentials, "env"}
+	result, code, _ := b.run(t, append(args, "--environment", "staging", "--remove"))
 	if code != exitRefused || result.Code != CodeRemoveUnsupported || result.Recover == "" || len(fake.installs) != 0 {
-		t.Fatalf("an AWS removal gave %d %+v, want it refused with a next step", code, result)
+		t.Fatalf("an Azure removal gave %d %+v, want it refused with a next step", code, result)
+	}
+}
+
+// @obligation AC-97
+//
+//nolint:gocyclo // one scenario, read top to bottom
+func TestAC97OnAWSARemovalWaitsForRunsTakesBothPartsAndAttachesNothing(t *testing.T) {
+	b, fake := awsBench(t)
+	remove := append(awsArgs(), "--environment", "staging", "--remove")
+	if result, code, _ := b.run(t, remove); code != exitRefused || result.Code != CodeNoEnvironment {
+		t.Fatalf("AC-97 a removal of nothing gave %d %+v", code, result)
+	}
+	fake.there = []string{"staging", "staging-connector"}
+	fake.waiting = &drivers.RunsWaitingError{Runs: 3, Oldest: "2026-12-28T08:15:00Z"}
+	result, code, _ := b.run(t, remove)
+	if code != exitRefused || result.Code != "gate-runs-waiting" || !strings.Contains(result.Message, "3 not finished") ||
+		!strings.Contains(result.Message, "2026-12-28T08:15:00Z") || !strings.Contains(result.Recover, "no way to force") {
+		t.Fatalf("AC-97 a removal under waiting runs gave %d %+v", code, result)
+	}
+	fake.waiting = nil
+	result, code, _ = b.run(t, remove)
+	if code != 0 || len(result.KeptData) != 2 || !slices.Equal(fake.removed, fake.there) || len(fake.installs) != 0 {
+		t.Fatalf("AC-97 the removal gave %d %+v and took %v", code, result, fake.removed)
+	}
+	fake.waiting = errors.New("lambda refused")
+	if result, _, _ := b.run(t, remove); result.Code != CodeFailed {
+		t.Fatalf("AC-97 a removal the cloud failed gave %+v", result)
 	}
 }

@@ -317,7 +317,8 @@
               "dead-letter-queue",
               "log-group",
               "images",
-              "encryption-key"
+              "encryption-key",
+              "front-desk"
             ],
             "x-open": false,
             "description": "What it is."

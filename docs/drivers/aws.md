@@ -278,6 +278,18 @@ finishes what a failure left. It keeps the bucket, the desk table, the memory ke
 only the table and memory key that exist, and refuses with `ErrPinned`, touching nothing, while a run is not finished.
 Finding an API by name reads every page of the account's APIs, so an account with many environments loses none.
 
+`baori deploy --target aws --account <id> --region <name> --environment <name> --remove` takes an environment and the
+connector beside it away by the same rules. It finds the environment by its tags and never attaches it first, so a name
+that is not there is `deploy-environment-not-found`. While runs are not finished it is `gate-runs-waiting`, with how many
+and since when. Nothing forces it: let the runs finish, or end each one in the console. The project's own record,
+`.baori/releases/aws-<name>.json`, goes too.
+
+A location gate removes an environment with `running.remove`. Egret's key may remove any environment but production; a
+present person's key removes production. The answer names what stays: the run database, the bucket, the secrets path, the
+queue and its dead-letter queue, the log group, the images, and the desk table and memory key that exist. Removal then
+drops the gate's own record of the environment, so its name can be attached again. The runs in the kept database are then
+read by the environment attached under that name.
+
 `AttachEnvironment` undoes nothing when a step fails: an attach run again on a working environment must never tear it
 down. It gives the environment's reference with the error instead, and `Remove` on that reference stops whatever the
 attach made. The sandbox and emulator tests register their `Remove` before attaching and fail when it leaves a piece.

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import {
@@ -47,6 +47,11 @@ export function writeRecord(at: RecordAt, record: ReleaseRecord): void {
   const partial = `${path}.partial`
   writeFileSync(partial, `${JSON.stringify(record, null, 2)}\n`, { mode: 0o644 })
   renameSync(partial, path)
+}
+
+/** Drops the record of an environment that was removed, so no rollback names a release of it; none is fine. */
+export function dropRecord(at: RecordAt): void {
+  rmSync(recordPath(at), { force: true })
 }
 
 /** The record after a deploy: the release first, an older one of the same digest dropped, the oldest beyond ten dropped. */

@@ -25,6 +25,8 @@ export interface DeployFlags extends EstimateScaling {
   /** The plan limits the first trust policy carries, set only by the library. */
   readonly limits?: PolicyLimits
   readonly estimate: boolean
+  /** Takes the environment away and keeps its data, in place of a deploy. */
+  readonly remove?: boolean
 }
 
 const deployOptions = {
@@ -41,12 +43,13 @@ const deployOptions = {
   'presence-key': { type: 'string' },
   'sign-key': { type: 'string' },
   estimate: { type: 'boolean' },
+  remove: { type: 'boolean' },
   ...scalingOptions,
 } as const
 
 /** The usage line of baori deploy, said in every flag refusal. */
 export const deployUsage =
-  'baori deploy --target server|aws|azure|gcp|digitalocean --to https://<your runtime address> --presence-key <public key file> [--credentials env|env:<PREFIX> --account <id> --region <name> --sign-key <cosign private key>] [--application <name> | --claim-environment] [--estimate [--lanes <n>] [--reserved <n>] [--memory-mb <n>]]'
+  'baori deploy --target server|aws|azure|gcp|digitalocean --to https://<your runtime address> --presence-key <public key file> [--credentials env|env:<PREFIX> --account <id> --region <name> --sign-key <cosign private key>] [--application <name> | --claim-environment] [--estimate [--lanes <n>] [--reserved <n>] [--memory-mb <n>] | --remove]'
 
 const named = [
   'target',
@@ -78,5 +81,6 @@ export function deployFlagsOf(args: readonly string[]): DeployFlags {
     environment: text(values.environment) ?? 'production',
     ...scalingOf(values),
     estimate: values.estimate === true,
+    ...(values.remove === true ? { remove: true } : {}),
   }
 }

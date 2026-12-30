@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/estimate"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/frontdesk"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/logs"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/pins"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/secrets"
 )
@@ -143,14 +144,49 @@ func (d *Driver) Remove(ctx context.Context, environment drivers.EnvironmentRef)
 	if err := pins.NoneLeft(held); err != nil {
 		return drivers.Removed{}, err
 	}
+	return d.takeAway(ctx, n)
+}
+
+// takeAway stops every running piece of an environment and lists what stays.
+func (d *Driver) takeAway(ctx context.Context, n names) (drivers.Removed, error) {
 	stopped, failed := d.stopAll(ctx, n)
 	kept, keptErr := d.keptData(ctx, n)
-	removed := drivers.Removed{Stopped: stopped, KeptData: kept}
+	removed := drivers.Removed{Stopped: stopped, KeptData: kept, Kept: keptParts(n, kept)}
 	if len(failed) > 0 {
 		return removed, fmt.Errorf("%w: %s: %w", ErrNotStopped, n.env, errors.Join(append(failed, keptErr)...))
 	}
 	return removed, keptErr
 }
+
+// keptParts names every part a removal leaves, so the same removal asked again names the same. The queues hold the
+// messages that never ran and the log group its lines; the images stay in the customer's repository, which holds the
+// images of every environment, so they are named by the environment.
+func keptParts(n names, kept []drivers.Item) []drivers.Part {
+	parts := []drivers.Part{
+		{Kind: "run-database", Name: n.cluster()},
+		{Kind: "bucket", Name: n.bucket()},
+		{Kind: "secrets-path", Name: n.secrets()},
+		{Kind: "queue", Name: n.queue()},
+		{Kind: "dead-letter-queue", Name: n.deadQueue()},
+		{Kind: "log-group", Name: logs.FunctionGroup(n.function())},
+		{Kind: "images", Name: n.env},
+	}
+	for _, item := range kept {
+		switch item.Kind {
+		case kindTable:
+			parts = append(parts, drivers.Part{Kind: "front-desk", Name: n.table()})
+		case kindSecret:
+			parts = append(parts, drivers.Part{Kind: "encryption-key", Name: secrets.MemoryKeyID(n.secrets())})
+		}
+	}
+	return parts
+}
+
+// The kinds of the kept data that may not be there.
+const (
+	kindTable  = "dynamodb:table"
+	kindSecret = "secretsmanager:secret"
+)
 
 // keptData lists the data Remove keeps: the object store, and the front desk table and memory key that exist. A table
 // or key an attach never made is not listed.
@@ -159,7 +195,7 @@ func (d *Driver) keptData(ctx context.Context, n names) ([]drivers.Item, error) 
 	table, err := frontdesk.Client{Call: d.client(n.region, frontdesk.Service, frontdesk.Service)}.ARN(ctx, n.table())
 	switch {
 	case err == nil:
-		kept = append(kept, drivers.Item{Kind: "dynamodb:table", ID: table})
+		kept = append(kept, drivers.Item{Kind: kindTable, ID: table})
 	case !missing(err):
 		return kept, err
 	}
@@ -167,7 +203,7 @@ func (d *Driver) keptData(ctx context.Context, n names) ([]drivers.Item, error) 
 	key, err := vault.ARN(ctx, secrets.MemoryKeyID(n.secrets()))
 	switch {
 	case err == nil:
-		kept = append(kept, drivers.Item{Kind: "secretsmanager:secret", ID: key})
+		kept = append(kept, drivers.Item{Kind: kindSecret, ID: key})
 	case !missing(err):
 		return kept, err
 	}

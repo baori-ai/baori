@@ -198,6 +198,19 @@ func (d *Driver) CheckOwner(ctx context.Context, location drivers.Location, envi
 	return err
 }
 
+// FindEnvironment gives the environment without attaching it, and false when nothing of it is there. It writes nothing,
+// and refuses one of another owner as CheckOwner does.
+func (d *Driver) FindEnvironment(ctx context.Context, at drivers.Location, environment drivers.Environment) (
+	drivers.EnvironmentRef, bool, error,
+) {
+	location := drivers.LocationRef{ID: at.Account + ":" + at.Region}
+	settled, _, err := d.settle(ctx, location, environment)
+	if err != nil {
+		return drivers.EnvironmentRef{}, false, err
+	}
+	return drivers.EnvironmentRef{Location: location, ID: settled.ID}, len(settled.Held) > 0, nil
+}
+
 // settle checks the environment's owner on the tags of the location's resources and of the environment's own role,
 // which the tagging API does not list.
 func (d *Driver) settle(ctx context.Context, location drivers.LocationRef, environment drivers.Environment) (

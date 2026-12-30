@@ -82,6 +82,10 @@
         {
           "kind": "encryption-key",
           "name": "baori-acme-staging-1f2e3d4c"
+        },
+        {
+          "kind": "front-desk",
+          "name": "baori-acme-staging-1f2e3d4c"
         }
       ]
     }

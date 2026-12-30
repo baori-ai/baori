@@ -40,6 +40,18 @@ type cloud struct {
 	pins  contract.PinnedRuns
 	// lacks is a right the cloud refuses the setting of the sleep for.
 	lacks string
+	// waiting is what a removal is refused with.
+	waiting error
+}
+
+func (d *cloud) Remove(ctx context.Context, ref drivers.EnvironmentRef) (drivers.Removed, error) {
+	if d.waiting != nil {
+		return drivers.Removed{}, d.waiting
+	}
+	return drivers.Removed{
+		KeptData: []drivers.Item{{Kind: "s3", ID: "arn:aws:s3:::" + ref.ID}},
+		Kept:     []drivers.Part{{Kind: "bucket", Name: ref.ID}, {Kind: "queue", Name: "arn:aws:sqs:" + ref.ID}},
+	}, d.did(ctx, "remove", ref)
 }
 
 func (d *cloud) did(ctx context.Context, name string, ref drivers.EnvironmentRef) error {

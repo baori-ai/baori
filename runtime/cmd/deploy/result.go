@@ -67,6 +67,12 @@ type Result struct {
 	PinBundle *PinnedImage `json:"pin_bundle,omitempty"`
 }
 
+func (r *Result) keep(data []drivers.Item) {
+	for _, item := range data {
+		r.KeptData = append(r.KeptData, item.ID)
+	}
+}
+
 // EstimateOut is a cost estimate as printed: the label, and a line with the word estimate beside the number.
 type EstimateOut struct {
 	Label    string   `json:"label"`

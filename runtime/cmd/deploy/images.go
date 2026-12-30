@@ -129,3 +129,80 @@ func pushAgent(ctx context.Context, target Target, o Options, runtime drivers.Im
 	}
 	return Result{OK: true, Step: StepPush, Pushed: pushed}, nil
 }
+
+// The agent image steps of a cloud target, named in every refusal.
+const (
+	StepPrintPin = "print the runtime pin"
+	StepPush     = "push the agent image"
+	StepImage    = "check the agent image"
+)
+
+const (
+	rebuildAgent = "Build the agent image FROM the runtime deploy --print-pin prints, then push it again."
+	resignAgent  = "Build, push and sign the agent image again with baori deploy, then deploy it."
+)
+
+func refOf(image drivers.ImageRef) string { return image.Repository + "@" + image.Digest }
+
+// agentInstall reads and checks the signed agent image of --image: its signature verifies under --image-key, the
+// runtime digest its payload binds equals the pin the release key checked, and it is in the customer repository the
+// target's base image setting names. No local engine is read, so it deploys from any machine.
+func agentInstall(f Flags, env func(string) string, runtime drivers.ImageRef) (installation, error) {
+	repository := ""
+	if named := env(baseKeyOf(f.Target)); named != "" {
+		repository, _, _ = agentimage.Repository(named)
+	}
+	signed, err := agentimage.Read(f.Image, agentimage.Files{
+		Payload: f.ImagePayload, Signature: f.ImageSignature, Key: f.ImageKey,
+	})
+	if err != nil {
+		return installation{}, refuse(StepImage, CodeKeyUnreadable, "Give readable --image-payload, "+
+			"--image-signature and --image-key files, then run deploy again.", err)
+	}
+	if err := agentimage.Check(signed, runtime.Digest, repository); err != nil {
+		return installation{}, refuse(StepImage, chain.CodeDeployPinMismatch, resignAgent, err)
+	}
+	return installation{image: signed.Image, environment: f.Environment, key: signed.Key}, nil
+}
+
+// granted runs the target's access check before any build or push and refuses while a right is missing, naming
+// each one and printing the scoped policy that grants them. With every right it checks whose the environment is, so an
+// image is never built or pushed for an environment the deploy would be refused.
+func granted(ctx context.Context, target Target, o Options, repository string) error {
+	driver, err := target(o)
+	if err != nil {
+		return refuse(StepReach, CodeAccess, rerun, err)
+	}
+	access, err := driver.VerifyAccess(ctx, drivers.Credentials{Source: o.Flags.Credentials})
+	if err != nil {
+		return refuse(StepReach, CodeAccess, rerun, err)
+	}
+	if len(access.Missing) == 0 {
+		return checkOwner(ctx, driver, o.Flags, o.Flags.Environment)
+	}
+	recovery := "Grant the missing rights named in docs/drivers/" + o.Flags.Target + ".md, then run deploy again."
+	if policy := agentimage.GrantPolicy(o.Flags.Account, repository); policy != "" {
+		recovery = "Grant the missing rights with this scoped policy, putting your deployer's role in place of " +
+			agentimage.DeployerPlaceholder + ", then run deploy again: " + policy
+	}
+	return refuse(StepReach, CodeAccess, recovery,
+		fmt.Errorf("the deploy credentials are missing %s", strings.Join(access.Missing, ", ")))
+}
+
+// printPin prints the runtime pin the release key checked, after the access check on a cloud target, and changes
+// nothing. Beside it is the release-signed pin bundle, which baori deploy keeps in the release record.
+func printPin(ctx context.Context, target Target, o Options, runtime drivers.ImageRef) (Result, error) {
+	if key := baseKeyOf(o.Flags.Target); key != "" {
+		repository, _, _ := agentimage.Repository(envOf(o)(key))
+		if err := granted(ctx, target, o, repository); err != nil {
+			return Result{}, err
+		}
+	}
+	bundle := pinnedOf(runtime)
+	return Result{OK: true, Step: StepPrintPin, Pin: refOf(runtime), PinBundle: &bundle}, nil
+}
+
+// pinnedOf is a checked image in the pin's own JSON shape.
+func pinnedOf(image drivers.ImageRef) PinnedImage {
+	return PinnedImage{Image: refOf(image), Payload: image.Payload, Signature: image.Signature}
+}

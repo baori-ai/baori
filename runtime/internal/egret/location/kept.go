@@ -40,10 +40,15 @@ func (a Attachment) Ref() drivers.EnvironmentRef {
 type Attached interface {
 	Mark(location, environment string, attachment Attachment) error
 	Of(location, environment string) (Attachment, bool, error)
+	Forget(location, environment string) error
 	Sharing(attachment Attachment) ([]Attachment, error)
 }
 
-const attachedFolder = "location-attached"
+// The folders of what the gate keeps of each environment: its attachment, and the release live in it.
+const (
+	attachedFolder = "location-attached"
+	deployedFolder = "location-deployed"
+)
 
 // AttachedFiles is the Attached of the connector: each attachment in <Dir>/location-attached/<sha256 hex>, mode 0600.
 type AttachedFiles struct {
@@ -79,6 +84,21 @@ func (a *AttachedFiles) Of(location, environment string) (Attachment, bool, erro
 		err = json.Unmarshal(raw, &attachment)
 	}
 	return attachment, err == nil, err
+}
+
+// Forget drops what the gate keeps of an environment that was removed: which release was live in it, then its
+// attachment. One already dropped is fine.
+func (a *AttachedFiles) Forget(location, environment string) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, path := range []string{
+		filepath.Join(a.Dir, deployedFolder, keyOf(location, environment)), a.path(location, environment),
+	} {
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return errors.New("location: the attachment could not be dropped; check the connector folder can be written")
+		}
+	}
+	return nil
 }
 
 func (a *AttachedFiles) path(location, environment string) string {
@@ -140,7 +160,7 @@ type memo struct {
 func (m *memo) of(key string) (live, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if value, ok := m.kept[key]; ok {
+	if value, ok := m.kept[key]; ok && !m.dropped(key) {
 		return value, true
 	}
 	if m.dir == "" {
@@ -153,6 +173,15 @@ func (m *memo) of(key string) (live, bool) {
 	}
 	m.hold(key, value)
 	return value, true
+}
+
+// dropped says that the file of an environment is gone, as after AttachedFiles.Forget, so its memory does not count.
+func (m *memo) dropped(key string) bool {
+	if m.dir == "" {
+		return false
+	}
+	_, err := os.Stat(m.path(key))
+	return errors.Is(err, os.ErrNotExist)
 }
 
 // put keeps the release now live in an environment, in memory first: the deploy already ran. A file that cannot be
@@ -186,7 +215,7 @@ func (m *memo) hold(key string, value live) {
 	}
 }
 
-func (m *memo) path(key string) string { return filepath.Join(m.dir, "location-deployed", key) }
+func (m *memo) path(key string) string { return filepath.Join(m.dir, deployedFolder, key) }
 
 // RoleDriver is the Options.DriverFor of a cloud driver: each gate call assumes the customer's role (assume.Role) in
 // the location's region, with the location as the session name, and build makes the driver over the reader the

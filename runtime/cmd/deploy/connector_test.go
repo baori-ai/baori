@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -21,6 +22,29 @@ type awsFake struct {
 	mu        sync.Mutex
 	installs  []string
 	failsLeft int
+	// there are the environments a removal finds, removed what it took away, and waiting the refusal of one.
+	there   []string
+	removed []string
+	waiting error
+}
+
+func (a *awsFake) FindEnvironment(_ context.Context, l drivers.Location, e drivers.Environment) (
+	drivers.EnvironmentRef, bool, error,
+) {
+	return drivers.EnvironmentRef{Location: drivers.LocationRef{ID: l.Account + ":" + l.Region}, ID: e.Name},
+		slices.Contains(a.there, e.Name), nil
+}
+
+func (a *awsFake) Remove(_ context.Context, e drivers.EnvironmentRef) (drivers.Removed, error) {
+	if a.waiting != nil {
+		return drivers.Removed{}, a.waiting
+	}
+	a.removed = append(a.removed, e.ID)
+	return drivers.Removed{KeptData: []drivers.Item{{Kind: "s3", ID: "bucket of " + e.ID}}}, nil
+}
+
+func (a *awsFake) RemoveConnector(ctx context.Context, e drivers.EnvironmentRef) (drivers.Removed, error) {
+	return a.Remove(ctx, e)
 }
 
 func (a *awsFake) VerifyAccess(context.Context, drivers.Credentials) (drivers.Access, error) {

@@ -103,6 +103,16 @@ func (d *Driver) InstallConnector(
 	return drivers.Release{}, fmt.Errorf("%w: %w", ErrConnector, err)
 }
 
+// RemoveConnector takes an environment InstallConnector made away, as Remove does. It asks nothing of waiting runs: a
+// connector holds none, and its function answers no such question.
+func (d *Driver) RemoveConnector(ctx context.Context, environment drivers.EnvironmentRef) (drivers.Removed, error) {
+	n, err := namesOf(environment)
+	if err != nil {
+		return drivers.Removed{}, err
+	}
+	return d.takeAway(ctx, n)
+}
+
 // restore points the live alias back at the version that holds the previous digest. With no previous release there is
 // nothing to put back.
 func (d *Driver) restore(ctx context.Context, environment drivers.EnvironmentRef, previous string) error {

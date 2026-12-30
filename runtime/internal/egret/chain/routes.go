@@ -262,6 +262,9 @@ type Refused struct {
 	ChainCode string
 	// Sentence, when set, is said in place of the code's own: one that names what this refusal is about.
 	Sentence string
+	// WaitingRuns is how many runs that are not finished hold the operation back, and Oldest when the first started.
+	WaitingRuns int64
+	Oldest      string
 }
 
 // Refuse gives the refusal a route answers for a code: a route code with the status its schema lists it under, a C10

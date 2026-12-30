@@ -1,4 +1,4 @@
-// @obligation AC-85 AC-86 AC-87 AC-88 AC-89 AC-90 AC-92 AC-93 AC-94
+// @obligation AC-85 AC-86 AC-87 AC-88 AC-89 AC-90 AC-92 AC-93 AC-94 AC-95 AC-96 AC-97
 import { test } from 'node:test'
 
 import { goProof } from './go-proofs/runner.js'
@@ -75,5 +75,27 @@ void test(
     driver('TestAC94AWakeThatFailsAtOnceIsAnErrorAndTheNextOneIsSent'),
     'internal/drivers/aws/waking/TestAC94ALateFailureIsToldToEachAskOfTheMinuteAndSendsNothingMore',
     'internal/drivers/aws/waking/TestAC94TheStatementGoesOnWhenItsCallerHasGoneAndEachDatabaseHasItsOwn',
+  ),
+)
+
+void test(
+  'AC-95: a run that is not finished refuses a removal, and one that is done names every part it keeps, twice the same',
+  goProof(
+    driver('TestAC95ARunInAnyWaitingOrActiveStateRefusesTheRemovalAndNothingIsDeleted'),
+    driver('TestAC95ARemovalTakesTheFunctionSchedulesAndDoorsAndNamesEveryPartItKeeps'),
+    'internal/egret/location/TestAC95TheGateRefusesARemovalUnderWaitingRunsWithTheirCountAndAge',
+  ),
+)
+
+void test(
+  'AC-96: Egret removes staging and never production, which a present person removes',
+  goProof('internal/egret/location/TestAC96EgretRemovesStagingAndOnlyAPresentPersonProduction'),
+)
+
+void test(
+  'AC-97: baori deploy --remove on AWS works by the same rules and attaches nothing',
+  goProof(
+    'cmd/deploy/TestAC97OnAWSARemovalWaitsForRunsTakesBothPartsAndAttachesNothing',
+    driver('TestAC97AnEnvironmentIsFoundWithoutAnAttachAndItsConnectorGoesUnasked'),
   ),
 )

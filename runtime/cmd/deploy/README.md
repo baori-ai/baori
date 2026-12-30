@@ -15,7 +15,8 @@ empty, or whose pin does not verify, fails closed (`deploy-key-unset`, `deploy-p
   binary, or `go build -tags deploytest`). A shipped build ignores them.
 - **Remove an environment.** `deploy --environment <name> --remove` stops its runtime and connector and deletes their
   records and settings. Their data is kept and listed; deleting it is your own explicit step. Other environments are
-  untouched.
+  untouched. On AWS nothing is attached first, and it is refused while a run is not finished. `baori deploy --remove`
+  runs it. Azure, Google Cloud and DigitalOcean refuse it.
 - **Whose environment.** `--application <name>` gives one application its own environment; without it the owner is the
   project (`--owner`, which `baori deploy` passes). An environment of another owner is refused before any write.
   `--claim-environment` takes, once, one made before environments had an owner. See `docs/drivers/aws.md`.

@@ -42,7 +42,7 @@ export function checkTargetFlags(flags: DeployFlags): void {
   }
   if (flags.state !== undefined)
     throw target === 'aws' ? deployAwsState() : deployFlagForTarget('state', target, false)
-  if (flags.signKey === undefined && !flags.estimate)
+  if (flags.signKey === undefined && !flags.estimate && flags.remove !== true)
     throw deployFlagForTarget('sign-key', target, true)
   for (const flag of image.needs)
     if (flags[flag] === undefined) throw deployFlagForTarget(flag, target, true)

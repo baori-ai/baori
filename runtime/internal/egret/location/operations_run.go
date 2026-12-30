@@ -63,6 +63,7 @@ type work struct {
 	driver drivers.Driver
 	asked  *asked
 	now    time.Time
+	gate   *operations
 }
 
 // handlers is what does each operation of the closed list. A handler whose driver has no lever for it answers
@@ -70,18 +71,18 @@ type work struct {
 func handlers() map[string]func(context.Context, work) (did, error) {
 	return map[string]func(context.Context, work) (did, error){
 		OpSleepSet: setSleep, OpDatabaseWake: wakeDatabase, OpConsoleWake: wakeDatabase, OpPinnedRead: readPins,
-		OpStopRaise: stop, OpStopRelease: stop,
+		OpStopRaise: stop, OpStopRelease: stop, OpRunningRemove: remove,
 	}
 }
 
 // do runs one operation on the driver of the call. An operation nothing here or in the driver can do is refused as not
 // supported, which the gate answers location-driver-failed.
-func do(ctx context.Context, driver drivers.Driver, c *asked, now time.Time) (did, error) {
+func (h *operations) do(ctx context.Context, driver drivers.Driver, c *asked) (did, error) {
 	run, ok := handlers()[c.operation]
 	if !ok {
 		return did{}, drivers.ErrNotSupported
 	}
-	return run(ctx, work{driver: driver, asked: c, now: now})
+	return run(ctx, work{driver: driver, asked: c, now: h.o.Now(), gate: h})
 }
 
 func setSleep(ctx context.Context, w work) (did, error) {
