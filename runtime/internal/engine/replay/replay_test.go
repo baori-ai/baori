@@ -71,3 +71,16 @@ func TestAnAnswerThatCannotBeReadIsNoAnswer(t *testing.T) {
 		}
 	}
 }
+
+func TestADoneWriteGivesItsOwnAnswerAgainWithItsTrustAndCost(t *testing.T) {
+	done := replay.Outcome(t.Context(), store.StepResult{Output: "sent", Untrusted: false, Cost: &events.Cost{}})
+	op := store.Operation{Status: store.OpDone, Answer: done.Answer, Facts: done.Facts, Attempt: 2}
+	res, answered := replay.Result(t.Context(), op)
+	if !answered || done.Status != store.OpDone || res.Output != "sent" || res.Untrusted || res.Cost == nil || res.Attempt != 2 {
+		t.Fatalf("the write gives %+v (%v)", res, answered)
+	}
+	op.Facts = nil
+	if old, _ := replay.Result(t.Context(), op); !old.Untrusted {
+		t.Fatal("an answer an older guard kept is trusted")
+	}
+}

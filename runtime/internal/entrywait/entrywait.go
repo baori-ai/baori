@@ -161,9 +161,6 @@ func Answer(run store.Run) map[string]any {
 	if run.Status == store.RunCompleted && run.Result != nil {
 		answer["output"] = run.Result
 	}
-	if run.Disclosure != "" {
-		answer["disclosure"] = run.Disclosure
-	}
 	if !Finished(run.Status) {
 		answer["follow"] = Follow(run.ID)
 	}

@@ -110,3 +110,19 @@ func TestTheApprovalsOfAWriteAreReadInPathOrderAndHeldToTheirAnswers(t *testing.
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestTheInputsPeopleApprovedAreReadForAWriteAndEachOneItFallsBackFromNearestFirst(t *testing.T) {
+	bound := func(path string, value int) store.StepResult {
+		return store.StepResult{Binding: &store.Binding{Path: path, Input: map[string]any{amount: value}}}
+	}
+	saved := map[string]store.StepResult{
+		"b": bound("pay.otherwise", 1), "a": bound("pay", 2), "c": bound("other", 3), "d": {},
+	}
+	found := approved.Inputs(saved, "pay.otherwise")
+	if len(found) != 2 || found[0][amount] != 1 || found[1][amount] != 2 {
+		t.Fatalf("got %v", found)
+	}
+	if none := approved.Inputs(saved, ""); len(none) != 0 {
+		t.Fatalf("no path gives no input, got %v", none)
+	}
+}

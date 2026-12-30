@@ -127,7 +127,7 @@ func (s *Server) answerStarted(
 		w.Header().Set(door.Replayed, "true")
 	}
 	if run, waited := s.waitFor(r, runID); waited {
-		writeJSON(w, http.StatusOK, entrywait.Answer(run))
+		writeJSON(w, http.StatusOK, answerOf(run))
 		return
 	}
 	writeJSON(w, http.StatusAccepted, entrywait.Accepted(runID))

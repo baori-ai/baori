@@ -31,6 +31,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/server/guarded"
 	"github.com/baori-ai/baori/runtime/internal/server/waking"
+	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/stream"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
@@ -38,6 +39,12 @@ import (
 
 // maxBodySize bounds every JSON request body.
 const maxBodySize = 1 << 20
+
+// SignIns is the guard's hosted sign-in as a guard mounts it: the pages a person opens, and the owner's commands.
+type SignIns interface {
+	Handler() http.Handler
+	Owner(caller signin.Caller) http.Handler
+}
 
 // Options wires a server.
 type Options struct {

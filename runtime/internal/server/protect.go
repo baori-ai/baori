@@ -300,12 +300,6 @@ func (s *Server) stepUpAnswer(w http.ResponseWriter, r *http.Request, person *ca
 	return stepUp, true
 }
 
-// SignIns is the guard's hosted sign-in as a guard mounts it: the pages a person opens, and the owner's commands.
-type SignIns interface {
-	Handler() http.Handler
-	Owner(caller signin.Caller) http.Handler
-}
-
 // ownerOf names the caller of an owner's route and says whether it has full access.
 func ownerOf(r *http.Request) (string, bool) {
 	found := callerOf(r)

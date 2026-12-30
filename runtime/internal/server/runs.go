@@ -57,7 +57,7 @@ func (s *Server) startRun(w http.ResponseWriter, r *http.Request) {
 // cap, and otherwise 202 with the run id and its follow links, so no caller is left with an empty wait.
 func (s *Server) answerAccepted(w http.ResponseWriter, r *http.Request, runID string) {
 	if run, waited := s.waitFor(r, runID); waited {
-		writeJSON(w, http.StatusOK, entrywait.Answer(run))
+		writeJSON(w, http.StatusOK, answerOf(run))
 		return
 	}
 	writeJSON(w, http.StatusAccepted, entrywait.Accepted(runID))
@@ -332,7 +332,7 @@ func (s *Server) taskStanding(r *http.Request, runID string) map[string]any {
 			run = card
 		}
 	}
-	answer := entrywait.Answer(run)
+	answer := answerOf(run)
 	answer[mcp.KeyCreatedAt] = created.UTC().Format(time.RFC3339Nano)
 	answer[mcp.KeyLastUpdatedAt] = moved.UTC().Format(time.RFC3339Nano)
 	return answer

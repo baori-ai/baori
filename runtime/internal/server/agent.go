@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/mcp"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 // Reach is one connector tool a live run calls and the hosts its connection reaches, never a key.
@@ -77,6 +78,15 @@ func (s *Server) mcpHandler() http.HandlerFunc {
 	}, guardVersion)
 }
 
+// answerOf is the answer of a finished run, with the sentence that this is an AI agent on the run that says it.
+func answerOf(run store.Run) map[string]any {
+	answer := entrywait.Answer(run)
+	if run.Disclosure != "" {
+		answer["disclosure"] = run.Disclosure
+	}
+	return answer
+}
+
 // mcpFinish answers a started tools/call with the run id, or, when the caller sent Prefer: wait and the run finished
 // within the cap, with how it ended and its checked output. A task status read gets the run as it stands.
 func (s *Server) mcpFinish(r *http.Request, runID string) any {
@@ -84,7 +94,7 @@ func (s *Server) mcpFinish(r *http.Request, runID string) any {
 		return s.taskStanding(r, runID)
 	}
 	if run, waited := s.waitFor(r, runID); waited {
-		return entrywait.Answer(run)
+		return answerOf(run)
 	}
 	return map[string]string{runIDKey: runID}
 }
