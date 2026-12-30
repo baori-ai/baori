@@ -14,6 +14,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
+	"github.com/baori-ai/baori/runtime/internal/ratelimit"
 )
 
 func refund() map[string]any {
@@ -293,4 +294,19 @@ func TestAC20A403NamingAScopeOrARecordStatesThatCauseAndNotTheCredentials(t *tes
 			}
 		})
 	}
+}
+
+// @obligation AC-59
+func TestAC59A429OfAToolCallIsToldToTheLoopItIsMadeInEvenWhenARetrySucceeds(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		l := newLive(t, nil)
+		busy := vendortest.Answer{Status: http.StatusTooManyRequests, Header: map[string]string{retryHeader: "2"}}
+		l.server.Script(busy, vendortest.Answer{Body: answerA}, vendortest.Answer{Body: answerA})
+		ctx, seen := ratelimit.Watch(context.Background())
+		for _, want := range []bool{true, false} {
+			if _, err := l.run(ctx, t, thingGet, map[string]any{"id": "a"}); err != nil || seen.Take() != want {
+				t.Errorf("the read gave %v, want a rate limit told: %v", err, want)
+			}
+		}
+	})
 }

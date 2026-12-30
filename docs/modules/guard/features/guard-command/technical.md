@@ -43,6 +43,12 @@
 
 At start it asks the worker's `GET /health` with a 2 second limit; no answer logs a warning and serving goes on. It starts `Engine.WatchExpiry` and joins it before `Engine.Close`. The API has no authentication. `--allow-remote` also allows any `Host`, so it exposes everything except `POST /api/events`, which still answers loopback connections only; the origin and JSON checks stay on.
 
+## Lanes, page by page
+
+Before every page of an `each` loop the guard asks again how many items run at once. It starts at the lanes of the slice policy, never more than the items left. A page whose own calls met a 429, from a connector or a model provider, or a Postgres store with fewer free connections than lanes, halves the lanes of the next page, down to one; a clean page adds one back, up to the policy's lanes and never past the free connections. A store with no connection pool of its own (the embedded file, the Data API) and a source that does not say how many items it holds change nothing. Results and checkpoints keep the order of the list whatever the lanes. An in-order loop always runs one lane.
+
+What the guard learned is kept in memory for that loop in that process. Two servers share none of it, a loop that goes on in the next invocation starts at the policy's lanes again, and a refusal acts on the next page, not inside the page it came in.
+
 ## Run folder retention and erasure
 
 The daily sweep removes a resolved run's working files once `runFolderDays` (14 when absent) has passed since it ended, and a failed or parked run's only after it is resolved. It keeps `INDEX.md` and `NOTES.md`, which follow the run record's retention, and never removes `ERASE-PENDING.json`. In a folder it emptied it writes `SWEPT.json` with the time, and a later rewrite of that folder (a status change, or `subject:erase`) writes its indexes only, never its working files again. A `subject:erase` that finds a run still going leaves `ERASE-PENDING.json` in its folder, with who asked and when, and the guard erases the run's record, loop checkpoints and folder when its status ends. Should that last status change miss it, by a crash or a failed write, the guard's start and every daily sweep finish the waiting erasure of each ended run before removing any file; one that cannot be finished is logged and waits for the next start or sweep.

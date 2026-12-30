@@ -13,6 +13,7 @@ import (
 	"net/http"
 
 	"github.com/baori-ai/baori/runtime/internal/models"
+	"github.com/baori-ai/baori/runtime/internal/ratelimit"
 )
 
 // The host and version this adapter is pinned to. Nothing in config or a step can change them.
@@ -110,6 +111,7 @@ func (c *Client) Call(ctx context.Context, req models.Request) models.Answer {
 	id := response.Header.Get("request-id")
 	if response.StatusCode != http.StatusOK {
 		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, mostBody))
+		ratelimit.Answered(ctx, response.StatusCode)
 		answer := classify(response.StatusCode, response.Header)
 		answer.RequestID = id
 		return answer

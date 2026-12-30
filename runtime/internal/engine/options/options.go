@@ -85,6 +85,9 @@ type Options struct {
 	// Dials are the host's pace, read from the slice policy file of the runtime image, for a run with no Slices. The
 	// zero value is the default pace.
 	Dials slice.Standard
+	// StoreRoom says how many connections the store's pool has free, asked before every page of a loop. Nil, for a store
+	// with no pool of its own, changes no lanes.
+	StoreRoom func() slice.Room
 	// Lanes is how a for each loop's lanes run: the policy's in item order (the zero value), one at a time, or
 	// shuffled, as guard serve --lanes says.
 	Lanes slice.Lanes

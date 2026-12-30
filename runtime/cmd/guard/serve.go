@@ -147,7 +147,7 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes, Slices: s.slices,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: book, Admit: p.testEnv.AdmitRun,
-		RunFolders: folders, Lanes: lanesOf(s.options), Dials: s.dials,
+		RunFolders: folders, Lanes: lanesOf(s.options), Dials: s.dials, StoreRoom: roomOf(s),
 		PageSize: s.options.PageSize, BranchWakes: branchWakesOf(s),
 	}, s), s, table)))
 	plans := server.NewPlans(os.DirFS(s.options.Plans), e.Check)

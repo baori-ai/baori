@@ -211,3 +211,25 @@ func TestAC4TheStoreHandleCarriesThePoolLimits(t *testing.T) {
 		t.Fatalf("the store handle allows %d open connections", got)
 	}
 }
+
+// @obligation AC-60
+func TestAC60TheStoreSaysHowManyConnectionsItsPoolHasFreeAndAPoolWithNoLimitSaysNothing(t *testing.T) {
+	pool := sql.OpenDB(&server{})
+	defer func() { _ = pool.Close() }()
+	s := &Store{pool: pool}
+	if free, limited := s.Room(); limited || free != 0 {
+		t.Errorf("a pool with no limit said %d free, limited %v", free, limited)
+	}
+	pool.SetMaxOpenConns(3)
+	held, err := pool.Conn(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if free, limited := s.Room(); !limited || free != 2 {
+		t.Errorf("one of three connections in use said %d free, limited %v", free, limited)
+	}
+	_ = held.Close()
+	if free, _ := s.Room(); free != 3 {
+		t.Errorf("an idle pool of three said %d free", free)
+	}
+}

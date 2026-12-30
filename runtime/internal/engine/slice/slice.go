@@ -30,6 +30,10 @@ type LoopRef struct {
 type LaneSignals struct {
 	// ItemsLeft is how many items the loop still has, or below zero when the source does not say.
 	ItemsLeft int
+	// RateLimited is true when a call the loop made for its last page was answered 429.
+	RateLimited bool
+	// Store is what the store's connection pool has left; the zero value says nothing.
+	Store Room
 }
 
 // Policy is the slice policy interface.

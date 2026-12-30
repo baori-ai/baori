@@ -30,3 +30,27 @@ void test(
     'cmd/bootstrap/TestAC57ServeAndWakeReadTheOneSlicePolicyOfTheImage',
   ),
 )
+
+void test(
+  'AC-59: a 429 halves the lanes of the next page, clean pages add them back, and the results are those of one lane',
+  goProof(
+    slices('TestAC59A429HalvesTheLanesOfTheNextPageAndEachCleanPageAddsOneBackUpToTheDial'),
+    engine(
+      'TestAC59A429OnPageOneGivesTwoThreeAndFourLanesAndTheResultsAndCheckpointsOfAOneLaneRun',
+    ),
+    'internal/connector/TestAC59A429OfAToolCallIsToldToTheLoopItIsMadeInEvenWhenARetrySucceeds',
+    'internal/models/TestAC59A429OfAModelCallIsToldToTheLoopItIsMadeIn',
+  ),
+)
+
+void test(
+  'AC-60: a short store pool lowers the lanes to no less than one, and a store with no pool changes nothing',
+  goProof(
+    slices(
+      'TestAC60AStorePoolWithFewerFreeConnectionsThanLanesLowersThemAndAStoreWithNoPoolChangesNothing',
+    ),
+    engine('TestAC60AShortStorePoolLowersTheLanesOfTheNextPageAndNoPoolLeavesThem'),
+    'internal/store/postgres/TestAC60TheStoreSaysHowManyConnectionsItsPoolHasFreeAndAPoolWithNoLimitSaysNothing',
+    'cmd/guard/TestAC60OnlyAStoreWithAPoolOfItsOwnSaysHowMuchIsFree',
+  ),
+)

@@ -18,11 +18,11 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/restore"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
-	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/ratelimit"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
@@ -72,10 +72,9 @@ func (b branching) child(i int) at {
 // first item that fails, stops or parks ends the loop with what it ended with.
 func (r *runner) runLoop(ctx context.Context, a at) flow {
 	boundary, ended := r.boundary(ctx, a), &groupsplit.First[flow]{}
+	ctx, limited := ratelimit.Watch(ctx)
 	host := loop.Host{
-		Step: a.step, Scope: a.frame.scope, Path: a.path,
-		Lanes: r.e.options.Lanes.Cap(r.slices().LanesAllowed(
-			slice.LoopRef{Path: a.path, InOrder: a.step.Kind != plan.KindEach}, slice.LaneSignals{ItemsLeft: -1})),
+		Step: a.step, Scope: a.frame.scope, Path: a.path, LanesFor: r.lanesFor(a, limited),
 		Order: r.e.options.Lanes.Order(), PageSize: r.e.options.PageSize,
 		RunItem: func(ctx context.Context, prefix string, own *scope.Scope) bool {
 			inner := frame{scope: own, prefix: prefix, parent: a.span, fence: a.frame.fence}

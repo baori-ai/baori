@@ -12,6 +12,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector/vendorwire"
+	"github.com/baori-ai/baori/runtime/internal/ratelimit"
 )
 
 // ErrBound marks a source call not sent because the calls one document may take are spent, so the document is cut.
@@ -161,6 +162,7 @@ func (e *Executor) once(
 	if response.StatusCode == http.StatusUnauthorized && signIn.person() {
 		return nil, -1, &unauthorized{request: request}
 	}
+	ratelimit.Answered(ctx, response.StatusCode)
 	return e.answerOf(tool, response)
 }
 

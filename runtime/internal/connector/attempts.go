@@ -18,6 +18,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector/vendorwire"
+	"github.com/baori-ai/baori/runtime/internal/ratelimit"
 )
 
 // The bounds of the waits between attempts of a tool call.
@@ -145,6 +146,7 @@ func (e *Executor) attempt(ctx context.Context, c *call) outcome {
 		return e.unsent(ctx, bounded, c, err, sent.Load())
 	}
 	defer func() { _ = response.Body.Close() }()
+	ratelimit.Answered(ctx, response.StatusCode)
 	return e.toolAnswer(c, response)
 }
 

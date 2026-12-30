@@ -20,6 +20,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
+	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	knowledgewire "github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
@@ -60,6 +61,8 @@ type kept struct {
 	desk      frontdesk.Desk
 	cards     *frontdesk.Cards
 	loops     checkpoints.Book
+	// room says how many connections the store's pool has free; nil for a store with no pool of its own.
+	room func() slice.Room
 	// tenant is the environment's tenant: every run the guard creates and every front desk key it writes carry it.
 	tenant string
 	// sealer seals what the store keeps of a run, its input and its working files; nil keeps them in clear.
@@ -157,7 +160,29 @@ func keptOf(s serving, opened durable, kind, name string) (kept, error) {
 	return kept{
 		Store: opened, records: opened.Memory(kind), knowledge: opened.Knowledge(kind),
 		kind: kind, name: name, months: opened, sealer: sealer,
+		room: roomIn(opened),
 	}, nil
+}
+
+// roomIn asks a store with a connection pool how much of it is free. The embedded file and the Data API have no pool
+// to ask, so they give nil and a loop's lanes never move for them.
+func roomIn(opened any) func() slice.Room {
+	pool, ok := opened.(interface{ Room() (int, bool) })
+	if !ok {
+		return nil
+	}
+	return func() slice.Room {
+		free, pooled := pool.Room()
+		return slice.Room{Pooled: pooled, Free: free}
+	}
+}
+
+// roomOf is the room of the store serve opened, or nil when none was.
+func roomOf(s serving) func() slice.Room {
+	if s.kept == nil {
+		return nil
+	}
+	return s.kept.room
 }
 
 // postgresURL reads the url of the store's connection from the environment key its config names.

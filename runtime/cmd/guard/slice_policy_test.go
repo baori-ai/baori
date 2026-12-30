@@ -8,6 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/baori-ai/baori/runtime/internal/engine/slice"
+	"github.com/baori-ai/baori/runtime/internal/store/dataapi"
+	"github.com/baori-ai/baori/runtime/internal/store/embedded"
+	"github.com/baori-ai/baori/runtime/internal/store/memory"
+	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 )
 
 const slicePolicyFlag = "--slice-policy="
@@ -61,5 +67,30 @@ func TestAC57ServeAndWakeLogTheSameDialsAndTheDefaultWithNoFile(t *testing.T) {
 				t.Errorf("guard %s gave %v and logged %q, want %s", command, err, log, want)
 			}
 		}
+	}
+}
+
+// pooled is a store with a connection pool of its own.
+type pooled struct{ free int }
+
+func (p pooled) Room() (int, bool) { return p.free, true }
+
+// @obligation AC-60
+func TestAC60OnlyAStoreWithAPoolOfItsOwnSaysHowMuchIsFree(t *testing.T) {
+	if room := roomIn(pooled{free: 2}); room == nil || room() != (slice.Room{Pooled: true, Free: 2}) {
+		t.Error("a store with a pool must say what is free")
+	}
+	for name, held := range map[string]any{
+		"the Data API": &dataapi.Store{}, "the embedded file": &embedded.Store{}, "memory": memory.New(),
+	} {
+		if roomIn(held) != nil {
+			t.Errorf("%s has no pool to ask", name)
+		}
+	}
+	if roomIn(&postgres.Store{}) == nil {
+		t.Error("the Postgres store must be asked")
+	}
+	if roomOf(serving{}) != nil || roomOf(serving{kept: &kept{room: roomIn(pooled{})}}) == nil {
+		t.Error("the guard asks the store it opened, and nothing when it opened none")
 	}
 }

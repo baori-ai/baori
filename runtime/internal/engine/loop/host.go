@@ -25,6 +25,8 @@ type Host struct {
 	Scope *scope.Scope
 	Path  string
 	Lanes int
+	// LanesFor is asked before every page, as Loop.LanesFor is; nil keeps Lanes.
+	LanesFor func(left int) int
 	// Order gives the order a page's items start in their lanes, as Loop.Order does; nil is item order.
 	Order func(n int) []int
 	// PageSize caps how many items of a list in hand make one page; zero or less is 100.
@@ -59,8 +61,8 @@ func Drive(ctx context.Context, h Host) (output any, finished bool, err error) {
 	}
 	inOrder := h.Step.Kind != plan.KindEach
 	l := Loop{
-		Items: items, Body: h.body(inOrder), InOrder: inOrder, Lanes: h.Lanes, Order: h.Order, Start: h.start(),
-		Page: h.Page,
+		Items: items, Body: h.body(inOrder), InOrder: inOrder, Lanes: h.Lanes, LanesFor: h.LanesFor,
+		Order: h.Order, Start: h.start(), Page: h.Page,
 	}
 	var before []Result
 	if h.Resume != nil {

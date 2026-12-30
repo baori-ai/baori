@@ -21,6 +21,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/ratelimit"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
@@ -82,6 +83,21 @@ func (r *runner) slices() slice.Policy {
 		return slice.Clamp(r.e.options.Slices)
 	}
 	return slice.Clamp(r.e.options.Dials.ForPlan(r.top.Profile))
+}
+
+// lanesFor asks the slice policy before every page of a loop how many lanes it runs in, given the items left, whether
+// the loop's own calls met a rate limit since the last page, and the connections the store has free.
+func (r *runner) lanesFor(a at, limited *ratelimit.Seen) func(left int) int {
+	watch := slice.LaneWatch{
+		Policy: r.slices(), Loop: slice.LoopRef{Path: a.path, InOrder: a.step.Kind != plan.KindEach},
+	}
+	return func(left int) int {
+		signals := slice.LaneSignals{ItemsLeft: left, RateLimited: limited.Take()}
+		if r.e.options.StoreRoom != nil {
+			signals.Store = r.e.options.StoreRoom()
+		}
+		return r.e.options.Lanes.Cap(watch.Next(signals))
+	}
 }
 
 // handsOver asks the slice policy, between two steps, whether this invocation hands the run over to the next. With the

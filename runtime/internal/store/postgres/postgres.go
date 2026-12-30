@@ -31,6 +31,7 @@ type Store struct {
 	*consoletable.Table
 	gatetables.Tables
 	connection string
+	pool       *sql.DB
 }
 
 // Console gives the console sign-in store over a Postgres handle, numbering placeholders as the engine wants.
@@ -179,7 +180,9 @@ func openWith(
 	if err != nil {
 		return nil, err
 	}
-	return &Store{Store: opened, SQL: sqlTokens, Table: Console(db), Tables: Gates(db), connection: connection}, nil
+	return &Store{
+		Store: opened, SQL: sqlTokens, Table: Console(db), Tables: Gates(db), connection: connection, pool: db,
+	}, nil
 }
 
 // Opened migrates the database forward over the reused Postgres dialect and gives the shared SQL store and its token
@@ -192,6 +195,13 @@ func Opened(ctx context.Context, db *sql.DB, connection string) (*sqlstore.Store
 		return nil, nil, err
 	}
 	return opened, tokens.New(db, true), nil
+}
+
+// Room says how many more connections the pool can give out now, so a loop runs no more lanes than the store can serve.
+// The second answer is false for a pool with no limit.
+func (s *Store) Room() (int, bool) {
+	stats := s.pool.Stats()
+	return max(0, stats.MaxOpenConnections-stats.InUse), stats.MaxOpenConnections > 0
 }
 
 // Connection is the connection name the store was opened under.
