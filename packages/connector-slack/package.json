@@ -149,6 +149,9 @@
         },
         "addresses": {
           "channel": "to"
+        },
+        "says": {
+          "field": "text"
         }
       },
       "reply-to-message": {
@@ -178,6 +181,9 @@
         },
         "addresses": {
           "channel": "to"
+        },
+        "says": {
+          "field": "text"
         }
       }
     }

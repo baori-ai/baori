@@ -126,7 +126,7 @@ void test('FR-8: a plans folder that is a symbolic link is refused and nothing i
     symlinkSync(outside, plansIn(root))
     const io = keep(root)
     assert.equal(await main(['build'], io), 1)
-    assert.match(String(io.errors[0]), /\.baori\/plans is a symbolic link/)
+    assert.match(String(io.errors.at(-1)), /\.baori\/plans is a symbolic link/)
     assert.deepEqual(readdirSync(outside), [])
     rmSync(outside, { recursive: true, force: true })
   }))

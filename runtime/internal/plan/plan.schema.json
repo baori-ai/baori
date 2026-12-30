@@ -392,6 +392,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "disclosure": {
+          "$ref": "#/$defs/disclosure",
+          "description": "Whether the agent says it is an AI, and in which words. Absent in a plan an older build wrote, which the guard adds no sentence for."
         }
       }
     },
@@ -1319,6 +1323,41 @@
             }
           }
         }
+      }
+    },
+    "disclosure": {
+      "title": "PlanDisclosure",
+      "type": "object",
+      "required": ["on"],
+      "additionalProperties": false,
+      "description": "What the build settled about telling people they talk to an AI agent. The guard puts the sentence at the top of the first message of a conversation, so the model cannot drop it.",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "sentence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\S",
+          "description": "The words the guard says, set when it is on: baori's own sentence, or the project's from baori.config.ts, one per language in order."
+        },
+        "warning": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why an agent that talks to people says nothing, when agent.yaml turns the sentence off."
+        }
+      },
+      "if": {
+        "properties": {
+          "on": {
+            "const": true
+          }
+        },
+        "required": ["on"]
+      },
+      "then": {
+        "required": ["sentence"]
       }
     }
   }

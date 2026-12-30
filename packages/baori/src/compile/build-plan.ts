@@ -6,9 +6,12 @@ import { kebabCase, sentenceCase } from '../names.js'
 import type { Agent } from '../steps/Agent.js'
 import { bindApprovals } from './binds.js'
 import { deadlinesOf } from './config/deadlines.js'
+import { notice } from './config/notices.js'
 import { cryptoOf } from './config/project-config.js'
 import { parkThresholdOf, profileOf, runFolderDaysOf } from './config/park-threshold.js'
 import { convertSchema } from './convert-schema.js'
+import { settle } from './disclosure/settle.js'
+import { untoldNote } from './disclosure/untold.js'
 import { flatLines, linesOf } from './lines.js'
 import { stampInputTrust } from './memory/input-trust.js'
 import { outputReadsOf } from './output.js'
@@ -36,7 +39,7 @@ function present(fields: Fields): Fields | undefined {
 }
 
 /** The agent's promise, word for word from agent.yaml; owner.alerts never reaches the plan. */
-function promiseOf(manifest: AgentManifest): Fields | undefined {
+function promiseOf(manifest: AgentManifest, disclosure: Fields): Fields | undefined {
   const { job, owner, success, never, riskDrivers } = manifest
   return present({
     job,
@@ -44,7 +47,19 @@ function promiseOf(manifest: AgentManifest): Fields | undefined {
     success,
     never,
     riskDrivers,
+    disclosure,
   })
+}
+
+/** What a top agent says about being an AI, each thing a person should know about it noted for the build. */
+function disclosureOf(unit: Unit, steps: readonly Fields[]): Fields {
+  const { disclosure, notes } = settle(unit.manifest, unit.project.config)
+  for (const note of notes) notice(note)
+  const { sentence } = disclosure
+  const untold =
+    sentence === undefined ? undefined : untoldNote(unit.manifest.name, steps, sentence)
+  if (untold !== undefined) notice(untold)
+  return { ...disclosure }
 }
 
 /** The park threshold, time profile, run folder days and model callback deadline and stricter crypto setting a top plan carries from baori.config.ts. */
@@ -79,7 +94,7 @@ export function buildPlan(unit: Unit, agent: Agent): Fields {
     version: unit.manifest.version,
     title: sentenceCase(unit.cls),
     risk: unit.manifest.risk,
-    manifest: top ? promiseOf(unit.manifest) : undefined,
+    manifest: top ? promiseOf(unit.manifest, disclosureOf(unit, steps)) : undefined,
     captureContent: top && unit.manifest.data?.captureContent === true ? true : undefined,
     connections: unit.manifest.connections,
     memory: unit.manifest.memory,

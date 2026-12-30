@@ -129,6 +129,9 @@
         },
         "sender": {
           "connection": "mail.from"
+        },
+        "says": {
+          "field": "body"
         }
       },
       "search-mail": {

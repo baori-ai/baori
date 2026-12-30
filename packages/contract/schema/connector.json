@@ -372,6 +372,38 @@
         "enum": ["to", "cc", "bcc", "replyTo", "invitees"]
       }
     },
+    "says": {
+      "type": "object",
+      "required": ["field"],
+      "additionalProperties": false,
+      "description": "Where a write that sends a message to people takes its words, so the guard can put the AI disclosure at the top of the first one. A write that addresses people and has no says is named by the build, which cannot tell its message.",
+      "properties": {
+        "field": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+          "maxLength": 200,
+          "description": "The input field that holds the text a person reads, by its dotted path through objects."
+        },
+        "markup": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+          "maxLength": 200,
+          "description": "The input field that says how the text is marked up, HTML or MarkdownV2, so the added sentence is escaped for it."
+        },
+        "within": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+            "maxLength": 200
+          },
+          "description": "The input fields that name the conversation a message goes to, such as a ticket, for a write that names nobody in addresses."
+        }
+      }
+    },
     "sender": {
       "description": "Where the From of a write that addresses people comes from, shown on its approval card: a setting of the compiled connection by dotted path, such as mail.from, an input field by dotted path, or the account signed in to the connection.",
       "oneOf": [
@@ -578,6 +610,9 @@
         },
         "addresses": {
           "$ref": "#/$defs/addresses"
+        },
+        "says": {
+          "$ref": "#/$defs/says"
         },
         "sender": {
           "$ref": "#/$defs/sender"

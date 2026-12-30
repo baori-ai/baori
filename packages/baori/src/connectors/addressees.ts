@@ -1,4 +1,4 @@
-import type { Addresses, ConnectorMetadata, Sender } from '@baori/contract'
+import type { Addresses, ConnectorMetadata, Says, Sender } from '@baori/contract'
 
 import { isObject } from './openapi/schema.js'
 
@@ -8,6 +8,8 @@ type Declared = ConnectorMetadata['tools'][string]
 export interface Addressees {
   readonly addresses?: Addresses
   readonly sender?: Sender
+  /** Where a message holds its words, how they are marked up and what names its conversation. */
+  readonly says?: Says
 }
 
 /**
@@ -41,6 +43,17 @@ export function addresseesOf(declared: Declared): Addressees {
   }
 }
 
+/** Where a message of one package tool holds its words, read by the build and the guard. */
+export function saysOf(declared: Declared): Pick<Addressees, 'says'> {
+  return declared.says === undefined ? {} : { says: declared.says }
+}
+
+/** All a package tool declares of the people it writes to: who they are and where its words are. */
+export const peopleOf = (declared: Declared): Addressees => ({
+  ...addresseesOf(declared),
+  ...saysOf(declared),
+})
+
 function inner(schema: unknown): unknown {
   if (!isObject(schema)) return undefined
   return isObject(schema.items) ? schema.items : schema
@@ -70,8 +83,13 @@ export function fieldNames(input: unknown): string[] {
   ])
 }
 
-/** The dotted paths an addressee declaration names: each addressee field and a sender field. */
-export function declaredPaths({ addresses, sender }: Addressees): string[] {
+const saysPaths = (says: Says | undefined): string[] =>
+  says === undefined
+    ? []
+    : [says.field, ...(says.markup === undefined ? [] : [says.markup]), ...(says.within ?? [])]
+
+/** The dotted paths an addressee declaration names: each addressee field, a sender field and those of a message. */
+export function declaredPaths({ addresses, sender, says }: Addressees): string[] {
   const field = sender !== undefined && 'field' in sender ? [sender.field] : []
-  return [...Object.keys(addresses ?? {}), ...field]
+  return [...Object.keys(addresses ?? {}), ...field, ...saysPaths(says)]
 }

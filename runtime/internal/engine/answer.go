@@ -173,6 +173,9 @@ func (e *Engine) take(approvalID string, given store.Answer) (store.Approval, er
 	if err := e.control.Answer(); err != nil {
 		return store.Approval{}, err
 	}
+	if err := e.keepsDisclosure(approvalID, given); err != nil {
+		return store.Approval{}, err
+	}
 	given.At = e.options.Clock.Now()
 	approval, err := e.options.Store.AnswerApproval(approvalID, given)
 	if errors.Is(err, store.ErrApprovalExpired) {
@@ -185,6 +188,22 @@ func (e *Engine) take(approvalID string, given store.Answer) (store.Approval, er
 		return approval, err
 	}
 	return approval, nil
+}
+
+// keepsDisclosure refuses a change that takes the AI disclosure out of the message it changes.
+func (e *Engine) keepsDisclosure(approvalID string, given store.Answer) error {
+	if len(given.Change) == 0 {
+		return nil
+	}
+	approval, err := e.options.Store.Approval(approvalID)
+	if err != nil {
+		return fmt.Errorf("answering: %w", err)
+	}
+	r, err := e.load(approval.RunID)
+	if err != nil {
+		return err
+	}
+	return e.teller().Dropped(r.top, approval, given.Change)
 }
 
 // recordAnswer records the answer on its run and resumes the run when the answer completed the approval.

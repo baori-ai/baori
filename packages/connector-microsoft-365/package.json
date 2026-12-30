@@ -157,6 +157,9 @@
         },
         "sender": {
           "signedIn": true
+        },
+        "says": {
+          "field": "message.body.content"
         }
       },
       "list-events": {

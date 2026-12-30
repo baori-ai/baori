@@ -7,7 +7,7 @@ import { mcpTools, toolsTable } from '../../src/connectors/compile-tools.js'
 import { openapiTools, type Choices } from '../../src/connectors/openapi/operations.js'
 import { readSpec } from '../../src/connectors/openapi/read-spec.js'
 import { main } from '../../src/cli/main.js'
-import { copyOf, gitRepo, keep } from '../cli-support.js'
+import { copyOf, gitRepo, keep, said } from '../cli-support.js'
 import { within } from '../config-support.js'
 import type { Ran } from './support.js'
 
@@ -69,7 +69,7 @@ export function deskProject(settings = '', spec = deskSpec): DeskProject {
     const io = keep(root)
     const refused = (): Promise<string> => Promise.reject(new Error('no guard is built here'))
     const code = await main(args, io, { buildGuard: refused })
-    return { code, out: io.lines.join('\n'), err: io.errors.join('\n') }
+    return { code, out: io.lines.join('\n'), err: said(io.errors) }
   }
   return {
     root,

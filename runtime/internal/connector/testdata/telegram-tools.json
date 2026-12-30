@@ -203,6 +203,10 @@
       "addresses": {
         "chat_id": "to"
       },
+      "says": {
+        "field": "text",
+        "markup": "parse_mode"
+      },
       "request": {
         "body": "flat",
         "encoding": "json"

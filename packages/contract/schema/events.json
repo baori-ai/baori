@@ -206,6 +206,11 @@
         "threadId": {
           "type": "string",
           "description": "AG-UI requires it; the runtime generates one when the caller gives none."
+        },
+        "disclosure": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the calling app shows the person first: the sentence that says this is an AI agent. Set on the first run of a conversation, and on each run whose first contact cannot be proved."
         }
       }
     },

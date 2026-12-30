@@ -363,6 +363,9 @@
       "sender": {
         "field": "phone_number_id"
       },
+      "says": {
+        "field": "text.body"
+      },
       "request": {
         "body": "flat",
         "encoding": "json",

@@ -99,6 +99,9 @@
         },
         "addresses": {
           "conversationId": "to"
+        },
+        "says": {
+          "field": "text"
         }
       }
     }

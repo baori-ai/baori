@@ -23,7 +23,8 @@ Required: `name`, `version`, `job`, `risk`.
 | Limits          | `budget` (`run` and `month` envelopes)                        |
 | People          | `approvals`, `notifications`                                  |
 | Secrets         | `secrets` (names only, each with the hosts it may be sent to) |
-| Later           | `knowledge`, `memory`, `evals`, `compliance`                  |
+| Later           | `knowledge`, `memory`, `evals`                                |
+| Telling people  | `compliance` (whether the agent says it is an AI)             |
 | Extensions      | `metadata`                                                    |
 
 ## Conventions the schema encodes

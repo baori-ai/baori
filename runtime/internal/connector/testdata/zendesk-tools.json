@@ -98,6 +98,10 @@
       "method": "PUT",
       "path": "/tickets/{ticket_id}",
       "hash": "sha256:f96dbd642387d1bdd63e9f01255fbcac5ae79cd4771b86317876d76bfc34c856",
+      "says": {
+        "field": "ticket.comment.body",
+        "within": ["ticket_id"]
+      },
       "request": {
         "body": "flat",
         "encoding": "json",

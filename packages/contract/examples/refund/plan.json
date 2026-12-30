@@ -21,7 +21,11 @@
       "Refund an order that is not marked delivered.",
       "Send customer data to any address not listed here."
     ],
-    "riskDrivers": ["moves money", "reads personal data"]
+    "riskDrivers": ["moves money", "reads personal data"],
+    "disclosure": {
+      "on": true,
+      "sentence": "This is an AI agent, not a person."
+    }
   },
   "connections": ["shop:read", "payments:write", "anthropic:read"],
   "memory": ["customer-notes:read", "customer-notes:write"],

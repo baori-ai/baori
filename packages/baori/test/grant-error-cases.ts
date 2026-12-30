@@ -70,6 +70,11 @@ export const grantCases: readonly Case[] = [
     projectConfig("export const config = { profile: 'fast' }\n"),
   ],
   [
+    'config-bad-disclosure',
+    'AC-134: a rewording of the AI sentence in baori.config.ts that is blank',
+    projectConfig("export const config = { disclosure: { en: ' ' } }\n"),
+  ],
+  [
     'config-bad-run-folder-days',
     'run folder days in baori.config.ts that are no positive whole number',
     projectConfig('export const config = { runFolderDays: 0 }\n'),

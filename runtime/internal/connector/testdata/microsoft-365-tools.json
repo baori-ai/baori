@@ -711,6 +711,9 @@
       "sender": {
         "signedIn": true
       },
+      "says": {
+        "field": "message.body.content"
+      },
       "request": {
         "body": "flat",
         "encoding": "json"

@@ -225,6 +225,9 @@
         },
         "sender": {
           "field": "phone_number_id"
+        },
+        "says": {
+          "field": "text.body"
         }
       },
       "send-template": {

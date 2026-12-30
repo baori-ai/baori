@@ -11,6 +11,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/bind"
 	"github.com/baori-ai/baori/runtime/internal/engine/listening"
+	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -115,6 +116,20 @@ func Binding(saved map[string]store.StepResult, path string) []store.StepResult 
 		res := saved[name]
 		if res.Binding != nil && !res.Binding.Skipped && res.Binding.Path == path {
 			found = append(found, res)
+		}
+	}
+	return found
+}
+
+// Inputs gives the inputs people approved, or a skip cleared, for the write at a path and for each write it falls back
+// from, the nearest first.
+func Inputs(saved map[string]store.StepResult, path string) []map[string]any {
+	found := []map[string]any{}
+	for ; path != ""; path = planpath.Parent(path) {
+		for _, name := range slices.Sorted(maps.Keys(saved)) {
+			if bound := saved[name].Binding; bound != nil && bound.Path == path {
+				found = append(found, bound.Input)
+			}
 		}
 	}
 	return found

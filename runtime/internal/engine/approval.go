@@ -112,7 +112,7 @@ func (r *runner) proposedInput(
 		if err != nil {
 			return store.StepResult{}, err
 		}
-		object, ok := r.e.options.Tools.Filled(r.stepAt(req.Path), answer.Input).(map[string]any)
+		object, ok := r.told(req.Path, r.e.options.Tools.Filled(r.stepAt(req.Path), answer.Input)).(map[string]any)
 		if !ok {
 			return store.StepResult{}, fmt.Errorf("step %s binds a write whose input is not an object", a.path)
 		}
@@ -141,7 +141,8 @@ func (r *runner) newApproval(a at, shown map[string]any, binding *store.Binding)
 		approval.Digest = binding.Digest
 		approval.Proposed = binding.Input
 		senders := connections.Senders{Table: r.e.options.Connections, Person: r.run.Actor.Person()}
-		approval.Shows = r.e.options.Tools.Addressed(r.stepAt(binding.Path), shown, binding.Input, senders)
+		addressed := r.e.options.Tools.Addressed(r.stepAt(binding.Path), shown, binding.Input, senders)
+		approval.Shows = r.e.teller().Shown(r.top, binding.Path, addressed, binding.Input)
 	}
 	return approval
 }

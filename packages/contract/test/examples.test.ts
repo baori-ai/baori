@@ -109,6 +109,7 @@ void test('AC-9: the refund plan carries the agent.yaml promise at the top only,
     success: manifest.success,
     never: manifest.never,
     riskDrivers: manifest.riskDrivers,
+    disclosure: { on: true, sentence: 'This is an AI agent, not a person.' },
   })
   const keys = Object.keys(plan)
   assert.equal(keys[keys.indexOf('risk') + 1], 'manifest')

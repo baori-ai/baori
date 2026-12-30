@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/disclosure"
 	"github.com/baori-ai/baori/runtime/internal/engine/admitted"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/control"
@@ -252,6 +253,7 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 		Actor: req.Actor.OrNone(),
 	})
 	run.Delivery = store.NewDelivery(run.ID, req.Deliver)
+	run.Disclosure = e.teller().Opening(req.Plan, run)
 	if queued {
 		defer e.runs.Lock(run.ID)()
 	}
@@ -265,6 +267,7 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 	r.append(events.Event{
 		Type: events.TypeRunStarted, ThreadID: run.ThreadID, Agent: req.Plan.Agent, Version: req.Plan.Version,
 		Mode: run.Mode, Entry: req.Entry, Actor: &run.Actor, Input: req.Plan.Started(req.Input),
+		Disclosure: run.Disclosure,
 	}, r.rootTrace())
 	if err := r.failed(); err != nil {
 		return "", err
@@ -273,6 +276,13 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 		e.resume(run.ID)
 	}
 	return run.ID, nil
+}
+
+// teller says to people that they talk to an AI agent, once per conversation.
+func (e *Engine) teller() disclosure.Teller {
+	return disclosure.Teller{
+		Store: e.options.Store, Tools: e.options.Tools, Now: e.options.Clock.Now, Logger: e.options.Logger,
+	}
 }
 
 func (e *Engine) resume(runID string) {

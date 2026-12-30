@@ -25,7 +25,10 @@ void test('AC-28: a malformed agent.yaml stops the build, and once fixed the rer
     writeFileSync(file, good)
     const fixed = keep(copy.root)
     assert.equal(await main(['build'], fixed), 0)
-    assert.deepEqual(fixed.errors, [])
+    assert.deepEqual(
+      fixed.errors.filter((line) => !line.startsWith('notice: ')),
+      [],
+    )
     assert.deepEqual(readdirSync(plansIn(copy.root)).sort(), ['alpha.json', 'beta.json'])
   } finally {
     copy.drop()

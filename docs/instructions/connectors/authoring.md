@@ -122,6 +122,8 @@ A `webhook` block also declares `registration`: the date (`checked`) and the ven
 
 A write that sends to, invites or posts for people declares who it addresses, so its approval card always names them whatever a flow's `shows` lists. `addresses` maps each such input field, by its dotted path through objects and lists, to its role: `to`, `cc`, `bcc`, `replyTo` or `invitees`. `sender` says where its From comes from: `{ "connection": "mail.from" }` for a setting of the connection, `{ "field": "From" }` for an input field, or `{ "signedIn": true }` for the account signed in to the connection. A write whose input only looks like it addresses people, such as a HubSpot association's `to`, declares `"addresses": {}`. The build copies both into `.baori/tools.json`, and the guard and the framework read the same declaration.
 
+A write that sends a message to people says where its words are, so the guard can start the first one with "This is an AI agent, not a person.": `"says": { "field": "text" }`, by its dotted path. Add `"markup": "parse_mode"` when another input says the text is `HTML` or `MarkdownV2`, so the sentence is escaped for it, and `"within": ["ticket_id"]` when the message names a conversation and no person. A write with `addresses` and no `says`, such as an approved template, is named by the build with the sentence to put in it.
+
 A package that carries an approval channel declares `"approvals": { "channel": "slack", "scopes": ["chat:write"] }`. The suite's approval channel rule checks that it also declares a webhook block, since every answer arrives signed, and that each scope the channel needs is in `scopes`. See [Approval channels](../approval-channels/README.md).
 
 ## The fake

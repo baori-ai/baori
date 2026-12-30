@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01MB4FYXHV5YDSMS9KTEP4QMYY](TD-01MB4FYXHV5YDSMS9KTEP4QMYY.md) (gap, medium): compliance.markOutput has no effect: generated output carries no mark
 - [TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y](TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y.md) (gap, medium): Off AWS a waiting run goes on on the live code, only its plan is pinned
 - [TD-01MAC3K1AAA39YTJT3Q4S04R8E](TD-01MAC3K1AAA39YTJT3Q4S04R8E.md) (debt, low): The guard calls itself 0.1.0 in every release
 - [TD-01MABTKYH7VMY8Q318494VDS92](TD-01MABTKYH7VMY8Q318494VDS92.md) (debt, medium): The contract-oci job packs the contract again instead of using the released files

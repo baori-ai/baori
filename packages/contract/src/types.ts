@@ -670,6 +670,21 @@ export interface PlanManifest {
   success?: string[]
   never?: string[]
   riskDrivers?: string[]
+  disclosure?: PlanDisclosure
+}
+/**
+ * Whether the agent says it is an AI, and in which words. Absent in a plan an older build wrote, which the guard adds no sentence for.
+ */
+export interface PlanDisclosure {
+  on: boolean
+  /**
+   * The words the guard says, set when it is on: baori's own sentence, or the project's from baori.config.ts, one per language in order.
+   */
+  sentence?: string
+  /**
+   * Why an agent that talks to people says nothing, when agent.yaml turns the sentence off.
+   */
+  warning?: string
 }
 /**
  * The project's stricter crypto setting, compiled from defineConfig crypto after the compiler checked it is only stricter than the shipped crypto suite (D179). The guard applies it: a higher floor to suite version agreement, shorter key change periods and two locks on request signatures. Absent means the suite's own values.
@@ -1220,6 +1235,10 @@ export interface RunStarted {
    * AG-UI requires it; the runtime generates one when the caller gives none.
    */
   threadId: string
+  /**
+   * What the calling app shows the person first: the sentence that says this is an AI agent. Set on the first run of a conversation, and on each run whose first contact cannot be proved.
+   */
+  disclosure?: string
 }
 /**
  * Who started the run, set by the guard alone: a named api key, the scheduler, a call with no key on a public route, the dev key in fakes mode, a person signed in through an issuer config/signin.ts lists (user), or an OAuth client carrying its person (client). Never the key or a token itself.
@@ -2254,6 +2273,7 @@ export interface ConnectorTool {
      */
     size?: string
   }
+  says?: Says
 }
 /**
  * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
@@ -2376,6 +2396,31 @@ export interface Statement {
   columns: {
     [k: string]: SqlType
   }
+}
+/**
+ * Where a write that sends a message to people takes its words, so the guard can put the AI disclosure at the top of the first one. A write that addresses people and has no says is named by the build, which cannot tell its message.
+ */
+export interface Says {
+  /**
+   * The input field that holds the text a person reads, by its dotted path through objects.
+   */
+  field: string
+  /**
+   * The input field that says how the text is marked up, HTML or MarkdownV2, so the added sentence is escaped for it.
+   */
+  markup?: string
+  /**
+   * The input fields that name the conversation a message goes to, such as a ticket, for a write that names nobody in addresses.
+   *
+   * @minItems 1
+   * @maxItems 5
+   */
+  within?:
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
 }
 
 /**
@@ -3101,6 +3146,7 @@ export interface PackageTool {
    */
   query?: boolean
   addresses?: Addresses
+  says?: Says
   sender?: Sender
   compose?: Compose
   message?: Message

@@ -30,6 +30,8 @@ type Event struct {
 	DurationMs   Millis   `json:"durationMs,omitempty"`
 	Cost         *Cost    `json:"cost,omitempty"`
 	Untrusted    bool     `json:"untrusted,omitempty"`
+	// Disclosure is the sentence RUN_STARTED carries for the app that shows the run to a person.
+	Disclosure string `json:"disclosure,omitempty"`
 
 	ToolCallID   string `json:"toolCallId,omitempty"`
 	ToolCallName string `json:"toolCallName,omitempty"`

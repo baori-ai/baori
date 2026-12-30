@@ -8,7 +8,7 @@ import {
 import type { ToolEntries } from '../compile-tools.js'
 import { operationsOf, toolOf, type Operation } from '../openapi/operations.js'
 import { readSpec } from '../openapi/read-spec.js'
-import { addresseesOf } from '../addressees.js'
+import { peopleOf } from '../addressees.js'
 import { isObject } from '../openapi/schema.js'
 import { serverRefusal } from '../openapi/servers.js'
 import { digestOf } from '../tool-hash.js'
@@ -114,7 +114,7 @@ function packageTool(
     ...described,
     input: settledInput({ block: pack.block, connection, tool: name }, settings, input),
     hash: digestOf({ name, ...described }),
-    ...addresseesOf(declared),
+    ...peopleOf(declared),
     ...(declared.pages === undefined ? {} : { pages: declared.pages }),
     request: withServer(
       { pack, operations },

@@ -277,6 +277,9 @@ func (r *runner) endWithOutcome(final flow, result any) {
 	}
 	r.run.Result = result
 	r.setStatus(status)
+	if status == store.RunCompleted {
+		r.e.teller().Answered(r.run)
+	}
 	r.append(outcome, r.rootTrace())
 }
 

@@ -94,6 +94,9 @@ type Run struct {
 	Deadline time.Time `json:"deadline,omitzero"`
 	// Delivery is where the run's outcome is sent when it ends, nil when the caller asked for no delivery.
 	Delivery *Delivery `json:"delivery,omitempty"`
+	// Disclosure is the sentence the calling app shows a person first, that this is an AI agent; empty when an earlier
+	// run of the conversation completed with it, or the agent talks to nobody.
+	Disclosure string `json:"disclosure,omitempty"`
 	// Origin is what the run started on. A store keeps the one of the run's creation, whatever an update says.
 	Origin
 }

@@ -10,6 +10,7 @@ const sendTool = {
   required: ['to', 'text'],
   fields: { id: 'internal', text: 'personal', to: 'personal' },
   addresses: { to: 'to' },
+  says: { field: 'text' },
 }
 
 const operation = {

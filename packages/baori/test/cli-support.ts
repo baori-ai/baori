@@ -75,3 +75,7 @@ export function gitRepo(root: string): void {
   const run = spawnSync('git', ['init', '-q'], { cwd: root, stdio: 'ignore' })
   if (run.status !== 0) throw new Error(`git init failed in ${root}`)
 }
+
+/** What a build said on stderr, without the notices every agent's build prints. */
+export const said = (errors: readonly string[]): string =>
+  errors.filter((line) => !line.startsWith('notice: ')).join('\n')

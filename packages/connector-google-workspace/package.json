@@ -169,6 +169,9 @@
         },
         "sender": {
           "signedIn": true
+        },
+        "says": {
+          "field": "body"
         }
       },
       "list-events": {

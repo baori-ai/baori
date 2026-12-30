@@ -471,6 +471,9 @@
       "sender": {
         "field": "From"
       },
+      "says": {
+        "field": "Body"
+      },
       "request": {
         "body": "flat",
         "encoding": "form",

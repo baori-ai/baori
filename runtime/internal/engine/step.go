@@ -4,8 +4,11 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"maps"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/disclosure"
+	"github.com/baori-ai/baori/runtime/internal/engine/approved"
 	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
@@ -162,11 +165,32 @@ func (r *runner) mapInput(ctx context.Context, a *at) (store.StepResult, bool) {
 		answer, err := r.contexts.Map(ctx, r.held(), a.frame.scope, r.worker(), wire.MapRequest{
 			Agent: r.top.Agent, Path: plan.StepPathOf(a.path),
 		})
-		a.input = r.e.options.Tools.Filled(a.step, answer.Input)
+		a.input = r.told(a.path, r.e.options.Tools.Filled(a.step, answer.Input))
 		a.reads, a.readsPartial = answer.Reads, answer.ReadsPartial
 		return store.StepResult{Status: events.StatusDone}, err
 	})
 	return res, res.Status == events.StatusDone
+}
+
+// told gives a step's mapped input with the AI disclosure at the top of its message, when it opens a conversation.
+func (r *runner) told(path string, input any) any {
+	return r.e.teller().Told(r.writing(path, input))
+}
+
+func (r *runner) writing(path string, input any) disclosure.Writing {
+	return disclosure.Writing{
+		Run: r.run, Top: r.top, Path: path, Input: input,
+		Saved: func(yield func(string, store.StepResult) bool) {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			maps.All(r.saved)(yield)
+		},
+		Approved: func() []map[string]any {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			return approved.Inputs(r.saved, path)
+		},
+	}
 }
 
 // conclude records what a step ended with and works out what it means for the steps after it.
@@ -179,6 +203,9 @@ func (r *runner) conclude(ctx context.Context, a at, res store.StepResult) flow 
 	r.hidden.Kept(a.key, a.input)
 	r.emitFinished(a, final)
 	r.save(a.path, final)
+	if a.step.Kind == plan.KindTool && final.Status == events.StatusDone {
+		r.e.teller().Sent(r.writing(a.path, a.input))
+	}
 	r.emitCost(a, final)
 	return r.settle(ctx, a, final)
 }

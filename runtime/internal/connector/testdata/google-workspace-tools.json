@@ -619,6 +619,9 @@
       "sender": {
         "signedIn": true
       },
+      "says": {
+        "field": "body"
+      },
       "request": {
         "body": "flat",
         "encoding": "json",

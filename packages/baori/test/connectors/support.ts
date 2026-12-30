@@ -13,7 +13,7 @@ import { join } from 'node:path'
 import type { McpGuard } from '../../src/connectors/mcp/guard-mcp.js'
 import type { ListedTool } from '../../src/connectors/mcp/pin-file.js'
 import { main } from '../../src/cli/main.js'
-import { copyOf, fakeGuardBinary, gitRepo, keep } from '../cli-support.js'
+import { copyOf, fakeGuardBinary, gitRepo, keep, said } from '../cli-support.js'
 
 /** What the fake guard saw of one `guard mcp` run: its words, its whole environment and its input. */
 export interface Seen {
@@ -135,7 +135,7 @@ export function trackerProject(settings = '', more = ''): TrackerProject {
     const io = keep(root)
     const seams = { buildGuard: () => Promise.resolve(fake.binary) }
     const code = await main(args, io, seams)
-    return { code, out: io.lines.join('\n'), err: io.errors.join('\n') }
+    return { code, out: io.lines.join('\n'), err: said(io.errors) }
   }
   return {
     root,
