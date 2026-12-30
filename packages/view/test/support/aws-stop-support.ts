@@ -79,6 +79,17 @@ const watchStreams = (page: Page): { opened: number; ended: number } => {
   return streams
 }
 
+/** Counts the reads of the controls from now on, and names every other read. */
+const watchReads = (page: Page): { controls: number; others: string[] } => {
+  const asked = { controls: 0, others: [] as string[] }
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url())
+    if (pathname === '/api/controls') asked.controls += 1
+    else if (pathname.startsWith('/api/')) asked.others.push(pathname)
+  })
+  return asked
+}
+
 /** AC-91: the run stream closes while the stop lasts, and the page asks for nothing but the controls. */
 export async function readsOnlyTheControls(browser: Browser): Promise<void> {
   const held: Held = {
@@ -99,13 +110,9 @@ export async function readsOnlyTheControls(browser: Browser): Promise<void> {
     await expect(footer(page)).toHaveText(/Emergency stop/u, { timeout: 15_000 })
     await expect.poll(() => streams.ended).toBe(before + 1)
     const { opened } = streams
-    const others: string[] = []
-    page.on('request', (request) => {
-      const { pathname } = new URL(request.url())
-      if (pathname.startsWith('/api/') && pathname !== '/api/controls') others.push(pathname)
-    })
-    await page.waitForTimeout(7_000)
-    assert.deepEqual(others, [])
+    const asked = watchReads(page)
+    await expect.poll(() => asked.controls, { timeout: 30_000 }).toBeGreaterThan(1)
+    assert.deepEqual(asked.others, [])
     assert.equal(streams.opened, opened)
 
     held.answer = { state: { action: 'none', revision: 2 }, table: controlTable }
