@@ -92,3 +92,24 @@ func TestTheLanesSettingIsReadByItsName(t *testing.T) {
 		t.Fatal("an unknown lanes setting must be refused")
 	}
 }
+
+func TestAC56ThePaceOfTheImageIsLoggedAndAFileThatCannotBeUsedStopsTheStart(t *testing.T) {
+	var logs bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logs, nil))
+	file := filepath.Join("..", "..", "..", "..", "docker", "runtime", "slice-policy.json")
+	if _, err := os.Stat(file); err != nil {
+		t.Fatalf("AC-56 the image has no policy: %v", err)
+	}
+	dials, err := compiled.Dials(file, logger)
+	if err != nil || dials.Lanes < 1 || !strings.Contains(logs.String(), "slice-policy.json") {
+		t.Fatalf("AC-56 the image's own policy gave %+v, %v and logged %s", dials, err, logs.String())
+	}
+	logs.Reset()
+	broken := filepath.Join(t.TempDir(), "slice-policy.json")
+	if err := os.WriteFile(broken, []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := compiled.Dials(broken, logger); err == nil || logs.Len() != 0 {
+		t.Fatalf("AC-56 a policy that does not read gave %v and logged %s", err, logs.String())
+	}
+}

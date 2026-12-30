@@ -39,3 +39,28 @@ func TestAC22TheGuardFillsOlderRunsInTheBackgroundAndStopsWhenDone(t *testing.T)
 		t.Fatalf("a fill on a closed store must say it stopped, logs %s", logs.String())
 	}
 }
+
+// fillsInParts is a store that fills one run a batch until none is left, and says when it is done.
+type fillsInParts struct {
+	*memory.Store
+	left int
+	done chan struct{}
+}
+
+func (f *fillsInParts) FillRuns(context.Context, int) (int, error) {
+	if f.left == 0 {
+		close(f.done)
+		return 0, nil
+	}
+	f.left--
+	return 1, nil
+}
+
+func TestAC22AFillGoesOnBatchByBatchUntilNoRunIsLeft(t *testing.T) {
+	held := &fillsInParts{Store: memory.New(), left: 3, done: make(chan struct{})}
+	storewire.FillRuns(t.Context(), slog.New(slog.DiscardHandler), held)
+	<-held.done
+	if held.left != 0 {
+		t.Errorf("%d batches are left", held.left)
+	}
+}

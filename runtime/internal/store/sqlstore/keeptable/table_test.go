@@ -19,7 +19,7 @@ func TestAKeptReleaseStaysWhileItIsNeededAndNoLonger(t *testing.T) {
 	db, _, q := held.TableParts()
 	table := keeptable.New(db, q)
 	keep := func(digest string, needed ...string) error {
-		return table.Keep(t.Context(), keeptable.Keep{Digest: digest, Who: "sara", At: time.Now()}, needed)
+		return table.Keep(t.Context(), keeptable.Keep{Digest: digest, Who: person, At: time.Now()}, needed)
 	}
 	for _, step := range []struct {
 		digest       string
@@ -55,7 +55,7 @@ func TestAC106APulledReleaseStaysPulledAndItsSecondPullSaysSo(t *testing.T) {
 	}
 	db, _, q := held.TableParts()
 	table := keeptable.New(db, q)
-	pull := keeptable.Keep{Digest: "a", Who: "sara", At: time.Now()}
+	pull := keeptable.Keep{Digest: "a", Who: person, At: time.Now()}
 	if pulled, err := table.Pulled(t.Context(), "a"); err != nil || pulled {
 		t.Fatalf("before any pull: %v, %v", pulled, err)
 	}

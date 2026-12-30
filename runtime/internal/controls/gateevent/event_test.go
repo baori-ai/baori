@@ -38,3 +38,55 @@ func TestAnEventReadsBackAsItWasMadeAndAnyOtherIsRefused(t *testing.T) {
 		}
 	}
 }
+
+// made is an event a person signed, changed as a case says.
+func made(control string, change func(*gateevent.Event)) gateevent.Event {
+	event := gateevent.New(control, gateevent.SignerPerson, "P-1", time.Unix(0, 0))
+	change(&event)
+	return event
+}
+
+// daysOf is an event that sets how many days run folders are kept.
+func daysOf(days int) gateevent.Event {
+	return made(gateevent.SetFolders, func(e *gateevent.Event) { e.Days = days })
+}
+
+// @obligation AC-99 AC-104 AC-106
+func TestAC104EachControlHoldsWhatItNeedsAndNothingOfAnother(t *testing.T) {
+	const release = "sha256:one"
+	for name, one := range map[string]struct {
+		event gateevent.Event
+		good  bool
+	}{
+		"keep": {made(gateevent.ChoosePins, func(e *gateevent.Event) {
+			e.Release, e.Choice = release, gateevent.Keep
+		}), true},
+		"cancel": {made(gateevent.ChoosePins, func(e *gateevent.Event) {
+			e.Release, e.Choice = release, gateevent.Cancel
+		}), true},
+		"a choice of nothing":   {made(gateevent.ChoosePins, func(e *gateevent.Event) { e.Release = release }), false},
+		"a choice of no run":    {made(gateevent.ChoosePins, func(e *gateevent.Event) { e.Choice = gateevent.Keep }), false},
+		"a pull":                {made(gateevent.PullRelease, func(e *gateevent.Event) { e.Release = release }), true},
+		"a pull of nothing":     {made(gateevent.PullRelease, func(*gateevent.Event) {}), false},
+		"a wake with a release": {made(gateevent.WakeDatabase, func(e *gateevent.Event) { e.Release = release }), false},
+		"a choice by Egret": {made(gateevent.ChoosePins, func(e *gateevent.Event) {
+			e.Release, e.Choice, e.Signer = release, gateevent.Keep, gateevent.SignerEgret
+		}), false},
+		"a pull by Egret": {made(gateevent.PullRelease, func(e *gateevent.Event) {
+			e.Release, e.Signer = release, gateevent.SignerEgret
+		}), false},
+		"14 days":           {daysOf(gateevent.LeastDays), true},
+		"30 days":           {daysOf(gateevent.MostDays), true},
+		"13 days":           {daysOf(gateevent.LeastDays - 1), false},
+		"31 days":           {daysOf(gateevent.MostDays + 1), false},
+		"a stop, by a gate": {made(gateevent.RaiseStop, func(*gateevent.Event) {}), true},
+	} {
+		raw, err := json.Marshal(one.event)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = gateevent.Read(raw); (err == nil) != one.good || (err != nil && !errors.Is(err, gateevent.ErrRefused)) {
+			t.Errorf("AC-104 %s read with %v, want it good: %v", name, err, one.good)
+		}
+	}
+}

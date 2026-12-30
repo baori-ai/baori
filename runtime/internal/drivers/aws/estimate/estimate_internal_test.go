@@ -26,3 +26,10 @@ func TestAC40AC38TheEstimateThatPrinted3Point6033IsRoundedAndNamesUSEast1Prices(
 		t.Fatalf("the estimate is %+v", estimate)
 	}
 }
+
+func TestAnEstimateWithNoMemoryNamedIsOfTheDefaultMemory(t *testing.T) {
+	want := Monthly(drivers.Scaling{Reserved: 1, MemoryMB: defaultMemoryMB})
+	if got := Monthly(drivers.Scaling{Reserved: 1}); got.Monthly != want.Monthly || got.Basis[1] != want.Basis[1] {
+		t.Fatalf("the estimate is %+v, want %+v", got, want)
+	}
+}
