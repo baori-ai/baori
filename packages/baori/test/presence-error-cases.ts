@@ -4,7 +4,7 @@ import {
   presenceFileTaken,
   presenceNoKey,
   presenceTimeout,
-} from '../src/errors/presence.js'
+} from '../src/errors/key/presence.js'
 
 const raises = (make: () => Error) => () => Promise.reject(make())
 

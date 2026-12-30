@@ -19,9 +19,9 @@ import {
   presenceFileTaken,
   presenceNoKey,
   presenceTimeout,
-} from '../../errors/presence.js'
+} from '../../errors/key/presence.js'
 import type { Io } from '../io.js'
-import { asBuildError } from '../signer-refusal.js'
+import { asBuildError } from './signer-refusal.js'
 
 const usage = 'baori key:presence [--out <file>]'
 const usualFile = '.baori/trust/presence-key.pem'

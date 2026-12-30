@@ -11,7 +11,7 @@ import type { LocalGate, ReleaseSeams } from '../../seams/release.js'
 import { scanText } from '../../scrub/index.js'
 import type { Io } from '../io.js'
 import type { CliSeams } from '../main.js'
-import { asBuildError } from '../signer-refusal.js'
+import { asBuildError } from '../key/signer-refusal.js'
 import { guardRunners } from '../test/guard-runners.js'
 import { testCommand, testFlagsOf } from '../test/test-command.js'
 

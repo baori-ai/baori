@@ -8,7 +8,7 @@ import {
   type ProjectRef,
 } from '@baori/signer'
 
-import { asBuildError } from '../signer-refusal.js'
+import { asBuildError } from './signer-refusal.js'
 
 /** The signer of a presence key, with where its helper says the key sits, which the policy records. */
 export type PolicySigner = Signer & { readonly store: PresenceStore }

@@ -1,4 +1,4 @@
-import { BuildError } from './BuildError.js'
+import { BuildError } from '../BuildError.js'
 
 export function presenceCancelled(): BuildError {
   return new BuildError(

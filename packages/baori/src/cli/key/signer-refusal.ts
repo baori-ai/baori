@@ -1,5 +1,5 @@
-import { BuildError } from '../errors/BuildError.js'
-import type { CatalogCode } from '../errors/codes.js'
+import { BuildError } from '../../errors/BuildError.js'
+import type { CatalogCode } from '../../errors/codes.js'
 
 /** A refusal of the signer package as the CLI's own BuildError, with the same code and sentence. */
 export function asBuildError(error: unknown): unknown {
