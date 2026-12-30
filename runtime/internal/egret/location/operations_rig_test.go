@@ -37,6 +37,7 @@ type cloud struct {
 	fail  bool
 	hang  chan struct{}
 	half  drivers.StopHalves
+	pins  contract.PinnedRuns
 	// lacks is a right the cloud refuses the setting of the sleep for.
 	lacks string
 }
@@ -72,6 +73,10 @@ func (d *cloud) SetSleep(ctx context.Context, ref drivers.EnvironmentRef, mode s
 
 func (d *cloud) WakeDatabase(ctx context.Context, ref drivers.EnvironmentRef) (string, error) {
 	return drivers.DatabaseWaking, d.did(ctx, "wake", ref)
+}
+
+func (d *cloud) ReadPins(ctx context.Context, ref drivers.EnvironmentRef) (contract.PinnedRuns, error) {
+	return d.pins, d.did(ctx, "pins", ref)
 }
 
 func (d *cloud) RaiseStop(ctx context.Context, ref drivers.EnvironmentRef, _ drivers.Asked) (

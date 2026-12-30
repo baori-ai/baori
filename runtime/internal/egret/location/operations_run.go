@@ -2,6 +2,7 @@ package location
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"time"
@@ -57,36 +58,78 @@ func (h *operations) within(ctx context.Context, run func(context.Context) (did,
 	}
 }
 
-// do runs one operation on the driver of the call. An operation the driver has no lever for is refused as not
+// work is one operation as its handler gets it: the driver of the call, what was asked and when.
+type work struct {
+	driver drivers.Driver
+	asked  *asked
+	now    time.Time
+}
+
+// handlers is what does each operation of the closed list. A handler whose driver has no lever for it answers
+// drivers.ErrNotSupported.
+func handlers() map[string]func(context.Context, work) (did, error) {
+	return map[string]func(context.Context, work) (did, error){
+		OpSleepSet: setSleep, OpDatabaseWake: wakeDatabase, OpConsoleWake: wakeDatabase, OpPinnedRead: readPins,
+		OpStopRaise: stop, OpStopRelease: stop,
+	}
+}
+
+// do runs one operation on the driver of the call. An operation nothing here or in the driver can do is refused as not
 // supported, which the gate answers location-driver-failed.
 func do(ctx context.Context, driver drivers.Driver, c *asked, now time.Time) (did, error) {
-	ref := c.attachment.Ref()
-	switch c.operation {
-	case OpSleepSet:
-		if sleeper, ok := driver.(drivers.SleepSetter); ok && c.doc.Values != nil && c.doc.Values.Mode != nil {
-			return did{}, sleeper.SetSleep(ctx, ref, *c.doc.Values.Mode)
-		}
-	case OpDatabaseWake, OpConsoleWake:
-		if waker, ok := driver.(drivers.DatabaseWaker); ok {
-			state, err := waker.WakeDatabase(ctx, ref)
-			return did{
-				already: state == drivers.DatabaseAwake, result: &contract.GateUploadOperationResult{Database: &state},
-			}, err
-		}
-	case OpStopRaise, OpStopRelease:
-		if stopper, ok := driver.(drivers.Stopper); ok {
-			return stop(ctx, stopper, c, now)
-		}
+	run, ok := handlers()[c.operation]
+	if !ok {
+		return did{}, drivers.ErrNotSupported
+	}
+	return run(ctx, work{driver: driver, asked: c, now: now})
+}
+
+func setSleep(ctx context.Context, w work) (did, error) {
+	sleeper, ok := w.driver.(drivers.SleepSetter)
+	if values := w.asked.doc.Values; ok && values != nil && values.Mode != nil {
+		return did{}, sleeper.SetSleep(ctx, w.asked.attachment.Ref(), *values.Mode)
 	}
 	return did{}, drivers.ErrNotSupported
 }
 
-// stop raises or releases the emergency stop and names each half, and every location the environment is held by.
-func stop(ctx context.Context, stopper drivers.Stopper, c *asked, now time.Time) (did, error) {
-	who := drivers.Asked{Kind: string(c.who.kind), Key: c.who.key, At: now}
-	if len(c.who.by.Persons) > 0 {
-		who.Person = c.who.by.Persons[0]
+func wakeDatabase(ctx context.Context, w work) (did, error) {
+	waker, ok := w.driver.(drivers.DatabaseWaker)
+	if !ok {
+		return did{}, drivers.ErrNotSupported
 	}
+	state, err := waker.WakeDatabase(ctx, w.asked.attachment.Ref())
+	return did{
+		already: state == drivers.DatabaseAwake, result: &contract.GateUploadOperationResult{Database: &state},
+	}, err
+}
+
+// readPins gives what the runs that are not finished need, as the contract holds it: digests, counts and times. Any
+// other field of the driver's answer does not reach the caller.
+func readPins(ctx context.Context, w work) (did, error) {
+	reader, ok := w.driver.(drivers.PinReader)
+	if !ok {
+		return did{}, drivers.ErrNotSupported
+	}
+	pins, err := reader.ReadPins(ctx, w.asked.attachment.Ref())
+	if err != nil {
+		return did{}, err
+	}
+	raw, err := json.Marshal(pins)
+	if err != nil {
+		return did{}, err
+	}
+	result := &contract.GateUploadOperationResult{}
+	return did{result: result}, json.Unmarshal(raw, &result.PinnedRuns)
+}
+
+// stop raises or releases the emergency stop and names each half, and every location the environment is held by.
+func stop(ctx context.Context, w work) (did, error) {
+	stopper, ok := w.driver.(drivers.Stopper)
+	if !ok {
+		return did{}, drivers.ErrNotSupported
+	}
+	c := w.asked
+	who := drivers.Asked{Kind: string(c.who.kind), Key: c.who.key, Person: c.person(), At: w.now}
 	run := stopper.RaiseStop
 	if c.operation == OpStopRelease {
 		run = stopper.ReleaseStop
@@ -120,6 +163,14 @@ func (c *asked) locationsHeld() []contract.GateUploadLocation {
 	}
 	slices.Sort(names)
 	return names
+}
+
+// person is who the key belongs to, or empty when it names nobody.
+func (c *asked) person() string {
+	if len(c.who.by.Persons) == 0 {
+		return ""
+	}
+	return c.who.by.Persons[0]
 }
 
 // answer is the body of an operation that went well.

@@ -13,6 +13,7 @@ The first release with a public install that works.
 - A location gate takes signed operations at one route: sleep, wake and the emergency stop. Egret asks with a gate key you pin in `BAORI_EGRET_GATE_KEYS`; with none set it may ask nothing. That key works at no other route.
 - An emergency stop on AWS keeps the console reachable. It raises the flag first, so new runs are refused at once, then lowers the function to 10 copies plus 8 for each run still running. The answer and the Controls page name a half that failed, and releasing puts your earlier cap back first. Existing installs must grant the function's role two more rights: see [docs/drivers/aws.md](docs/drivers/aws.md#emergency-stop).
 - On AWS a location gate sets whether the run database pauses when idle or stays awake, and wakes it with an answer within 5 seconds. Setting it needs one more right, `rds:ModifyDBCluster` on Baori's own clusters: replace the granted policy as `docs/drivers/aws.md` says.
+- Each run on AWS records the release, the function version and the store schema it started on. `guard pins`, and the gate operation `pinned_runs.read`, say per release how many runs are not finished and since when, and never name a run. A rollback on AWS goes only to a release you name.
 - Console sign-in works on AWS Lambda: the issuer's redirect reaches the browser, and the way back is checked against the address the browser used.
 - A clean-machine check installs and walks the packed release on Linux and macOS before it is published, and again from npm after it.
 

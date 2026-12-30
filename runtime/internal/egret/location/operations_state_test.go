@@ -2,6 +2,7 @@ package location
 
 import (
 	"context"
+	"encoding/json"
 	"io/fs"
 	"net/http"
 	"os"
@@ -10,8 +11,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/controls/command"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
 
 // spoil replaces every kept file of a folder by text that does not read.
@@ -166,4 +172,64 @@ func TestAC93WithTheRightMissingTheGateRefusesSleepAloneAndNamesTheRight(t *test
 	r.send(t, egretKey, r.ask(OpDatabaseWake)).good(t)
 	r.send(t, egretKey, r.ask(OpStopRaise)).good(t)
 	r.called(t, callWake, "raise baori-env-staging")
+}
+
+// @obligation AC-101
+// TestAC101ThePinsAnswerHoldsDigestsCountsAndTimesAlone reads the pins of a real guard's store seeded with personal
+// text, through the gate, and holds the whole answer to its fields.
+func TestAC101ThePinsAnswerHoldsDigestsCountsAndTimesAlone(t *testing.T) {
+	r := newOpsRig(t)
+	r.cloud.pins = plantedPins(t)
+	for _, key := range []string{egretKey, person} {
+		pinsHoldNoRun(t, r.send(t, key, r.ask(OpPinnedRead)))
+	}
+	r.cloud.fail = true
+	r.send(t, egretKey, r.ask(OpPinnedRead)).is(t, http.StatusBadGateway, chain.CodeLocationDriverFailed)
+}
+
+// plantedPins are the pins of a guard's store whose every run holds personal text.
+func plantedPins(t *testing.T) contract.PinnedRuns {
+	t.Helper()
+	held := memory.New()
+	for i, status := range store.Unfinished() {
+		run := store.Run{
+			ID: "run_planted_" + status, Agent: "planted-agent", Tenant: "planted-tenant", Status: status, Created: now,
+			Input: map[string]any{"name": "Ada Planted"}, Result: "planted result", Reason: "planted reason",
+			Actor: events.Actor{Kind: "user", Name: "planted-person"},
+		}
+		if i > 0 {
+			run.ReleaseDigest = release(1)
+		}
+		if err := held.CreateRun(run); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var pins contract.PinnedRuns
+	raw, err := command.Pins(held)
+	if err == nil {
+		err = json.Unmarshal(raw, &pins)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return pins
+}
+
+func pinsHoldNoRun(t *testing.T, answer sent) {
+	t.Helper()
+	answer.good(t)
+	if strings.Contains(strings.ToLower(string(answer.raw)), "planted") {
+		t.Fatalf("AC-101 the answer holds run content: %s", answer.raw)
+	}
+	var got struct {
+		Result struct {
+			Pins json.RawMessage `json:"pinned_runs"`
+		} `json:"result"`
+	}
+	at := now.UTC().Format(time.RFC3339)
+	want := `{"contract_version":"1","more":false,"releases":[{"oldest_started_at":"` + at + `","release_digest":"` +
+		release(1) + `","runs":4}],"unrecorded":{"oldest_started_at":"` + at + `","runs":1}}`
+	if err := json.Unmarshal(answer.raw, &got); err != nil || string(got.Result.Pins) != want {
+		t.Fatalf("AC-101 the pins are %s, want %s", got.Result.Pins, want)
+	}
 }

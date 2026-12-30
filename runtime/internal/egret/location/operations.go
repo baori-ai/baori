@@ -253,13 +253,10 @@ func (c *asked) wish() string {
 func (h *operations) record(c *asked, outcome, code string) error {
 	record := OperationRecord{
 		At: h.o.Now(), Operation: auditName(c.operation), Location: c.location, Environment: c.environment,
-		Signer: c.who.kind, KeyID: c.who.key, Digest: c.digest, Outcome: outcome, Code: code,
+		Signer: c.who.kind, KeyID: c.who.key, Digest: c.digest, Outcome: outcome, Code: code, Person: c.person(),
 	}
 	if h.o.Server != nil {
 		record.Server = h.o.Server()
-	}
-	if len(c.who.by.Persons) > 0 {
-		record.Person = c.who.by.Persons[0]
 	}
 	return h.o.Audit.Operation(record)
 }
