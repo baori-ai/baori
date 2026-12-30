@@ -23,6 +23,7 @@ The first release with a public install that works.
 - Console sign-in works on AWS Lambda: the issuer's redirect reaches the browser, and the way back is checked against the address the browser used.
 - `baori key:presence` reads the public key of this device from the installed presence helper into the file `baori deploy --presence-key` takes. The trust policy now records where the helper says the key sits, and a key in software is refused for production. An installed helper that others can change is never started.
 - The source of a Mac presence helper is in `helpers/presence/mac`: a key in the Secure Enclave that asks for Touch ID or the password of the Mac for each signature and shows what is signed. It is not released yet: it needs Baori's Apple signature first.
+- The source of a Linux presence helper is in `helpers/presence/linux`: it signs with the P-256 key in the PIV signature slot of a hardware key, asks the PIN in the window of the system's pinentry for each signature and shows what is signed. Keys with FIDO2 only are refused. It is not released yet.
 - A clean-machine check installs and walks the packed release on Linux and macOS before it is published, and again from npm after it.
 
 ## 0.1.1, 17 December 2026

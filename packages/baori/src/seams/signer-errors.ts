@@ -59,7 +59,7 @@ export function signerHelperNoKey(): BuildError {
 
 export function signerHelperDeviceFailed(): BuildError {
   return refusal('signer-helper-device-failed')(
-    'The device with your presence key did not answer. Check the device, unlock it or connect it again, then try again.',
+    'The device with your presence key did not answer. Unlock it or connect it again, and on Linux work in a desktop session, where the PIN is asked. Then try again.',
   )
 }
 

@@ -29,11 +29,16 @@ interface Mac {
   packMac: (pack: { program: string; out: string; version: string }) => string
 }
 
+interface Linux {
+  buildLinux: (build: { root: string; out: string; testBuild: boolean }) => string
+}
+
 export const root = join(import.meta.dirname, '..', '..')
 const scripts = join(root, 'scripts', 'presence')
 
 export const kit = (await import(join(scripts, 'kit.mjs'))) as Kit
 export const mac = (await import(join(scripts, 'mac.mjs'))) as Mac
+export const linux = (await import(join(scripts, 'linux.mjs'))) as Linux
 
 /** The code a helper refused with, or undefined when it did not. */
 export const codeOf = ({ reply }: Asked): string | undefined => (reply.ok ? undefined : reply.code)

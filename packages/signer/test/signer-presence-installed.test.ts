@@ -115,7 +115,7 @@ void test('AC-114: with BAORI_PRESENCE_HELPER set a key is not enrolled, and no 
 void test('AC-115: a helper with no such key and one whose device failed each get their own code and sentence', async () => {
   const says: Readonly<Record<string, readonly [string, RegExp]>> = {
     'no-key': ['signer-helper-no-key', /baori key:presence/u],
-    'device-failed': ['signer-helper-device-failed', /unlock it or connect it again/u],
+    'device-failed': ['signer-helper-device-failed', /Unlock it or connect it again/u],
     'timed-out': ['signer-helper-timeout', /60 seconds without your confirmation/u],
   }
   for (const [code, [refusal, sentence]] of Object.entries(says)) {
@@ -242,4 +242,30 @@ void test('AC-116: with several strict keys a test build that holds one is refus
     policyStrictKey(at.laptop, helper)(at.project),
     refusedWith('signer-helper-test-build'),
   )
+})
+
+// @obligation AC-118
+void test('AC-118: only on Linux the helper is given the four display variables, and never another one', async () => {
+  const display = {
+    DISPLAY: ':0',
+    WAYLAND_DISPLAY: 'wayland-0',
+    XAUTHORITY: '/x',
+    XDG_RUNTIME_DIR: '/run',
+  }
+  for (const platform of ['linux', 'darwin'] as const) {
+    const at = await bench()
+    const seen = join(at.base, 'seen')
+    const env = { HOME: at.base, PATH: '/bin', BAORI_KEY: 'secret', ...display }
+    const helper = await fakeHelper(
+      at.folder,
+      at.key,
+      `require("node:fs").writeFileSync(${JSON.stringify(seen)}, JSON.stringify(process.env)); ${gives(at.key, 'hardware-key')}`,
+    )
+    const laptop = { ...laptopAt(at.base, env), platform }
+    await installedKey({ project: at.project, laptop, installed: helper })
+    const given = JSON.parse(await readFile(seen, 'utf8')) as Record<string, string>
+    for (const own of ['__CF_USER_TEXT_ENCODING', 'NODE_V8_COVERAGE'])
+      Reflect.deleteProperty(given, own)
+    assert.deepEqual(given, { HOME: at.base, ...(platform === 'linux' ? display : {}) })
+  }
 })

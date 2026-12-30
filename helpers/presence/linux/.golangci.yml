@@ -1,0 +1,71 @@
+version: '2'
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - unused
+    - ineffassign
+    - gosec
+    - errorlint
+    - exhaustive
+    - nilerr
+    - bodyclose
+    - noctx
+    - gocritic
+    - revive
+    - gocyclo
+    - gocognit
+    - funlen
+    - nestif
+    - lll
+    - misspell
+    - nolintlint
+    - depguard
+    - forbidigo
+    - nakedret
+    - thelper
+    - tparallel
+    - dupl
+    - goconst
+    - gochecknoinits
+    - gochecknoglobals
+    - musttag
+  settings:
+    gocyclo:
+      min-complexity: 10
+    gocognit:
+      min-complexity: 15
+    funlen:
+      lines: 40
+      statements: 30
+    nestif:
+      min-complexity: 3
+    lll:
+      line-length: 120
+    depguard:
+      rules:
+        one-binding-only:
+          list-mode: strict
+          files:
+            - $all
+          allow:
+            - $gostd
+            - github.com/miekg/pkcs11
+    forbidigo:
+      forbid:
+        - pattern: ^panic$
+          msg: return an error instead of panicking
+
+  exclusions:
+    rules:
+      - linters:
+          - revive
+        text: '^(package-comments|exported):'
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports

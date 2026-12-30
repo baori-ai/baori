@@ -23,9 +23,12 @@ export const helperReplyBytes = 65_536
 
 const keptVariables = ['HOME', 'USER', 'LOGNAME', 'LANG', 'TMPDIR', 'SystemRoot', 'USERPROFILE']
 
+/** What the Linux helper needs to open the window that asks the PIN of a hardware key. */
+const displayVariables = ['DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'XDG_RUNTIME_DIR']
+
 const helperEnvironment = (laptop: Laptop): NodeJS.ProcessEnv =>
   Object.fromEntries(
-    keptVariables.flatMap((name) => {
+    [...keptVariables, ...(laptop.platform === 'linux' ? displayVariables : [])].flatMap((name) => {
       const value = laptop.env(name)
       return value === undefined ? [] : [[name, value]]
     }),
