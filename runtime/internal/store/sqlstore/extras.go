@@ -214,6 +214,9 @@ const loopVersion = 12
 // consoleVersion is the schema version that adds the console sign-in's pending flows, sessions and used nonces.
 const consoleVersion = 13
 
+// searchVersion is the schema version that adds the columns a run search reads.
+const searchVersion = 6
+
 // learningVersion is the schema version that adds the run tenant, the entry versions, Momo's tables and the picture.
 const learningVersion = 14
 

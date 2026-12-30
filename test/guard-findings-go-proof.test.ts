@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 
-import { goProof } from './go-proofs/runner.js'
+import { goProof, optInProof } from './go-proofs/runner.js'
 
 const approval = (name: string): string => `internal/store/approval/${name}`
 const server = (name: string): string => `internal/server/${name}`
@@ -47,4 +47,14 @@ void test(
 void test(
   'AC-23: a page a knowledge set never held is not reported deleted',
   goProof('internal/knowledge/TestAC23APageTheSetNeverHeldIsNotReportedDeleted'),
+)
+
+void test(
+  'AC-24: every store finds a run by its agent as soon as it is created',
+  optInProof(
+    'internal/store/memory/TestStoreConformanceOnTheMemoryStore',
+    'internal/store/embedded/TestAC1StoreConformanceOnTheEmbeddedStore',
+    'internal/store/sqlstore/TestAC1TheSharedSQLStorePassesTheStoreSuite',
+    'internal/store/postgres/TestAC1AC22StoreConformanceOnPostgres',
+  ),
 )

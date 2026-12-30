@@ -18,6 +18,9 @@ func reopened(t *testing.T, path string, between func()) *embedded.Store {
 	if _, err := s.AppendEvent("r1", usageOf(0.5)); err != nil {
 		t.Fatal(err)
 	}
+	if err := s.AsBeforeSix("r1"); err != nil {
+		t.Fatal(err)
+	}
 	_ = s.Close()
 	between()
 	reopened := sealedAt(t, path, nil)

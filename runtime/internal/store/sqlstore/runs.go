@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/claimtable"
@@ -24,17 +25,26 @@ func (s *Store) CreateRun(run store.Run) error {
 	if err != nil {
 		return err
 	}
-	insert, args := `INSERT INTO runs (id, status, created, doc, plan) VALUES (?, ?, ?, ?, ?)
-		ON CONFLICT (id) DO NOTHING`, []any{run.ID, run.Status, nanos(run.Created), doc, string(run.Plan)}
-	if s.Current() >= learningVersion {
-		insert = `INSERT INTO runs (id, status, created, doc, plan, tenant) VALUES (?, ?, ?, ?, ?, ?)
-		ON CONFLICT (id) DO NOTHING`
-		args = append(args, run.Tenant)
-	}
+	insert, args := s.insertRun(run, doc)
 	return s.tx(s.ctx(), false, func(tx *sql.Tx) error {
 		result, err := tx.ExecContext(s.ctx(), s.q(insert), args...)
 		return created(result, err, "run", run.ID)
 	})
+}
+
+// insertRun is the statement that stores a new run in the columns this schema version has. Its agent is set here, not
+// by its first event, so a run that appends none, as a knowledge sync, is found by a search from the start.
+func (s *Store) insertRun(run store.Run, doc string) (string, []any) {
+	columns := []string{"id", "status", "created", "doc", "plan"}
+	args := []any{run.ID, run.Status, nanos(run.Created), doc, string(run.Plan)}
+	if s.Current() >= searchVersion {
+		columns, args = append(columns, "agent", "filled"), append(args, run.Agent, 1)
+	}
+	if s.Current() >= learningVersion {
+		columns, args = append(columns, "tenant"), append(args, run.Tenant)
+	}
+	return `INSERT INTO runs (` + strings.Join(columns, ", ") + `) VALUES (?` +
+		strings.Repeat(", ?", len(columns)-1) + `) ON CONFLICT (id) DO NOTHING`, args
 }
 
 func created(result sql.Result, err error, kind, id string) error {
