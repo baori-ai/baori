@@ -1,4 +1,4 @@
-import { useMemo, type ReactElement, type ReactNode } from 'react'
+import { useMemo, type ReactElement } from 'react'
 
 import { useLook } from '../../hooks/shell/use-look.js'
 import { usePage } from '../../hooks/shell/use-page.js'
@@ -18,24 +18,26 @@ import { useRunHistory } from '../../hooks/runs/use-run-history.js'
 import { SettingsPage } from '../settings/SettingsPage.js'
 import { SourcePage } from '../source/SourcePage.js'
 import { needsItemsFor, openCount } from '../../state/needs/needs-items.js'
-import { Sidebar, type SidebarProps } from './Sidebar.js'
+import { Sidebar } from './Sidebar.js'
 
 const cryptoApi = guardCrypto()
 
-/** The things waiting on the person, from the plan and the run state. */
-function useNeeds(model: ReturnType<typeof useApp>): ReturnType<ReturnType<typeof needsItemsFor>> {
+type NeedsItems = ReturnType<ReturnType<typeof needsItemsFor>>
+
+/** The things waiting on the person, from the plan and the run state, and the runs they belong to. */
+function useNeeds(model: ReturnType<typeof useApp>): {
+  readonly needs: NeedsItems
+  readonly waiting: ReadonlySet<string>
+} {
   const { approvals, parked, runs } = model.state
-  return useMemo(
-    () => needsItemsFor(model.plan)(approvals, parked, runs),
-    [model.plan, approvals, parked, runs],
-  )
+  return useMemo(() => {
+    const needs = needsItemsFor(model.plan)(approvals, parked, runs)
+    return { needs, waiting: new Set(needs.map(({ runId }) => runId)) }
+  }, [model.plan, approvals, parked, runs])
 }
 
 const consoleClass = (presenting: boolean): string =>
   presenting ? 'console is-presenting' : 'console'
-
-const sidebarOf = (props: SidebarProps, presenting: boolean): ReactNode =>
-  presenting ? null : <Sidebar {...props} />
 
 /**
  * The standalone console: the sidebar and the page the address names. The Living view stays mounted while another
@@ -44,19 +46,24 @@ const sidebarOf = (props: SidebarProps, presenting: boolean): ReactNode =>
  */
 export const Console = (): ReactElement => {
   const model = useApp()
-  const presenting = model.presenter.on
   const look = useLook()
   const page = usePage()
   const controls = useControls(controlsApi)
-  const needs = useNeeds(model)
+  const { needs, waiting } = useNeeds(model)
   const search = useRunSearch(api)
   const history = useRunHistory((agent) => (model.state.agent === agent ? model.plan : undefined))
-  const counts = { needs: openCount(needs) }
-  const waiting = useMemo(() => new Set(needs.map(({ runId }) => runId)), [needs])
   usePageMoves(page, model.story, model.state.replay)
   return (
-    <div className={consoleClass(presenting)} data-console="yes">
-      {sidebarOf({ page, state: model.state, look, controls: controls.read, counts }, presenting)}
+    <div className={consoleClass(model.presenter.on)} data-console="yes">
+      {model.presenter.on ? null : (
+        <Sidebar
+          page={page}
+          state={model.state}
+          look={look}
+          controls={controls.read}
+          counts={{ needs: openCount(needs) }}
+        />
+      )}
       <div className="console-pages">
         <div className="console-page" data-page="living-view" hidden={page !== 'living-view'}>
           <App model={model} controls={controls} />

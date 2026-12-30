@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 
-import type { Event } from '@baori/contract'
 import type { Browser, Locator, Page } from 'playwright'
+
+import type { Event } from '@baori/contract'
 
 import { requireFreshBundle } from './bundle-support.js'
 import { openShell, type ShellOptions } from './console-support.js'

@@ -4,14 +4,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import type { Event } from '@baori/contract'
 import type { Browser, Page } from 'playwright'
 
-import { buildStory } from '../src/state/story/story.js'
-import { PACES } from '../src/state/story/timing.js'
-import { recorded, refundEvents } from './events-support.js'
-import { heldRow, opened, plan } from './page-support.js'
-import { captionIs, onTitle } from './story-page-support.js'
+import type { Event } from '@baori/contract'
+
+import { buildStory } from '../../src/state/story/story.js'
+import { PACES } from '../../src/state/story/timing.js'
+import { recorded, refundEvents } from '../events-support.js'
+import { heldRow, opened, plan } from '../page-support.js'
+import { captionIs, onTitle } from '../story-page-support.js'
 
 /** A mark of a step box that is not wholly inside it, by how many pixels at most and how much of its words is cut. */
 interface Outside {

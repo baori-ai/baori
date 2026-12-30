@@ -3,7 +3,7 @@ import { before, test } from 'node:test'
 import { webkit, type Browser } from 'playwright'
 
 import { requireFreshBundle } from './bundle-support.js'
-import { stepBoxesHold } from './step-box-support.js'
+import { stepBoxesHold } from './story/step-box-support.js'
 import { openBrowser } from './walk-support.js'
 
 before(() => {
