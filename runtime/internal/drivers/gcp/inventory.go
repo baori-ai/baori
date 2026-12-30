@@ -203,14 +203,9 @@ func (d *Driver) owned(ctx context.Context, location drivers.LocationRef, enviro
 			item.Tags[shared] = item.Tags[own]
 		}
 	}
-	settled, err := drivercommon.Settle(items, environment, func(one drivers.Environment) string {
-		return EnvironmentID(location, one)
+	return drivercommon.SettleNamed(items, location, environment, drivercommon.Naming[names]{
+		ID: EnvironmentID, Names: namesOf,
 	})
-	if err != nil {
-		return settled, names{}, err
-	}
-	n, err := namesOf(drivers.EnvironmentRef{Location: location, ID: settled.ID})
-	return settled, n, err
 }
 
 // claim puts the owner's labels beside the ones the environment's database carries, when the person claimed it. A

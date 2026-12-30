@@ -152,3 +152,22 @@ func ownOf(
 	}
 	return environment, nil
 }
+
+// Naming is how a cloud names an environment: its id at a location, and the names of what belongs to that id.
+type Naming[N any] struct {
+	ID    func(drivers.LocationRef, drivers.Environment) string
+	Names func(drivers.EnvironmentRef) (N, error)
+}
+
+// SettleNamed settles whose the environment is, as Settle does, and gives the names of what belongs to it.
+func SettleNamed[N any](
+	items []drivers.Item, location drivers.LocationRef, environment drivers.Environment, naming Naming[N],
+) (Settled, N, error) {
+	settled, err := Settle(items, environment, func(one drivers.Environment) string { return naming.ID(location, one) })
+	if err != nil {
+		var none N
+		return settled, none, err
+	}
+	names, err := naming.Names(drivers.EnvironmentRef{Location: location, ID: settled.ID})
+	return settled, names, err
+}

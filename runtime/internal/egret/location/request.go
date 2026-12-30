@@ -56,7 +56,7 @@ func read(r *http.Request, signers seams.PolicySigners) (signed, string) {
 		return signed{}, signerCode(err)
 	}
 	var doc contract.LocationRequest
-	if !shaped("location-request", payload) || !strict(payload, &doc) {
+	if !shaped("location-request", payload) || !road.Strict(payload, &doc) {
 		return signed{}, chain.CodeBadBundle
 	}
 	return signed{doc: doc, digest: digestOf(payload), by: by}, ""
@@ -138,13 +138,6 @@ func shaped(schema string, payload []byte) bool {
 	checkerMu.Lock()
 	defer checkerMu.Unlock()
 	return c.CheckBytes(schema, "", payload) == nil
-}
-
-// strict decodes raw JSON into a value, refusing an unknown field.
-func strict(raw []byte, into any) bool {
-	decoder := json.NewDecoder(strings.NewReader(string(raw)))
-	decoder.DisallowUnknownFields()
-	return decoder.Decode(into) == nil
 }
 
 // environmentOf is the environment an attach asks the driver for: the location is its application, so two locations

@@ -160,7 +160,7 @@ func (h pullHandler) request(r *http.Request, digest string) (pull, string) {
 		return pull{}, chain.CodePullNotPerson
 	}
 	var request contract.PullRequest
-	if !shaped("pull-request", "", payload) || !strict(payload, &request) || string(request.ReleaseDigest) != digest {
+	if !shaped("pull-request", "", payload) || !Strict(payload, &request) || string(request.ReleaseDigest) != digest {
 		return pull{}, chain.CodeBadBundle
 	}
 	if code := h.checked(request, signed); code != "" {

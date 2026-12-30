@@ -14,6 +14,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
+	"github.com/baori-ai/baori/runtime/internal/egret/road"
 )
 
 // The operations of the gate's closed list (gate-request.json).
@@ -176,7 +177,7 @@ func (*operations) understood(c *asked) string {
 	if !slices.Contains(Operations(), c.operation) {
 		return chain.CodeGateOperationNotOffered
 	}
-	if !shaped("gate-request", c.payload) || !strict(c.payload, &c.doc) {
+	if !shaped("gate-request", c.payload) || !road.Strict(c.payload, &c.doc) {
 		return chain.CodeBadBundle
 	}
 	if c.doc.Environment != nil {

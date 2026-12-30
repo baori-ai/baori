@@ -133,14 +133,9 @@ func (d *Driver) owned(ctx context.Context, location drivers.LocationRef, enviro
 	if err != nil && !rest.IsStatus(err, http.StatusNotFound) {
 		return drivercommon.Settled{}, names{}, err
 	}
-	settled, err := drivercommon.Settle(items, environment, func(one drivers.Environment) string {
-		return EnvironmentID(location, one)
+	return drivercommon.SettleNamed(items, location, environment, drivercommon.Naming[names]{
+		ID: EnvironmentID, Names: namesOf,
 	})
-	if err != nil {
-		return settled, names{}, err
-	}
-	n, err := namesOf(drivers.EnvironmentRef{Location: location, ID: settled.ID})
-	return settled, n, err
 }
 
 // claim puts the owner's tags beside the ones the environment's database server carries, when the person claimed it. A

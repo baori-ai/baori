@@ -153,7 +153,7 @@ func (h desiredHandler) upload(r *http.Request, environment string) (seams.Desir
 		return seams.DesiredUpload{}, code
 	}
 	var body desiredBody
-	if !shaped("desired-upload", "DesiredUpload", raw) || !strict(raw, &body) {
+	if !shaped("desired-upload", "DesiredUpload", raw) || !Strict(raw, &body) {
 		return seams.DesiredUpload{}, chain.CodeBadBundle
 	}
 	release, approval, ok := body.bundles()
@@ -167,7 +167,7 @@ func (h desiredHandler) upload(r *http.Request, environment string) (seams.Desir
 		return seams.DesiredUpload{}, code
 	}
 	var desired egret.DesiredState
-	if !strict(payload, &desired) {
+	if !Strict(payload, &desired) {
 		return seams.DesiredUpload{}, chain.CodeBadBundle
 	}
 	if code := h.names(r.Context(), desired, environment); code != "" {
