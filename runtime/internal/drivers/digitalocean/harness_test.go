@@ -140,6 +140,7 @@ func (h *harness) setup(t drivertest.T) drivertest.Setup {
 		Environment: drivers.Environment{
 			Name: envName, Company: company, Settings: map[string]string{"BAORI_TRUST_POLICY_DIGEST": policyValue},
 		},
+		PresentID:  "baori-acme-produc-53a28f36",
 		Repository: repository, Trusted: h.trusted, Other: drivertest.NewSigner(t),
 		Pin:      func(digest string) { h.pin(digest, true) },
 		Unpin:    func(digest string) { h.pin(digest, false) },

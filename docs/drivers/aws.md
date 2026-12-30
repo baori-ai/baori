@@ -198,6 +198,24 @@ Every call retries only throttling and server errors, with capped exponential ba
 created everywhere else. In a test run every client refuses any endpoint that is not localhost or a loopback address,
 so CI never reaches real AWS.
 
+## Whose environment it is
+
+This holds for every driver. An environment's id is `baori`, the company, the environment name and a digest of the
+location, company and name. A named application joins that digest as its own part, at the same length, so two
+applications of one company share no database, role, queue or secrets path. With no application the id is what it always
+was.
+
+Every environment carries two tags on its own resources: `baori:owner`, the named application or else the project name,
+and `baori:project`, the project that attached it. An attach reads them before its first write:
+
+- An environment of another owner is refused, and so is the project's own under another application.
+- An environment the project already has with no application keeps its id, whatever application is named later.
+- An environment made before these tags names no owner. It is refused as `location-environment-unclaimed` until a
+  person claims it once. An attachment the location gate recorded goes on under the id it kept.
+
+The tags come from the tagging API and from the environment's own role, which that API does not list. They are never
+copied from the location's shared role.
+
 ## Deploy, pinned versions and rollback
 
 Each signed image becomes a published Lambda version whose description is its digest; publishing the same digest again

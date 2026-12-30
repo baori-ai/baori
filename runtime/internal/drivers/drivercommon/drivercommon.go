@@ -104,12 +104,35 @@ func Slug(text string, limit int) string {
 	return strings.TrimRight(cleaned[:min(len(cleaned), limit)], "-")
 }
 
+// digestOf is the short digest an environment's id ends with: of its location, company and name, each its own part, and
+// of its application as one more part when it is named, so every id made without one stays what it was.
+func digestOf(location drivers.LocationRef, environment drivers.Environment) string {
+	parts := []string{location.ID, environment.Company, environment.Name}
+	if environment.Application != "" {
+		parts = append(parts, environment.Application)
+	}
+	sum := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
+	return hex.EncodeToString(sum[:])[:hashLength]
+}
+
+// ShortEnvironmentID is EnvironmentID for a cloud with short names: a company or name with nothing left once it is cut
+// takes no place in the id.
+func ShortEnvironmentID(location drivers.LocationRef, environment drivers.Environment, slugLimit int) string {
+	id := envPrefix
+	for _, part := range []string{Slug(environment.Company, slugLimit), Slug(environment.Name, slugLimit)} {
+		if part != "" {
+			id += part + "-"
+		}
+	}
+	return id + digestOf(location, environment)
+}
+
 // EnvironmentID is the name every resource of an environment is named from: baori, the company and environment
-// names, each cut to slugLimit, and a digest of the location, company and name, so two environments never share one.
+// names, each cut to slugLimit, and a digest of the location, company, name and any named application, so two
+// environments never share one.
 func EnvironmentID(location drivers.LocationRef, environment drivers.Environment, slugLimit int) string {
-	sum := sha256.Sum256([]byte(location.ID + "\x00" + environment.Company + "\x00" + environment.Name))
 	return envPrefix + Slug(environment.Company, slugLimit) + "-" + Slug(environment.Name, slugLimit) + "-" +
-		hex.EncodeToString(sum[:])[:hashLength]
+		digestOf(location, environment)
 }
 
 // CheckID refuses, with errLocation, an environment id this driver did not attach: one not named from baori, or
@@ -121,7 +144,8 @@ func CheckID(id string, limit int, errLocation error) error {
 	return nil
 }
 
-// Tags are the environment's own tags with the managed and environment tags set, and the company tag when it has one.
+// Tags are the environment's own tags with the managed and environment tags set, the company tag when it has one, and
+// the owner and project tags when they are named.
 func Tags(environment drivers.Environment, env string) map[string]string {
 	tags := maps.Clone(environment.Tags)
 	if tags == nil {
@@ -131,6 +155,7 @@ func Tags(environment drivers.Environment, env string) map[string]string {
 	if environment.Company != "" {
 		tags[TagCompany] = environment.Company
 	}
+	maps.Copy(tags, OwnerTags(environment))
 	return tags
 }
 

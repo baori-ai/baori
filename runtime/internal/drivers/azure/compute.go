@@ -10,6 +10,7 @@ import (
 	"strconv"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/drivers/jobrun"
 	"github.com/baori-ai/baori/runtime/internal/drivers/rest"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
@@ -67,7 +68,7 @@ func (d *Driver) locatedTags(ctx context.Context, n names, environment drivers.E
 		return nil, err
 	}
 	for key, value := range group.Tags {
-		if _, set := tags[key]; !set {
+		if _, set := tags[key]; !set && !drivercommon.IsOwnerTag(key) {
 			tags[key] = value
 		}
 	}
@@ -120,17 +121,22 @@ func (d *Driver) registries(where place) []map[string]any {
 // pull identity. The database administrator password and the memory key are made once and held only as app and job
 // secrets, which Azure never reads back. Running it again, once the app exists, changes nothing, so a setting already
 // set is never changed and the memory key is never replaced. When a step fails it gives the environment's reference
-// with the error and undoes nothing: Remove on that reference stops whatever the attach made.
+// with the error and undoes nothing: Remove on that reference stops whatever the attach made. Before its first write it
+// checks whose the environment is (drivercommon.Settle), and an environment already attached keeps its id.
 func (d *Driver) AttachEnvironment(
 	ctx context.Context, location drivers.LocationRef, environment drivers.Environment,
 ) (drivers.EnvironmentRef, error) {
-	ref := drivers.EnvironmentRef{Location: location, ID: EnvironmentID(location, environment)}
-	n, err := namesOf(ref)
+	settled, n, err := d.owned(ctx, location, environment)
 	if err != nil {
 		return drivers.EnvironmentRef{}, err
 	}
+	environment = settled.Environment
+	ref := drivers.EnvironmentRef{Location: location, ID: settled.ID}
 	if d.cfg.BaseImage == "" {
 		return ref, fmt.Errorf("%w: set %s to Baori's runtime base image", ErrNoBaseImage, KeyBaseImage)
+	}
+	if err := d.claim(ctx, settled); err != nil {
+		return ref, err
 	}
 	if found, err := d.exists(ctx, n.appPath(), versionApp); found || err != nil {
 		return ref, err

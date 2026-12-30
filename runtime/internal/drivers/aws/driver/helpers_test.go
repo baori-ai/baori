@@ -5,6 +5,7 @@ import "time"
 // The names the tests share.
 const (
 	company          = "acme"
+	foreignID        = "someone-else"
 	envName          = "production"
 	source           = "env:ACME_"
 	opListAPIs       = "GET v2 apis"

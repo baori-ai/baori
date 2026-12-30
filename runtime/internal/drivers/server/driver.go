@@ -134,9 +134,13 @@ func slug(parts ...string) string {
 	return strings.Join(kept, "-")
 }
 
+func locationID(location drivers.Location) string {
+	return slug("server", location.Account, location.Region)
+}
+
 // CreateLocation names the server; it creates nothing outside it, and a second call gives the same location.
 func (d *Driver) CreateLocation(_ context.Context, location drivers.Location) (drivers.LocationRef, error) {
-	id := slug("server", location.Account, location.Region)
+	id := locationID(location)
 	err := d.change(func(s *Snapshot) error {
 		s.Locations[id] = LocationRecord{ID: id, Account: location.Account, Region: location.Region, Tags: location.Tags}
 		return nil
@@ -145,23 +149,29 @@ func (d *Driver) CreateLocation(_ context.Context, location drivers.Location) (d
 }
 
 // AttachEnvironment names the environment's container, run database and data volumes; a second call keeps what the
-// first made, and never changes a setting already set.
+// first made, and never changes a setting already set. Before it changes anything it checks whose the environment is
+// (drivercommon.Settle), and an environment already attached keeps its id.
 func (d *Driver) AttachEnvironment(_ context.Context, location drivers.LocationRef,
 	environment drivers.Environment,
 ) (drivers.EnvironmentRef, error) {
-	id := slug(environment.Company, environment.Name)
 	if slug(environment.Name) == "" {
 		return drivers.EnvironmentRef{}, ErrName
 	}
+	id := ""
 	err := d.change(func(s *Snapshot) error {
 		if _, found := s.Locations[location.ID]; !found {
 			return ErrUnknownLocation
 		}
+		own, err := owned(*s, location, environment)
+		if err != nil {
+			return err
+		}
+		id, environment = own.ID, own.Environment
 		held, found := s.Environments[id]
 		if !found {
 			held = EnvironmentRecord{ID: id, Location: location.ID, Wakes: map[string]WakeRecord{}}
 		}
-		held.Name, held.Company, held.Tags = environment.Name, environment.Company, environment.Tags
+		held.Name, held.Company, held.Tags = environment.Name, environment.Company, ownedTags(environment)
 		held.Settings = settled(held.Settings, environment.Settings)
 		s.Environments[id] = held
 		return nil

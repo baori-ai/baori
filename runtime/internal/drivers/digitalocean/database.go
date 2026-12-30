@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"slices"
 
+	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/rest"
 )
 
@@ -15,9 +16,10 @@ const (
 )
 
 type cluster struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Status string `json:"status"`
+	ID     string   `json:"id"`
+	Name   string   `json:"name"`
+	Status string   `json:"status"`
+	Tags   []string `json:"tags"`
 }
 
 func (d *Driver) findDatabase(ctx context.Context, name string) (cluster, error) {
@@ -38,7 +40,7 @@ func (d *Driver) findDatabase(ctx context.Context, name string) (cluster, error)
 // ensureDatabase finds the environment's Managed PostgreSQL cluster by name, or makes the smallest one with one node
 // in the location's region and project, and waits until it is online. The database is the run database and holds the
 // front desk table, so no second store is made.
-func (d *Driver) ensureDatabase(ctx context.Context, n names) (cluster, error) {
+func (d *Driver) ensureDatabase(ctx context.Context, n names, environment drivers.Environment) (cluster, error) {
 	held, err := d.findDatabase(ctx, n.database())
 	if err != nil || held.ID != "" {
 		return held, err
@@ -48,7 +50,7 @@ func (d *Driver) ensureDatabase(ctx context.Context, n names) (cluster, error) {
 	}
 	err = d.send(ctx, http.MethodPost, "/v2/databases", map[string]any{
 		fieldName: n.database(), "engine": "pg", "size": databaseSize, "region": n.region, "num_nodes": 1,
-		"project_id": n.project, "tags": []string{"baori:managed", "baori:environment:" + n.env},
+		"project_id": n.project, "tags": append([]string{TagManaged, tagEnvironment + n.env}, ownerTags(environment)...),
 	}, &made)
 	if err != nil {
 		return cluster{}, err
@@ -79,7 +81,7 @@ func (d *Driver) trust(ctx context.Context, databaseID, appID string) error {
 	if err := d.get(ctx, path, &read); err != nil {
 		return err
 	}
-	rule := firewallRule{Type: "app", Value: appID}
+	rule := firewallRule{Type: kindApp, Value: appID}
 	if slices.Contains(read.Rules, rule) {
 		return nil
 	}

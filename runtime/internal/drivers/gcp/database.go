@@ -89,9 +89,12 @@ func (d *Driver) ensureDatabase(ctx context.Context, a attached) error {
 }
 
 func (d *Driver) activation(ctx context.Context, n names, policy string) error {
+	return d.setDatabase(ctx, n, doc{"activationPolicy": policy})
+}
+
+func (d *Driver) setDatabase(ctx context.Context, n names, settings doc) error {
 	request := rest.Request{
-		Method: http.MethodPatch, Path: d.instances(n) + "/" + n.database(),
-		JSON: doc{"settings": doc{"activationPolicy": policy}},
+		Method: http.MethodPatch, Path: d.instances(n) + "/" + n.database(), JSON: doc{"settings": settings},
 	}
 	var started operation
 	if _, err := d.client(hostSQL).Call(ctx, request, &started); err != nil {

@@ -179,6 +179,7 @@ func (h *harness) setup(t drivertest.T, trusted *drivertest.Signer, name string)
 		Driver:      h.driver,
 		Location:    drivers.Location{Account: account, Region: region, Tags: map[string]string{"owner": company}},
 		Environment: drivers.Environment{Name: envName, Company: name, Tags: map[string]string{"tier": "p"}},
+		PresentID:   "baori-acme-production-bcf72b97",
 		Repository:  "registry.example/acme/agent", Trusted: trusted, Other: drivertest.NewSigner(t),
 		Pin:      func(digest string) { h.mu.Lock(); h.pinned[digest] = true; h.mu.Unlock() },
 		Unpin:    func(digest string) { h.mu.Lock(); h.pinned[digest] = false; h.mu.Unlock() },

@@ -4,12 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambda"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 )
 
 // The two roles a location holds: the one the function runs as, and the one the scheduler invokes it with.
@@ -176,4 +180,85 @@ func runtimePolicy(where place) string {
 func schedulerPolicy(where place) string {
 	return `{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"lambda:InvokeFunction",` +
 		`"Resource":"arn:aws:lambda:` + where.region + ":" + where.account + `:function:baori-*"}]}`
+}
+
+var _ drivers.OwnerChecker = (*Driver)(nil)
+
+// CheckOwner reads whose the environment is, and writes nothing.
+func (d *Driver) CheckOwner(ctx context.Context, location drivers.Location, environment drivers.Environment) error {
+	_, _, err := d.settle(ctx, drivers.LocationRef{ID: location.Account + ":" + location.Region}, environment)
+	return err
+}
+
+// settle checks the environment's owner on the tags of the location's resources and of the environment's own role,
+// which the tagging API does not list.
+func (d *Driver) settle(ctx context.Context, location drivers.LocationRef, environment drivers.Environment) (
+	drivercommon.Settled, names, error,
+) {
+	idOf := func(one drivers.Environment) string { return EnvironmentID(location, one) }
+	items, err := d.Inventory(ctx, location)
+	if err != nil {
+		return drivercommon.Settled{}, names{}, err
+	}
+	unnamed := environment
+	unnamed.Application = ""
+	ids := []string{environment.Attached}
+	if environment.Attached == "" {
+		ids = slices.Compact([]string{idOf(environment), idOf(unnamed)})
+	}
+	for _, id := range ids {
+		roles, err := d.roleItems(ctx, drivers.EnvironmentRef{Location: location, ID: id})
+		if err != nil {
+			return drivercommon.Settled{}, names{}, err
+		}
+		items = append(items, roles...)
+	}
+	settled, err := drivercommon.Settle(items, environment, idOf)
+	if err != nil {
+		return drivercommon.Settled{}, names{}, err
+	}
+	n, err := namesOf(drivers.EnvironmentRef{Location: location, ID: settled.ID})
+	return settled, n, err
+}
+
+// roleItems gives the role of an environment with its tags, or nothing when it has none.
+func (d *Driver) roleItems(ctx context.Context, environment drivers.EnvironmentRef) ([]drivers.Item, error) {
+	n, err := namesOf(environment)
+	if err != nil {
+		return nil, err
+	}
+	tags, err := d.iam(n.region).RoleTags(ctx, n.environmentRole())
+	if call.Is(err, noEntity) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	tags[TagEnvironment] = n.env
+	return []drivers.Item{{Kind: "iam:role", ID: n.environmentRoleARN(), Tags: tags}}, nil
+}
+
+// ownRole makes the environment's role, and puts the owner's tags on one already there when the person claimed it.
+func (d *Driver) ownRole(settled drivercommon.Settled) func(context.Context, names, map[string]string) error {
+	return func(ctx context.Context, n names, tags map[string]string) error {
+		if err := d.makeEnvironmentRole(ctx, n, tags); err != nil || !settled.Claim {
+			return err
+		}
+		return d.claim(ctx, n, settled.Environment)
+	}
+}
+
+// claim puts the owner's tags on the environment's role, which carries them from then on.
+func (d *Driver) claim(ctx context.Context, n names, environment drivers.Environment) error {
+	values := url.Values{fieldAction: {"TagRole"}, fieldRole: {n.environmentRole()}}
+	tagMembers(values, drivercommon.OwnerTags(environment))
+	return iamQuery(ctx, d.iam(n.region).IAM, values, nil)
+}
+
+func tagMembers(values url.Values, tags map[string]string) {
+	for at, key := range slices.Sorted(maps.Keys(tags)) {
+		member := "Tags.member." + strconv.Itoa(at+1)
+		values.Set(member+".Key", key)
+		values.Set(member+".Value", tags[key])
+	}
 }

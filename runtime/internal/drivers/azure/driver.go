@@ -65,9 +65,8 @@ const (
 )
 
 const (
-	nameSlug   = 6
-	hashLength = 8
-	statusOK   = "true"
+	nameSlug = 6
+	statusOK = "true"
 )
 
 // ErrLocation refuses a location or environment reference the driver cannot read.
@@ -157,7 +156,6 @@ func (d *Driver) arm() *rest.Client {
 var (
 	subscriptionShape = regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`)
 	regionShape       = regexp.MustCompile(`^[a-z0-9]{3,30}$`)
-	slugDrop          = regexp.MustCompile(`[^a-z0-9]+`)
 )
 
 // place is a location read back: the subscription and the region.
@@ -197,23 +195,11 @@ func digest12(text string) string {
 	return hex.EncodeToString(sum[:])[:12]
 }
 
-func slug(text string) string {
-	cleaned := strings.Trim(slugDrop.ReplaceAllString(strings.ToLower(text), "-"), "-")
-	return strings.TrimRight(cleaned[:min(len(cleaned), nameSlug)], "-")
-}
-
 // EnvironmentID is the name every resource of an environment is named from: baori, the company and environment
-// names, and a digest of the location, company and name, so two environments never share one. It is at most 28
-// characters, so the app and its two jobs stay inside the 32 Azure allows.
+// names, and a digest of the location, company, name and any named application, so two environments never share one.
+// It is at most 28 characters, so the app and its two jobs stay inside the 32 Azure allows.
 func EnvironmentID(location drivers.LocationRef, environment drivers.Environment) string {
-	sum := sha256.Sum256([]byte(location.ID + "\x00" + environment.Company + "\x00" + environment.Name))
-	parts := []string{"baori"}
-	for _, part := range []string{slug(environment.Company), slug(environment.Name)} {
-		if part != "" {
-			parts = append(parts, part)
-		}
-	}
-	return strings.Join(append(parts, hex.EncodeToString(sum[:])[:hashLength]), "-")
+	return drivercommon.ShortEnvironmentID(location, environment, nameSlug)
 }
 
 // names are the resources of one environment.

@@ -1,7 +1,7 @@
 // Package drivertest is the conformance suite every driver passes: remove never deletes data, deploy keeps the
 // versions runs pin and rolls back to them, every cost estimate is labelled an estimate, inventory finds everything
-// by tags, an unsigned, wrong-key or tag-only image is refused before any change, and no secret reaches an output.
-// The server driver and the AWS driver run the same checks through Run.
+// by tags, an environment keeps its id and its owner, an unsigned, wrong-key or tag-only image is refused before any
+// change, and no secret reaches an output. The server driver and the AWS driver run the same checks through Run.
 package drivertest
 
 import (
@@ -19,12 +19,21 @@ type T interface {
 	Context() context.Context
 }
 
+// PresentCompany and PresentName name the environment whose id PresentID pins.
+const (
+	PresentCompany = "acme"
+	PresentName    = "production"
+)
+
 // Setup is one fresh driver and what the suite needs to look around it.
 type Setup struct {
 	Driver      drivers.Driver
 	Location    drivers.Location
 	Environment drivers.Environment
 	Repository  string
+	// PresentID is the id an environment of PresentCompany named PresentName has at Location with no application, as a
+	// literal, so no change of the digest moves an environment that is already attached.
+	PresentID string
 	// Trusted signs with the key the driver trusts; Other signs with a key it does not.
 	Trusted, Other *Signer
 	// Pin and Unpin mark a digest as pinned, or no longer pinned, by a run.
@@ -58,6 +67,10 @@ func Checks() []Check {
 		{Name: "InventoryByTags", Run: InventoryByTags},
 		{Name: "RefusesUnsignedAndWrongKey", Run: RefusesUnsignedAndWrongKey},
 		{Name: "NoSecretInOutputs", Run: NoSecretInOutputs},
+		{Name: "AC-42 EmptyApplicationKeepsTheID", Run: EmptyApplicationKeepsTheID},
+		{Name: "AC-43 ApplicationsShareNothing", Run: ApplicationsShareNothing},
+		{Name: "AC-44 AnotherOwnerIsRefusedBeforeAnyWrite", Run: AnotherOwnerIsRefusedBeforeAnyWrite},
+		{Name: "AC-44 AnUnownedEnvironmentIsAskedAbout", Run: AnUnownedEnvironmentIsAskedAbout},
 	}
 }
 

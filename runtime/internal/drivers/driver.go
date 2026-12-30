@@ -24,6 +24,12 @@ var ErrPinned = errors.New("drivers: this version is still pinned by a run")
 // ErrNotSupported says a driver does not offer this method where it runs.
 var ErrNotSupported = errors.New("drivers: this driver does not support that")
 
+// ErrOtherOwner refuses an environment another application or project owns.
+var ErrOtherOwner = errors.New("drivers: this environment belongs to another owner")
+
+// ErrUnclaimed refuses an environment made before owner tags, until the person says once that it is theirs.
+var ErrUnclaimed = errors.New("location-environment-unclaimed: this environment is there and names no owner")
+
 // Driver is the B28 table: every method takes the caller's context first, and the order is the table's.
 type Driver interface {
 	VerifyAccess(ctx context.Context, credentials Credentials) (Access, error)
@@ -69,7 +75,17 @@ type LocationRef struct {
 	ID string
 }
 
-// Environment is one named environment of a company inside a location. Settings are the runtime's own settings, such
+// OwnerChecker is a driver that says, reading only, whether an attach would meet an environment of another owner
+// (ErrOtherOwner) or of none (ErrUnclaimed), so a caller can ask before CreateLocation writes anything.
+type OwnerChecker interface {
+	CheckOwner(ctx context.Context, location Location, environment Environment) error
+}
+
+// Environment is one named environment of a company inside a location. Application is set when it is named: it joins
+// the environment's id, so two applications of one company never share one. Project is the name of the project that
+// attaches it. The owner is the application, or the project when none is named, and an attach that names neither owns
+// nothing. Attached is the id an earlier attach gave, which is used as it is. Claim says a person chose to own an
+// environment that names no owner. Settings are the runtime's own settings, such
 // as BAORI_TRUST_POLICY_DIGEST: the first attach sets them and a later attach never changes one already set. They
 // hold no secret, key or policy material.
 type Environment struct {
@@ -77,6 +93,11 @@ type Environment struct {
 	Company  string
 	Tags     map[string]string
 	Settings map[string]string
+
+	Application string
+	Project     string
+	Attached    string
+	Claim       bool
 }
 
 // EnvironmentRef names an attached environment and the location it is in.

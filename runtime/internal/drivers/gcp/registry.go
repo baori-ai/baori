@@ -99,5 +99,7 @@ func (d *Driver) locationLabels(ctx context.Context, where place) (map[string]st
 	labels := labelsIn(held)
 	delete(labels, TagManaged)
 	delete(labels, TagCompany)
+	delete(labels, TagOwner)
+	delete(labels, TagProject)
 	return labels, nil
 }

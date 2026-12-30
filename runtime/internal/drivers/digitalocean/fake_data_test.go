@@ -37,6 +37,21 @@ func (f *fake) projectRoutes(mux *http.ServeMux) {
 	})
 }
 
+func (f *fake) tagRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /v2/tags", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, http.StatusCreated, map[string]any{"tag": decode(r)})
+	})
+	mux.HandleFunc("POST /v2/tags/{tag}/resources", func(w http.ResponseWriter, r *http.Request) {
+		named, _ := decode(r)["resources"].([]any)[0].(map[string]any)
+		for _, one := range f.databases {
+			if one["id"] == named["resource_id"] {
+				one["tags"] = append(one["tags"].([]any), r.PathValue("tag"))
+			}
+		}
+		reply(w, http.StatusNoContent, nil)
+	})
+}
+
 func (f *fake) databaseRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v2/databases", func(w http.ResponseWriter, r *http.Request) {
 		items := []any{}
@@ -54,6 +69,7 @@ func (f *fake) databaseRoutes(mux *http.ServeMux) {
 		}
 		reply(w, http.StatusCreated, map[string]any{"database": made})
 	})
+	f.tagRoutes(mux)
 	mux.HandleFunc("GET /v2/databases/{id}", func(w http.ResponseWriter, r *http.Request) {
 		for _, one := range f.databases {
 			if one["id"] == r.PathValue("id") {

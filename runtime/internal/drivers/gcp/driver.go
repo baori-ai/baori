@@ -32,6 +32,8 @@ const (
 	TagManaged     = "baori-managed"
 	TagEnvironment = "baori-environment"
 	TagCompany     = "baori-company"
+	TagOwner       = "baori-owner"
+	TagProject     = "baori-project"
 	RepositoryID   = "baori"
 	managedValue   = "true"
 	provider       = "Google Cloud"
@@ -164,7 +166,7 @@ func namesOf(ref drivers.EnvironmentRef) (names, error) {
 }
 
 // EnvironmentID is the name every resource of an environment is named from: baori, the company and environment
-// names, and a digest of the location, company and name, so two environments never share one.
+// names, and a digest of the location, company, name and any named application, so two environments never share one.
 func EnvironmentID(location drivers.LocationRef, environment drivers.Environment) string {
 	return drivercommon.EnvironmentID(location, environment, slugLimit)
 }
@@ -192,6 +194,9 @@ func labelsOf(n names, environment drivers.Environment, inherited map[string]str
 	out[TagManaged], out[TagEnvironment] = managedValue, n.env
 	if environment.Company != "" {
 		out[TagCompany] = label(environment.Company)
+	}
+	for key, value := range drivercommon.OwnerTags(environment) {
+		out[ownerKeys()[key]] = value
 	}
 	return out
 }

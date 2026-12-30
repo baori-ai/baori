@@ -2,6 +2,7 @@ package gcp_test
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"regexp"
 	"slices"
@@ -172,7 +173,7 @@ func (f *fakeGoogle) sqlAPI(w http.ResponseWriter, r *http.Request, body []byte,
 		reply(w, http.StatusOK, doc{fieldName: f.sqlOpName()})
 	case r.Method == http.MethodPatch:
 		held := f.instances[m[2]]
-		held["settings"].(doc)["activationPolicy"] = decode(body)["settings"].(doc)["activationPolicy"]
+		maps.Copy(held["settings"].(doc), decode(body)["settings"].(doc))
 		reply(w, http.StatusOK, doc{fieldName: f.sqlOpName()})
 	default:
 		f.listed(w, "items", sortedValues(f.instances), r.URL.RawQuery)

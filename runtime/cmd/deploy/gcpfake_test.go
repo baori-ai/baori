@@ -10,6 +10,7 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -111,6 +112,10 @@ func (f *gcpFake) get(w http.ResponseWriter, path string) {
 		return
 	}
 	held, found := f.docs[path]
+	if kind := path[strings.LastIndex(path, "/")+1:]; !found && slices.Contains(gcpLists(), kind) {
+		answer(w, http.StatusOK, map[string]any{kind: f.under(path), "items": f.under(path)})
+		return
+	}
 	if !found {
 		answer(w, http.StatusNotFound, map[string]any{jsonError: map[string]any{jsonCode: 404}})
 		return
@@ -120,6 +125,21 @@ func (f *gcpFake) get(w http.ResponseWriter, path string) {
 		held["trafficStatuses"] = []any{map[string]any{"revision": serving, "percent": 100}}
 	}
 	answer(w, http.StatusOK, held)
+}
+
+func gcpLists() []string { return []string{"services", "jobs", "repositories", "instances"} }
+
+// under is every document one level below a list's path, each named by its own path.
+func (f *gcpFake) under(path string) []any {
+	list := []any{}
+	for held, one := range f.docs {
+		if name, below := strings.CutPrefix(held, path+"/"); below && !strings.Contains(name, "/") {
+			one = maps.Clone(one)
+			one[jsonName] = held
+			list = append(list, one)
+		}
+	}
+	return list
 }
 
 func (f *gcpFake) write(w http.ResponseWriter, r *http.Request, path string) {

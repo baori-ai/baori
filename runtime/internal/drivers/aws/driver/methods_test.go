@@ -44,7 +44,7 @@ func TestAnUnknownLocationOrEnvironmentIsRefusedBeforeAnyCall(t *testing.T) {
 	h, _, _ := attached(t, fake)
 	d, ctx := h.driver, context.Background()
 	bad := drivers.EnvironmentRef{Location: drivers.LocationRef{ID: "nope"}, ID: "x"}
-	foreign := drivers.EnvironmentRef{Location: drivers.LocationRef{ID: account + ":" + region}, ID: "someone-else"}
+	foreign := drivers.EnvironmentRef{Location: drivers.LocationRef{ID: account + ":" + region}, ID: foreignID}
 	for _, ref := range []drivers.EnvironmentRef{bad, foreign} {
 		_, deployErr := d.Deploy(ctx, ref, drivertest.NewSigner(t).Image(t, "r", drivertest.Digest(1)))
 		_, healthErr := d.Health(ctx, ref)

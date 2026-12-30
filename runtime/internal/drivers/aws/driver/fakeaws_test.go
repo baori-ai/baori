@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -198,12 +199,9 @@ func (f *fakeAWS) identity(operation string, _ *http.Request, _ map[string]any, 
 	case "GetRole":
 		status, answer := f.getRole(name)
 		return status, answer, true
-	case opRoleTags:
-		var out strings.Builder
-		for key, value := range f.roles[name] {
-			out.WriteString("<member><Key>" + key + "</Key><Value>" + value + "</Value></member>")
-		}
-		return http.StatusOK, `<R><ListRoleTagsResult><Tags>` + out.String() + `</Tags></ListRoleTagsResult></R>`, true
+	case "TagRole", opRoleTags:
+		status, answer := f.tagsOfRole(name, form)
+		return status, answer, true
 	case "PutRolePolicy":
 		f.policies[policyKey(name, form.Get("PolicyName"))] = form.Get("PolicyDocument")
 		return http.StatusOK, `<R/>`, true
@@ -211,16 +209,33 @@ func (f *fakeAWS) identity(operation string, _ *http.Request, _ map[string]any, 
 	return 0, nil, false
 }
 
-func (f *fakeAWS) createRole(name string, form url.Values) (int, string) {
-	if _, there := f.roles[name]; there {
-		return http.StatusConflict, `<ErrorResponse><Error><Code>EntityAlreadyExists</Code></Error></ErrorResponse>`
-	}
+func roleTags(form url.Values) map[string]string {
 	tags := map[string]string{}
 	for at := 1; form.Get("Tags.member."+strconv.Itoa(at)+".Key") != ""; at++ {
 		member := "Tags.member." + strconv.Itoa(at)
 		tags[form.Get(member+".Key")] = form.Get(member + ".Value")
 	}
-	f.roles[name] = tags
+	return tags
+}
+
+// tagsOfRole puts the tags a TagRole sends on the role and gives the tags the role has.
+func (f *fakeAWS) tagsOfRole(name string, form url.Values) (int, string) {
+	if f.roles[name] == nil {
+		return http.StatusNotFound, noSuchRole
+	}
+	maps.Copy(f.roles[name], roleTags(form))
+	var out strings.Builder
+	for key, value := range f.roles[name] {
+		out.WriteString("<member><Key>" + key + "</Key><Value>" + value + "</Value></member>")
+	}
+	return http.StatusOK, `<R><ListRoleTagsResult><Tags>` + out.String() + `</Tags></ListRoleTagsResult></R>`
+}
+
+func (f *fakeAWS) createRole(name string, form url.Values) (int, string) {
+	if _, there := f.roles[name]; there {
+		return http.StatusConflict, `<ErrorResponse><Error><Code>EntityAlreadyExists</Code></Error></ErrorResponse>`
+	}
+	f.roles[name] = roleTags(form)
 	if boundary := form.Get("PermissionsBoundary"); boundary != "" {
 		f.boundaries[name] = boundary
 	}

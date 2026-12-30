@@ -3,12 +3,14 @@ package gcp
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/drivers/rest"
 )
 
@@ -171,4 +173,61 @@ func (d *Driver) lanesCap(ctx context.Context, n names) (float64, error) {
 		return limit, nil
 	}
 	return -1, nil
+}
+
+var _ drivers.OwnerChecker = (*Driver)(nil)
+
+// ownerKeys are this cloud's labels for the shared tags the owner check reads.
+func ownerKeys() map[string]string {
+	return map[string]string{
+		drivercommon.TagEnvironment: TagEnvironment, drivercommon.TagOwner: TagOwner, drivercommon.TagProject: TagProject,
+	}
+}
+
+// CheckOwner reads whose the environment is, and writes nothing.
+func (d *Driver) CheckOwner(ctx context.Context, location drivers.Location, environment drivers.Environment) error {
+	_, _, err := d.owned(ctx, drivers.LocationRef{ID: location.Account + ":" + location.Region}, environment)
+	return err
+}
+
+// owned checks the environment's owner on the labels of the location's resources.
+func (d *Driver) owned(ctx context.Context, location drivers.LocationRef, environment drivers.Environment) (
+	drivercommon.Settled, names, error,
+) {
+	items, err := d.Inventory(ctx, location)
+	if err != nil {
+		return drivercommon.Settled{}, names{}, err
+	}
+	for _, item := range items {
+		for shared, own := range ownerKeys() {
+			item.Tags[shared] = item.Tags[own]
+		}
+	}
+	settled, err := drivercommon.Settle(items, environment, func(one drivers.Environment) string {
+		return EnvironmentID(location, one)
+	})
+	if err != nil {
+		return settled, names{}, err
+	}
+	n, err := namesOf(drivers.EnvironmentRef{Location: location, ID: settled.ID})
+	return settled, n, err
+}
+
+// claim puts the owner's labels beside the ones the environment's database carries, when the person claimed it. A
+// database not made yet is made with them.
+func (d *Driver) claim(ctx context.Context, settled drivercommon.Settled, n names) error {
+	for _, item := range settled.Held {
+		if !settled.Claim || item.Kind != KindDatabase {
+			continue
+		}
+		labels := maps.Clone(item.Tags)
+		for shared, own := range ownerKeys() {
+			delete(labels, shared)
+			if value, named := drivercommon.OwnerTags(settled.Environment)[shared]; named {
+				labels[own] = value
+			}
+		}
+		return d.setDatabase(ctx, n, doc{"userLabels": labels})
+	}
+	return nil
 }

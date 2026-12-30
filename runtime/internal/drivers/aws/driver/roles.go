@@ -3,9 +3,7 @@ package driver
 import (
 	"context"
 	"fmt"
-	"maps"
 	"net/url"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -186,12 +184,7 @@ func makeRole(ctx context.Context, client *call.Client, spec roleSpec, boundary 
 		fieldAction: {"CreateRole"}, fieldRole: {spec.name}, "AssumeRolePolicyDocument": {lambda.Trust(spec.service)},
 		"PermissionsBoundary": {boundary},
 	}
-	keys := slices.Sorted(maps.Keys(tags))
-	for at, key := range keys {
-		member := "Tags.member." + strconv.Itoa(at+1)
-		values.Set(member+".Key", key)
-		values.Set(member+".Value", tags[key])
-	}
+	tagMembers(values, tags)
 	if err := iamQuery(ctx, client, values, nil); err != nil && !call.Is(err, entityThere) {
 		return err
 	}
