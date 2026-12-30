@@ -208,18 +208,36 @@ func (h handler) run(ctx context.Context, c call) ([]Resource, string) {
 	if err != nil {
 		return nil, driverCode(err)
 	}
-	ref, err := driver.CreateLocation(ctx, drivers.Location{
+	place := drivers.Location{
 		Account: doc.Account, Region: doc.Region, Tags: map[string]string{TagLocation: doc.Location},
-	})
-	if err != nil || !h.attach {
-		return nil, codeOf(err)
 	}
-	environment, _ := named(doc, c.environment)
-	attached, err := driver.AttachEnvironment(ctx, ref, drivers.Environment{
-		Name: environment.Name, Company: h.o.Company, Tags: environmentTags(environment),
-	})
+	if h.attach {
+		return h.attachTo(ctx, driver, place, c)
+	}
+	_, err = driver.CreateLocation(ctx, place)
+	return nil, codeOf(err)
+}
+
+// attachTo attaches the call's environment, once the driver says it is this location's own, and keeps the attachment.
+func (h handler) attachTo(ctx context.Context, driver drivers.Driver, place drivers.Location, c call) (
+	[]Resource, string,
+) {
+	doc := c.signed.doc
+	asked, _ := named(doc, c.environment)
+	environment, err := h.environmentOf(doc, asked)
+	if err != nil {
+		return nil, chain.CodeStateNotWritable
+	}
+	if code := ownerCode(ctx, driver, place, environment); code != "" {
+		return nil, code
+	}
+	ref, err := driver.CreateLocation(ctx, place)
 	if err != nil {
 		return nil, chain.CodeLocationDriverFailed
+	}
+	attached, err := driver.AttachEnvironment(ctx, ref, environment)
+	if err != nil {
+		return nil, attachCode(err)
 	}
 	if h.o.Attached != nil && h.o.Attached.Mark(doc.Location, environment.Name,
 		Attachment{

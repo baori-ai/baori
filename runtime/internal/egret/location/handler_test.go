@@ -130,7 +130,7 @@ func (w world) signers(_ context.Context, bundle []byte, pt dsse.PayloadType) (s
 // request is a location request for staging and production, issued ten seconds ago and good for 200 seconds more.
 func request(nonce string) map[string]any {
 	return map[string]any{
-		"location": place, "account": "123456789012", "region": "eu-west-1",
+		"location": place, "account": "123456789012", "region": roleRegion,
 		"environments": []any{
 			map[string]any{fieldName: staging, Production: false},
 			map[string]any{fieldName: qa, Production: false},
@@ -231,7 +231,7 @@ func rigIn(t *testing.T, w world, names Namer, dir string, driver *fakeDriver) r
 	audit := &bytes.Buffer{}
 	o := Options{
 		Signers: w.signers, Driver: driver, Nonces: &NonceFiles{Dir: dir}, Audit: &AuditLog{W: audit},
-		Company: "acme", Names: names, Now: clockNow,
+		Company: testCompany, Names: names, Now: clockNow,
 		Limiter: &chain.Limiter{PerMinute: 1000, InFlight: 10, Clock: clock{now: clockNow}},
 	}
 	mux := http.NewServeMux()

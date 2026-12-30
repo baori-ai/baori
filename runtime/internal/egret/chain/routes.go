@@ -260,6 +260,8 @@ type Refused struct {
 	Status    int
 	Code      string
 	ChainCode string
+	// Sentence, when set, is said in place of the code's own: one that names what this refusal is about.
+	Sentence string
 }
 
 // Refuse gives the refusal a route answers for a code: a route code with the status its schema lists it under, a C10

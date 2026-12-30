@@ -57,21 +57,12 @@ func kinds() []string {
 	}
 }
 
-// SecretsPath is the secrets path of an environment, baori/<environment> (FR-8). It names the path, never the key
-// kept under it.
-func SecretsPath(environment string) string {
-	return "baori/" + environment
-}
-
-// answerOf is the answer of a call: the location always, and for an attach the environment's secrets path and the
-// names the driver's namer gives. A resource of an unknown kind, a name that is not a plain name (an ARN or any value
-// with a colon among them), and a repeat are dropped, so nothing but a name ever leaves.
+// answerOf is the answer of a call: the location always, and for an attach the names the driver's namer gives, the
+// environment's own secrets path among them. A resource of an unknown kind, a name that is not a plain name (an ARN or
+// any value with a colon among them), and a repeat are dropped, so nothing but a name ever leaves.
 func answerOf(location, environment string, names []Resource) Answer {
 	answer := Answer{Location: location, Environment: environment, Resources: []Resource{}}
 	answer.Resources = keep(answer.Resources, Resource{Kind: KindLocation, Name: location})
-	if environment != "" {
-		answer.Resources = keep(answer.Resources, Resource{Kind: KindSecretsPath, Name: SecretsPath(environment)})
-	}
 	for _, resource := range names {
 		answer.Resources = keep(answer.Resources, resource)
 	}

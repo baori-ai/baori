@@ -223,12 +223,14 @@
             }
           },
           "409": {
-            "description": "Another location or environment than the path, an expired request, or a request already used.",
+            "description": "Another location or environment than the path, an expired request, a request already used, an environment another application has, or one with no owner until a person claims it.",
             "x-baori-refusals": [
               "location-other-location",
               "location-other-environment",
               "location-request-expired",
-              "location-request-replayed"
+              "location-request-replayed",
+              "location-environment-shared",
+              "location-environment-unclaimed"
             ],
             "content": {
               "application/json": {
@@ -371,7 +373,7 @@
             }
           },
           "409": {
-            "description": "Another environment or server, an old sequence, over the plan limit, a pulled release, a release the release gate refuses, an environment not attached to the location, an action off the gate's list (pull, verify-image, start, replace, health, report), or a passing failure the next sync tries again.",
+            "description": "Another environment or server, an old sequence, over the plan limit, a pulled release, a release the release gate refuses, an environment not attached to the location or held by two, an action off the gate's list (pull, verify-image, start, replace, health, report), or a passing failure the next sync tries again.",
             "x-baori-refusals": [
               "desired-other-environment",
               "desired-other-server",
@@ -388,6 +390,7 @@
               "release-projection-differs",
               "release-image-not-target",
               "location-environment-not-attached",
+              "location-environment-shared",
               "action-off-list",
               "retry-next-sync"
             ],
@@ -509,7 +512,7 @@
           "name": {
             "type": "string",
             "pattern": "^[A-Za-z0-9._/-]{1,256}$",
-            "description": "The resource name, such as baori/staging for a secrets path. Never an ARN or a value."
+            "description": "The resource name, such as baori/baori-acme-staging-1f2e3d4c for a secrets path. Never an ARN or a value."
           }
         }
       },
@@ -589,6 +592,8 @@
               "production-author-unmatched",
               "production-policy-expired",
               "location-environment-not-attached",
+              "location-environment-shared",
+              "location-environment-unclaimed",
               "action-off-list",
               "retry-next-sync"
             ]

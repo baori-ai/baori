@@ -92,6 +92,20 @@
   },
   {
     "body": {
+      "code": "location-environment-shared",
+      "sentence": "Two locations hold this environment, so nothing was changed. Attach one of them under another environment name, then drop its old record as docs/drivers/aws.md says."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "location-environment-unclaimed",
+      "sentence": "This environment was made before environments had an owner. If it is yours, run baori deploy --claim-environment once. If not, attach under another environment name."
+    },
+    "status": 409
+  },
+  {
+    "body": {
       "code": "desired-outside-policy",
       "sentence": "Sign the desired state with a key the current trust policy lists, then send it again."
     },

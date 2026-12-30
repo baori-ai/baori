@@ -84,7 +84,7 @@ func TestAC33AProductionCallWithoutAPresentPersonIsRefused(t *testing.T) {
 	r.send(t, locations+place, w.bundle(t, person, request(nonce(4)))).is(t, http.StatusCreated, "")
 	r.send(t, attachPath+Production, w.bundle(t, person, request(nonce(5)))).is(t, http.StatusCreated, "")
 	got := r.driver.attached[0]
-	if got.Name != Production || got.Company != "acme" || got.Tags[TagProduction] != "true" ||
+	if got.Name != Production || got.Company != testCompany || got.Tags[TagProduction] != "true" ||
 		got.Tags[TagLogRetentionDays] != "90" {
 		t.Fatalf("the driver got %+v, want production with its retention", got)
 	}
@@ -196,6 +196,7 @@ func leakyNamer(secret func() string) Namer {
 			{Kind: KindRunDatabase, Name: environment.ID + "-db"},
 			{Kind: KindQueue, Name: environment.ID + "-queue"},
 			{Kind: KindDeadLetterQueue, Name: environment.ID + "-dlq"},
+			{Kind: KindSecretsPath, Name: "baori/" + environment.ID},
 			{Kind: KindSecretsPath, Name: "arn:aws:secretsmanager:eu-west-1:123456789012:secret:" + secret()},
 			{Kind: KindSecretsPath, Name: "baori/staging?value=" + secret()},
 			{Kind: "memory-key", Name: "mk"},
@@ -222,11 +223,11 @@ func TestAC35TheAnswerNamesCreatedResourcesOnly(t *testing.T) {
 	}
 	want := []Resource{
 		{KindLocation, place},
-		{KindSecretsPath, "baori/staging"},
 		{KindExecutionRole, "baori-env-staging-run"},
 		{KindRunDatabase, "baori-env-staging-db"},
 		{KindQueue, "baori-env-staging-queue"},
 		{KindDeadLetterQueue, "baori-env-staging-dlq"},
+		{KindSecretsPath, "baori/baori-env-staging"},
 	}
 	if answer.Location != place || answer.Environment != staging || !slices.Equal(answer.Resources, want) {
 		t.Fatalf("got %+v, want %v", answer, want)

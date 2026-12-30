@@ -236,7 +236,7 @@ void test('AC-02: location-request and location-upload pass their fixtures, and 
     environment: 'staging',
     resources: [
       { kind: 'execution-role', name: 'baori-staging-run' },
-      { kind: 'secrets-path', name: 'baori/staging' },
+      { kind: 'secrets-path', name: 'baori/baori-acme-staging-1f2e3d4c' },
       { kind: 'queue', name: 'baori-staging-runs' },
       { kind: 'dead-letter-queue', name: 'baori-staging-runs-dlq' },
     ],

@@ -83,6 +83,13 @@ const (
 	CodeLocationNotAttached = "location-environment-not-attached"
 )
 
+// The owner codes: two locations hold one environment, so neither may change it, and an environment made before
+// environments had an owner, which a person claims once.
+const (
+	CodeLocationShared    = "location-environment-shared"
+	CodeLocationUnclaimed = "location-environment-unclaimed"
+)
+
 // The two run codes the deploy route answers 409: an action off the gate's list (pull, verify-image, start, replace,
 // health, report), and a passing failure the next sync tries again. They are the codes egret.CodeActionOffList and
 // apply.CodeRetry name.
@@ -95,6 +102,7 @@ const (
 func GateCodes() []string {
 	return []string{
 		CodeLocationRoleMissing, CodeLocationRoleRefused, CodeLocationNotAttached, CodeActionOffList, CodeRetryNextSync,
+		CodeLocationShared, CodeLocationUnclaimed,
 	}
 }
 
@@ -113,7 +121,7 @@ func LocationDeployRoute() Route {
 	route.Codes[http.StatusConflict] = slices.Concat(route.Codes[http.StatusConflict], []string{
 		CodeReleaseDigestMismatch, CodeReleasePolicyUnknown, CodeReleaseOutsidePolicy, CodeReleaseWrongEnvironment,
 		CodeReleaseTestKeyScope, CodeReleaseRoad, CodeReleaseSequenceOlder, CodeReleaseProjectionDiffers,
-		CodeReleaseImageNotTarget, CodeLocationNotAttached, CodeActionOffList, CodeRetryNextSync,
+		CodeReleaseImageNotTarget, CodeLocationNotAttached, CodeLocationShared, CodeActionOffList, CodeRetryNextSync,
 	})
 	route.Codes[http.StatusBadGateway] = []string{CodeLocationDriverFailed}
 	return route
@@ -122,9 +130,10 @@ func LocationDeployRoute() Route {
 // LocationEnvironmentRoute is PUT /_baori/v1/locations/{location}/environments/{environment}, the attach route of
 // location-upload.json. Its Param is the environment; the location is the LocationParam path value.
 func LocationEnvironmentRoute() Route {
+	codes := locationCodes()
+	codes[http.StatusConflict] = append(codes[http.StatusConflict], CodeLocationShared, CodeLocationUnclaimed)
 	return Route{
-		Pattern: LocationEnvironmentPattern, Param: paramEnvironment, MaxBody: LocationMaxBody,
-		Codes: locationCodes(),
+		Pattern: LocationEnvironmentPattern, Param: paramEnvironment, MaxBody: LocationMaxBody, Codes: codes,
 	}
 }
 

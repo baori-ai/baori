@@ -233,6 +233,10 @@ func gateSentences() map[string]string {
 		CodeLocationNotAttached: "Attach the environment to this location first, then send the deploy again.",
 		CodeActionOffList: "Name only pull, verify-image, start, replace, health and report in the desired state. " +
 			"Nothing ran.",
+		CodeLocationShared: "Two locations hold this environment, so nothing was changed. Attach one of them under " +
+			"another environment name, then drop its old record as docs/drivers/aws.md says.",
+		CodeLocationUnclaimed: "This environment was made before environments had an owner. If it is yours, run baori " +
+			"deploy --claim-environment once. If not, attach under another environment name.",
 		CodeRetryNextSync: "Nothing changed. The next sync tries this release again.",
 	}
 }

@@ -213,6 +213,13 @@ and `baori:project`, the project that attached it. An attach reads them before i
 - An environment made before these tags names no owner. It is refused as `location-environment-unclaimed` until a
   person claims it once. An attachment the location gate recorded goes on under the id it kept.
 
+At the location gate the location is the application, so two locations never share an environment. A gate that attached
+one environment to two locations before this rule keeps a record for each, and a deploy to either is refused as
+`location-environment-shared`, naming both. To end it, attach one of them under another environment name, then delete that
+location's old record on the gate's volume. The record is the file `location-attached/<name>` in the gate's state
+directory, where `<name>` is the SHA-256, in hex, of the location, one zero byte and the environment. The other location
+keeps the environment, its runs and its secrets.
+
 The tags come from the tagging API and from the environment's own role, which that API does not list. They are never
 copied from the location's shared role.
 

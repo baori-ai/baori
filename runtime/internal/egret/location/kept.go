@@ -24,6 +24,8 @@ type Attachment struct {
 	Region        string `json:"region"`
 	LocationID    string `json:"location_id"`
 	EnvironmentID string `json:"environment_id"`
+	// Location names the location that holds the attachment. One kept before this field was added has none.
+	Location string `json:"location,omitempty"`
 }
 
 // Ref is the environment reference Driver.Deploy is called on.
@@ -35,7 +37,10 @@ func (a Attachment) Ref() drivers.EnvironmentRef {
 type Attached interface {
 	Mark(location, environment string, attachment Attachment) error
 	Of(location, environment string) (Attachment, bool, error)
+	Sharing(attachment Attachment) ([]Attachment, error)
 }
+
+const attachedFolder = "location-attached"
 
 // AttachedFiles is the Attached of the connector: each attachment in <Dir>/location-attached/<sha256 hex>, mode 0600.
 type AttachedFiles struct {
@@ -47,6 +52,7 @@ type AttachedFiles struct {
 func (a *AttachedFiles) Mark(location, environment string, attachment Attachment) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	attachment.Location = location
 	raw, err := json.Marshal(attachment)
 	if err == nil {
 		err = writeKept(a.path(location, environment), raw)
@@ -73,7 +79,7 @@ func (a *AttachedFiles) Of(location, environment string) (Attachment, bool, erro
 }
 
 func (a *AttachedFiles) path(location, environment string) string {
-	return filepath.Join(a.Dir, "location-attached", keyOf(location, environment))
+	return filepath.Join(a.Dir, attachedFolder, keyOf(location, environment))
 }
 
 // writeKept writes a kept file in one step: a 0600 file beside it, synced, then renamed over it, so a restart reads

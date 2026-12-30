@@ -152,7 +152,7 @@ func (h *deployHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	upload := digestOf(raw)
 	if was, done := h.memo.of(keyOf(location, environment)); done && was.Upload == upload {
-		answer(w, http.StatusOK, location, environment)
+		h.answer(w, http.StatusOK, location, environment)
 		return
 	}
 	c := &deployCall{location: location, upload: upload}
@@ -160,16 +160,26 @@ func (h *deployHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	inner.Body = io.NopCloser(bytes.NewReader(raw))
 	got := &captured{header: http.Header{}, status: http.StatusOK}
 	h.road.ServeHTTP(got, inner)
+	h.finish(w, c, got, environment)
+}
+
+// finish answers a call the desired road has judged: as the road did when the gate runner did not run or still waits,
+// else from the runner's outcome.
+func (h *deployHandler) finish(w http.ResponseWriter, c *deployCall, got *captured, environment string) {
 	switch {
 	case !c.ran || c.outcome.Pending:
 		got.replay(w)
 	case c.outcome.Code != "":
 		maps.Copy(w.Header(), got.header)
-		chain.WriteRefusal(w, outcomeRefusal(route, c.outcome.Code))
+		refused := outcomeRefusal(chain.LocationDeployRoute(), c.outcome.Code)
+		if c.sentence != "" {
+			refused.Sentence = c.sentence
+		}
+		chain.WriteRefusal(w, refused)
 	case c.repeat:
-		answer(w, http.StatusOK, location, environment)
+		h.answer(w, http.StatusOK, c.location, environment)
 	default:
-		answer(w, http.StatusCreated, location, environment)
+		h.answer(w, http.StatusCreated, c.location, environment)
 	}
 }
 
@@ -180,6 +190,7 @@ type deployCall struct {
 	ran      bool
 	repeat   bool
 	outcome  seams.Outcome
+	sentence string
 }
 
 type callKey struct{}
@@ -205,7 +216,7 @@ func (g gateRunner) Run(ctx context.Context, up seams.DesiredUpload) seams.Outco
 		c.repeat, c.outcome = true, seams.Outcome{Stage: seams.StageLive}
 		return c.outcome
 	}
-	c.outcome = g.deploy(ctx, c.location, up)
+	c.outcome = g.deploy(ctx, c, up)
 	if c.outcome.Stage == seams.StageLive && h.memo.put(key, live{Release: release, Upload: c.upload}) != nil {
 		c.outcome = failed(chain.CodeStateNotWritable)
 	}
@@ -215,19 +226,37 @@ func (g gateRunner) Run(ctx context.Context, up seams.DesiredUpload) seams.Outco
 	return c.outcome
 }
 
+// attachmentOf reads the attachment a deploy goes to, and gives the refusal code of one that is missing or whose
+// environment two locations hold (location-environment-shared).
+func (g gateRunner) attachmentOf(c *deployCall, environment string) (Attachment, string) {
+	attachment, attached, err := g.h.o.Attached.Of(c.location, environment)
+	switch {
+	case err != nil:
+		return attachment, chain.CodeStateNotWritable
+	case !attached:
+		return attachment, chain.CodeLocationNotAttached
+	}
+	sharing, err := g.h.o.Attached.Sharing(attachment)
+	switch {
+	case err != nil:
+		return attachment, chain.CodeStateNotWritable
+	case len(sharing) > 1:
+		c.sentence = sharedSentence(c.location, sharing)
+		return attachment, chain.CodeLocationShared
+	}
+	return attachment, ""
+}
+
 // deploy reads the attachment, builds the driver for this call, runs the pipeline over it and, when Deploy failed,
 // deploys the environment's last live release again with the same driver. A rollback that is not kept or does not go
 // live lists its release in refused_releases as location-driver-failed, so Egret is told the environment may be in
 // neither release.
-func (g gateRunner) deploy(ctx context.Context, location string, up seams.DesiredUpload) seams.Outcome {
-	h := g.h
+func (g gateRunner) deploy(ctx context.Context, c *deployCall, up seams.DesiredUpload) seams.Outcome {
+	h, location := g.h, c.location
 	environment := up.Desired.Environment
-	attachment, attached, err := h.o.Attached.Of(location, environment)
-	switch {
-	case err != nil:
-		return failed(chain.CodeStateNotWritable)
-	case !attached:
-		return failed(chain.CodeLocationNotAttached)
+	attachment, code := g.attachmentOf(c, environment)
+	if code != "" {
+		return failed(code)
 	}
 	driver, err := h.o.driverFor(ctx, Place{Location: location, Account: attachment.Account, Region: attachment.Region})
 	if err != nil {
@@ -282,6 +311,6 @@ func (c *captured) replay(w http.ResponseWriter) {
 }
 
 // answer answers a deploy with the location answer: 201 deployed, 200 a repeat of a deploy already done.
-func answer(w http.ResponseWriter, status int, location, environment string) {
-	write(w, status, answerOf(location, environment, nil))
+func (h *deployHandler) answer(w http.ResponseWriter, status int, location, environment string) {
+	write(w, status, answerOf(location, environment, h.o.secretsPathOf(location, environment)))
 }
