@@ -94,6 +94,8 @@ type Run struct {
 	Deadline time.Time `json:"deadline,omitzero"`
 	// Delivery is where the run's outcome is sent when it ends, nil when the caller asked for no delivery.
 	Delivery *Delivery `json:"delivery,omitempty"`
+	// Origin is what the run started on. A store keeps the one of the run's creation, whatever an update says.
+	Origin
 }
 
 // Finish names the step of a parked run that may finish, and who said so.
@@ -341,4 +343,13 @@ type Card struct {
 	State      string   `json:"state"`
 	Nudged     []string `json:"nudged,omitempty"`
 	ReplacedBy string   `json:"replacedBy,omitempty"`
+}
+
+// Origin is what a run started on, recorded once at its creation: the digest of the release, the version of the
+// function that ran it and the schema version of the store. All three are empty for a run that started where no
+// release is named, as on a server.
+type Origin struct {
+	ReleaseDigest   string `json:"releaseDigest,omitempty"`
+	FunctionVersion string `json:"functionVersion,omitempty"`
+	SchemaVersion   int    `json:"schemaVersion,omitempty"`
 }

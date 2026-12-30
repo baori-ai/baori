@@ -65,6 +65,8 @@ type kept struct {
 	room func() slice.Room
 	// tenant is the environment's tenant: every run the guard creates and every front desk key it writes carry it.
 	tenant string
+	// schema is the schema version the store is on, zero for one that keeps nothing.
+	schema int
 	// sealer seals what the store keeps of a run, its input and its working files; nil keeps them in clear.
 	sealer runfolder.Sealer
 }
@@ -146,6 +148,7 @@ type durable interface {
 	store.Store
 	sealable
 	monthSpend
+	Current() int
 	Memory(name string) *sqlstore.Memory
 	Knowledge(name string) *sqlstore.Knowledge
 }
@@ -160,7 +163,7 @@ func keptOf(s serving, opened durable, kind, name string) (kept, error) {
 	return kept{
 		Store: opened, records: opened.Memory(kind), knowledge: opened.Knowledge(kind),
 		kind: kind, name: name, months: opened, sealer: sealer,
-		room: roomIn(opened),
+		room: roomIn(opened), schema: opened.Current(),
 	}, nil
 }
 
@@ -372,5 +375,6 @@ func storeOf(s serving) store.Store {
 	if s.kept == nil {
 		return memory.New()
 	}
-	return s.kept.cards.Wrap(storewire.Tenanted(s.kept.Store, s.kept.tenant))
+	origin := storewire.OriginOf(envOf(s), s.kept.schema)
+	return s.kept.cards.Wrap(storewire.Originated(storewire.Tenanted(s.kept.Store, s.kept.tenant), origin))
 }

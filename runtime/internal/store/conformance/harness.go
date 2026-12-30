@@ -32,6 +32,7 @@ func Store(t *testing.T, h Harness) {
 func storeAll(t suite.T, h Harness) {
 	t.Helper()
 	kinds(t, h)
+	pinned(t, h)
 	races(t, h)
 	replay(t, h)
 	expiry(t, h)

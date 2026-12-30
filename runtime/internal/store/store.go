@@ -21,6 +21,8 @@ type Store interface {
 	CreateRun(Run) error
 	UpdateRun(Run) error
 	Runs(status string) ([]Run, error)
+	// PinnedRuns counts the runs that are not finished by the release they started on.
+	PinnedRuns() (PinnedRuns, error)
 	SaveStep(runID, path string, r StepResult) error
 	LoadRun(runID string) (Run, []StepResult, error)
 	// Step reads one step result of a run by its path, and only it; a missing run or step is not found.

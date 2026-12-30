@@ -20,6 +20,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/release"
 	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
@@ -37,7 +38,7 @@ const (
 const (
 	FunctionNameKey = "AWS_LAMBDA_FUNCTION_NAME"
 	// FunctionVersionKey is the published version of the function this invocation runs, which Lambda sets.
-	FunctionVersionKey = "AWS_LAMBDA_FUNCTION_VERSION"
+	FunctionVersionKey = release.VersionSetting
 	lambdaService      = "lambda"
 	InvocationHeader   = "X-Amz-Invocation-Type"
 	invocationEvent    = "Event"

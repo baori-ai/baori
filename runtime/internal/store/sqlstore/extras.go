@@ -358,3 +358,8 @@ func (s *Store) RunsAbout(subject string) ([]store.Run, error) {
 func (s *Store) TableParts() (*sql.DB, func(context.Context, bool, func(*sql.Tx) error) error, func(string) string) {
 	return s.db, s.tx, s.q
 }
+
+// PinnedRuns counts the runs that are not finished by the release they started on, inside the database.
+func (s *Store) PinnedRuns() (store.PinnedRuns, error) {
+	return s.searchDB().Pinned(s.ctx(), s.d.Field(releaseField))
+}

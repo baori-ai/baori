@@ -67,20 +67,20 @@ func changed(result sql.Result, err error, kind, id string) error {
 	return nil
 }
 
-// UpdateRun replaces a run's record. The tenant it was created under stays: an update never moves a run to another
-// tenant.
+// UpdateRun replaces a run's record. The tenant it was created under and what it started on stay. A run as it was
+// loaded carries both, so it is written with no read before it; any other takes them from its record first.
 func (s *Store) UpdateRun(run store.Run) error {
 	return s.tx(s.ctx(), false, func(tx *sql.Tx) error {
-		if err := s.keptTenant(tx, &run); err != nil {
+		if run.Tenant != "" {
+			err := s.replaceRun(tx, run, ` AND `+runsearch.Recorded(s.d.Field(releaseField))+` = ?`, run.ReleaseDigest)
+			if !errors.Is(err, store.ErrNotFound) {
+				return err
+			}
+		}
+		if err := s.keptCreation(tx, &run); err != nil {
 			return err
 		}
-		doc, err := s.encodeRun(run)
-		if err != nil {
-			return err
-		}
-		result, err := tx.ExecContext(s.ctx(), s.q(`UPDATE runs SET status = ?, doc = ?, plan = ? WHERE id = ?`),
-			run.Status, doc, string(run.Plan), run.ID)
-		return changed(result, err, "run", run.ID)
+		return s.replaceRun(tx, run, "")
 	})
 }
 

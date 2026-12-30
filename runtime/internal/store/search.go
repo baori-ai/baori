@@ -1,9 +1,11 @@
 package store
 
 import (
+	"cmp"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -194,4 +196,59 @@ func SortCodes(counts map[string]int) []CodeCount {
 		return strings.Compare(a.Code, b.Code)
 	})
 	return codes[:min(len(codes), MostCodes)]
+}
+
+// PinnedLimit is how many releases one read of the pinned runs names at most.
+const PinnedLimit = 100
+
+// PinnedRelease is one release with runs that are not finished: how many, and when the oldest started.
+type PinnedRelease struct {
+	Digest string
+	Runs   int
+	Oldest time.Time
+}
+
+// PinnedRuns is what the runs that are not finished need: each release they started on, the release of the oldest run
+// first, whether more were left out, and the runs that carry no release. It holds counts and times, never a run.
+type PinnedRuns struct {
+	Releases   []PinnedRelease
+	More       bool
+	Unrecorded PinnedRelease
+}
+
+// Unfinished lists the statuses of a run that still needs the release it started on.
+func Unfinished() []string {
+	return []string{RunRunning, RunWaiting, RunParked, RunQueued, RunHeld}
+}
+
+var releaseDigest = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+
+// IsReleaseDigest says whether a text is a release digest, sha256: and 64 hex digits.
+func IsReleaseDigest(text string) bool { return releaseDigest.MatchString(text) }
+
+// PinnedOf puts the counted releases in order, moves each that names no release digest under Unrecorded, and keeps at
+// most PinnedLimit.
+func PinnedOf(counted []PinnedRelease) PinnedRuns {
+	found := PinnedRuns{Releases: []PinnedRelease{}}
+	for _, one := range counted {
+		if IsReleaseDigest(one.Digest) {
+			found.Releases = append(found.Releases, one)
+			continue
+		}
+		found.Unrecorded.add(one)
+	}
+	slices.SortFunc(found.Releases, func(a, b PinnedRelease) int {
+		return cmp.Or(a.Oldest.Compare(b.Oldest), cmp.Compare(a.Digest, b.Digest))
+	})
+	if found.More = len(found.Releases) > PinnedLimit; found.More {
+		found.Releases = found.Releases[:PinnedLimit]
+	}
+	return found
+}
+
+func (p *PinnedRelease) add(one PinnedRelease) {
+	if p.Runs == 0 || one.Oldest.Before(p.Oldest) {
+		p.Oldest = one.Oldest
+	}
+	p.Runs += one.Runs
 }

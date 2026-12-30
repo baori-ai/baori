@@ -152,7 +152,7 @@ func TestAC85AsADirectInvokeAControlEventIsDone(t *testing.T) {
 		t.Fatalf("AC-85 the wake read the database %d times and answered %+v", g.reads, got)
 	}
 	pins := ask(gateevent.ReadPins, gateevent.SignerEgret).Pins
-	want := `"unrecorded":{"runs":2,"oldest_started_at":"2026-11-24T09:00:00Z"}`
+	want := `"unrecorded":{"oldest_started_at":"2026-11-24T09:00:00Z","runs":2}`
 	if !strings.Contains(string(pins), want) {
 		t.Fatalf("AC-85 the pins are %s, want %s", pins, want)
 	}

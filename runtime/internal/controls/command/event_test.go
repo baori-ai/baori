@@ -20,7 +20,7 @@ var errDown = errors.New("the store is down")
 // downStore is a store whose control state, or whose runs, cannot be read.
 type downStore struct {
 	*memory.Store
-	state, list, load bool
+	state, list, pins bool
 }
 
 func (d downStore) Control() (store.ControlState, error) {
@@ -37,11 +37,11 @@ func (d downStore) LapsedRuns(status string, now time.Time, after int64, limit i
 	return d.Store.LapsedRuns(status, now, after, limit)
 }
 
-func (d downStore) LoadRun(id string) (store.Run, []store.StepResult, error) {
-	if d.load {
-		return store.Run{}, nil, errDown
+func (d downStore) PinnedRuns() (store.PinnedRuns, error) {
+	if d.pins {
+		return store.PinnedRuns{}, errDown
 	}
-	return d.Store.LoadRun(id)
+	return d.Store.PinnedRuns()
 }
 
 func eventOn(t *testing.T, held downStore, control, signer string) (gateevent.Answer, error) {
@@ -98,10 +98,9 @@ func TestAnEventOnAStoreThatIsDownIsAnError(t *testing.T) {
 		held    downStore
 		control string
 	}{
-		"state":           {downStore{state: true}, gateevent.WakeDatabase},
-		"running count":   {downStore{list: true}, gateevent.RaiseStop},
-		"pins":            {downStore{list: true}, gateevent.ReadPins},
-		"the oldest runs": {downStore{load: true}, gateevent.ReadPins},
+		"state":         {downStore{state: true}, gateevent.WakeDatabase},
+		"running count": {downStore{list: true}, gateevent.RaiseStop},
+		"pins":          {downStore{pins: true}, gateevent.ReadPins},
 	} {
 		c.held.Store = seeded(t, 1)
 		if _, err := eventOn(t, c.held, c.control, gateevent.SignerPerson); !errors.Is(err, errDown) {
@@ -112,7 +111,7 @@ func TestAnEventOnAStoreThatIsDownIsAnError(t *testing.T) {
 
 func TestAnEmptyStoreHasNoWaitingRuns(t *testing.T) {
 	got, err := eventOn(t, downStore{Store: memory.New()}, gateevent.ReadPins, gateevent.SignerEgret)
-	if want := `{"contract_version":"1","releases":[],"more":false}`; err != nil || string(got.Pins) != want {
+	if want := `{"contract_version":"1","more":false,"releases":[]}`; err != nil || string(got.Pins) != want {
 		t.Fatalf("got %s, %v, want %s", got.Pins, err, want)
 	}
 }
