@@ -137,3 +137,9 @@ func (c *asked) answer(done did) contract.GateUploadOperationAnswer {
 	}
 	return answer
 }
+
+// lacksSentence names the one right the location's role is not granted.
+func lacksSentence(right string) string {
+	return "The role of this location is not granted " + right + ", so nothing was changed. Grant it as " +
+		"docs/drivers/aws.md says, then ask again. Deploy, wake and the emergency stop work without it."
+}

@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambda"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/rds"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 )
 
@@ -50,7 +51,7 @@ func Needed() []string {
 		"dynamodb:DescribeTable", "dynamodb:UpdateTimeToLive", "dynamodb:TagResource",
 		"secretsmanager:CreateSecret", "secretsmanager:DescribeSecret", "secretsmanager:TagResource",
 		"secretsmanager:DeleteSecret", "secretsmanager:RestoreSecret", "rds:CreateDBCluster", "rds:CreateDBInstance",
-		"rds:DescribeDBClusters",
+		"rds:DescribeDBClusters", modifyCluster,
 		"rds:AddTagsToResource", "sqs:CreateQueue", "sqs:GetQueueUrl", "sqs:SetQueueAttributes", "sqs:TagQueue",
 		"logs:CreateLogGroup", "logs:PutRetentionPolicy", "logs:TagResource", "scheduler:CreateScheduleGroup",
 		"scheduler:DeleteScheduleGroup", "scheduler:CreateSchedule", "scheduler:UpdateSchedule",
@@ -104,7 +105,8 @@ func (d *Driver) VerifyAccess(ctx context.Context, credentials drivers.Credentia
 
 // missingRights lists the Needed() actions the caller is not allowed, in Needed() order. The image and push rights
 // are simulated on the base image's repository, the one resource the scoped policy grants them on, when
-// BAORI_AWS_BASE_IMAGE names an ECR repository; every other plain right, ecr:GetAuthorizationToken among them, on "*".
+// BAORI_AWS_BASE_IMAGE names an ECR repository; rds:ModifyDBCluster on a cluster named baori-; every other plain
+// right, ecr:GetAuthorizationToken among them, on "*".
 func missingRights(ctx context.Context, identity lambda.IAM, probe boundaryProbe, region, repository string) (
 	drivers.Access, error,
 ) {
@@ -112,6 +114,12 @@ func missingRights(ctx context.Context, identity lambda.IAM, probe boundaryProbe
 	if err != nil {
 		return drivers.Access{}, err
 	}
+	atRest, err := identity.Denied(ctx, probe.role, []string{modifyCluster},
+		rds.ClusterARN(region, probe.account, rolesPrefix+"run-database"))
+	if err != nil {
+		return drivers.Access{}, err
+	}
+	denied = append(denied, atRest...)
 	bounded, err := simulated(ctx, identity.IAM, probe.role, probe.resource(region), BoundaryARN(probe.account),
 		boundedRights())
 	if err != nil {
@@ -126,15 +134,15 @@ func missingRights(ctx context.Context, identity lambda.IAM, probe boundaryProbe
 	return drivers.Access{Missing: missing, Extra: []string{}}, nil
 }
 
-// deniedPlain simulates every right but the bounded role writes: the image and push rights on the repository when one
-// is named, and the rest on every resource.
+// deniedPlain simulates every right but the bounded role writes and the one on the run databases: the image and push
+// rights on the repository when one is named, and the rest on every resource.
 func deniedPlain(ctx context.Context, identity lambda.IAM, role, repository string) ([]string, error) {
 	scoped := imageRights()
 	if repository == "" {
 		scoped = nil
 	}
 	plain := slices.DeleteFunc(Needed(), func(action string) bool {
-		return slices.Contains(boundedRights(), action) || slices.Contains(scoped, action)
+		return slices.Contains(boundedRights(), action) || slices.Contains(scoped, action) || action == modifyCluster
 	})
 	denied, err := identity.Denied(ctx, role, plain)
 	if err != nil || len(scoped) == 0 {

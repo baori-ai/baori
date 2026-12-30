@@ -35,7 +35,7 @@ func (d *Driver) stopping(environment drivers.EnvironmentRef, asked drivers.Aske
 	if err != nil {
 		return stopping{}, err
 	}
-	return stopping{name: n.function(), on: d.functions(n), asked: asked}, nil
+	return stopping{name: n.function(), on: lambda.Client{Call: d.guarded(n)}, asked: asked}, nil
 }
 
 // send invokes the function with one control event and reads what its guard did.

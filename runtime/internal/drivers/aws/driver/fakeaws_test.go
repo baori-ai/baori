@@ -55,6 +55,8 @@ type fakeAWS struct {
 	page int
 	// invoked answers an invoke of a function with its payload, as the function would; nil answers an empty object.
 	invoked func(payload []byte) (int, any)
+	// denied is a Query action the caller has no right to.
+	denied string
 }
 
 // opInvoke is an invoke of a function.

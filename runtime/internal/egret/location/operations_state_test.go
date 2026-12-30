@@ -153,3 +153,17 @@ func TestARequestWithNoOperationOrNoPlaceIsRefused(t *testing.T) {
 		t.Errorf("one location was named as shared: %v", got)
 	}
 }
+
+func TestAC93WithTheRightMissingTheGateRefusesSleepAloneAndNamesTheRight(t *testing.T) {
+	r := newOpsRig(t)
+	r.cloud.lacks = "rds:ModifyDBCluster"
+	refused := r.send(t, egretKey, r.ask(OpSleepSet))
+	refused.is(t, http.StatusBadGateway, chain.CodeLocationDriverFailed)
+	if text := string(refused.raw); !strings.Contains(text, "not granted rds:ModifyDBCluster") ||
+		strings.Contains(text, plantedSecret) {
+		t.Fatalf("AC-93 the gate answered %s", text)
+	}
+	r.send(t, egretKey, r.ask(OpDatabaseWake)).good(t)
+	r.send(t, egretKey, r.ask(OpStopRaise)).good(t)
+	r.called(t, callWake, "raise baori-env-staging")
+}

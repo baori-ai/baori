@@ -105,9 +105,9 @@ type PolicyDocument struct {
 // roles named baori-, the four rights that write a role's permissions only when the request names the baori-boundary
 // policy as its permissions boundary, an explicit deny on removing that boundary or editing that policy, the role pass
 // only to Lambda and the scheduler, the policy simulation only on the deployer's own role, the image and push rights
-// only on the base image's repository, and ecr:GetAuthorizationToken alone in its own statement on every resource,
-// which AWS requires. It refuses an input outside the account and a deployer role named baori-, which the role rights
-// would let rewrite its own policy.
+// only on the base image's repository, rds:ModifyDBCluster only on the clusters named baori-, and
+// ecr:GetAuthorizationToken alone in its own statement on every resource, which AWS requires. It refuses an input
+// outside the account and a deployer role named baori-, which the role rights would let rewrite its own policy.
 func ScopedPolicy(account, repositoryARN, deployerARN string) (string, error) {
 	return scopedPolicy(Needed(), account, repositoryARN, deployerARN)
 }
@@ -130,6 +130,7 @@ func scopedPolicy(actions []string, account, repositoryARN, deployerARN string) 
 		{Sid: "BaseImageRepository", Resource: repositoryARN},
 		{Sid: "Everything", Resource: everyResource},
 		{Sid: "RegistryAuthorizationToken", Resource: everyResource},
+		{Sid: "RunDatabaseSleep", Resource: "arn:aws:rds:*:" + account + ":cluster:" + rolesPrefix + "*"},
 	}
 	for _, action := range actions {
 		at, err := placed(action)
@@ -166,6 +167,8 @@ func placed(action string) (int, error) {
 		return 4, nil
 	case action == registryToken:
 		return 6, nil
+	case action == modifyCluster:
+		return 7, nil
 	case strings.HasPrefix(action, rolePrefix), strings.HasPrefix(action, imagePrefix),
 		!strings.Contains(action, ":"), strings.Contains(action, everyResource):
 		return 0, fmt.Errorf("%w: no statement places %q", ErrPolicy, action)

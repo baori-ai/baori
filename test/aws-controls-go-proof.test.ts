@@ -1,4 +1,4 @@
-// @obligation AC-85 AC-86 AC-87 AC-88 AC-89 AC-90 AC-92
+// @obligation AC-85 AC-86 AC-87 AC-88 AC-89 AC-90 AC-92 AC-93 AC-94
 import { test } from 'node:test'
 
 import { goProof } from './go-proofs/runner.js'
@@ -56,4 +56,24 @@ void test(
 void test(
   'AC-92: through a flood of refused calls the operator signs in, reads the controls and undoes the stop',
   goProof(lambda('TestAC92TheOperatorSignsInReadsAndUndoesTheStopThroughAFloodOfRefusedCalls')),
+)
+
+void test(
+  'AC-93: a sleep mode reads back as 0 with 300 seconds or 0.5, and without the right the sleep alone is refused',
+  goProof(
+    'internal/drivers/aws/rds/TestAC93EachSleepModeReadsBackAsZeroWithThePauseOrHalfAUnit',
+    driver('TestAC93WithTheRightMissingSetSleepAloneFailsAndNamesIt'),
+    driver('TestAC93TheRightIsOnBaorisOwnClustersAloneAndNoFunctionHoldsIt'),
+    'internal/egret/location/TestAC93WithTheRightMissingTheGateRefusesSleepAloneAndNamesTheRight',
+  ),
+)
+
+void test(
+  'AC-94: 20 wakes at once and one 59 seconds later send one statement, each answered within 5 seconds',
+  goProof(
+    driver('TestAC94TwentyWakesAndOneMoreSendOneStatementAndEachIsAnsweredWithinFiveSeconds'),
+    driver('TestAC94AWakeThatFailsAtOnceIsAnErrorAndTheNextOneIsSent'),
+    'internal/drivers/aws/waking/TestAC94ALateFailureIsToldToEachAskOfTheMinuteAndSendsNothingMore',
+    'internal/drivers/aws/waking/TestAC94TheStatementGoesOnWhenItsCallerHasGoneAndEachDatabaseHasItsOwn',
+  ),
 )

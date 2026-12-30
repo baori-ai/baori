@@ -37,6 +37,8 @@ type cloud struct {
 	fail  bool
 	hang  chan struct{}
 	half  drivers.StopHalves
+	// lacks is a right the cloud refuses the setting of the sleep for.
+	lacks string
 }
 
 func (d *cloud) did(ctx context.Context, name string, ref drivers.EnvironmentRef) error {
@@ -62,6 +64,9 @@ func (d *cloud) made() []string {
 }
 
 func (d *cloud) SetSleep(ctx context.Context, ref drivers.EnvironmentRef, mode string) error {
+	if d.lacks != "" {
+		return &drivers.MissingRightError{Right: d.lacks, Err: errors.New(plantedSecret)}
+	}
 	return d.did(ctx, mode, ref)
 }
 

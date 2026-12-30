@@ -44,13 +44,20 @@ func fault(w http.ResponseWriter, status int, code string) {
 	_, _ = w.Write([]byte(`<ErrorResponse><Error><Code>` + code + `</Code></Error></ErrorResponse>`))
 }
 
-func (f *fakeRDS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+func formOf(r *http.Request) url.Values {
 	body, _ := io.ReadAll(r.Body)
 	form, _ := url.ParseQuery(string(body))
+	return form
+}
+
+func (f *fakeRDS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	form := formOf(r)
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	action, id := form.Get("Action"), form.Get("DBClusterIdentifier")
-	f.calls = append(f.calls, action)
+	action, id, known := f.noted(w, form)
+	if !known {
+		return
+	}
 	switch action {
 	case "CreateDBCluster":
 		if _, there := f.clusters[id]; there {

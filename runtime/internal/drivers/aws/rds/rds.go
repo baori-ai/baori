@@ -50,6 +50,8 @@ const (
 	clusterAbsent = "DBClusterNotFoundFault"
 	writerThere   = "DBInstanceAlreadyExists"
 	on            = "true"
+	fieldLeast    = "ServerlessV2ScalingConfiguration.MinCapacity"
+	fieldIdle     = "ServerlessV2ScalingConfiguration.SecondsUntilAutoPause"
 	// StatusDeleting is the status of a cluster AWS is deleting; it still exists.
 	StatusDeleting = "deleting"
 )
@@ -111,9 +113,9 @@ func CreateValues(cluster Cluster) url.Values {
 		"EngineVersion": {EngineVersion}, "DatabaseName": {Database}, "MasterUsername": {MasterUser},
 		"ManageMasterUserPassword": {on}, "EnableHttpEndpoint": {on}, "StorageEncrypted": {on},
 		"CopyTagsToSnapshot": {on}, "DeletionProtection": {strconv.FormatBool(cluster.Production)},
-		"ServerlessV2ScalingConfiguration.MinCapacity":           {MinCapacity},
-		"ServerlessV2ScalingConfiguration.MaxCapacity":           {MaxCapacity},
-		"ServerlessV2ScalingConfiguration.SecondsUntilAutoPause": {SecondsUntilAutoPause},
+		fieldLeast: {MinCapacity},
+		"ServerlessV2ScalingConfiguration.MaxCapacity": {MaxCapacity},
+		fieldIdle: {SecondsUntilAutoPause},
 	}
 	tagged(values, cluster.Tags)
 	return values

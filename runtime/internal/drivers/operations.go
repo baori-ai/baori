@@ -66,3 +66,16 @@ type Stopper interface {
 	RaiseStop(ctx context.Context, environment EnvironmentRef, asked Asked) (StopHalves, error)
 	ReleaseStop(ctx context.Context, environment EnvironmentRef, asked Asked) (StopHalves, error)
 }
+
+// MissingRightError is an operation the cloud refused because the gate's role lacks one right, which it names.
+type MissingRightError struct {
+	Right string
+	Err   error
+}
+
+func (e *MissingRightError) Error() string {
+	return "the role of this location is not granted " + e.Right + ": " + e.Err.Error()
+}
+
+// Unwrap gives the refusal of the cloud.
+func (e *MissingRightError) Unwrap() error { return e.Err }

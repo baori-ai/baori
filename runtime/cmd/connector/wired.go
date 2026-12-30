@@ -17,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/assume"
 	awsdriver "github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/waking"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
@@ -218,6 +219,7 @@ func (w wiring) awsGate(env func(string) string, u *unblockParts) error {
 	if u.noImageKey = key.ID == ""; u.noImageKey {
 		_, _ = fmt.Fprintln(w.log, noImageKey)
 	}
+	asked := &waking.Board{}
 	aws, err := awsdriver.ForDeploy(env, key, credentialsEnv)
 	if err != nil {
 		return fmt.Errorf("the location driver could not start: %w", err)
@@ -225,7 +227,11 @@ func (w wiring) awsGate(env func(string) string, u *unblockParts) error {
 	u.driver, u.roleOf = aws, location.RoleDriver(assume.Role{
 		ARN: egret.Secret(env, assume.KeyRoleARN), ExternalID: egret.Secret(env, assume.KeyExternalID), Env: env,
 	}, func(assumed func(string) string) (drivers.Driver, error) {
-		return awsdriver.ForDeploy(assumed, key, credentialsEnv)
+		made, err := awsdriver.ForDeploy(assumed, key, credentialsEnv)
+		if made != nil {
+			made.WakingOn(asked)
+		}
+		return made, err
 	})
 	return nil
 }

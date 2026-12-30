@@ -3,6 +3,7 @@ package location
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"slices"
@@ -102,6 +103,8 @@ type asked struct {
 	attached    bool
 	sharing     []Attachment
 	auditGap    bool
+	// lacks is the right the cloud refused the operation for.
+	lacks *drivers.MissingRightError
 }
 
 // ServeHTTP checks, in this order: the path, the media type, the size, the signature, that the operation is offered,
@@ -272,6 +275,9 @@ func (h *operations) refuse(w http.ResponseWriter, c *asked, code string) {
 	if code == chain.CodeLocationShared && len(c.sharing) > 1 {
 		refused.Sentence = sharedSentence(c.location, c.sharing)
 	}
+	if c.lacks != nil {
+		refused.Sentence = lacksSentence(c.lacks.Right)
+	}
 	chain.WriteRefusal(w, refused)
 }
 
@@ -356,6 +362,7 @@ func (h *operations) effect(ctx context.Context, w http.ResponseWriter, c *asked
 		return do(ctx, driver, c, h.o.Now())
 	})
 	if err != nil {
+		_ = errors.As(err, &c.lacks)
 		h.refuse(w, c, attachCode(err))
 		return
 	}

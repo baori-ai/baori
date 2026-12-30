@@ -475,6 +475,14 @@ retry ladder leaves no schedule behind. Receivers dedupe on the `Baori-Delivery`
 
 **Existing installs must re-grant.** The function's role needs `lambda:PutFunctionConcurrency` and `lambda:DeleteFunctionConcurrency` on its own function, and the `baori-boundary` policy must allow both on `baori-*` functions. Replace the boundary with the output of `go run ./cmd/awspolicy --account <id> --boundary`, then attach the environment again. Until then the gate moves the capacity with its own rights, and the console's stop is held by the flag alone.
 
+## Sleep and wake of the run database
+
+A location gate sets how the run database of an environment rests, with `sleep.set`. `pause` sets the least capacity to 0 units with a pause after 300 idle seconds. `stay_awake` sets it to 0.5 units, so the database never pauses and always costs that half unit. Neither moves the largest capacity, and neither keeps a warm copy of the function.
+
+`run_database.wake` and `console.wake` have the environment's own guard read the run database once, which resumes a paused one. The answer comes within 5 seconds and says `waking` or `awake`; it does not wait for the resume. More asks within 60 seconds, or while one is on its way, send nothing. A wake changes no capacity, writes no run and leaves an emergency stop as it is. The connector keeps the last ask in memory, so a connector that restarts sends one more.
+
+**Existing installs must re-grant for `sleep.set`.** The scoped policy holds `rds:ModifyDBCluster` on the clusters named `baori-*` alone. Replace the granted policy with the output of `go run ./cmd/awspolicy`. Until then `sleep.set` is refused and the answer names the right; deploy, wake and the emergency stop go on. The function's own role never holds it.
+
 ## The rights the customer grants
 
 `driver.Needed()` in `runtime/internal/drivers/aws/driver/setup.go` is every AWS action the driver calls, and

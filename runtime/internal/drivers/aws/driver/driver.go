@@ -19,6 +19,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/s3"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/secrets"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/waking"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 )
@@ -68,6 +69,7 @@ type Config struct {
 type Driver struct {
 	cfg         Config
 	credentials func(string) string
+	board       *waking.Board
 }
 
 var _ drivers.Driver = (*Driver)(nil)
@@ -96,7 +98,7 @@ func New(cfg Config) (*Driver, error) {
 	if cfg.Log == nil {
 		cfg.Log = slog.Default()
 	}
-	return &Driver{cfg: cfg, credentials: read}, nil
+	return &Driver{cfg: cfg, credentials: read, board: &waking.Board{}}, nil
 }
 
 func (d *Driver) client(region, host, service string) *call.Client {
