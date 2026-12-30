@@ -17,10 +17,17 @@ import { chatBlock, installedFiles } from './connectors/package-support.js'
 const HELP = 'Open the vendor dashboard, then Developers, then API keys, and copy a test key.'
 
 /** A project with a chat connector package, one chat connection missing its key and one plan. */
-function shop(options: { help?: string; plan?: unknown; connections?: string[] }) {
+function shop(options: {
+  help?: string
+  plan?: unknown
+  connections?: string[]
+  block?: object
+  desk?: object
+}) {
   const root = mkdtempSync(join(tmpdir(), 'baori-docker-doctor-'))
   const block = {
     ...chatBlock(),
+    ...options.block,
     ...(options.help === undefined ? {} : { test_key_help: options.help }),
   }
   const files = installedFiles({ '@acme/baori-connector-chat': block })
@@ -34,6 +41,7 @@ function shop(options: { help?: string; plan?: unknown; connections?: string[] }
     settings: {},
     env: [{ setting: 'key', key: 'CHAT_KEY', fallback: false }],
     hosts: ['api.example'],
+    ...options.desk,
   }
   writeFileSync(
     join(root, '.baori/connections.json'),
@@ -151,6 +159,45 @@ void test('AC-206: printDoctor heads the table by the mode and prints no fakes h
     const fakes = keep(root)
     printDoctor(report, fakes, 'fakes')
     assert.equal(fakes.lines[0]?.includes('for information only'), true)
+  } finally {
+    drop()
+  }
+})
+
+// @obligation AC-13
+void test('AC-13: a grey MCP connection prints the test key help of the package that backs it, and no other', () => {
+  const backed = {
+    driver: 'mcp',
+    settings: { package: '@acme/baori-connector-chat', url: 'https://mcp.example' },
+  }
+  const helpLines = (desk: object): string[] => {
+    const { root, drop } = shop({ help: HELP, connections: ['desk:read'], desk })
+    try {
+      const lines = doctorLines(doctorReport({ root, mode: 'live', environment: {} }))
+      return lines.filter((line) => line.includes('Test key'))
+    } finally {
+      drop()
+    }
+  }
+  assert.deepEqual(helpLines(backed), [`  Test key: ${HELP}`])
+  const other = {
+    ...backed,
+    settings: { ...backed.settings, package: '@acme/baori-connector-other' },
+  }
+  assert.deepEqual(helpLines(other), [])
+})
+
+// @obligation AC-13
+void test('AC-13: an account that fails its shape is called misshapen by doctor, never missing', () => {
+  const block = { accountField: 'locationId' }
+  const { root, drop } = shop({ block, desk: { settings: { account: '<location id>' } } })
+  try {
+    assert.throws(
+      () => doctorReport({ root, mode: 'live', environment: {} }),
+      (error: Error) =>
+        error.message ===
+        'Connection desk in config/connections.ts has an account that is not a plain vendor id: give the locationId of the account, 1 to 64 letters, digits, hyphens or underscores.',
+    )
   } finally {
     drop()
   }

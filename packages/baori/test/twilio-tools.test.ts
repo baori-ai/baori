@@ -10,7 +10,7 @@ import {
   accountInput,
   accountSettings,
   requireAccount,
-} from '../src/connectors/package/package-allow.js'
+} from '../src/connectors/package/package-account.js'
 import { toolsOfPackage } from '../src/connectors/package/package-tools.js'
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
@@ -70,8 +70,11 @@ void test('AC-41: a package whose paths name an account needs a plain account se
   requireAccount(unfixed, 'twilio', {})
   assert.throws(() => {
     requireAccount(unfixed, 'twilio', { account: '<account sid>' })
-  }, /needs account/u)
-  for (const bad of [{}, { account: 'AC1/../x' }, { account: 42 }]) {
+  }, /has an account that is not a plain vendor id/u)
+  assert.throws(() => {
+    requireAccount(block, 'twilio', { account: 'AC1/../x' })
+  }, /has an account that is not a plain vendor id/u)
+  for (const bad of [{}, { account: 42 }]) {
     assert.throws(() => {
       requireAccount(block, 'twilio', bad)
     }, /needs account/u)
