@@ -22,6 +22,7 @@ The first release with a public install that works.
 - `egret_access.end` ends Egret's access to a location gate: it wakes each run database once, leaves it as a person chose or pausing when idle, and then refuses every operation of Egret's key. Only a present person gives it back, with `egret_access.restore`. A gate that attached environments before this version needs that once.
 - Console sign-in works on AWS Lambda: the issuer's redirect reaches the browser, and the way back is checked against the address the browser used.
 - `baori key:presence` reads the public key of this device from the installed presence helper into the file `baori deploy --presence-key` takes. The trust policy now records where the helper says the key sits, and a key in software is refused for production. An installed helper that others can change is never started.
+- The source of a Mac presence helper is in `helpers/presence/mac`: a key in the Secure Enclave that asks for Touch ID or the password of the Mac for each signature and shows what is signed. It is not released yet: it needs Baori's Apple signature first.
 - A clean-machine check installs and walks the packed release on Linux and macOS before it is published, and again from npm after it.
 
 ## 0.1.1, 17 December 2026

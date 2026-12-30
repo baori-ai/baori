@@ -116,6 +116,7 @@ void test('AC-115: a helper with no such key and one whose device failed each ge
   const says: Readonly<Record<string, readonly [string, RegExp]>> = {
     'no-key': ['signer-helper-no-key', /baori key:presence/u],
     'device-failed': ['signer-helper-device-failed', /unlock it or connect it again/u],
+    'timed-out': ['signer-helper-timeout', /60 seconds without your confirmation/u],
   }
   for (const [code, [refusal, sentence]] of Object.entries(says)) {
     const at = await bench()

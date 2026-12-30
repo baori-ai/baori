@@ -4,7 +4,7 @@ Validated against the manifests on 3 November 2026 (`package.json`, the workspac
 
 ## In one paragraph
 
-Baori is an npm workspaces monorepo with two languages. TypeScript is what developers write agents in (the SDK, the contract, the living view, the demo). Go is the runtime, the guard, which runs the compiled plan. The two meet at the contract: three JSON Schemas in `packages/contract/schema/`.
+Baori is an npm workspaces monorepo with two languages. TypeScript is what developers write agents in (the SDK, the contract, the living view, the demo). Go is the runtime, the guard, which runs the compiled plan. One exception to the two languages: the Mac presence helper in `helpers/presence/mac` is a small Swift program, as only Apple's own frameworks reach the Secure Enclave and Touch ID. The two meet at the contract: three JSON Schemas in `packages/contract/schema/`.
 
 ## Languages and toolchains
 

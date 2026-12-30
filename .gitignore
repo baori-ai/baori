@@ -59,3 +59,6 @@ packages/*/.paqad/
 runtime/.paqad/
 # A plain `go build` in runtime/cmd/standinegret leaves this binary; never committed.
 /runtime/cmd/standinegret/standinegret
+
+# A plain swift build of the Mac presence helper leaves this folder; never committed.
+/helpers/presence/mac/.build/

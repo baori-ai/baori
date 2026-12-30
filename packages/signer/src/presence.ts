@@ -18,6 +18,7 @@ import {
   signerHelperNoKey,
   signerHelperReply,
   signerHelperTestBuild,
+  signerHelperTimeout,
   type SignerRefusal,
 } from './errors.ts'
 import type { ProjectRef, Signer, SignerScheme } from './types.ts'
@@ -134,6 +135,7 @@ const refusals: ReadonlyMap<string, () => SignerRefusal> = new Map([
   ['cancelled', signerCancelled],
   ['no-key', signerHelperNoKey],
   ['device-failed', signerHelperDeviceFailed],
+  ['timed-out', signerHelperTimeout],
 ])
 
 /** What a reply that says no means to the person; a code Baori does not know is a reply it cannot read. */
