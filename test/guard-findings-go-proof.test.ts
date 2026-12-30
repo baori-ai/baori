@@ -5,6 +5,7 @@ import { goProof } from './go-proofs/runner.js'
 const approval = (name: string): string => `internal/store/approval/${name}`
 const server = (name: string): string => `internal/server/${name}`
 const connector = (name: string): string => `internal/connector/${name}`
+const mcp = (name: string): string => `internal/mcp/${name}`
 const deploy = (name: string): string => `cmd/deploy/${name}`
 
 void test(
@@ -28,4 +29,17 @@ void test(
 void test(
   'AC-20: a 403 that names a missing scope or a forbidden record states that cause, not the credentials',
   goProof(connector('TestAC20A403NamingAScopeOrARecordStatesThatCauseAndNotTheCredentials')),
+)
+
+void test(
+  'AC-21: a run past the wait cap is followed by polling alone to its output (acceptance test 15)',
+  goProof(server('TestAC21ASlowRunIsFollowedByPollingAloneToItsOutput')),
+)
+
+void test(
+  'AC-22: a task keeps the times of its run and is forgotten at its ttl, the run untouched',
+  goProof(
+    mcp('TestAC22ATaskKeepsItsTimesAndIsForgottenAtItsTTL'),
+    server('TestAC22AnOutlivedTaskLeavesItsRunUntouched'),
+  ),
 )

@@ -5,9 +5,12 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/keys"
+	"github.com/baori-ai/baori/runtime/internal/mcp"
+	"github.com/baori-ai/baori/runtime/internal/stream/streamtest"
 )
 
 const (
@@ -86,4 +89,44 @@ func TestABadInputOverHTTPOrMCPStartsNoRun(t *testing.T) {
 	expect(t, "http input outside the schema", s.call("/support/refunds", s.keys.desk, "{}").status, http.StatusBadRequest)
 	expect(t, "http body not JSON", s.call("/support/refunds", s.keys.desk, "{").status, http.StatusBadRequest)
 	expect(t, "mcp input outside the schema", s.call(mcpPath, s.keys.desk, callTool("{}")).status, http.StatusBadRequest)
+}
+
+// @obligation AC-21
+// TestAC21ASlowRunIsFollowedByPollingAloneToItsOutput proves the polling half of acceptance test 15: a client calls a
+// run longer than the 25 second wait cap as a task, then only polls tasks/get until it reads completed, and
+// tasks/result gives the run's output. The times it reads are the run's, the same on each poll.
+func TestAC21ASlowRunIsFollowedByPollingAloneToItsOutput(t *testing.T) {
+	c := newCallerSite(t)
+	task := c.mcpTask(t)
+	asked := map[string]any{taskField: task[taskField]}
+	poll := func() map[string]any { return resultOf(t, c.mcp(t, "tasks/get", asked)) }
+	for range 4 {
+		c.clock.Advance(10 * time.Second)
+		if got := poll(); got["status"] != mcp.TaskWorking || got["createdAt"] != task["createdAt"] {
+			t.Fatalf("a run past the wait cap reads %v, want working since %v", got, task["createdAt"])
+		}
+	}
+	close(c.release)
+	streamtest.Within(t, "the task completed", func() bool { return poll()["status"] == mcp.TaskCompleted })
+	done := resultOf(t, c.mcp(t, "tasks/result", asked))
+	text := done["content"].([]any)[0].(map[string]any)["text"].(string)
+	if done["isError"] != false || decoded[started](t, text).Output[answerField] != 42.0 {
+		t.Fatalf("tasks/result gave %v", done)
+	}
+}
+
+// @obligation AC-22
+// TestAC22AnOutlivedTaskLeavesItsRunUntouched proves the guard forgets a task at its ttl while its run goes on and is
+// still read on the run API.
+func TestAC22AnOutlivedTaskLeavesItsRunUntouched(t *testing.T) {
+	c := newCallerSite(t)
+	asked := map[string]any{taskField: c.mcpTask(t)[taskField]}
+	c.clock.Advance(time.Hour)
+	if refused := c.mcp(t, "tasks/get", asked)["error"]; refused == nil {
+		t.Fatal("a task at its ttl was answered")
+	}
+	got := c.send(http.MethodGet, "/api/runs/"+asked[taskField].(string), "", "")
+	if got.status != http.StatusOK || !strings.Contains(got.body, `"status":"running"`) {
+		t.Fatalf("the run of an outlived task reads %d %s", got.status, got.body)
+	}
 }

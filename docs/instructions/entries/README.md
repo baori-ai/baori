@@ -54,7 +54,7 @@ A call with no `Idempotency-Key` header starts a new run. A caller that may retr
 
 `POST /mcp` speaks MCP (JSON-RPC 2.0, protocol `2025-06-18`, or `2025-11-25` with tasks for a client that asks for it). `tools/list` shows only the agents routed `mcp` that the presented key may run; `tools/call` starts a run and answers its id, checked against the key like any http call.
 
-A client on `2025-11-25` may call a tool as a task: `tools/call` with `task` answers the task at once, its id the run id; `tasks/get` reads the run's status card from the front desk; `tasks/result` gives the tool result once the run ends, and a run still going at the wait cap is answered with an error naming the task and its follow links. A client on `2025-06-18` gets the run id and its follow links.
+A client on `2025-11-25` may call a tool as a task: `tools/call` with `task` answers the task at once, its id the run id; `tasks/get` reads the run's status card from the front desk, with when the run was created and last moved on; `tasks/result` gives the tool result once the run ends, and a run still going at the wait cap is answered with an error naming the task and its follow links. A task lives one hour from the start of its run, the `ttl` every task states, whatever `ttl` the call asked for; after it the task is unknown over MCP while the run goes on and stays readable on `GET /api/runs/<runId>`. A client on `2025-06-18` gets the run id and its follow links.
 
 ## Waiting for the output
 

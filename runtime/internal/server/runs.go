@@ -15,7 +15,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/waitdue"
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/events"
-	"github.com/baori-ai/baori/runtime/internal/mcp"
 	"github.com/baori-ai/baori/runtime/internal/proxied"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -70,15 +69,21 @@ func (s *Server) MayReadRun(r *http.Request, runID string) bool {
 }
 
 func (s *Server) readable(r *http.Request, runID string) (store.Run, bool) {
+	run, _, readable := s.readableSteps(r, runID)
+	return run, readable
+}
+
+// readableSteps is a run the caller may read, with what each of its steps left behind.
+func (s *Server) readableSteps(r *http.Request, runID string) (store.Run, []store.StepResult, bool) {
 	who, found := r.Context().Value(callerKey{}).(caller)
 	if !found {
 		who = caller{verdict: s.options.Door.Identify(s.callOf(r))}
 	}
-	run, _, err := s.options.Store.LoadRun(runID)
+	run, steps, err := s.options.Store.LoadRun(runID)
 	if err != nil || !who.verdict.Passed() || !s.mayRead(who, run) {
-		return store.Run{}, false
+		return store.Run{}, nil, false
 	}
-	return run, true
+	return run, steps, true
 }
 
 func (s *Server) readRun(w http.ResponseWriter, r *http.Request) {
@@ -141,27 +146,12 @@ func (s *Server) guardRead(w http.ResponseWriter, r *http.Request, runID string)
 
 // waitFor holds a caller of a way in that sent Prefer: wait until its run finishes, within the cap, and gives the
 // finished run. A webhook never waits: its vendor wants an answer at once.
-//
-// An MCP task status read gives the run as it stands at once, read from its status card on the front desk, or no run
-// when the caller may not read it.
 func (s *Server) waitFor(r *http.Request, runID string) (store.Run, bool) {
-	if mcp.Probing(r.Context()) {
-		return s.standing(r, runID), true
-	}
 	if !s.callerWaits(r) {
 		return store.Run{}, false
 	}
 	most, _ := s.waiter.Asked(r)
 	return s.waiter.Wait(r.Context(), runID, most)
-}
-
-func (s *Server) standing(r *http.Request, runID string) store.Run {
-	run, readable := s.readable(r, runID)
-	if !readable || s.waiter == nil {
-		return run
-	}
-	card, _ := s.waiter.Status(runID)
-	return card
 }
 
 // callerWaits says a caller of a way in sent Prefer: wait and will be held for its run; a webhook never is.
