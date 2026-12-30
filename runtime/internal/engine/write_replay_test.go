@@ -127,6 +127,7 @@ func refunded(untrusted bool, cost *events.Cost) executeFunc {
 	}
 }
 
+// @obligation AC-31
 func TestAWriteDoneBeforeACrashIsSentOnceAndItsRunCompletes(t *testing.T) {
 	cases := []struct {
 		name, sent, saved, output string
@@ -158,6 +159,7 @@ func TestAWriteDoneBeforeACrashIsSentOnceAndItsRunCompletes(t *testing.T) {
 	}
 }
 
+// @obligation AC-33
 func TestAReplayedAnswerStaysUntrustedAndItsCostIsCountedOnce(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		cost := &events.Cost{Money: &plan.Money{Amount: 0.25, Currency: fakeEUR}}
@@ -172,6 +174,7 @@ func TestAReplayedAnswerStaysUntrustedAndItsCostIsCountedOnce(t *testing.T) {
 	})
 }
 
+// @obligation AC-33
 func TestAReplayedSlowWriteWaitsOnItsOwnTicketUnderTheSameOperation(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		ticket := parks(b)
@@ -194,6 +197,7 @@ func TestAReplayedSlowWriteWaitsOnItsOwnTicketUnderTheSameOperation(t *testing.T
 	})
 }
 
+// @obligation AC-37
 func TestASlowWritePastItsTicketDeadlineIsSentAgainAfterAReplay(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		ticket := parks(b)
@@ -210,6 +214,7 @@ func TestASlowWritePastItsTicketDeadlineIsSentAgainAfterAReplay(t *testing.T) {
 	})
 }
 
+// @obligation AC-34
 func TestADoneWriteIsReplayedOnlyForItsOwnRunPathAndInput(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		executeScript(b, "1042", refunded(false, nil))
@@ -240,6 +245,7 @@ func (b *bench) doneUnanswered(steps ...string) (runID, operation string) {
 	return runID, loop.ActionID(runID, refundPath)
 }
 
+// @obligation AC-35
 func TestADoneWriteWithNoKeptAnswerParksAndAPersonGivesItsOutput(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		executeScript(b, "1042", refunded(false, nil))
@@ -269,6 +275,7 @@ func TestADoneWriteWithNoKeptAnswerParksAndAPersonGivesItsOutput(t *testing.T) {
 	})
 }
 
+// @obligation AC-35
 func TestADoneWriteAPersonSaysDidNotHappenIsStillNeverSentAgain(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		executeScript(b, "1042", refunded(false, nil))
@@ -288,6 +295,7 @@ func TestADoneWriteAPersonSaysDidNotHappenIsStillNeverSentAgain(t *testing.T) {
 	})
 }
 
+// @obligation AC-33
 func TestAnAnswerAnOlderGuardKeptWithoutItsTrustComesBackUntrusted(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		executeScript(b, "1042", refunded(false, nil))

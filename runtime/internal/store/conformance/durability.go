@@ -105,19 +105,19 @@ func eraseHolds(t suite.T, h Harness) {
 
 func keptAnswers(t suite.T, h Harness) {
 	t.Helper()
-	t.Run("45 a write done before a crash is met again with its whole answer", func(t suite.T) {
+	t.Run("45 AC-32 a write done before a crash is met again with its whole answer", func(t suite.T) {
 		durable(t, h)
 		answerSurvives(t, h.Fresh(t.Testing()), h.Crash)
 	})
-	t.Run("46 a write done before a reopen is met again with its whole answer", func(t suite.T) {
+	t.Run("46 AC-32 a write done before a reopen is met again with its whole answer", func(t suite.T) {
 		durable(t, h)
 		answerSurvives(t, h.Fresh(t.Testing()), h.Reopen)
 	})
-	t.Run("47 a done write with no answer takes one answer once and never reads as failed", func(t suite.T) {
+	t.Run("47 AC-32 a done write with no answer takes one answer once and never reads as failed", func(t suite.T) {
 		answeredLater(t, fresh(t, h))
 	})
 	for _, by := range []string{"", "customer:d1", "case:c1"} {
-		t.Run("48 erasing by "+eraseRoad(by)+" leaves no kept answer", func(t suite.T) {
+		t.Run("48 AC-36 erasing by "+eraseRoad(by)+" leaves no kept answer", func(t suite.T) {
 			answerErased(t, fresh(t, h), by)
 		})
 	}

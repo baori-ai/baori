@@ -76,6 +76,7 @@ func expectReconciled(b *bench, runID string) {
 	b.expectValidStream(runID)
 }
 
+// @obligation AC-38
 func TestALostAnswerTheToolFindsDoneCompletesTheRunWithOneSend(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		runID, w := b.lostWrite(says(store.OpDone), asksWrite, afterStep)
@@ -88,6 +89,7 @@ func TestALostAnswerTheToolFindsDoneCompletesTheRunWithOneSend(t *testing.T) {
 	})
 }
 
+// @obligation AC-38
 func TestTheToolIsAskedOnlyAfterTheSameIdRetry(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		runID, w := b.lostWrite(says(store.OpDone), asksAfterRetry, afterStep)
@@ -97,6 +99,7 @@ func TestTheToolIsAskedOnlyAfterTheSameIdRetry(t *testing.T) {
 	})
 }
 
+// @obligation AC-39
 func TestALostAnswerTheToolCannotSettleParksTheRunAndOpensNoFallback(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -131,6 +134,7 @@ func TestALostAnswerTheToolCannotSettleParksTheRunAndOpensNoFallback(t *testing.
 	}
 }
 
+// @obligation AC-40
 func TestAStepThatDeclaresNoReconcileIsNotAsked(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		runID, w := b.lostWrite(says(store.OpDone), refundNoIdempotency, afterStep)
@@ -139,6 +143,7 @@ func TestAStepThatDeclaresNoReconcileIsNotAsked(t *testing.T) {
 	})
 }
 
+// @obligation AC-41
 func TestACrashRightAfterReconcileReplaysTheAnswerAndAsksNoMore(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		executeScript(b, "1042", noAnswer)
@@ -205,6 +210,7 @@ func TestAWriteSentBeforeACrashAsksItsToolWhenTheRunComesBack(t *testing.T) {
 	})
 }
 
+// @obligation AC-40
 func TestALiveConnectorWriteParksWithoutAskingTheWorker(t *testing.T) {
 	inBubble(t, func(b *bench) {
 		onConnectorEngine(b, engine.ModeLive, &calling{err: errors.New("connection tracker: the server gave no answer")})
