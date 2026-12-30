@@ -1,14 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import {
-  modelsFormat,
-  walkPlan,
-  type Connections,
-  type Model,
-  type Models,
-  type Plan,
-} from '@baori/contract'
+import { modelsFormat, walkPlan, type Connections, type Model, type Models } from '@baori/contract'
 
 import {
   embeddingUndeclared,
@@ -23,13 +16,7 @@ import {
 } from '../errors/config/models.js'
 import type { ModelEntry, ModelSpecs } from './define-models.js'
 import type { ModelDriver, OpenModel } from './registry.js'
-
-/** One built agent: its plan and the module folder its prompt files are read from. */
-interface PlannedAgent {
-  readonly agent: string
-  readonly plan: Plan
-  readonly folder: string
-}
+import { skillText, type PlannedAgent } from './skill/skill-text.js'
 
 /** What compiling the models reads: config/models.ts, the installed drivers, the connections and the plans. */
 export interface ModelsInput {
@@ -73,6 +60,12 @@ function modelOf(input: ModelsInput, name: string, entry: ModelEntry): Model {
   }
 }
 
+function promptText(one: PlannedAgent, path: string, prompt: string): string {
+  const file = join(one.folder, prompt)
+  if (!existsSync(file)) throw promptMissing(one.agent, path, prompt)
+  return readFileSync(file, 'utf8')
+}
+
 function checkAgent(one: PlannedAgent, models: Models): [string, string][] {
   const prompts: [string, string][] = []
   const budget = one.plan.budget?.run?.money?.currency
@@ -93,10 +86,12 @@ function checkAgent(one: PlannedAgent, models: Models): [string, string][] {
         price: clash.price.currency,
         budget,
       })
-    if (step.prompt === undefined) return
-    const file = join(one.folder, step.prompt)
-    if (!existsSync(file)) throw promptMissing(one.agent, path, step.prompt)
-    prompts.push([step.step, readFileSync(file, 'utf8')])
+    const { prompt, skill } = step
+    const texts = [
+      ...(skill === undefined ? [] : [skillText(one, path, skill)]),
+      ...(prompt === undefined ? [] : [promptText(one, path, prompt)]),
+    ]
+    if (texts.length > 0) prompts.push([step.step, texts.join('\n\n')])
   })
   return prompts
 }

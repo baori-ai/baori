@@ -29,6 +29,12 @@ export const models = defineModels({
 
 With `config/models.ts` present, each of these stops the build with a sentence that says the fix: a model name no entry answers, a driver no installed `@baori/model-*` package declares, a model id the driver does not declare (a `-latest` alias never is), a connection not declared with that driver, a price in a currency other than the agent's run budget currency, and a prompt file missing from the module folder. A project with no `config/models.ts` builds as before and runs on fakes only.
 
+## Skills
+
+An AI step can name a skill in `agent.yaml`, as `skill: refund-replies@1.0.0`. The skill is `skills/refund-replies/SKILL.md` in the agent's module folder, beside `prompts/`, in the open Agent Skills form: `name` and `description` in the head, the version under `metadata` in quotes, then the text. `baori make:skill` writes one.
+
+The build puts the text of the skill before the step's prompt in `.baori/models.json`, so it is part of the built image and nothing is loaded while an agent runs. The guard counts it like any other prompt text, so it is in what a call reserves of the budget. Another version than the named one, or no file, stops the build and names the skill, also in a project with no `config/models.ts`. The plan holds the name and the version only.
+
 ## baori dev --live
 
 `baori dev --live` checks that every model connection the agents grant is green, and stops before starting anything when one is grey, naming the connection and its env key. It prints each live model per name in fallback order, each run budget with its currency, and that tools stay on fakes. Only the guard receives the key; the worker and its sealed child never do. The view's badge says: live models, real tokens, tools on fakes.

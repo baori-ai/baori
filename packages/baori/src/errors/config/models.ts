@@ -72,6 +72,46 @@ export function promptMissing(agent: string, step: string, prompt: string): Buil
   )
 }
 
+export function skillBadReference(agent: string, step: string, skill: string): BuildError {
+  return new BuildError(
+    'skill-bad-reference',
+    `${agent} names the skill ${skill} for step ${step}, which is not a name and a version. Write it ` +
+      'as <name>@<version>, such as refund-replies@1.0.0.',
+  )
+}
+
+export function skillMissing(
+  agent: string,
+  step: string,
+  { skill, file }: { skill: string; file: string },
+): BuildError {
+  return new BuildError(
+    'skill-missing',
+    `${agent} names the skill ${skill} for step ${step}, and its module folder holds no ${file}. Make it ` +
+      'with baori make:skill, or name a skill that is there.',
+  )
+}
+
+export function skillOtherVersion(
+  agent: string,
+  step: string,
+  { skill, file, found }: { skill: string; file: string; found: string },
+): BuildError {
+  return new BuildError(
+    'skill-other-version',
+    `${agent} names the skill ${skill} for step ${step}, and ${file} is version ${found}. Read what ` +
+      'changed, then name that version, or put the named one back.',
+  )
+}
+
+export function skillUnreadable(file: string, why: string): BuildError {
+  return new BuildError(
+    'skill-unreadable',
+    `Baori cannot read the skill ${file}: ${why}. It starts with a --- block that holds name, ` +
+      "description and metadata.version, such as version: '1.0.0', and its text follows.",
+  )
+}
+
 export function modelsOutsideFile(file: string): BuildError {
   return new BuildError(
     'models-outside-file',

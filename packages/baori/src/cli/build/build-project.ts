@@ -17,6 +17,7 @@ import { modelDrivers } from '../../models/registry.js'
 import { checkStorageDrivers, storageDrivers } from '../../store/storage-drivers.js'
 import { checkMeaning } from '../../store/knowledge-meaning.js'
 import { compileModels } from '../../models/compile-models.js'
+import { checkSkills } from '../../models/skill/skill-text.js'
 import { writeConfigFiles, writeModelsFile, writeToolsFile } from './config-files.js'
 import { projectTools, type BuildSeams } from './connectors.js'
 import { checkEnvIgnored, ensureIgnored } from './gitignore.js'
@@ -65,17 +66,19 @@ function modelsOf(
   config: ConfigCompiled,
   plans: readonly { agent: string; plan: Plan }[],
 ): Models | undefined {
-  if (config.models === undefined) return undefined
   const { root } = project
+  const agents = plans.map((one) => ({
+    ...one,
+    folder: resolve(dirname(resolve(root, project.manifestFile(one.agent))), '..', '..'),
+  }))
+  agents.forEach(checkSkills)
+  if (config.models === undefined) return undefined
   checkMeaning(plans, storageDrivers(root))
   return compileModels({
     specs: config.models,
     drivers: modelDrivers(root),
     connections: config.connections,
-    agents: plans.map((one) => ({
-      ...one,
-      folder: resolve(dirname(resolve(root, project.manifestFile(one.agent))), '..', '..'),
-    })),
+    agents,
   })
 }
 
