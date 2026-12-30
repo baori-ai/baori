@@ -331,3 +331,8 @@
   margin: 0;
   padding: 0;
 }
+
+/* The picture and the rail are laid out by their parent; the wrapper only takes them out of reach. */
+.stage-picture {
+  display: contents;
+}

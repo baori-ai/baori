@@ -81,6 +81,82 @@ void test('AC-14: F presents the story 16:9 on black, the bar fades when idle an
   }
 })
 
+const presenterButton = (page: Page) =>
+  page.getByRole('button', { name: 'Presenter mode', exact: true })
+
+/** Everything Tab reaches in one full cycle: whether it sits in the player, and its own words. */
+const tabCycle = async (page: Page): Promise<readonly string[]> => {
+  const reached: string[] = []
+  for (let at = 0; at < 60; at += 1) {
+    await page.keyboard.press('Tab')
+    const held = await page.evaluate(() => {
+      const active = document.activeElement
+      if (active === null || active === document.body) return ''
+      const place = active.closest('.player') === null ? 'outside' : 'player'
+      return `${place}: ${active.getAttribute('aria-label') ?? active.textContent}`
+    })
+    if (held !== '' && held === reached[0]) return reached
+    if (held !== '') reached.push(held)
+  }
+  throw new Error(`Tab never came round: ${reached.join(', ')}`)
+}
+
+for (const width of [1440, 1024]) {
+  void test(`AC-5: presenter mode takes the sidebar away and Tab stays in the player (${String(width)})`, async () => {
+    const { page, done } = await openReplay()
+    try {
+      await page.setViewportSize({ width, height: 900 })
+      await page.keyboard.press('ArrowRight')
+      await captionIs(page, story.beats[1]?.caption ?? '')
+      await page.locator('.console-side a').first().focus()
+      await presenterButton(page).evaluate((button) => {
+        ;(button as HTMLButtonElement).click()
+      })
+      assert.equal(await presenting(page), 1)
+      assert.equal(await page.locator('.console-side').count(), 0)
+      assert.equal((await page.locator('[data-app]').boundingBox())?.x, 0)
+      assert.equal((await page.getByRole('main').boundingBox())?.x, 0)
+      assert.equal(
+        await presenterButton(page).evaluate((button) => button === document.activeElement),
+        true,
+        'the focus of the sidebar moved to the presenter button',
+      )
+      const reached = await tabCycle(page)
+      assert.ok(reached.length > 3)
+      assert.deepEqual(
+        reached.filter((held) => !held.startsWith('player: ')),
+        [],
+      )
+      await page.keyboard.press('Escape')
+      await page.locator('.console-side').waitFor()
+      assert.equal(await presenting(page), 0)
+      await captionIs(page, story.beats[1]?.caption ?? '')
+    } finally {
+      await done()
+    }
+  })
+}
+
+void test('AC-6: with full screen refused the sidebar is still away and axe finds nothing', async () => {
+  const { page, done } = await opened(browser, { runs: [finishedRow], events: refundEvents() })
+  try {
+    await onTitle(page, 'run_done', TITLE)
+    await page.evaluate(() => {
+      ;(document.activeElement as HTMLElement | null)?.blur()
+    })
+    await page.evaluate(() => {
+      document.documentElement.requestFullscreen = () => Promise.reject(new TypeError('no'))
+    })
+    await page.keyboard.press('f')
+    assert.equal(await presenting(page), 1)
+    assert.equal(await page.evaluate(() => document.fullscreenElement), null)
+    assert.equal(await page.locator('.console-side').count(), 0)
+    assert.deepEqual(await axeViolations(page), [])
+  } finally {
+    await done()
+  }
+})
+
 void test('AC-14: the Presenter mode button presents and says it is pressed', async () => {
   const { page, done } = await openReplay()
   try {

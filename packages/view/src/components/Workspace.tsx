@@ -80,36 +80,47 @@ const playerOf = ({ story, presenter, save }: AppModel): ReactNode =>
     />
   )
 
+/** A stored story on the big screen is only watched: its picture takes no focus, so Tab stays in the player. */
+const watchedOnly = ({ presenter, story }: AppModel): boolean =>
+  presenter.on && story.player !== undefined
+
 const stageOf = (model: AppModel, parts: readonly Part[] | undefined): ReactNode => {
   const { state, dispatch, graph, sentences, spot } = model
   if (graph === undefined) return null
   const rail = railOf(model, parts)
+  const still = watchedOnly(model)
   return (
     <div className={rail === null ? 'stage-wrap' : 'stage-wrap has-rail'}>
       <div className="stage-room">
-        <Stage
-          graph={graph}
-          run={state.run}
-          live={!state.streamGone && !state.guardGone}
-          onOpen={opener(dispatch)}
-          onExpand={expander(dispatch)}
-          panel={state.panel}
-          sentences={sentences}
-          spot={model.technical.on ? undefined : spot}
-          next={nextOf(model)}
-          reel={model.reel}
-          playing={model.story.playing}
-          parts={parts}
-        />
-        {state.panel === undefined ? (
-          <Shelves
+        <div className="stage-picture" inert={still}>
+          <Stage
+            graph={graph}
             run={state.run}
-            rehearsal={model.reel !== undefined || state.run.mode !== 'live'}
+            live={!state.streamGone && !state.guardGone}
+            onOpen={opener(dispatch)}
+            onExpand={expander(dispatch)}
+            panel={state.panel}
+            sentences={sentences}
+            spot={model.technical.on ? undefined : spot}
+            next={nextOf(model)}
+            reel={model.reel}
+            playing={model.story.playing}
+            parts={parts}
           />
-        ) : null}
+          {state.panel === undefined ? (
+            <Shelves
+              run={state.run}
+              rehearsal={model.reel !== undefined || state.run.mode !== 'live'}
+            />
+          ) : null}
+        </div>
         {overlaysOf(model)}
       </div>
-      {rail}
+      {rail === null ? null : (
+        <div className="stage-picture" inert={still}>
+          {rail}
+        </div>
+      )}
     </div>
   )
 }

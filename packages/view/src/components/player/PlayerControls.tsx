@@ -17,6 +17,19 @@ export interface PlayerControlsProps {
   readonly save?: Saving | undefined
 }
 
+const PresenterButton = ({ presenter }: Pick<PlayerControlsProps, 'presenter'>): ReactElement => (
+  <button
+    type="button"
+    className="player-word"
+    data-presenter-button="yes"
+    aria-pressed={presenter.on}
+    onClick={presenter.toggle}
+  >
+    <Icon name="present" />
+    Presenter mode
+  </button>
+)
+
 export const PlayerControls = (props: PlayerControlsProps): ReactElement => {
   const { player, decision, presenter } = props
   return (
@@ -44,15 +57,7 @@ export const PlayerControls = (props: PlayerControlsProps): ReactElement => {
       >
         Real time
       </button>
-      <button
-        type="button"
-        className="player-word"
-        aria-pressed={presenter.on}
-        onClick={presenter.toggle}
-      >
-        <Icon name="present" />
-        Presenter mode
-      </button>
+      <PresenterButton presenter={presenter} />
       {props.save === undefined ? null : <SaveStory save={props.save} />}
     </div>
   )
