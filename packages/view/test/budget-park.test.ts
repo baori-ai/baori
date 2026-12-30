@@ -115,6 +115,7 @@ void test('AC-68: an estimate nobody knows says why and shows no amount, and an 
     'What the rest costs is unknown: the cost of the work so far is not known.',
   )
   assert.equal(said(), 'What the rest costs is unknown.')
+  assert.equal(said('constructor'), 'What the rest costs is unknown.')
   assert.ok(
     card({ estimate: { cost: {}, itemsLeft: 9 } }).includes('What the rest costs is unknown.'),
   )
