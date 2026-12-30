@@ -1,4 +1,4 @@
-// @obligation AC-46 AC-47 AC-49 AC-50
+// @obligation AC-46 AC-47 AC-49 AC-50 AC-72 AC-73
 import { test } from 'node:test'
 
 import { goProof } from './go-proofs/runner.js'
@@ -35,4 +35,14 @@ void test(
     connector('TestAC50AnImageKeyThatCannotBeReadStopsTheStart'),
     gate('TestAC50TheImageKeyRefusalsHaveTheirOwnCodesAndRollNothingBack'),
   ),
+)
+
+void test(
+  'AC-72: an upload goes live only at the location it was signed for, and one that names none nowhere',
+  goProof(gate('TestAC72AnUploadGoesLiveOnlyAtTheLocationItWasSignedFor')),
+)
+
+void test(
+  'AC-73: a plain server refuses a desired state that names a location',
+  goProof('internal/egret/road/TestAC73APlainServerRefusesADesiredStateThatNamesALocation'),
 )

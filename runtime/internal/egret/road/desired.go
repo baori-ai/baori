@@ -46,7 +46,8 @@ type DesiredOptions struct {
 	// Walls keep each environment's releases apart (I23 rule 4): a test environment over its daily quota or with
 	// every slot busy is refused at once and never holds up production. Nil applies none.
 	Walls *gate.Walls
-	// Check is the mounting route's own check, run beside the server's and before the sequence. Nil checks nothing.
+	// Check is the mounting route's own check, run beside the server's and before the sequence. Nil is a plain server,
+	// which refuses a desired state that names a location.
 	Check   seams.DesiredCheck
 	Now     seams.Now
 	Limiter *chain.Limiter
@@ -82,8 +83,8 @@ type desiredBody struct {
 // ServeHTTP checks, in this order and before anything is stored: the path environment, the media type, the body's
 // shape, the desired state's signature under a key of the current policy (desired-outside-policy), its closed shape
 // (a body carrying company_state is bad-bundle), that it names the path environment and this server
-// (desired-other-environment, desired-other-server), the mounting route's own check, that its release was not pulled
-// (desired-release-pulled), and a sequence strictly above the last for the environment (desired-old-sequence). Then
+// (desired-other-environment, desired-other-server), the location or the mounting route's own check, that its release
+// was not pulled (desired-release-pulled), and a sequence strictly above the last for the environment (desired-old-sequence). Then
 // the plan limits apply, progress reads received, and the upload goes to the runner. A live run answers 201, a
 // production release waiting for its Go live confirmation 202, and a refused run 409 with the runner's code.
 func (h desiredHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -197,7 +198,8 @@ func (h desiredHandler) signedBy(r *http.Request, body desiredBody, bundle, payl
 
 // names gives the refusal of a desired state that names another environment or another server than this one, or
 // nothing when it names both and the mounting route's own check has nothing against it. A server that does not know its
-// own id takes none.
+// own id takes none. A route with no check of its own is a plain server's, which refuses a desired state for a location
+// gate (desired-other-location).
 func (h desiredHandler) names(ctx context.Context, desired egret.DesiredState, environment string) string {
 	if desired.Environment != environment {
 		return chain.CodeDesiredOtherEnvironment
@@ -207,6 +209,9 @@ func (h desiredHandler) names(ctx context.Context, desired egret.DesiredState, e
 	}
 	if h.o.Check != nil {
 		return h.o.Check(ctx, desired)
+	}
+	if desired.Location != "" {
+		return chain.CodeDesiredOtherLocation
 	}
 	return ""
 }

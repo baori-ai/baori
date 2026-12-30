@@ -80,14 +80,21 @@ func (r *deployRig) mount() {
 	r.mux.Handle(chain.LocationDeployPattern, r.handler)
 }
 
-// upload is a desired upload for staging, signed by the person's key, with these actions.
+// upload is a desired upload for staging in place, signed by the person's key, with these actions.
 func (r deployRig) upload(t *testing.T, n int, sequence int64, actions ...egret.Action) []byte {
+	t.Helper()
+	return r.uploadFor(t, place, n, sequence, actions...)
+}
+
+// uploadFor is an upload that names a location, or none.
+func (r deployRig) uploadFor(t *testing.T, location string, n int, sequence int64, actions ...egret.Action) []byte {
 	t.Helper()
 	if actions == nil {
 		actions = []egret.Action{egret.ActionPull, egret.ActionVerifyImage, egret.ActionReplace, egret.ActionHealth}
 	}
 	desired := egret.DesiredState{
-		Environment: staging, Server: server, ReleaseDigest: release(n), Registry: registry, ImageDigest: image(n),
+		Environment: staging, Server: server, Location: location, ReleaseDigest: release(n),
+		Registry: registry, ImageDigest: image(n),
 		ImagePayload: base64.StdEncoding.EncodeToString([]byte("payload")), ImageSignature: "signature",
 		Actions: actions, ContractVersion: egret.ContractVersion, Freshness: egret.Freshness{Sequence: sequence},
 		TrustedRootRef: r.ref,

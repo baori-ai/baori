@@ -105,6 +105,7 @@ func (r *keyRig) upload(t *testing.T, sequence int64) []byte {
 	t.Helper()
 	image := r.signer.Image(t, gateRepository, drivertest.Digest(1))
 	doc := desiredDoc(r.first, r.server, sequence, releaseOne)
+	doc["location"] = placeName
 	doc["registry"], doc["image_digest"] = image.Repository, image.Digest
 	doc["image_payload"] = base64.StdEncoding.EncodeToString(image.Payload)
 	doc["image_signature"] = string(image.Signature)

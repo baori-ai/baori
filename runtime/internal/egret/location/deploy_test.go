@@ -258,3 +258,40 @@ func TestAC50TheImageKeyRefusalsHaveTheirOwnCodesAndRollNothingBack(t *testing.T
 		t.Fatalf("AC-50 Driver.Deploy ran %v, want %v", r.deploy.deployed(), want)
 	}
 }
+
+// An upload for one location, sent first to another behind the same connector and then to its own, is refused at the
+// other with nothing deployed and no sequence taken, and the same bytes succeed once at its own. One that names no
+// location is refused at both, in both orders, also when an older connector kept it as the live upload.
+//
+// @obligation AC-72
+func TestAC72AnUploadGoesLiveOnlyAtTheLocationItWasSignedFor(t *testing.T) {
+	r := newDeployRig(t, nil)
+	const other = "berlin"
+	attachment := Attachment{LocationID: "123456789012:eu-west-1", EnvironmentID: "baori-env-berlin"}
+	if err := r.attached.Mark(other, staging, attachment); err != nil {
+		t.Fatal(err)
+	}
+	otherPath := locations + other + "/environments/staging/desired"
+	body := r.upload(t, 1, 5)
+	for range 2 {
+		r.send(t, otherPath, body).is(t, http.StatusConflict, chain.CodeDesiredOtherLocation)
+	}
+	r.recorder.has(t, staging, release(1), chain.CodeDesiredOtherLocation)
+	r.send(t, stagingPath, body).is(t, http.StatusCreated, "")
+	r.send(t, stagingPath, body).is(t, http.StatusOK, "")
+	r.send(t, otherPath, body).is(t, http.StatusConflict, chain.CodeDesiredOtherLocation)
+	for i, paths := range [][]string{{otherPath, stagingPath}, {stagingPath, otherPath}} {
+		none := r.uploadFor(t, "", 2, int64(6+i))
+		for _, path := range paths {
+			r.send(t, path, none).is(t, http.StatusConflict, chain.CodeDesiredOtherLocation)
+		}
+	}
+	kept := r.uploadFor(t, "", 1, 9)
+	if err := r.handler.memo.put(keyOf(place, staging), live{Release: release(1), Upload: digestOf(kept)}); err != nil {
+		t.Fatal(err)
+	}
+	r.send(t, stagingPath, kept).is(t, http.StatusConflict, chain.CodeDesiredOtherLocation)
+	if want := []string{image(1)}; !slices.Equal(r.deploy.deployed(), want) {
+		t.Fatalf("AC-72 Driver.Deploy ran %v, want once %v", r.deploy.deployed(), want)
+	}
+}

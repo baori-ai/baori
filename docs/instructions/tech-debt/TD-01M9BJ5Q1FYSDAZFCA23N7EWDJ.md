@@ -3,7 +3,7 @@ id: "TD-01M9BJ5Q1FYSDAZFCA23N7EWDJ"
 title: "Gate deploy route: signed upload does not name its location"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "packages/contract/schema/location-upload.json"
   - "runtime/internal/egret/location/deploy.go"
@@ -16,7 +16,7 @@ session: "76f836f3-9f53-4084-af47-4c41624e043a"
 created_at: "2026-12-08T19:30:32.043Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Fixed by change 01MB37BD0HW1KNX762YG2NNEKX: the signed desired state names its location, a gate refuses one that names another or none with desired-other-location before the sequence and before a repeat, a plain server refuses one that names any, and baori release --location signs it (TestAC72AnUploadGoesLiveOnlyAtTheLocationItWasSignedFor)."
 ---
 
 ## What

@@ -64,8 +64,7 @@ func TestAC26ALiveReleaseThatCannotBeKeptIsRefused(t *testing.T) {
 
 // @obligation AC-26
 // AC-26: an upload deployed to one location and replayed to another location the same environment is attached under
-// is refused desired-old-sequence: the attachment is read by location and environment and the sequence is one per
-// environment, so Driver.Deploy ran once.
+// is refused desired-other-location, as it names the first, so Driver.Deploy ran once.
 func TestAC26AnUploadReplayedToAnotherLocationIsRefused(t *testing.T) {
 	r := newDeployRig(t, nil)
 	if err := r.attached.Mark("eu-other", staging, Attachment{Account: "210987654321", Region: roleRegion}); err != nil {
@@ -74,7 +73,7 @@ func TestAC26AnUploadReplayedToAnotherLocationIsRefused(t *testing.T) {
 	body := r.upload(t, 1, 1)
 	r.send(t, stagingPath, body).is(t, http.StatusCreated, "")
 	r.send(t, locations+"eu-other/environments/"+staging+"/desired", body).is(t, http.StatusConflict,
-		chain.CodeDesiredOldSequence)
+		chain.CodeDesiredOtherLocation)
 	if len(r.deploy.images) != 1 || r.deploy.refs[0].ID != stagingRef {
 		t.Fatalf("Driver.Deploy ran on %v, want once on the first location's environment", r.deploy.refs)
 	}

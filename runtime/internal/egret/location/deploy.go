@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"io"
 	"maps"
@@ -132,8 +133,8 @@ type deployHandler struct {
 // environment's last live release again, the pinned rollback, and answers location-driver-failed; a rollback that
 // fails too lists its release in refused_releases as location-driver-failed. A repeat of the release live now in that
 // environment of that location answers 200 with the first outcome and deploys nothing. The attachment is read by
-// location and environment, and the desired road's sequence is one per environment, so an upload replayed to another
-// location is refused desired-old-sequence.
+// location and environment, and an upload signed for another location, or for none, is refused desired-other-location
+// before its sequence is taken and before a repeat is answered.
 func NewDeployHandler(o DeployOptions) http.Handler {
 	o.Options = defaults(o.Options)
 	if files, ok := o.Attached.(*AttachedFiles); ok && o.Dir == "" {
@@ -164,7 +165,7 @@ func (h *deployHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	upload := digestOf(raw)
-	if was, done := h.memo.of(keyOf(location, environment)); done && was.Upload == upload {
+	if was, done := h.memo.of(keyOf(location, environment)); done && was.Upload == upload && isFor(raw, location) {
 		h.answer(w, http.StatusOK, location, environment)
 		return
 	}
@@ -174,6 +175,19 @@ func (h *deployHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	got := &captured{header: http.Header{}, status: http.StatusOK}
 	h.road.ServeHTTP(got, inner)
 	h.finish(w, c, got, environment)
+}
+
+// isFor says whether an upload's desired state names the location. It is read before the signature is checked, so it
+// only decides whether a repeat may be answered from what is kept; any other upload goes to the road, which refuses it.
+func isFor(raw []byte, location string) bool {
+	var upload struct {
+		Desired struct {
+			Payload []byte `json:"payload"`
+		} `json:"desired"`
+	}
+	var desired egret.DesiredState
+	return json.Unmarshal(raw, &upload) == nil && json.Unmarshal(upload.Desired.Payload, &desired) == nil &&
+		desired.Location == location
 }
 
 // finish answers a call the desired road has judged: as the road did when the gate runner did not run or still waits,
@@ -211,14 +225,22 @@ type callKey struct{}
 // gateRunner is the seams.DesiredRunner the desired road hands a verified upload to on the deploy route.
 type gateRunner struct{ h *deployHandler }
 
-// Check refuses every deploy of a gate with no image key, before the road takes the upload's sequence, so the same
-// upload can be sent again once the key is set.
+// Check refuses an upload signed for another location or for none (desired-other-location), then every deploy of a gate
+// with no image key. Both come before the road takes the upload's sequence, so the same upload still works at its own
+// location, and here once the key is set.
 func (g gateRunner) Check(ctx context.Context, desired egret.DesiredState) string {
 	c, ok := ctx.Value(callKey{}).(*deployCall)
-	if !ok || !g.h.o.NoImageKey {
+	switch {
+	case !ok:
+		return chain.CodeStateNotWritable
+	case desired.Location != c.location:
+		c.outcome = failed(chain.CodeDesiredOtherLocation)
+	case g.h.o.NoImageKey:
+		c.outcome = failed(chain.CodeGateImageKeyMissing)
+	default:
 		return ""
 	}
-	c.ran, c.outcome = true, failed(chain.CodeGateImageKeyMissing)
+	c.ran = true
 	if g.h.o.Releases != nil {
 		g.h.o.Releases.RefusedRelease(desired.Environment, desired.ReleaseDigest, c.outcome.Code)
 	}
