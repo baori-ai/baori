@@ -75,12 +75,13 @@ func (r *runner) checkpointed(
 	}, nil
 }
 
-// slices is the run's slice policy, clamped so an in-order loop gets one lane: the guard's, else the plan's profile's.
+// slices is the run's slice policy, clamped so an in-order loop gets one lane: the policy the guard was
+// given, else the plan's profile on the host's dials.
 func (r *runner) slices() slice.Policy {
 	if r.e.options.Slices != nil {
 		return slice.Clamp(r.e.options.Slices)
 	}
-	return slice.Clamp(slice.ForPlan(r.top.Profile))
+	return slice.Clamp(r.e.options.Dials.ForPlan(r.top.Profile))
 }
 
 // handsOver asks the slice policy, between two steps, whether this invocation hands the run over to the next. With the

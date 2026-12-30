@@ -31,6 +31,8 @@ type image struct {
 	guard, node, worker, plans, entries, workerBase string
 	// storeConfig and connections are the compiled store choice and connections; data is the writable folder.
 	storeConfig, connections, data string
+	// slicePolicy is the pace of long loops on this host, covered by the image signature.
+	slicePolicy string
 	// extra are the further flags a job gave guard serve after the serve argument.
 	extra []string
 	tries int
@@ -43,7 +45,8 @@ func imageFiles() image {
 		guard: "/var/task/guard", node: "/var/task/node", worker: "/var/task/worker.mjs",
 		plans: "/var/task/plans", entries: "/var/task/entries.json", workerBase: "http://127.0.0.1:4318",
 		storeConfig: "/var/task/store.json", connections: "/var/task/connections.json", data: "/tmp/baori",
-		tries: 200, pause: 100 * time.Millisecond,
+		slicePolicy: "/var/task/slice-policy.json",
+		tries:       200, pause: 100 * time.Millisecond,
 	}
 }
 
@@ -79,6 +82,11 @@ func run(ctx context.Context, getenv func(string) string, img image, log io.Writ
 // guard's explicit --allow-remote, which the container boundary and the customer's front door gate; the Lambda
 // loopback never carries it. BAORI_GUARD_CONSOLE, checked by bringUpWorker, goes on as --console.
 func guardArgs(getenv func(string) string, img image, addr string) []string {
+	return withPace(append(imageArgs(getenv, img, addr), img.extra...), img)
+}
+
+// imageArgs are the flags of guard serve this image and its settings name.
+func imageArgs(getenv func(string) string, img image, addr string) []string {
 	args := append([]string{"serve"}, storeArgs(getenv, img)...)
 	args = append(args, "--addr", addr, "--worker", img.workerBase, "--plans", img.plans, "--entries", img.entries)
 	if host, _, err := net.SplitHostPort(addr); err == nil && host != "127.0.0.1" {
@@ -90,7 +98,12 @@ func guardArgs(getenv func(string) string, img image, addr string) []string {
 	if console := getenv(keyConsole); console != "" {
 		args = append(args, "--console", console)
 	}
-	return append(args, img.extra...)
+	return args
+}
+
+// withPace gives the guard the image's slice policy file as its last flag, so no flag a job passes on names another.
+func withPace(args []string, img image) []string {
+	return append(args, "--slice-policy", img.slicePolicy)
 }
 
 // checkConsole refuses a BAORI_GUARD_CONSOLE that is not an http or https address; unset is fine.

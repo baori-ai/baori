@@ -32,11 +32,3 @@ func ProfileNamed(name string) (Profile, bool) {
 func (p Profile) Policy() Standard {
 	return Standard{Every: p.CheckpointEvery, Lanes: DefaultLanes, Slice: p.Slice}
 }
-
-// ForPlan is the policy for a plan's profile: the profile's values, or Default for none.
-func ForPlan(profile string) Policy {
-	if p, ok := ProfileNamed(profile); ok {
-		return p.Policy()
-	}
-	return Default()
-}

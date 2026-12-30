@@ -50,7 +50,7 @@ func wakeOnce(ctx context.Context, getenv func(string) string, img image, log io
 	}
 	version, workerUp := img.waitWorker(ctx)
 	_, _ = fmt.Fprintf(log, "bootstrap: mode=job worker up=%v (node %s)\n", workerUp, version)
-	args := append(wakeFlags(guardArgs(getenv, img, guardAddr(getenv, false))), flags...)
+	args := withPace(append(wakeFlags(imageArgs(getenv, img, guardAddr(getenv, false))), flags...), img)
 	cmd := exec.CommandContext(ctx, img.guard, args...) //nolint:gosec // fixed image path, flags from the job
 	cmd.Stdout, cmd.Stderr = log, log
 	if err := cmd.Start(); err != nil {

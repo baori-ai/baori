@@ -13,6 +13,9 @@ import (
 // elsewhereAddr is an address no test listens on.
 const elsewhereAddr = "127.0.0.1:9"
 
+// jobDue is the flag of a job that runs what is due.
+const jobDue = "--due"
+
 // keyGuardMode is the setting naming the guard's mode.
 const keyGuardMode = "BAORI_GUARD_MODE"
 
@@ -32,9 +35,9 @@ func TestAC44AJobsWakeArgumentsReachTheGuardWithTheImageFlagsBesideTheWorker(t *
 	img, _ := standIns(t)
 	log := &lockedLog{}
 	code := pass(t.Context(), env(map[string]string{keyGuardMode: modeLive}), img, log,
-		[]string{passWake, "--due"}, nil)
+		[]string{passWake, jobDue}, nil)
 	want := "guard args: wake --store memory --worker " + img.workerBase +
-		" --plans plans --entries entries.json --mode live --due"
+		" --plans plans --entries entries.json --mode live --due --slice-policy slices.json"
 	if code != 0 || !strings.Contains(log.String(), want) ||
 		!strings.Contains(log.String(), "bootstrap: mode=job worker up=true (node v25.0.0)") {
 		t.Fatalf("the job wake gave %d and logged %q", code, log.String())
@@ -61,7 +64,7 @@ func TestAC29AJobWakeChecksTheConsoleAndWorkerPortBeforeAnythingStarts(t *testin
 func TestAJobWakeTheGuardRefusesEndsWithTheGuardsOwnExitCode(t *testing.T) {
 	t.Setenv(helperKey, "fail")
 	img, _ := standIns(t)
-	if code := pass(t.Context(), env(nil), img, &lockedLog{}, []string{passWake, "--due"}, nil); code != 3 {
+	if code := pass(t.Context(), env(nil), img, &lockedLog{}, []string{passWake, jobDue}, nil); code != 3 {
 		t.Fatalf("a refused job wake gave %d", code)
 	}
 }
@@ -111,7 +114,7 @@ func TestServeRunsTheServerModeEvenWhereARuntimeAPIIsSet(t *testing.T) {
 func TestFlagsGivenAfterServeReachGuardServe(t *testing.T) {
 	img := imageFiles()
 	img.extra = []string{"--lanes", "4"}
-	if got := guardArgs(env(nil), img, serverGuard); !slices.Equal(got[len(got)-2:], img.extra) {
+	if got := guardArgs(env(nil), img, serverGuard); !slices.Equal(got[len(got)-4:len(got)-2], img.extra) {
 		t.Fatalf("guard serve got %v", got)
 	}
 }

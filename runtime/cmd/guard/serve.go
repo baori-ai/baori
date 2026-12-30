@@ -99,6 +99,8 @@ type serving struct {
 	waking bool
 	// slices is the slice policy every run is held to, as guard scale holds them to test-fast; nil is each plan's.
 	slices slice.Policy
+	// dials are the pace of this host, which wire reads from the slice policy file.
+	dials slice.Standard
 	// minted is told each slow tool ticket made, as guard scale answers it early. It may be nil.
 	minted func(tickets.Ref)
 	// checkpointed wraps the checkpoint book, as guard scale holds a loop at its first checkpoint mid-loop to kill it
@@ -145,7 +147,8 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes, Slices: s.slices,
 		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
 		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: book, Admit: p.testEnv.AdmitRun,
-		RunFolders: folders, Lanes: lanesOf(s.options), PageSize: s.options.PageSize, BranchWakes: branchWakesOf(s),
+		RunFolders: folders, Lanes: lanesOf(s.options), Dials: s.dials,
+		PageSize: s.options.PageSize, BranchWakes: branchWakesOf(s),
 	}, s), s, table)))
 	plans := server.NewPlans(os.DirFS(s.options.Plans), e.Check)
 	p.controls.Effect(e.Effects())
@@ -160,11 +163,10 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 		Engine: e, Store: memoryStore, Hub: hub, Plans: plans, Logger: s.logger, AllowRemote: s.options.AllowRemote,
 		View: viewOf(s.options.View), Mode: s.options.Mode, Samples: samplesOf(s.options.Samples), ModelsLive: p.live != nil,
 		NewWorker: func(address string) engine.Worker { return worker.New(address) },
-		Answers:   cards.Desk(e, people), WaitCap: s.options.WaitCap,
-		Subjects:   phased(subjectsOf(s, memoryStore, p, folders, book), phase),
+		Answers:   cards.Desk(e, people), WaitCap: s.options.WaitCap, StepUp: trusted.gate,
+		Subjects: phased(subjectsOf(s, memoryStore, p, folders, book), phase), Reach: reachOf(s, table, tools),
 		PaneOrigin: paneOriginOf(trusted.console), SignIns: signInRoutes(s, table), Controls: p.controls, Notes: folders,
-		Syncs: withRuns(syncsOf(s, plans, p, sourcesOf(s, table, tools)), memoryStore, book, e),
-		Reach: reachOf(s, table, tools), StepUp: trusted.gate, Broadcast: extra.Broadcast,
+		Syncs: withRuns(syncsOf(s, plans, p, sourcesOf(s, table, tools)), memoryStore, book, e), Broadcast: extra.Broadcast,
 	})
 	mountRest(s, api, extra, phase, front, routes, plans, e)
 	return e, withResend(api, delivered), nil

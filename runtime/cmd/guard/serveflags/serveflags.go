@@ -56,6 +56,8 @@ type Options struct {
 	PageSize int
 	// Lanes is how a for each loop's lanes run: policy, in-order or shuffled (section 7, B17).
 	Lanes string
+	// SlicePolicy is the slice policy file of the runtime image; empty, or no such file, keeps the default pace.
+	SlicePolicy string
 	// Licences is the folder the store agents' licences are held in, one <agent>.json each (AF-D169);
 	// BAORI_LICENCE_DIR when empty.
 	Licences string
@@ -92,7 +94,7 @@ func Parse(name string, args []string) (Options, error) {
 		return options, fmt.Errorf(
 			"guard %s: %w, it takes --addr, --plans, --entries, --keys, --connections, --tools, --worker, --mode, --view, "+
 				"--samples, --models, --models-live, --spend, --approvers, --console, --store, --store-config, --wait-cap, "+
-				"--secrets, --page-size, --lanes, --licences, --dev, %s",
+				"--secrets, --page-size, --lanes, --slice-policy, --licences, --dev, %s",
 			name, err, takes)
 	}
 	if flags.NArg() > 0 {
@@ -132,4 +134,6 @@ func bind(flags *flag.FlagSet, options *Options) {
 	flags.BoolVar(&options.Dev, "dev", false, "baori dev only: Momo runs without a licence grant, never on a remote guard")
 	flags.StringVar(&options.Lanes, "lanes", slice.LanesPolicy,
 		"policy, in-order or shuffled: how each loops run their lanes")
+	flags.StringVar(&options.SlicePolicy, "slice-policy", "",
+		"the slice policy file of the runtime image, the default pace when empty or missing")
 }

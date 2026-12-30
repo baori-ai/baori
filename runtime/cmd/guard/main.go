@@ -300,6 +300,9 @@ func partsOf(ctx context.Context, s *serving) (*connections.Table, engineParts, 
 	if err != nil {
 		return table, p, err
 	}
+	if s.dials, err = compiled.Dials(s.options.SlicePolicy, s.logger); err != nil {
+		return table, p, err
+	}
 	p.testEnv, err = testEnvOf(ctx, *s)
 	return table, p, err
 }

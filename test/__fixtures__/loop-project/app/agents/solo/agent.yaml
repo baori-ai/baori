@@ -1,0 +1,5 @@
+name: solo
+version: 1.0.0
+job: A project with one loop, for the acceptance tests of the slice policy.
+risk: low
+entry: [http]
