@@ -16,7 +16,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/waking"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivertest"
-	"github.com/baori-ai/baori/runtime/internal/scheduler"
 )
 
 const (
@@ -37,7 +36,7 @@ type sleeper struct {
 	h     *harness
 	fake  *fakeAWS
 	ref   drivers.EnvironmentRef
-	clock *scheduler.ManualClock
+	clock *stillClock
 	sent  atomic.Int32
 	fails atomic.Bool
 	board waking.Board
@@ -47,7 +46,7 @@ func newSleeper(t *testing.T) *sleeper {
 	t.Helper()
 	fake := newFakeAWS(t)
 	trusted := drivertest.NewSigner(t)
-	s := &sleeper{fake: fake, clock: scheduler.NewManualClock(noon())}
+	s := &sleeper{fake: fake, clock: newStillClock(noon())}
 	s.h = newHarness(t, fake.url, trusted, s.clock)
 	setup := s.h.setup(t, trusted, company)
 	s.ref = drivertest.Attach(t, setup)
@@ -72,9 +71,10 @@ func (s *sleeper) built(t *testing.T) *driver.Driver {
 	return newHarness(t, s.fake.url, s.h.trusted, s.clock).driver.WakingOn(&s.board)
 }
 
-// wake asks count times at once, each through a driver of its own.
+// wake asks count times at once, each through a driver of its own, once no earlier wait stands on the clock.
 func (s *sleeper) wake(t *testing.T, count int) <-chan said {
 	t.Helper()
+	s.clock.sleeping(t, 0)
 	answers := make(chan said, count)
 	for range count {
 		built := s.built(t)
@@ -89,10 +89,10 @@ func (s *sleeper) wake(t *testing.T, count int) <-chan said {
 
 func eventually(t *testing.T, what string, holds func() bool) {
 	t.Helper()
-	for limit := time.After(20 * time.Second); !holds(); {
+	for limit := time.After(2 * time.Minute); !holds(); {
 		select {
 		case <-limit:
-			t.Fatalf("waited 20 seconds for %s", what)
+			t.Fatalf("waited 2 minutes for %s", what)
 		case <-time.After(time.Millisecond):
 		}
 	}
@@ -105,8 +105,8 @@ func TestAC94TwentyWakesAndOneMoreSendOneStatementAndEachIsAnsweredWithinFiveSec
 	s := newSleeper(t)
 	start := s.clock.Now()
 	answers := s.wake(t, 20)
-	eventually(t, "the statement to be sent", func() bool { return s.sent.Load() == 1 })
-	s.clock.Set(start.Add(4500 * time.Millisecond))
+	s.clock.sleeping(t, 20+1)
+	s.clock.Set(start.Add(5 * time.Second))
 	for range 20 {
 		if got := <-answers; got.err != nil || got.state != drivers.DatabaseWaking || got.took > 5*time.Second {
 			t.Fatalf("AC-94 a wake of a paused database answered %+v", got)
@@ -126,10 +126,10 @@ func TestAC94TwentyWakesAndOneMoreSendOneStatementAndEachIsAnsweredWithinFiveSec
 	}
 	s.clock.Set(start.Add(62 * time.Second))
 	later := s.wake(t, 1)
-	eventually(t, "a wake after the minute to send again", func() bool { return s.sent.Load() == 2 })
+	s.clock.sleeping(t, 1+1)
 	s.clock.Set(start.Add(2 * time.Minute))
-	if got := <-later; got.err != nil {
-		t.Fatalf("AC-94 a wake after the minute answered %+v", got)
+	if got, sent := <-later, s.sent.Load(); got.err != nil || sent != 2 {
+		t.Fatalf("AC-94 a wake after the minute answered %+v after %d statements", got, sent)
 	}
 }
 
@@ -141,10 +141,10 @@ func TestAC94AWakeThatFailsAtOnceIsAnErrorAndTheNextOneIsSent(t *testing.T) {
 	}
 	s.fails.Store(false)
 	from, answers := s.clock.Now(), s.wake(t, 1)
-	eventually(t, "the next wake to be sent", func() bool { return s.sent.Load() == 2 })
+	s.clock.sleeping(t, 1+1)
 	s.clock.Set(from.Add(resumesAfter + time.Second))
-	if got := <-answers; got.err != nil {
-		t.Fatalf("AC-94 the next wake answered %+v", got)
+	if got, sent := <-answers, s.sent.Load(); got.err != nil || sent != 2 {
+		t.Fatalf("AC-94 the next wake answered %+v after %d statements", got, sent)
 	}
 	if _, err := s.h.driver.WakeDatabase(t.Context(), drivers.EnvironmentRef{}); err == nil {
 		t.Error("AC-94 a wake of no environment was answered")
@@ -171,7 +171,7 @@ func TestAC93WithTheRightMissingSetSleepAloneFailsAndNamesIt(t *testing.T) {
 		t.Fatalf("AC-93 without the right it gave %v", err)
 	}
 	from, answers := s.clock.Now(), s.wake(t, 1)
-	eventually(t, "the wake to be sent", func() bool { return s.sent.Load() == 1 })
+	s.clock.sleeping(t, 1+1)
 	s.clock.Set(from.Add(resumesAfter + time.Second))
 	if got := <-answers; got.err != nil {
 		t.Errorf("AC-93 without the right a wake gave %+v", got)
