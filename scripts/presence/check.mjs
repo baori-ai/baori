@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } 
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 
-export const MARKER = 'baori-software-key-test-build'
+const MARKER = 'baori-software-key-test-build'
 
 const WORKFLOW = 'https://github.com/baori-ai/baori/.github/workflows/presence-helpers.yml'
 const SIGNED_BY = [

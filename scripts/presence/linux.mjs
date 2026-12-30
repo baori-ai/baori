@@ -5,7 +5,7 @@ import process from 'node:process'
 
 import { PROGRAM } from './mac.mjs'
 
-export const LINUX_MODULE = 'helpers/presence/linux'
+const LINUX_MODULE = 'helpers/presence/linux'
 
 /**
  * Builds the Linux helper for this machine's own processor, as PKCS#11 needs cgo. The test build takes any PKCS#11

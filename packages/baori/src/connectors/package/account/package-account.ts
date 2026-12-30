@@ -23,11 +23,7 @@ export function accountSettings(block: ConnectorMetadata): string[] {
  * Refuses an account that was given but is not a plain vendor id, so nobody is told to add one that is there. Gives
  * whether the settings hold a good one.
  */
-export function accountGiven(
-  block: ConnectorMetadata,
-  connection: string,
-  settings: Settings,
-): boolean {
+function accountGiven(block: ConnectorMetadata, connection: string, settings: Settings): boolean {
   const named = settings[accountSetting]
   const field = block.accountField ?? block.webhook?.account
   if (field === undefined || typeof named !== 'string' || named === '') return false

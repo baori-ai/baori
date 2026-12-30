@@ -8,6 +8,7 @@
         "scripts/paqad-chain/*.mjs",
         "scripts/npm-release/*.mjs",
         "scripts/clean-machine/*.mjs",
+        "scripts/presence/*.mjs",
         "plugins/build/*.mjs",
         "plugins/baori/hooks/*.mjs"
       ],
@@ -265,6 +266,17 @@
     "packages/contract/src/types.ts": ["types"]
   },
   "treatConfigHintsAsErrors": true,
-  "ignoreBinaries": ["go", "golangci-lint", "osv-scanner", "ffmpeg", "openssl", "paqad-ai"],
+  "ignoreBinaries": [
+    "go",
+    "golangci-lint",
+    "osv-scanner",
+    "ffmpeg",
+    "openssl",
+    "paqad-ai",
+    "pkgutil",
+    "lsbom",
+    "pkgbuild",
+    "softhsm2-util"
+  ],
   "ignoreUnresolved": ["tap"]
 }
