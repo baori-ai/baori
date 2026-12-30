@@ -14,7 +14,7 @@ import { environmentKeys, type Environment } from '../../config.js'
 import { registerDrivers } from '../../connections/drivers.js'
 import { connectionHealth, type Health } from '../../connections/health.js'
 import { pinStates } from '../../connectors/mcp/pin-state.js'
-import { refuseBadAccounts } from '../../connectors/package/package-account.js'
+import { refuseBadAccounts } from '../../connectors/package/account/package-account.js'
 import {
   asPackageDriver,
   connectorPackages,

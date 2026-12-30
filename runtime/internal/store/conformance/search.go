@@ -58,7 +58,7 @@ func foundOnceCreated(t suite.T, s store.Store) {
 		t.Errorf("by agent %+v (%v), unfiltered %+v (%v), want the one run in both", found, foundErr, all, err)
 	}
 	if all.Filling || len(all.Runs) == 1 && all.Runs[0].Agent != sync.Agent {
-		t.Errorf("a run just created reads %+v, want its agent and nothing left to fill", all)
+		t.Errorf("a created run reads %+v, want its agent and nothing left to fill", all)
 	}
 }
 

@@ -2,7 +2,7 @@ import type { ConnectorMetadata, ConnectorTool } from '@baori/contract'
 
 import { badSetting } from '../../errors/config/connections.js'
 import { isObject } from '../openapi/schema.js'
-import { accountInput } from './package-account.js'
+import { accountInput } from './account/package-account.js'
 import { senderInput } from './package-mail.js'
 import type { OptionTool } from './package-options.js'
 

@@ -1,9 +1,9 @@
 /** The vendor account a connection of a connector package names: its shape, the refusals and the fixed tool input. */
 import type { ConnectorMetadata } from '@baori/contract'
 
-import { badSetting } from '../../errors/config/connections.js'
-import { isObject } from '../openapi/schema.js'
-import type { ConnectorPackage } from './registry.js'
+import { badSetting } from '../../../errors/config/connections.js'
+import { isObject } from '../../openapi/schema.js'
+import type { ConnectorPackage } from '../registry.js'
 
 type Settings = Readonly<Record<string, unknown>>
 

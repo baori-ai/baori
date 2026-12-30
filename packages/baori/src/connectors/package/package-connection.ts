@@ -5,7 +5,7 @@ type SignIn = NonNullable<ConnectorMetadata['signIn']>
 import type { Driver } from '../../connections/drivers.js'
 import { badSetting } from '../../errors/config/connections.js'
 import { readSpec } from '../openapi/read-spec.js'
-import { accountSettings, requireAccount } from './package-account.js'
+import { accountSettings, requireAccount } from './account/package-account.js'
 import { allowSetting, requireListed } from './package-allow.js'
 import { mcpPackageConnection } from './package-mcp.js'
 import { isMail, mailConnection, mailSettings } from './package-mail.js'

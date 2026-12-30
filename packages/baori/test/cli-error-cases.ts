@@ -23,7 +23,7 @@ import {
   storyRealModel,
   storyRunOpen,
   storyUnknownRun,
-} from '../src/errors/story.js'
+} from '../src/errors/story/story-errors.js'
 import {
   programCannotStart,
   programMismatch,

@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { rebuildKept } from '../../errors/cli.js'
-import { buildProject } from '../build/build-project.js'
-import { landingOf, stamp } from './landed-plans.js'
+import { rebuildKept } from '../../../errors/cli.js'
+import { buildProject } from '../../build/build-project.js'
+import { landingOf, stamp } from '../landed-plans.js'
 
 const folders = ['config', 'entries'] as const
 const configFile = 'baori.config.ts'

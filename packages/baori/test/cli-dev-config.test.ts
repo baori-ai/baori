@@ -4,10 +4,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
 
-import { guardSlotOf } from '../src/cli/dev/guard-slot.js'
+import { guardSlotOf } from '../src/cli/dev/rebuild/guard-slot.js'
 import { nextWorker } from '../src/cli/dev/next-worker.js'
-import { plansNow, watchRebuilds } from '../src/cli/dev/rebuild-watch.js'
-import { guardFilesDigest, sourceBuilds, sourcesFingerprint } from '../src/cli/dev/sources.js'
+import { plansNow, watchRebuilds } from '../src/cli/dev/rebuild/rebuild-watch.js'
+import {
+  guardFilesDigest,
+  sourceBuilds,
+  sourcesFingerprint,
+} from '../src/cli/dev/rebuild/sources.js'
 import { workerSetOf } from '../src/cli/dev/worker-set.js'
 import type { GuardProcess } from '../src/cli/guard-process.js'
 import { buildProject } from '../src/cli/build/build-project.js'

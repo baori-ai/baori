@@ -1,4 +1,4 @@
-import { BuildError } from './BuildError.js'
+import { BuildError } from '../BuildError.js'
 
 /** The codes of baori story, for the error catalog. */
 export const storyCodes = [
@@ -34,7 +34,7 @@ export function storyRealModel(): BuildError {
 export function storyUnknownRun(run: string): BuildError {
   return new BuildError(
     'story-unknown-run',
-    `The guard has no run ${run}. Runs live in its memory, so name one from this baori dev's run list.`,
+    `The guard has no run ${run}. Name one from this baori dev's run list.`,
   )
 }
 

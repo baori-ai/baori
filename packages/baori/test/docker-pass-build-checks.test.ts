@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 import type { ConnectorMetadata, ConnectorTool } from '@baori/contract'
 
-import { requireAccount } from '../src/connectors/package/package-account.js'
+import { requireAccount } from '../src/connectors/package/account/package-account.js'
 import { toolsOfPackage } from '../src/connectors/package/package-tools.js'
 import { EnvironmentsRefusal } from '../src/environments/names.js'
 import { ciRefusalLine } from '../src/release/ci/ci-line.js'

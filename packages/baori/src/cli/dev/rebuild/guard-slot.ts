@@ -1,6 +1,6 @@
-import type { ChildExit } from '../../worker/index.js'
-import type { GuardProcess } from '../guard-process.js'
-import type { Part } from './supervise.js'
+import type { ChildExit } from '../../../worker/index.js'
+import type { GuardProcess } from '../../guard-process.js'
+import type { Part } from '../supervise.js'
 
 /** The one guard of a dev run, on one address, which a change of config starts again. */
 export interface GuardSlot {

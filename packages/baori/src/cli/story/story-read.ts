@@ -6,7 +6,7 @@ import {
   storyRealModel,
   storyRunOpen,
   storyUnknownRun,
-} from '../../errors/story.js'
+} from '../../errors/story/story-errors.js'
 import { devBearer } from '../dev/dev-key.js'
 
 /** One run's row in the guard's list, as the view shows it. */

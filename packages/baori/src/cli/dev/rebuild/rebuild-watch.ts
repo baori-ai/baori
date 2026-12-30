@@ -1,12 +1,12 @@
 import { join } from 'node:path'
 
-import { plansFolder } from '../build/plans-folder.js'
-import type { Io } from '../io.js'
+import { plansFolder } from '../../build/plans-folder.js'
+import type { Io } from '../../io.js'
 import type { GuardSlot } from './guard-slot.js'
-import { landingOf, plansFingerprint, watchLanded } from './landed-plans.js'
-import { nextWorker } from './next-worker.js'
+import { landingOf, plansFingerprint, watchLanded } from '../landed-plans.js'
+import { nextWorker } from '../next-worker.js'
 import { sourceBuilds } from './sources.js'
-import { retireDone, type WorkerSet } from './worker-set.js'
+import { retireDone, type WorkerSet } from '../worker-set.js'
 
 /** What dev started on: the plans on disk after its build, and the config it built from. */
 interface Baseline {

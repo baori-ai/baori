@@ -148,7 +148,7 @@ func TestTaskStatusesAndRefusals(t *testing.T) {
 
 // @obligation AC-22
 // TestAC22ATaskKeepsItsTimesAndIsForgottenAtItsTTL proves a task's times are its run's, the same on every read, and
-// that the ttl it advertises ends it: asked just before, it answers; at the ttl it is as unknown as one never made.
+// that the ttl it advertises ends it: asked a millisecond before, it answers; at the ttl it is as unknown as one never made.
 func TestAC22ATaskKeepsItsTimesAndIsForgottenAtItsTTL(t *testing.T) {
 	d := &desk{now: startTime(), cards: map[string]string{slowRun: store.RunRunning}}
 	started := result(t, reply(t, d, "tools/call", `{"name":"slow","task":{}}`))["task"].(map[string]any)
@@ -156,7 +156,7 @@ func TestAC22ATaskKeepsItsTimesAndIsForgottenAtItsTTL(t *testing.T) {
 		"the task as it starts", started)
 	d.now = startTime().Add(time.Hour - time.Millisecond)
 	got := result(t, reply(t, d, "tasks/get", `{"taskId":"run_slow"}`))
-	check(t, got["createdAt"] == startedAt && got["lastUpdatedAt"] == movedAt, "the task just before its ttl", got)
+	check(t, got["createdAt"] == startedAt && got["lastUpdatedAt"] == movedAt, "the task a millisecond before its ttl", got)
 	d.now = startTime().Add(time.Hour)
 	for _, method := range []string{"tasks/get", "tasks/result"} {
 		gone := reply(t, d, method, `{"taskId":"run_slow"}`)
