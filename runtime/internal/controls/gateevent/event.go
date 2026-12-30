@@ -33,6 +33,13 @@ const (
 // whoLimit bounds the name of who asked, which the controls page shows.
 const whoLimit = 200
 
+// How the cap stands in an answer. Empty means the guard has no cap to move.
+const (
+	CapacityLowered  = "lowered"
+	CapacityRestored = "restored"
+	CapacityFailed   = "failed"
+)
+
 // ErrRefused marks an event the guard does nothing for.
 var ErrRefused = errors.New("the control event is refused")
 
@@ -43,6 +50,10 @@ type Event struct {
 	Signer  string `json:"signer"`
 	Who     string `json:"who"`
 	At      string `json:"at"`
+	// Earlier is the cap on running copies before the stop, -1 for none; nil when the driver could not read it.
+	Earlier *int `json:"earlier_cap,omitempty"`
+	// Capped says the driver has lowered or put back the cap itself.
+	Capped bool `json:"capped,omitempty"`
 }
 
 // New is the event of a control, asked at a time.
@@ -78,11 +89,14 @@ func (e Event) check() error {
 }
 
 // Answer is what a control did: the control in force after it, whether it was so before, how many runs still run
-// after a raise, and what waiting runs need after a read, as pinned-runs.json.
+// after a raise, how the cap stands and what it was before the stop, and what waiting runs need after a read, as
+// pinned-runs.json.
 type Answer struct {
-	Control string          `json:"control"`
-	InForce string          `json:"in_force"`
-	Already bool            `json:"already,omitempty"`
-	Running int             `json:"running"`
-	Pins    json.RawMessage `json:"pinned_runs,omitempty"`
+	Control  string          `json:"control"`
+	InForce  string          `json:"in_force"`
+	Already  bool            `json:"already,omitempty"`
+	Running  int             `json:"running"`
+	Capacity string          `json:"capacity,omitempty"`
+	Earlier  *int            `json:"earlier_cap,omitempty"`
+	Pins     json.RawMessage `json:"pinned_runs,omitempty"`
 }

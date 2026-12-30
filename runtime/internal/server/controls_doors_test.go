@@ -61,3 +61,23 @@ func TestAC45AScheduleTimeInTheSecondOfAControlHasExactlyOneOutcome(t *testing.T
 		}
 	}
 }
+
+// quietCap is a cap that is always moved as asked.
+type quietCap struct{}
+
+func (quietCap) Lower(*int, bool, bool) error { return nil }
+func (quietCap) Restore(*int) error           { return nil }
+func (quietCap) Forget() error                { return nil }
+func (quietCap) Settle() error                { return nil }
+func (quietCap) State() string                { return "lowered" }
+func (quietCap) Earlier() *int                { return nil }
+
+func TestUnderEmergencyStopAnEventStreamIsAnsweredAtOnceAndNotHeld(t *testing.T) {
+	s, service := controlledSite(t)
+	service.Cap(quietCap{})
+	if err := s.store.CreateRun(store.Run{ID: "run_open", Agent: agentName, Status: store.RunRunning}); err != nil {
+		t.Fatal(err)
+	}
+	s.expectStatus(http.MethodPost, controls.Path+"/emergencyStop", `{}`, http.StatusOK)
+	s.expectStatus(http.MethodGet, "/api/runs/run_open/events", "", http.StatusServiceUnavailable)
+}

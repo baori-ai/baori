@@ -10,8 +10,10 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
+	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/stream"
 	"github.com/baori-ai/baori/runtime/internal/stream/pages"
 	"github.com/baori-ai/baori/runtime/internal/stream/relay"
@@ -79,6 +81,10 @@ func (s *Server) streamEvents(w http.ResponseWriter, r *http.Request) {
 	if !s.guardRead(w, r, id) {
 		return
 	}
+	if sentence := s.halted(); sentence != "" {
+		writeSentence(w, http.StatusServiceUnavailable, sentence)
+		return
+	}
 	wake, cancel := s.options.Hub.Subscribe(id)
 	defer cancel()
 	batch, err := pages.Read(s.options.Store, id, from)
@@ -94,6 +100,7 @@ func (s *Server) streamEvents(w http.ResponseWriter, r *http.Request) {
 	stream := eventStream{
 		w: w, controller: http.NewResponseController(w), next: from, batch: batch, wake: wake, live: caught, place: place,
 		refs: s.options.Hub.Refs(), run: id, beat: s.heartbeats(ctx),
+		halted: func() bool { return s.halted() != "" },
 	}
 	if err := s.follow(r, &stream); err != nil {
 		s.options.Logger.Warn("an event stream ended early", slog.String("runId", id), slog.Any("error", err))
@@ -119,6 +126,20 @@ func (s *Server) follow(r *http.Request, stream *eventStream) error {
 		}
 		stream.live, stream.place = s.options.Hub.Live().Since(r.PathValue("id"), stream.place)
 	}
+}
+
+// halted gives the sentence a door that would hold a copy answers during an emergency stop on a guard whose copies are
+// capped, empty at any other time and on any other guard.
+// A state that cannot be read halts nothing here: the reads that follow say so.
+func (s *Server) halted() string {
+	if s.options.Controls == nil || s.options.Controls.Capacity() == nil {
+		return ""
+	}
+	verdict, err := s.options.Controls.Verdict(seams.ColumnNewRuns)
+	if err != nil || verdict.Action != store.ControlEmergencyStop {
+		return ""
+	}
+	return verdict.Sentence
 }
 
 func startingSeq(r *http.Request) (int, error) {
@@ -152,10 +173,12 @@ type eventStream struct {
 	refs  stream.RefStore
 	run   string
 	beat  <-chan struct{}
+	// halted says an emergency stop is in force, so an open stream ends at its next heartbeat.
+	halted func() bool
 }
 
 // idle waits for the run's next wake-up, writing a heartbeat comment each time one is due; it says to quit when the
-// reader went away.
+// reader went away or an emergency stop is in force.
 func (e *eventStream) idle(ctx context.Context) (bool, error) {
 	for {
 		select {
@@ -164,6 +187,9 @@ func (e *eventStream) idle(ctx context.Context) (bool, error) {
 		case <-ctx.Done():
 			return true, nil
 		case <-e.beat:
+			if e.halted() {
+				return true, nil
+			}
 			if err := e.heartbeat(); err != nil {
 				return true, err
 			}

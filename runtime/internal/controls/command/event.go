@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/controls"
+	"github.com/baori-ai/baori/runtime/internal/controls/capacity"
 	"github.com/baori-ai/baori/runtime/internal/controls/gateevent"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -39,10 +40,7 @@ func Event(service *controls.Service, runs Runs, event gateevent.Event) (gateeve
 	case gateevent.RaiseStop:
 		return raise(service, runs, event, answer)
 	case gateevent.ReleaseStop:
-		if answer.Already = held.Action != store.ControlEmergencyStop; answer.Already {
-			return answer, nil
-		}
-		return applied(service, store.ControlUndoEmergencyStop, event, answer)
+		return release(service, event, answer)
 	case gateevent.ReadPins:
 		answer.Pins, err = pins(runs)
 	}
@@ -58,8 +56,51 @@ func raise(service *controls.Service, runs Runs, event gateevent.Event, answer g
 			return answer, err
 		}
 	}
-	answer.Running, _, err = counted(runs, store.RunRunning)
+	if held := service.Capacity(); held != nil {
+		if answer.Already {
+			_ = held.Lower(event.Earlier, false, event.Capped)
+		}
+		answer.Capacity, answer.Earlier = gateevent.CapacityFailed, held.Earlier()
+		if held.State() == capacity.Lowered {
+			answer.Capacity = gateevent.CapacityLowered
+		}
+	}
+	answer.Running, err = Running(runs)
 	return answer, err
+}
+
+// release puts the cap back and then clears the flag. With no stop in force the cap is put back all the same, as a
+// raise whose flag failed lowered it. A cap that could not be put back is an answer, with the cap it should have.
+func release(service *controls.Service, event gateevent.Event, answer gateevent.Answer) (gateevent.Answer, error) {
+	held, err := service.Capacity(), error(nil)
+	if held != nil {
+		if answer.Earlier = held.Earlier(); answer.Earlier == nil {
+			answer.Earlier = event.Earlier
+		}
+	}
+	if answer.Already = answer.InForce != store.ControlEmergencyStop; answer.Already {
+		if held != nil && !event.Capped {
+			err = held.Restore(event.Earlier)
+		}
+	} else {
+		answer, err = applied(service, store.ControlUndoEmergencyStop, event, answer)
+	}
+	var refused *controls.RefusedError
+	switch {
+	case held == nil:
+		return answer, err
+	case err == nil:
+		answer.Capacity = gateevent.CapacityRestored
+	case answer.Already, errors.As(err, &refused) && refused.Sentence == controls.NotRestored:
+		answer.Capacity, err = gateevent.CapacityFailed, nil
+	}
+	return answer, err
+}
+
+// Running counts the runs still running, leased or not.
+func Running(runs Runs) (int, error) {
+	count, _, err := counted(runs, store.RunRunning)
+	return count, err
 }
 
 // applied applies one control. One in force whose runs were not all brought in line yet counts as applied: the sweep
@@ -71,7 +112,9 @@ func applied(service *controls.Service, action string, event gateevent.Event, an
 	if event.Signer == gateevent.SignerPerson {
 		who = event.Who + personAsked
 	}
-	held, err := service.Apply(controls.Request{Action: action, Who: who, Revision: -1})
+	held, err := service.Apply(controls.Request{
+		Action: action, Who: who, Revision: -1, Earlier: event.Earlier, Capped: event.Capped,
+	})
 	if err != nil && !errors.Is(err, controls.ErrUnsettled) {
 		return answer, err
 	}

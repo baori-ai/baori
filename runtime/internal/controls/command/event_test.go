@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/controls"
+	"github.com/baori-ai/baori/runtime/internal/controls/capacity"
 	"github.com/baori-ai/baori/runtime/internal/controls/command"
 	"github.com/baori-ai/baori/runtime/internal/controls/gateevent"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -113,5 +114,64 @@ func TestAnEmptyStoreHasNoWaitingRuns(t *testing.T) {
 	got, err := eventOn(t, downStore{Store: memory.New()}, gateevent.ReadPins, gateevent.SignerEgret)
 	if want := `{"contract_version":"1","releases":[],"more":false}`; err != nil || string(got.Pins) != want {
 		t.Fatalf("got %s, %v, want %s", got.Pins, err, want)
+	}
+}
+
+// note is a cap whose moves can fail.
+type note struct {
+	state   string
+	earlier int
+	stays   bool
+}
+
+func (n *note) Lower(earlier *int, _, done bool) error {
+	if n.earlier = *earlier; n.stays && !done {
+		return errDown
+	}
+	n.state = capacity.Lowered
+	return nil
+}
+
+func (n *note) Restore(*int) error {
+	if n.stays {
+		return errDown
+	}
+	return nil
+}
+func (n *note) Forget() error { return nil }
+func (n *note) Settle() error { return nil }
+func (n *note) State() string { return n.state }
+func (n *note) Earlier() *int {
+	if n.earlier == 0 {
+		return nil
+	}
+	return &n.earlier
+}
+
+func TestTheAnswerSaysHowTheCapStandsAndWhatItWas(t *testing.T) {
+	held, lanes := memory.New(), &note{stays: true}
+	service, err := controls.New(held, fixedClock{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.Cap(lanes)
+	earlier := 40
+	for _, c := range []struct {
+		control, capacity, inForce string
+		capped, stays              bool
+	}{
+		{gateevent.ReleaseStop, gateevent.CapacityFailed, store.ControlNone, false, true},
+		{gateevent.RaiseStop, gateevent.CapacityFailed, store.ControlEmergencyStop, false, true},
+		{gateevent.RaiseStop, gateevent.CapacityLowered, store.ControlEmergencyStop, true, true},
+		{gateevent.ReleaseStop, gateevent.CapacityFailed, store.ControlEmergencyStop, false, true},
+		{gateevent.ReleaseStop, gateevent.CapacityRestored, store.ControlNone, false, false},
+	} {
+		lanes.stays = c.stays
+		event := gateevent.New(c.control, gateevent.SignerPerson, "sara", fixedClock{}.Now())
+		event.Earlier, event.Capped = &earlier, c.capped
+		got, err := command.Event(service, held, event)
+		if err != nil || got.Capacity != c.capacity || got.InForce != c.inForce || got.Earlier == nil || *got.Earlier != 40 {
+			t.Errorf("%s answered %+v %v, want the capacity %s under %s", c.control, got, err, c.capacity, c.inForce)
+		}
 	}
 }

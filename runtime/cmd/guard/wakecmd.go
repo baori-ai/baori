@@ -17,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/cmd/guard/deliverywire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/stopwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/unblockwire"
 	"github.com/baori-ai/baori/runtime/internal/controls"
 	"github.com/baori-ai/baori/runtime/internal/controls/command"
@@ -120,7 +121,7 @@ func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, err
 			return wakes.OutcomeSwept, err
 		}
 		outcome, err := handler.Handle(ctx, wake)
-		keyedwire.WaitOrStop(ctx, e)
+		waited(ctx, s, e)
 		if err != nil {
 			return outcome, fmt.Errorf("%w: %s: %w", errWakeRefused, outcome, err)
 		}
@@ -341,6 +342,38 @@ func startHeld(ctx context.Context, s *serving) error {
 	return nil
 }
 
+// controlsOf is the controls of a store, with the cap an emergency stop lowers when this guard runs on Lambda.
+func controlsOf(s serving, held store.Store) (*controls.Service, error) {
+	service, err := controls.New(held, s.clock)
+	if err != nil {
+		return nil, err
+	}
+	var parts stopwire.Parts
+	if s.kept != nil {
+		parts, _ = s.kept.months.(stopwire.Parts)
+	}
+	stopwire.Cap(service, parts, stopwire.Function{Env: envOf(s), RegionKey: keyRegion, Clock: s.clock}, held)
+	return service, nil
+}
+
+// waited lets the runs a wake moved go to their end or checkpoint, then brings the cap of an emergency stop down.
+func waited(ctx context.Context, s serving, e *engine.Engine) {
+	keyedwire.WaitOrStop(ctx, e)
+	settleCap(s)
+}
+
+// settleCap brings the cap of an emergency stop down once the wake's work is done and no run runs. A cap that could
+// not be lowered is only logged: the flag holds the stop.
+func settleCap(s serving) {
+	service, err := controlsOf(s, storeOf(s))
+	if err == nil {
+		err = service.SettleCap()
+	}
+	if err != nil {
+		s.logger.Warn("the capacity of the emergency stop was not lowered", slog.Any("error", err))
+	}
+}
+
 // controlEventName is the subcommand of guard controls the runtime image's bootstrap runs for a control event.
 const controlEventName = "event"
 
@@ -377,7 +410,7 @@ func controlEvent(ctx context.Context, s serving, event gateevent.Event, out io.
 	if opened.kind == storeMemory {
 		return errNoKeptStore
 	}
-	service, err := controls.New(opened.Store, s.clock)
+	service, err := controlsOf(s, opened.Store)
 	if err != nil {
 		return err
 	}
