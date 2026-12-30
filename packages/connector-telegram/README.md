@@ -16,10 +16,10 @@ Telegram takes the bot token in the path, never in a header: `https://api.telegr
 
 ## Install
 
-It is a workspace of this repository and private for now. A project lists it in its `dependencies`, and installing at the root links it:
+Install it in your project:
 
 ```sh
-npm install
+npm install @baori/connector-telegram
 ```
 
 Then name a connection of driver `telegram`:

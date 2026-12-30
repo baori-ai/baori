@@ -25,10 +25,10 @@ A download answers `302` with a preauthenticated address. The guard follows it w
 
 ## Install
 
-The package is private to this repository for now. A project lists it in its dependencies, and installing at the root links it:
+Install it in your project:
 
 ```sh
-npm install
+npm install @baori/connector-sharepoint
 ```
 
 ## Example

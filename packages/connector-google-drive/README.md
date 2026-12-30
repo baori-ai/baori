@@ -35,10 +35,10 @@ Each sync lists the picked files whole (`full: true`); the changes feed is not u
 
 ## Install
 
-The package is private to this repository for now. A project lists it in its dependencies, and installing at the root links it:
+Install it in your project:
 
 ```sh
-npm install
+npm install @baori/connector-google-drive
 ```
 
 ## Example

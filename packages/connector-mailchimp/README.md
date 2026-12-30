@@ -12,10 +12,10 @@ Mailchimp does publish an MCP server, but it searches the documentation, not an 
 
 ## Install
 
-It is a workspace of this repository and private for now. A project lists it in its `dependencies`, and installing at the root links it:
+Install it in your project:
 
 ```sh
-npm install
+npm install @baori/connector-mailchimp
 ```
 
 ## The host, fixed per connection

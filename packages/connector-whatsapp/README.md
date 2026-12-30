@@ -14,10 +14,10 @@ Meta has an official MCP server for WhatsApp, the WhatsApp Business Tools MCP at
 
 ## Install
 
-It is a workspace of this repository and private for now. A project lists it in its `dependencies`, and installing at the root links it:
+Install it in your project:
 
 ```sh
-npm install
+npm install @baori/connector-whatsapp
 ```
 
 Then name a connection of driver `whatsapp`:
