@@ -7,7 +7,8 @@ import { constants } from 'node:fs'
 import { access, open, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, win32 } from 'node:path'
 
-import { signerHelperMissing } from './errors.ts'
+import { signerHelperMissing, signerHelperUnsafe, signerHelperVariable } from './errors.ts'
+import { onlyAdministratorChanges } from './helper-owner.ts'
 import type { ProjectRef } from './types.ts'
 import { insideProject, type Laptop } from './places.ts'
 
@@ -32,10 +33,9 @@ export function installedHelperPath(laptop: Laptop): string | undefined {
   return fixedPaths.get(laptop.platform)
 }
 
-const namedPath = (laptop: Laptop, installed: string | undefined): string | undefined => {
+const namedBy = (laptop: Laptop): string | undefined => {
   const named = laptop.env(helperVariable)
-  if (named === undefined || named === '') return installed
-  return isAbsolute(named) ? named : undefined
+  return named === '' ? undefined : named
 }
 
 /**
@@ -76,19 +76,40 @@ async function runnable(path: string, laptop: Laptop): Promise<boolean> {
   }
 }
 
+async function programAt(path: string | undefined, project: ProjectRef, laptop: Laptop) {
+  if (path === undefined || !(await runnable(path, laptop))) throw signerHelperMissing()
+  const real = await realpath(path)
+  if (await insideProject(real, project.root)) throw signerHelperMissing()
+  return real
+}
+
+/**
+ * The real path of the helper at the fixed location, for enrolment too. BAORI_PRESENCE_HELPER is refused with
+ * signer-helper-variable, and a helper someone else than the administrator can change with signer-helper-unsafe.
+ */
+export async function resolveInstalled(
+  project: ProjectRef,
+  laptop: Laptop,
+  installed: string | undefined = installedHelperPath(laptop),
+): Promise<string> {
+  if (namedBy(laptop) !== undefined) throw signerHelperVariable()
+  const real = await programAt(installed, project, laptop)
+  if (!(await onlyAdministratorChanges(real, laptop))) throw signerHelperUnsafe()
+  return real
+}
+
 /**
  * The real path of the presence helper to run, or signer-helper-missing: no helper there, a relative
- * BAORI_PRESENCE_HELPER, a helper inside the project folder, or a file that is not an executable program. installed stands in
- * for the fixed location in tests; it defaults to installedHelperPath.
+ * BAORI_PRESENCE_HELPER, a helper inside the project folder, or a file that is not an executable program. The installed
+ * one is also refused when someone else can change it. installed stands in for the fixed location in tests; it defaults
+ * to installedHelperPath.
  */
 export async function resolveHelper(
   project: ProjectRef,
   laptop: Laptop,
   installed: string | undefined = installedHelperPath(laptop),
 ): Promise<string> {
-  const path = namedPath(laptop, installed)
-  if (path === undefined || !(await runnable(path, laptop))) throw signerHelperMissing()
-  const real = await realpath(path)
-  if (await insideProject(real, project.root)) throw signerHelperMissing()
-  return real
+  const named = namedBy(laptop)
+  if (named === undefined) return resolveInstalled(project, laptop, installed)
+  return programAt(isAbsolute(named) ? named : undefined, project, laptop)
 }

@@ -13,7 +13,7 @@ import type { ProjectRef } from './types.ts'
 import { resolveHelper } from './helper-path.ts'
 import { runHelper } from './helper-run.ts'
 import type { Laptop } from './places.ts'
-import { replyOf, type PresenceKey } from './presence.ts'
+import { realStore, replyOf, type PresenceKey } from './presence.ts'
 
 /** The person's local signed trust policy: the exact payload bytes. */
 const policyPath = '.baori/trust/trust-policy.json'
@@ -42,6 +42,7 @@ async function heldBy(path: string, key: PresenceKey, laptop: Laptop): Promise<b
   const reply = replyOf(await runHelper(path, line, laptop))
   if (!reply.ok) return false
   if (!('public_key_base64' in reply)) throw signerHelperReply()
+  realStore(reply.store)
   return reply.key_id === key.keyid && reply.public_key_base64 === key.publicKey
 }
 

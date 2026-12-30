@@ -13,6 +13,8 @@ export interface Laptop {
   readonly home: string
   readonly env: (name: string) => string | undefined
   readonly platform: NodeJS.Platform
+  /** The user besides the administrator who may own the installed helper: nobody, except in a test. */
+  readonly programsOwner?: number
 }
 
 /** This laptop: the person's home folder, this process's environment and its operating system. */

@@ -9,19 +9,11 @@ import { policyStrictKey, signerChoice, thisLaptop, type Signer } from '@baori/s
 import { localGateOf } from '../../case-test/local-gate.js'
 import type { LocalGate, ReleaseSeams } from '../../seams/release.js'
 import { scanText } from '../../scrub/index.js'
-import { BuildError } from '../../errors/BuildError.js'
-import type { CatalogCode } from '../../errors/codes.js'
 import type { Io } from '../io.js'
 import type { CliSeams } from '../main.js'
+import { asBuildError } from '../signer-refusal.js'
 import { guardRunners } from '../test/guard-runners.js'
 import { testCommand, testFlagsOf } from '../test/test-command.js'
-
-/** A refusal of the signer package as the CLI's own BuildError, with the same code and sentence. */
-function asBuildError(error: unknown): unknown {
-  if (error instanceof Error && error.name === 'SignerRefusal' && 'code' in error)
-    return new BuildError(error.code as CatalogCode, error.message, { cause: error })
-  return error
-}
 
 /** The public key a test key signer carries as PEM, hidden as it is there, so a release signed by it can be checked. */
 function withPublicKey(signer: Signer, from: Signer): Signer {

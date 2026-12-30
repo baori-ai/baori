@@ -7,8 +7,7 @@ import { digestOf, dsseBundleOf, signEnvelopeWith, type Signer } from '@baori/co
 import {
   buildPolicy,
   keyIdOf,
-  presenceSigner,
-  thisLaptop,
+  type KeyInput,
   type PolicyLimits,
   type PresenceKey,
   type ProjectRef,
@@ -18,6 +17,7 @@ import { badFlag } from '../../errors/cli.js'
 import { pinnedProject } from '../../release/identity.js'
 import type { Io } from '../io.js'
 import { readPolicy } from '../policy/send-policy.js'
+import { helperSigner, type PolicySigner } from '../key/policy-signer.js'
 import type { DeployFlags } from './deploy-flags.js'
 
 const folder = '.baori/trust'
@@ -30,7 +30,7 @@ const yearMs = 365 * 24 * 60 * 60 * 1000
 
 /** What baori deploy reaches outside itself to make the first policy: the presence helper, the clock, randomness. */
 export interface FirstPolicySeams {
-  readonly presence?: (key: PresenceKey, project: ProjectRef) => Promise<Signer>
+  readonly presence?: (key: PresenceKey, project: ProjectRef) => Promise<PolicySigner>
   readonly clock?: () => Date
   readonly random?: (size: number) => Uint8Array
 }
@@ -108,6 +108,13 @@ async function signedBundle(payload: Buffer, signer: Signer): Promise<Buffer> {
   )
 }
 
+const strictKey = ({ keyid, publicKey }: PresenceKey, { store }: PolicySigner): KeyInput => ({
+  keyId: keyid,
+  publicKey,
+  scopes: ['test', 'strict'],
+  store,
+})
+
 /** Builds the first policy with a random person id and the presence key, signs it once, keeps both files. */
 async function made(flags: DeployFlags, io: Io, seams: FirstPolicySeams): Promise<FirstPolicy> {
   if (flags.presenceKey === undefined)
@@ -116,9 +123,7 @@ async function made(flags: DeployFlags, io: Io, seams: FirstPolicySeams): Promis
   const random = seams.random ?? ((size: number): Uint8Array => randomBytes(size))
   const key = await presenceKeyOf(flags.presenceKey)
   const project = pinnedProject(io.cwd, { clock, random, say: io.out })
-  const signer = await (
-    seams.presence ?? ((k, p) => presenceSigner(k, { project: p, laptop: thisLaptop() }))
-  )(key, { root: io.cwd, id: project.id })
+  const signer = await (seams.presence ?? helperSigner)(key, { root: io.cwd, id: project.id })
   const issuedAt = clock()
   const { policy } = buildPolicy(
     {
@@ -129,7 +134,7 @@ async function made(flags: DeployFlags, io: Io, seams: FirstPolicySeams): Promis
           reach: { people: [], domains: [], systems: [] },
         },
       ],
-      keys: [{ keyId: key.keyid, publicKey: key.publicKey, scopes: ['test', 'strict'] }],
+      keys: [strictKey(key, signer)],
       ...(flags.limits === undefined ? {} : { limits: flags.limits }),
       issuedAt,
       expiresAt: new Date(issuedAt.getTime() + yearMs),

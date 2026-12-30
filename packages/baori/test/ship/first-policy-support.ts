@@ -3,12 +3,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { dsseBundleOf, signEnvelopeWith, type Signer } from '@baori/contract/signing'
+import { dsseBundleOf, signEnvelopeWith } from '@baori/contract/signing'
 import { buildPolicy, keyIdOf } from '@baori/signer'
 
 import { checkedRuntime, readShippedPin } from '../../src/deploy/runtime-pin.js'
 import type { RunDeploy } from '../../src/cli/deploy/deploy-command.js'
 import type { FirstPolicySeams } from '../../src/cli/deploy/first-policy.js'
+import type { PolicySigner } from '../../src/cli/key/policy-signer.js'
 import { keep, type Kept } from '../cli-support.js'
 
 const pair = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
@@ -30,7 +31,8 @@ export const seen = (): Seen => ({ signs: { count: 0 }, puts: [], go: [] })
 export function fakePresence(saw: Seen): Required<FirstPolicySeams> {
   return {
     presence: (key) => {
-      const signer: Signer = {
+      const signer: PolicySigner = {
+        store: 'hardware-key',
         keyid: key.keyid,
         scheme: 'ecdsa-p256-sha256',
         presence: true,
@@ -129,7 +131,14 @@ export async function seedPolicy(root: string): Promise<void> {
   const { policy } = buildPolicy({
     project: 'P-01M8A2B3C4D5E6F7G8H9J0K1M2',
     environments: [{ name: 'test', reach: { people: [], domains: [], systems: [] } }],
-    keys: [{ keyId: key.keyid, publicKey: key.publicKey, scopes: ['test', 'strict'] }],
+    keys: [
+      {
+        keyId: key.keyid,
+        publicKey: key.publicKey,
+        scopes: ['test', 'strict'],
+        store: 'hardware-key',
+      },
+    ],
     issuedAt,
     expiresAt: new Date('2027-11-27T10:00:00Z'),
   })

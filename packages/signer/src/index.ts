@@ -6,6 +6,7 @@ export { helperVariable, installedHelperPath, resolveHelper } from './helper-pat
 export { helperReplyBytes, helperWaitMs } from './helper-run.ts'
 export { thisLaptop, type Laptop } from './places.ts'
 export { presenceSigner, type PresenceKey } from './presence.ts'
+export { installedKey, presenceStore, type HeldKey, type PresenceStore } from './enrol.ts'
 export { keyIdOf, testKeyId, testKeySigner } from './local-key.ts'
 export { testKeyLocks, type TestKeyLocks } from './test-key-locks.ts'
 export { policyStrictKey } from './strict-key.ts'

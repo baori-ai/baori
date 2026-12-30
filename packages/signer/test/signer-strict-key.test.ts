@@ -34,6 +34,7 @@ const policyOf = (keys: readonly FakeKey[], scopes: readonly (readonly string[])
       keyId: key.keyid,
       publicKey: key.publicKey,
       scopes: scopes[at] ?? ['test'],
+      store: 'hardware-key',
     })),
     issuedAt: new Date('2026-11-26T09:00:00Z'),
     expiresAt: new Date('2027-06-26T09:00:00Z'),

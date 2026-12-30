@@ -39,6 +39,36 @@ export function signerHelperMissing(): BuildError {
   )
 }
 
+export function signerHelperUnsafe(): BuildError {
+  return refusal('signer-helper-unsafe')(
+    'The installed Baori presence helper, or a folder it is in, can be changed by someone other than the administrator of this computer, so Baori did not start it. Install it again with the Baori installer, then run the command again.',
+  )
+}
+
+export function signerHelperVariable(): BuildError {
+  return refusal('signer-helper-variable')(
+    'BAORI_PRESENCE_HELPER is set, and a presence key is enrolled from the installed helper only. Run baori key:presence again after you unset BAORI_PRESENCE_HELPER.',
+  )
+}
+
+export function signerHelperNoKey(): BuildError {
+  return refusal('signer-helper-no-key')(
+    'The presence helper does not hold this key. Run baori key:presence to see how to make and enrol the key of this device, then sign again.',
+  )
+}
+
+export function signerHelperDeviceFailed(): BuildError {
+  return refusal('signer-helper-device-failed')(
+    'The device with your presence key did not answer. Check the device, unlock it or connect it again, then try again.',
+  )
+}
+
+export function signerHelperTestBuild(): BuildError {
+  return refusal('signer-helper-test-build')(
+    'This presence helper is a test build with a software key, and a real presence key is needed. Install the released Baori presence helper, then run the command again.',
+  )
+}
+
 export function signerHelperExit(exitCode: number): BuildError {
   return refusal('signer-helper-exit')(
     `The presence helper stopped with exit code ${String(exitCode)}. ${helperFix}`,

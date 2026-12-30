@@ -160,7 +160,14 @@ void test('EF-05 AC-33: a later deploy with a changed policy on this laptop send
       project: first.value.project,
       previous: first.value,
       environments: [{ name: 'test', reach: { people: [], domains: [], systems: [] } }],
-      keys: [{ keyId: key.key_id, publicKey: key.public_key, scopes: ['test', 'strict'] }],
+      keys: [
+        {
+          keyId: key.key_id,
+          publicKey: key.public_key,
+          scopes: ['test', 'strict'],
+          store: 'hardware-key',
+        },
+      ],
       issuedAt: new Date('2026-11-28T10:00:00Z'),
       expiresAt: new Date('2027-11-28T10:00:00Z'),
     })

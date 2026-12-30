@@ -3,8 +3,6 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import type { Signer } from '@baori/contract/signing'
-
 import type { DeploySeams } from '../../packages/baori/src/cli/deploy/deploy-command.js'
 import type { Io } from '../../packages/baori/src/cli/io.js'
 
@@ -45,11 +43,12 @@ export function project(): Project {
 
 /** The presence helper and the runtime that takes the first policy, as stand-ins that ask nobody. */
 export function firstPolicyFakes(): DeploySeams {
-  const signer = (keyid: string): Signer => ({
+  const signer = (keyid: string) => ({
     keyid,
-    scheme: 'ecdsa-p256-sha256',
+    store: 'hardware-key' as const,
+    scheme: 'ecdsa-p256-sha256' as const,
     presence: true,
-    sign: (pae) =>
+    sign: (pae: Uint8Array) =>
       Promise.resolve(
         new Uint8Array(sign('sha256', pae, { key: presencePair.privateKey, dsaEncoding: 'der' })),
       ),

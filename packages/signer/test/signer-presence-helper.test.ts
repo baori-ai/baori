@@ -157,8 +157,8 @@ const cases: readonly { name: string; body: string; code: string }[] = [
     code: 'signer-helper-reply',
   },
   {
-    name: 'refuses with no-key',
-    body: "out({ ok: false, code: 'no-key', sentence: 'No key.' })",
+    name: 'refuses with a code Baori does not know',
+    body: "out({ ok: false, code: 'tired', sentence: 'Not now.' })",
     code: 'signer-helper-reply',
   },
   {

@@ -1,5 +1,5 @@
 /** The inputs and outputs of the policy builder (FR-17). */
-import type { EnvironmentsDoc, TrustPolicy } from '@baori/contract'
+import type { EnvironmentsDoc, SignerHelperKeyStore, TrustPolicy } from '@baori/contract'
 
 /** The plan limits the customer signs; absent means unlimited. */
 export interface PolicyLimits {
@@ -32,6 +32,8 @@ export interface KeyInput {
   readonly keyId: string
   readonly publicKey: string
   readonly scopes: readonly string[]
+  /** Where its private key sits, as the presence helper says. A strict key needs it, and software is not one. */
+  readonly store?: SignerHelperKeyStore
   readonly samePersonAs?: string
 }
 

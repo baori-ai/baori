@@ -17,11 +17,12 @@ export const releasePae = (): Uint8Array =>
 /** A fresh folder under the system temp folder, outside any project. */
 export const tempFolder = (): Promise<string> => mkdtemp(join(tmpdir(), 'baori-signer-'))
 
-/** A laptop whose home is the given folder and whose environment is exactly the given variables. */
+/** A laptop whose home is the given folder and whose environment is exactly the given variables. This user owns its programs. */
 export const laptopAt = (home: string, env: Readonly<Record<string, string>> = {}): Laptop => ({
   home,
   env: (name) => env[name],
   platform: process.platform,
+  ...(process.getuid === undefined ? {} : { programsOwner: process.getuid() }),
 })
 
 /** A project folder inside the given folder. */

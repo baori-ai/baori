@@ -18,6 +18,7 @@ export type {
   CaseTest,
   AttackLibrary,
   AttackLibraryFixture,
+  SignerHelperKeyStore,
   SignerHelperRequest,
   SignerHelperReply,
   SignerHelperSignature,

@@ -139,8 +139,9 @@ baori deploy --target server --to <runtime address> [--presence-key <file>]
 - `--estimate` prints the cost and changes nothing: it checks the access, and creates, attaches and installs nothing. On
   every target `--lanes`, `--reserved` and `--memory-mb` say the size to price; unnamed, it is 1 lane, 0 reserved and
   1024 MB.
-- `--presence-key` is the presence public key file (PEM or DER). It is needed only when no trust policy is held in
-  `.baori/trust` yet.
+- `--presence-key` is the presence public key file (PEM or DER), which `baori key:presence` writes. It is needed only
+  when no trust policy is held in `.baori/trust` yet. Deploy asks the presence helper where that key sits and records it
+  in the policy as `secure-enclave` or `hardware-key`; a key in software is refused.
 - `--first-policy-digest sha256:<64 hex>` is passed by the CLI to `runtime/cmd/deploy` on every run. Deploy sets it as
   `BAORI_TRUST_POLICY_DIGEST` on the server, and the server keeps the first value.
 - `--key`, `--image`, `--payload` and `--signature` are unknown options (`deploy-bad-flag`).
