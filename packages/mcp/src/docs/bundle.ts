@@ -147,6 +147,8 @@ const isSignature = (value: unknown): value is Signature =>
 
 /** The signed envelope checked against the key records under the two-lock rule: its body, or docs_bundle_refused. */
 function verifiedBody(envelopeText: string, keys: KeyRecord[]): DocsBundle {
+  if (envelopeText.trim() === '')
+    throw refused('This build of Baori has no docs bundle, so nothing was searched.')
   const envelope = parsed(envelopeText)
   if (
     !isRecord(envelope) ||

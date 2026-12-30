@@ -260,3 +260,16 @@ void test('AC-28 AC-56 (PI-11): the build script signs a bundle with both locks 
     rmSync(folder, { recursive: true, force: true })
   }
 })
+
+// @obligation AC-12
+void test('AC-12: with no docs bundle on disk the search says the bundle is missing, not that it is broken or found nothing', () => {
+  const keys = docsLocks()
+  for (const bundle of ['', ' \n'])
+    assert.throws(
+      () => docsSearch(source({ bundle, key: keys.keyText }), { query: 'release' }),
+      (error: unknown) =>
+        refusedWith('docs_bundle_refused')(error) &&
+        (error as DocsRefusal).message ===
+          'This build of Baori has no docs bundle, so nothing was searched.',
+    )
+})
