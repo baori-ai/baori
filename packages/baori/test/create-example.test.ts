@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 import { createCommand, createFlagsOf } from '../src/cli/create/create-command.js'
 import { CreateRefusal } from '../src/create/errors.js'
-import { shippedExamples } from '../src/create/example/examples.js'
+import { copyExample, shippedExamples } from '../src/create/example/examples.js'
 import { keep, type Kept } from './cli-support.js'
 import { scratch, seams, tree } from './create/create-support.js'
 
@@ -189,6 +189,28 @@ void test('AC-57: baori create with no flag still refuses, with the example comm
       assert.match(error.message, /baori create my-app --example support-triage/)
       for (const name of shippedExamples()) assert.ok(error.message.includes(name), name)
       return true
+    })
+    assert.deepEqual(readdirSync(dir.root), [])
+  } finally {
+    dir.drop()
+  }
+})
+
+// @obligation AC-10
+void test('AC-10: a build that holds no example files still names every example it refuses for', async () => {
+  const dir = scratch()
+  try {
+    const nowhere = join(dir.root, 'no-examples')
+    const names = shippedExamples(nowhere)
+    const ship = (await import(script)) as { examples: string[] }
+    assert.deepEqual(names, ship.examples)
+    await assert.rejects(copyExample('nope', join(dir.root, 'a'), nowhere), {
+      message: `There is no example named nope. The examples are: ${names.join(', ')}.`,
+    })
+    await assert.rejects(copyExample('support-triage', join(dir.root, 'b'), nowhere), {
+      code: 'create_example_unknown',
+      message:
+        'This build of Baori does not hold the files of support-triage. Use a released baori, or run node packages/baori/scripts/ship-examples.mjs in your clone, then run baori create again.',
     })
     assert.deepEqual(readdirSync(dir.root), [])
   } finally {

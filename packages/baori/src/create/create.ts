@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { basename, dirname, join, relative } from 'node:path'
 
 import type { DraftDescription } from '@baori/contract'
 
@@ -38,16 +38,27 @@ export const isBaoriProject = (target: string): boolean =>
   existsSync(join(target, 'baori.config.ts')) ||
   existsSync(join(target, APP_FOLDER, 'baori.config.ts'))
 
-/** Adds only a missing bundle file to a project an earlier baori create made; says so when it already has one; undefined when the folder is not a Baori project. */
+/** Where create put the bundle file of an earlier project: the git top, else the folder that holds agents/. */
+function bundleHome(target: string, atRoot: boolean): string {
+  const outside = atRoot && basename(target) === APP_FOLDER ? dirname(target) : target
+  return gitTopOf(target) ?? outside
+}
+
+/**
+ * Adds only a missing bundle file to a project an earlier baori create made, where create put it; says so when it
+ * already has one; undefined when the folder is not a Baori project.
+ */
 export function addBundleToEarlierProject(target: string): Created | undefined {
   if (!isBaoriProject(target)) return undefined
   const atRoot = existsSync(join(target, 'baori.config.ts'))
   const bundle = bundleFile()
   const app = atRoot ? target : join(target, APP_FOLDER)
-  if (existsSync(join(target, bundle.path)))
-    return { app, root: target, written: [], steps: 0, bundleOnly: true, unchanged: true }
-  writeAll(target, [bundle])
-  return { app, root: target, written: [bundle.path], steps: 0, bundleOnly: true }
+  const root = bundleHome(target, atRoot)
+  if ([root, target].some((folder) => existsSync(join(folder, bundle.path))))
+    return { app, root, written: [], steps: 0, bundleOnly: true, unchanged: true }
+  writeAll(root, [bundle])
+  const written = [relative(target, join(root, bundle.path))]
+  return { app, root, written, steps: 0, bundleOnly: true }
 }
 
 function writeAll(root: string, files: readonly CreatedFile[]): void {
