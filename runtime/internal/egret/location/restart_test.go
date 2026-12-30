@@ -67,7 +67,7 @@ func (r *deployRig) mount() {
 		},
 		Road: func(runner seams.DesiredRunner, check seams.DesiredCheck) http.Handler {
 			return road.NewDesiredHandler(road.DesiredOptions{
-				Signers: r.w.signers, Runner: runner, Check: check, Server: func() string { return server }, Now: clockNow,
+				Signers: r.base.Signers, Runner: runner, Check: check, Server: func() string { return server }, Now: clockNow,
 				Limiter: r.base.Limiter,
 			})
 		},

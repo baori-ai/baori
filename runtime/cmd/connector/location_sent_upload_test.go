@@ -83,8 +83,8 @@ func (s sentUpload) signers(t *testing.T) roadseams.PolicySigners {
 	}
 }
 
-// packages/baori/test/cli-release-send-gate.test.ts runs this test over the upload it had the real sender make, named in
-// BAORI_SENT_UPLOAD; on its own the test makes one of the same form. The road, the gate and the AWS driver are the
+// The test packages/baori/test/cli-release-send-gate.test.ts runs this one over the upload it had the real sender make,
+// named in BAORI_SENT_UPLOAD; on its own it makes one of the same form. The road, the gate and the AWS driver are the
 // connector's own; the policy check and the release gate are left out, as the sender's project has a policy of its own.
 //
 // @obligation AC-51

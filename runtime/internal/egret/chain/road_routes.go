@@ -21,7 +21,7 @@ const (
 // PullRoute is PUT /_baori/v1/releases/{digest}/pull, the route of pull-request.json.
 func PullRoute() Route {
 	codes := bodyCodes()
-	codes[http.StatusForbidden] = []string{CodePullNotPerson}
+	codes[http.StatusForbidden] = []string{CodeSignerNotTrusted, CodePullNotPerson}
 	codes[http.StatusConflict] = []string{
 		CodePullUnknownRelease, CodePullServingRelease, CodePullExpired, CodePullPolicyChanged, CodePullNotServing,
 	}
@@ -138,6 +138,48 @@ func LocationDeployRoute() Route {
 	})
 	route.Codes[http.StatusBadGateway] = []string{CodeLocationDriverFailed}
 	return route
+}
+
+// LocationOperationsPattern is the operations route of gate-upload.json: one signed gate request for one operation.
+const LocationOperationsPattern = "POST /_baori/v1/locations/{location}/operations"
+
+// The codes the operations route adds, each with its own sentence.
+const (
+	CodeGateOperationNotOffered = "gate-operation-not-offered"
+	CodeGateCallerNotAllowed    = "gate-caller-not-allowed"
+	CodeGateEgretAccessEnded    = "gate-egret-access-ended"
+	CodeGateOtherServer         = "gate-other-server"
+	CodeGateRequestExpired      = "gate-request-expired"
+	CodeGateRequestReplayed     = "gate-request-replayed"
+	CodeGateRequestOld          = "gate-request-old"
+	CodeGateIdempotencyMismatch = "gate-idempotency-mismatch"
+	CodeGateRunsWaiting         = "gate-runs-waiting"
+	CodeGatePinLimit            = "gate-pin-limit"
+)
+
+// OperationCodes are the codes the operations route adds.
+func OperationCodes() []string {
+	return []string{
+		CodeGateOperationNotOffered, CodeGateCallerNotAllowed, CodeGateEgretAccessEnded, CodeGateOtherServer,
+		CodeGateRequestExpired, CodeGateRequestReplayed, CodeGateRequestOld, CodeGateIdempotencyMismatch,
+		CodeGateRunsWaiting, CodeGatePinLimit,
+	}
+}
+
+// LocationOperationsRoute is POST /_baori/v1/locations/{location}/operations, the route of gate-upload.json.
+func LocationOperationsRoute() Route {
+	codes := bodyCodes()
+	codes[http.StatusForbidden] = []string{
+		CodeSignerNotTrusted, CodeGateOperationNotOffered, CodeGateCallerNotAllowed, CodeGateEgretAccessEnded,
+		CodeLocationNeedsPerson, CodeLocationRoleMissing, CodeLocationRoleRefused,
+	}
+	codes[http.StatusConflict] = []string{
+		CodeGateOtherServer, CodeLocationOtherLocation, CodeLocationNotAttached, CodeLocationShared,
+		CodeLocationUnclaimed, CodeGateRequestExpired, CodeGateRequestReplayed, CodeGateRequestOld,
+		CodeGateIdempotencyMismatch, CodeGateRunsWaiting, CodeGatePinLimit,
+	}
+	codes[http.StatusBadGateway] = []string{CodeLocationDriverFailed}
+	return Route{Pattern: LocationOperationsPattern, Param: LocationParam, MaxBody: LocationMaxBody, Codes: codes}
 }
 
 // LocationEnvironmentRoute is PUT /_baori/v1/locations/{location}/environments/{environment}, the attach route of

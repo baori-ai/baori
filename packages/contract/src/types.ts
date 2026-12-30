@@ -5961,7 +5961,7 @@ export interface PeopleUploadRequest {
 }
 
 /**
- * A request to run an earlier approved release again, with no rebuild (I15.2). baori rollback signs it with a person's presence key of the current trust policy and sends it as a Sigstore bundle v0.3 to PUT /_baori/v1/environments/{environment}/rollback; a test key or CI is refused with rollback-not-person. It is pinned to one target, binds to the release serving when the person signed and to the policy in force, works once, and expires at most 300 seconds after issued_at; the server allows 5 seconds of clock skew. Payload type application/vnd.baori.rollback-request.v1+json.
+ * A request to run an earlier approved release again, with no rebuild (I15.2). baori rollback signs it with a person's presence key of the current trust policy and sends it as a Sigstore bundle v0.3 to PUT /_baori/v1/environments/{environment}/rollback; a test key or CI is refused with rollback-not-person, and a key Egret signs gate requests with is refused with signer-not-trusted. It is pinned to one target, binds to the release serving when the person signed and to the policy in force, works once, and expires at most 300 seconds after issued_at; the server allows 5 seconds of clock skew. Payload type application/vnd.baori.rollback-request.v1+json.
  */
 export interface RollbackRequest {
   /**
@@ -6036,7 +6036,7 @@ export interface ViewLink {
 }
 
 /**
- * A request to pull one approved release so it can never serve again. baori pull signs it with a person's presence key of the current trust policy and sends it as a Sigstore bundle v0.3 to PUT /_baori/v1/releases/{digest}/pull; a test key or CI is refused with pull-not-person. Pulled is final: there is no un-pull. It binds to the release serving when the person signed and to the policy in force, and expires at most 300 seconds after issued_at; the server allows 5 seconds of clock skew. Payload type application/vnd.baori.pull-request.v1+json.
+ * A request to pull one approved release so it can never serve again. baori pull signs it with a person's presence key of the current trust policy and sends it as a Sigstore bundle v0.3 to PUT /_baori/v1/releases/{digest}/pull; a test key or CI is refused with pull-not-person, and a key Egret signs gate requests with is refused with signer-not-trusted. Pulled is final: there is no un-pull. It binds to the release serving when the person signed and to the policy in force, and expires at most 300 seconds after issued_at; the server allows 5 seconds of clock skew. Payload type application/vnd.baori.pull-request.v1+json.
  */
 export interface PullRequest {
   /**

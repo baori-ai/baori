@@ -143,7 +143,7 @@ func PeopleRoute() Route {
 // RollbackRoute is PUT /_baori/v1/environments/{environment}/rollback, the route of rollback-request.json.
 func RollbackRoute() Route {
 	codes := bodyCodes()
-	codes[http.StatusForbidden] = []string{CodeRollbackNotPerson}
+	codes[http.StatusForbidden] = []string{CodeSignerNotTrusted, CodeRollbackNotPerson}
 	codes[http.StatusConflict] = slices.Concat([]string{
 		CodeRollbackOldSequence, CodeRollbackStale, CodeRollbackPolicyChanged, CodeRollbackNotApproved,
 	}, RollbackPinnedCodes())

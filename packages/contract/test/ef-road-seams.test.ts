@@ -28,6 +28,7 @@ const roads: [string, string, string[]][] = [
     'pull-request',
     'PUT /_baori/v1/releases/{digest}/pull',
     [
+      'signer-not-trusted',
       'pull-not-person',
       'pull-unknown-release',
       'pull-serving-release',

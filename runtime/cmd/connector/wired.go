@@ -139,7 +139,8 @@ const (
 // unblockParts are the parts of the config versions, the location gate and the licence feed: the applied config
 // versions, the owner mark (nil with no approvers.json set), the location requests used, the location driver and the
 // driver of each gate call over the customer's role (both nil with none set) with its company, whether it has no key
-// to check an image with, and the feed that hands each licence a sync reply relays to the licence renewer.
+// to check an image with, the keys Egret signs gate requests with, and the feed that hands each licence a sync reply
+// relays to the licence renewer.
 type unblockParts struct {
 	applied    *settings.Store
 	owners     settings.Owners
@@ -148,6 +149,7 @@ type unblockParts struct {
 	roleOf     func(context.Context, location.Place) (drivers.Driver, error)
 	company    string
 	noImageKey bool
+	gateKeys   location.GateKeys
 	licences   *licencefeed.Feed
 }
 
@@ -235,8 +237,8 @@ func roadPatterns() []string {
 	return slices.Concat([]string{
 		chain.DesiredPattern, chain.TrustedRootPattern, chain.PeoplePattern, chain.RollbackPattern,
 		chain.ApprovedPattern, chain.PullPattern, chain.RunLogPattern, chain.FixItPattern, chain.ConfigPattern,
-		chain.LocationPattern, chain.LocationEnvironmentPattern, chain.LocationDeployPattern, chain.PasskeyEnrolPage,
-		chain.PasskeyEnrolPattern,
+		chain.LocationPattern, chain.LocationEnvironmentPattern, chain.LocationDeployPattern,
+		chain.LocationOperationsPattern, chain.PasskeyEnrolPage, chain.PasskeyEnrolPattern,
 		chain.ChallengePattern, chain.GoLivePagePattern, chain.GoLivePattern, chain.WideningPagePattern,
 		chain.WideningShowPattern, chain.WideningPattern, chain.ViewPagePattern, chain.ViewPattern,
 		chain.ComparePagePattern, chain.ComparePattern, chain.SamplesPagePattern, chain.SamplesPattern,

@@ -70,7 +70,7 @@ func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
 	if err != nil {
 		return egret.Parts{}, err
 	}
-	pipeline, refusals, err := w.pipeline(s, pinned, parts, roads)
+	pipeline, refusals, err := w.pinnedPipeline(s, pinned, parts, roads)
 	if err != nil {
 		return egret.Parts{}, err
 	}
@@ -91,6 +91,17 @@ func (w wiring) wire(s egret.Settings) (egret.Parts, error) {
 		Apply: applyOf(s.Env, parts, pipeline, roads.licences), Refused: roads.refusedWith(refusals), Audit: audit,
 		FirstPolicy: firstPolicyOf(s.Env, parts, roads.feed), ProofKey: page.ProofKey(), Enrolled: page.Enrolled(),
 	}, nil
+}
+
+// pinnedPipeline pins the keys Egret signs gate requests with, beside its document keys, and makes the pipeline.
+func (w wiring) pinnedPipeline(s egret.Settings, pinned egret.Pinned, parts chainParts, roads *roadParts) (
+	*apply.Pipeline, *observe.Refusals, error,
+) {
+	var err error
+	if roads.gateKeys, err = w.gateKeysOf(s, pinned, parts); err != nil {
+		return nil, nil, err
+	}
+	return w.pipeline(s, pinned, parts, roads)
 }
 
 // folderAndPins reads the connector's folder, refused first when neither setting names it, and the pinned Egret keys.

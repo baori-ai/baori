@@ -228,8 +228,12 @@ func (b desiredBody) bundles() ([]byte, []byte, bool) {
 }
 
 // signerCode is the code a signer refusal answers: the route's own code for a signature outside the policy or no
-// policy at all, and state-not-writable when the policy in force could not be read.
+// policy at all, signer-not-trusted for a key Egret signs gate requests with, and state-not-writable when the policy in
+// force could not be read.
 func signerCode(err error, outside string) string {
+	if errors.Is(err, seams.ErrGateKey) {
+		return chain.CodeSignerNotTrusted
+	}
 	var refusal egret.Refusal
 	if !errors.As(err, &refusal) {
 		return chain.CodeStateNotWritable

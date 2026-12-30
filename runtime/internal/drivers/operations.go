@@ -1,0 +1,66 @@
+package drivers
+
+import (
+	"context"
+	"time"
+)
+
+// The two ways a run database rests: SleepPause lets it pause when idle, SleepStayAwake keeps it on.
+const (
+	SleepPause     = "pause"
+	SleepStayAwake = "stay_awake"
+)
+
+// What a wake says of the run database: it was asked to resume, or it answered.
+const (
+	DatabaseWaking = "waking"
+	DatabaseAwake  = "awake"
+)
+
+// The states of the two halves of an emergency stop: the flag the guard reads and the cap on running copies.
+const (
+	FlagRaised       = "raised"
+	FlagCleared      = "cleared"
+	CapacityLowered  = "lowered"
+	CapacityRestored = "restored"
+	HalfFailed       = "failed"
+)
+
+// The interfaces below are what a location gate may ask of a driver beyond the B28 table. A driver that has none of
+// one is asked nothing: the gate answers that the cloud step failed.
+
+// SleepSetter is a driver that sets how an environment's run database rests, SleepPause or SleepStayAwake.
+type SleepSetter interface {
+	SetSleep(ctx context.Context, environment EnvironmentRef, mode string) error
+}
+
+// DatabaseWaker is a driver that wakes an environment's run database and says, within a few seconds, whether it is
+// waking or awake. It never waits for the resume.
+type DatabaseWaker interface {
+	WakeDatabase(ctx context.Context, environment EnvironmentRef) (string, error)
+}
+
+// Asked is who asked for a stop or its release, and when: the kind and id of the key, never the key.
+type Asked struct {
+	Kind string
+	Key  string
+	At   time.Time
+}
+
+// StopHalves is each half of an emergency stop, or of its release, by itself, so a half that failed is never called
+// stopped. Already says it was so before.
+type StopHalves struct {
+	Flag     string
+	Capacity string
+	Already  bool
+}
+
+// Whole says whether both halves are as asked.
+func (h StopHalves) Whole() bool { return h.Flag != HalfFailed && h.Capacity != HalfFailed }
+
+// Stopper is a driver that raises an emergency stop, the flag first and then the cap, and releases one, the cap first
+// and then the flag. It gives an error only when neither half was done.
+type Stopper interface {
+	RaiseStop(ctx context.Context, environment EnvironmentRef, asked Asked) (StopHalves, error)
+	ReleaseStop(ctx context.Context, environment EnvironmentRef, asked Asked) (StopHalves, error)
+}

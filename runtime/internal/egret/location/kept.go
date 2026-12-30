@@ -26,6 +26,9 @@ type Attachment struct {
 	EnvironmentID string `json:"environment_id"`
 	// Location names the location that holds the attachment. One kept before this field was added has none.
 	Location string `json:"location,omitempty"`
+	// Production says the attach request called the environment production. One kept before this field was added is
+	// production by its name alone.
+	Production bool `json:"production,omitempty"`
 }
 
 // Ref is the environment reference Driver.Deploy is called on.

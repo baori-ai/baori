@@ -291,7 +291,7 @@
   },
   "pull-request.json": {
     "version": "1.0.0",
-    "sha256": "e39afe01f613487e7a715f07edd5045878bec1a11621d3818aa4a30e3450056d",
+    "sha256": "163c5eebf313906961ceb21be53b34a8a3010843d685723a9fc90f5f6c107675",
     "mark": "published"
   },
   "receipt.json": {
@@ -311,7 +311,7 @@
   },
   "rollback-request.json": {
     "version": "1.0.0",
-    "sha256": "4a14c699e998b8cf7fdbbd7c7e605bd15f3b8aed6f5c4bad9f170c64d12278fe",
+    "sha256": "c165b1f4bf26c89083d123456b2b677fa7c6a8dc958c08368922ae7c2ac5cac5",
     "mark": "published"
   },
   "run-log-read.json": {

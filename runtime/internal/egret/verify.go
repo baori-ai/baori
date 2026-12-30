@@ -37,6 +37,19 @@ func (p Pinned) StatementKeys() []dsse.Key {
 	return slices.Clone(p.keys)
 }
 
+// Known gives every key the set trusts for anything: the statement keys in force, those a rotation replaced and the
+// root key.
+func (p Pinned) Known() []dsse.Key {
+	known := slices.Clone(p.keys)
+	for _, old := range p.retired {
+		known = append(known, old.keys...)
+	}
+	if p.root != nil {
+		known = append(known, *p.root)
+	}
+	return known
+}
+
 // NewPinnedKeys returns a pinned set over the document key entries and the root key entry, which may be nil. A key
 // that is not supported, or a key id named twice, refuses the set with the dsse code.
 func NewPinnedKeys(root *dsse.Key, keys ...dsse.Key) (Pinned, error) {

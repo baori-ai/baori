@@ -39,7 +39,7 @@ func read(r *http.Request, signers seams.PolicySigners) (signed, string) {
 		}
 		return signed{}, chain.CodeBadBundle
 	}
-	payload, ok := signedPayload(raw)
+	payload, ok := signedPayload(raw, dsse.PayloadTypeLocationRequest)
 	if !ok {
 		return signed{}, chain.CodeBadBundle
 	}
@@ -51,17 +51,17 @@ func read(r *http.Request, signers seams.PolicySigners) (signed, string) {
 		return signed{}, signerCode(err)
 	}
 	var doc contract.LocationRequest
-	if !shaped(payload) || !strict(payload, &doc) {
+	if !shaped("location-request", payload) || !strict(payload, &doc) {
 		return signed{}, chain.CodeBadBundle
 	}
 	return signed{doc: doc, digest: digestOf(payload), by: by}, ""
 }
 
-// signedPayload reads the payload of a Sigstore bundle of the location-request payload type that carries at least one
-// signature, before the signature is verified.
-func signedPayload(bundle []byte) ([]byte, bool) {
+// signedPayload reads the payload of a Sigstore bundle of a payload type that carries at least one signature, before
+// the signature is verified.
+func signedPayload(bundle []byte, pt dsse.PayloadType) ([]byte, bool) {
 	envelope, err := dsse.EnvelopeOfBundle(bundle)
-	if err != nil || envelope.PayloadType != string(dsse.PayloadTypeLocationRequest) || len(envelope.Signatures) == 0 {
+	if err != nil || envelope.PayloadType != string(pt) || len(envelope.Signatures) == 0 {
 		return nil, false
 	}
 	return dsse.StrictBase64(envelope.Payload)
@@ -123,15 +123,16 @@ var (
 	checkerMu sync.Mutex //nolint:gochecknoglobals // guards checker
 )
 
-// shaped checks a payload against location-request.json, which refuses a key-named field by its property names.
-func shaped(payload []byte) bool {
+// shaped checks a payload against a writer schema, such as location-request.json, which refuses a key-named field by
+// its property names.
+func shaped(schema string, payload []byte) bool {
 	c, err := checker()
 	if err != nil {
 		return false
 	}
 	checkerMu.Lock()
 	defer checkerMu.Unlock()
-	return c.CheckBytes("location-request", "", payload) == nil
+	return c.CheckBytes(schema, "", payload) == nil
 }
 
 // strict decodes raw JSON into a value, refusing an unknown field.

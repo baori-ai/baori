@@ -13,12 +13,13 @@
 //	mux.Handle(chain.LocationPattern, location.NewCreateHandler(o))
 //	mux.Handle(chain.LocationEnvironmentPattern, location.NewAttachHandler(o))
 //	mux.Handle(chain.LocationDeployPattern, location.NewDeployHandler(location.DeployOptions{Options: o, ...}))
+//	mux.Handle(chain.LocationOperationsPattern, location.NewOperationsHandler(operations))
 //
-// with o.Signers = policyapi.Signers(policies), o.Driver the deploy target's driver, o.Nonces =
-// &location.NonceFiles{Dir: <connector folder>}, o.Audit a location.AuditLog on the audit file, o.Company the
-// company the deploy target names, o.Now the server clock and, when the driver has one, o.Names its namer. Each
-// handler is already behind the route's per-caller limiter and 64 KiB body limit; road.WithOnRefuse and
-// chain.NamingPolicy may wrap it.
+// with operations a location.OperationsOptions over o, o.Signers = policyapi.Signers(policies), o.Driver the deploy
+// target's driver, o.Nonces = &location.NonceFiles{Dir: <connector folder>}, o.Audit a location.AuditLog on the audit
+// file, o.Company the company the deploy target names, o.Now the server clock and, when the driver has one, o.Names
+// its namer. Each handler is already behind the route's per-caller limiter and 64 KiB body limit; road.WithOnRefuse
+// and chain.NamingPolicy may wrap it.
 package location
 
 import (
@@ -242,6 +243,7 @@ func (h handler) attachTo(ctx context.Context, driver drivers.Driver, place driv
 	if h.o.Attached != nil && h.o.Attached.Mark(doc.Location, environment.Name,
 		Attachment{
 			Account: doc.Account, Region: doc.Region, LocationID: attached.Location.ID, EnvironmentID: attached.ID,
+			Production: isProduction(asked),
 		}) != nil {
 		return nil, chain.CodeStateNotWritable
 	}

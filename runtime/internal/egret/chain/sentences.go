@@ -12,6 +12,9 @@ func Sentence(code string) string {
 	if sentence, ok := unblockSentences()[code]; ok {
 		return sentence
 	}
+	if sentence, ok := operationSentences()[code]; ok {
+		return sentence
+	}
 	if sentence, ok := gateSentences()[code]; ok {
 		return sentence
 	}
@@ -230,7 +233,7 @@ func gateSentences() map[string]string {
 			"customer role and its external id, then send the request again.",
 		CodeLocationRoleRefused: "Let the customer role trust this connector with the external id it was given, then " +
 			"send the request again.",
-		CodeLocationNotAttached: "Attach the environment to this location first, then send the deploy again.",
+		CodeLocationNotAttached: "Attach the environment to this location first, then send the request again.",
 		CodeActionOffList: "Name only pull, verify-image, start, replace, health and report in the desired state. " +
 			"Nothing ran.",
 		CodeGateImageKeyMissing: "This gate has no key to check images with, so nothing was deployed. Set " +
@@ -244,5 +247,25 @@ func gateSentences() map[string]string {
 		CodeLocationUnclaimed: "This environment was made before environments had an owner. If it is yours, run baori " +
 			"deploy --claim-environment once. If not, attach under another environment name.",
 		CodeRetryNextSync: "Nothing changed. The next sync tries this release again.",
+	}
+}
+
+// operationSentences are the sentences of OperationCodes, the location gate's operations route.
+func operationSentences() map[string]string {
+	return map[string]string{
+		CodeGateOperationNotOffered: "This gate does not offer that operation. Ask only for one its contract lists.",
+		CodeGateCallerNotAllowed:    "Only a person may ask this. Sign it with a person's key of the trust policy.",
+		CodeGateEgretAccessEnded: "Egret's access to this gate has ended. A person can restore it with a signed " +
+			"request.",
+		CodeGateOtherServer:     "Send the request to the server it names.",
+		CodeGateRequestExpired:  "Sign the request again. It works for at most 300 seconds from when it was signed.",
+		CodeGateRequestReplayed: "Sign the request again with a new nonce. Each request works once.",
+		CodeGateRequestOld: "A newer request already set this, so nothing was changed. Sign the request again if you " +
+			"still want it.",
+		CodeGateIdempotencyMismatch: "This idempotency key was used for another wish. Sign the request with a new key.",
+		CodeGateRunsWaiting: "Runs are still waiting, so nothing was removed. Let them finish or cancel them, then " +
+			"ask again.",
+		CodeGatePinLimit: "Runs wait on as many older versions as this gate keeps. Choose to keep or cancel one, " +
+			"then ask again.",
 	}
 }

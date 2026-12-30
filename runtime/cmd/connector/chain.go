@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/cmd/connector/egretpins"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
 	"github.com/baori-ai/baori/runtime/internal/egret/builder"
@@ -252,19 +253,37 @@ func warningOf(devices []string) string {
 	return warning
 }
 
-// mountLocations mounts the location gate's create, attach and deploy routes over one Options. Deploy runs its own
-// pipeline (own state, sequences and uploads; the chain's policy check; a release gate per environment; the main
-// pipeline's trusted root in force, so a rotated root applies to deploys too) into Driver.Deploy and lists refusals
-// in the observer's releases. With AWS each call assumes the customer's role. A gate folder that cannot be made is
-// not an error here: the deploy route answers state-not-writable.
+// mountLocations mounts the location gate's create, attach, deploy and operations routes over one Options. Deploy
+// runs its own pipeline (own state, sequences and uploads; the chain's policy check; a release gate per environment;
+// the main pipeline's trusted root in force, so a rotated root applies to deploys too) into Driver.Deploy and lists
+// refusals in the observer's releases. With AWS each call assumes the customer's role. A gate folder that cannot be
+// made is not an error here: the deploy route answers state-not-writable.
 func (w wiring) mountLocations(mux *http.ServeMux, on public, signers roadseams.PolicySigners) {
 	o := w.locationOptions(on, signers)
 	mux.Handle(chain.LocationPattern, location.NewCreateHandler(o))
 	mux.Handle(chain.LocationEnvironmentPattern, location.NewAttachHandler(o))
 	mux.Handle(chain.LocationDeployPattern, location.NewDeployHandler(w.deployOptions(on, signers, o)))
+	o.Signers = policyapi.Signers(on.chain.policies)
+	mux.Handle(chain.LocationOperationsPattern, location.NewOperationsHandler(location.OperationsOptions{
+		Options: o, Egret: on.road.gateKeys, Server: serverIDOf(on.settings.Store), Dir: dirOf(on.settings.Env),
+	}))
 }
 
-// locationOptions are what the three routes of the location gate share.
+// gateKeysOf pins the keys Egret signs gate requests with. A key that is also one of Egret's document keys, rotated
+// ones among them, or of the trust policy in force, stops the connector.
+func (w wiring) gateKeysOf(s egret.Settings, pinned egret.Pinned, parts chainParts) (location.GateKeys, error) {
+	state, err := s.Store.Load()
+	if err != nil {
+		return location.GateKeys{}, err
+	}
+	current, _, err := parts.current()
+	if err != nil {
+		return location.GateKeys{}, err
+	}
+	return egretpins.GateKeys(s.Env, pinned.WithRotations(state.Rotations), current.Policy.Keys)
+}
+
+// locationOptions are what the four routes of the location gate share.
 func (w wiring) locationOptions(on public, signers roadseams.PolicySigners) location.Options {
 	p, r, s := on.chain, on.road, on.settings
 	o := location.Options{
