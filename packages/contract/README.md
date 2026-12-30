@@ -61,6 +61,7 @@ The published set is the contract other products depend on:
 - the sealed-value format: [`crypto/sealed-format.md`](crypto/sealed-format.md). See [the crypto suite page](../../docs/modules/contract/features/crypto-suite/technical.md)
 - enrolment: `enrol-request`, with the server's origin and name
 - the location gate: `location-request` and its route `location-upload`
+- the slice policy of the runtime image: `slice-policy`
 - the runtime road: `desired-upload`, `trusted-root-upload`, `people-upload`, `rollback-request`, `view-link`,
   `pull-request`, `run-log-read` and its answer `run-log`
 

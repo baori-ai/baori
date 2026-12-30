@@ -163,6 +163,7 @@ func researchExamples() [][2]string {
 		{configUpload, "signed-config"},
 		{"location-request", "staging-and-production"},
 		{locationUpload, "attach-environment"},
+		{"slice-policy", "default"},
 	}
 }
 

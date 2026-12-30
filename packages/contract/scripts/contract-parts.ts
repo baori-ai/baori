@@ -43,6 +43,7 @@ export const addedContracts: Readonly<Record<string, string>> = {
   'config-upload.json': 'ConfigUploadRequest',
   'location-request.json': 'LocationRequest',
   'location-upload.json': 'LocationUploadRequest',
+  'slice-policy.json': 'SlicePolicy',
 }
 
 /** The route contracts: OpenAPI documents whose type is the UploadRequest the connector checks before the body. */

@@ -56,6 +56,7 @@ const sources: readonly string[] = [
   'config-upload.json',
   'location-request.json',
   'location-upload.json',
+  'slice-policy.json',
   'protocol/confirmation.json',
   'protocol/desired-state.json',
   'protocol/egret-statement.json',

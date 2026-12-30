@@ -319,6 +319,11 @@
     "sha256": "1052d630dde7e496a7e89ac8cb03d39b6f673f3c1735e3ebf36a7ba341188c41",
     "mark": "published"
   },
+  "slice-policy.json": {
+    "version": "1.0.0",
+    "sha256": "f36df38520737b43d2b1d53f447e7844e18f4e7f9d7c1bdd419e5c9ec1ac16b5",
+    "mark": "published"
+  },
   "source-upload.json": {
     "version": "1.0.0",
     "sha256": "f03efe40480af75a2450d0dd75687f3eccc92c41e8a1a89e079a564d16d8046b",

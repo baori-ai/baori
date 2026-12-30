@@ -52,6 +52,7 @@ export const contractNames = [
   'config-upload',
   'location-request',
   'location-upload',
+  'slice-policy',
 ] as const
 
 /**

@@ -6726,6 +6726,28 @@ export interface LocationUploadRequest {
 }
 
 /**
+ * How the guard divides long loops on one host: how many items run at once, how often a checkpoint is written and how long one invocation works before it hands over. It is one file at a fixed path in the runtime image, covered by the image signature, and is read once when the guard starts. It holds numbers in bounds and never code, a path or an address. A dial left out keeps the guard's own default, and with no file every dial does. A project cannot set it.
+ */
+export interface SlicePolicy {
+  /**
+   * Slice policy format version.
+   */
+  contract_version: '1'
+  /**
+   * The most items of a for each loop that run at once; 4 when left out. A loop that runs in order always has one.
+   */
+  lanes?: number
+  /**
+   * The longest a loop runs between two checkpoints, in seconds; 60 when left out.
+   */
+  checkpoint_seconds?: number
+  /**
+   * How long one invocation with an end works before it hands the run over, in seconds. When left out it works until its time runs low.
+   */
+  slice_seconds?: number
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [
