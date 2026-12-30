@@ -28,10 +28,8 @@ import { keyRevokeCommand } from './key-revoke-command.js'
 import { createFlagsOf, keyNameOf, keyUsages } from './keys/key-flags.js'
 import type { Io } from './io.js'
 import { buildFlagsOf, devLiveOf, devPortOf, explainAgentOf, storyFlagsOf } from './parse-flags.js'
-import { makeConnectorCommand, scaffoldOf } from './make/connector-command.js'
+import { makeCommands } from './make/commands.js'
 import { withPackage } from './connections/into-package.js'
-import { makeKnowledgeCommand } from './make/knowledge-command.js'
-import { makeMemoryCommand } from './make/memory-command.js'
 import { storyCommand } from './story/story-command.js'
 import { subjectCommand, subjectFlagsOf } from './subject/subject-command.js'
 import { correctFlagsOf, subjectCorrectCommand } from './subject/subject-correct.js'
@@ -101,9 +99,7 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
     (rest, io, seams) =>
       withPackage(rest, io, (args) => recordCommand(recordedOf(args), io, seams)),
   ],
-  ['make:connector', (rest, io) => makeConnectorCommand(scaffoldOf(rest), io)],
-  ['make:memory', (rest, io) => makeMemoryCommand(rest, io)],
-  ['make:knowledge', (rest, io) => makeKnowledgeCommand(rest, io)],
+  ...makeCommands(),
   [
     'knowledge:sync',
     (rest, io, seams) => syncCommand(syncFlagsOf(rest), io, (seams.terminal ?? terminalConfirm)()),

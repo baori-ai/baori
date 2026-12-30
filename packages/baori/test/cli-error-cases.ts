@@ -30,6 +30,7 @@ import {
   programNoPlatform,
   programNotInstalled,
 } from '../src/errors/programs/programs.js'
+import { makeCases } from './make-error-cases.js'
 
 const raising = (raise: () => unknown) => async (): Promise<void> => {
   await Promise.resolve()
@@ -90,4 +91,5 @@ export const cliCases: readonly [CatalogCode, string, () => Promise<unknown>][] 
     refusing(explainUnknownAgent('a', ['b'])),
   ],
   ['explain-bad-plan', 'explain on a bad plan file', refusing(explainBadPlan('a.json'))],
+  ...makeCases,
 ]
