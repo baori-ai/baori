@@ -28,6 +28,7 @@ import { egretChainCases } from './cases/egret-chain-error-cases.js'
 import { efRefusalCases } from './egret/ef-refusal-cases.js'
 import { releaseCases } from './egret/release-error-cases.js'
 import { keyCases } from './key-error-cases.js'
+import { presenceCases } from './presence-error-cases.js'
 import { compile, refuses, rootOf, stepsOf } from './__fixtures__/compile.js'
 import { Unfaked } from './__fixtures__/worker-shop/app/tools/steps.js'
 import { shopPlan, shopRoot } from './worker-support.js'
@@ -183,6 +184,7 @@ const cases: readonly (readonly [CatalogCode, string, () => Promise<unknown>])[]
   ...webhookCases,
   ...storeCases,
   ...keyCases,
+  ...presenceCases,
   ...configCases,
   ...grantCases,
   ...modelCases,

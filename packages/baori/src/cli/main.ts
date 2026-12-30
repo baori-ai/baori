@@ -38,6 +38,7 @@ import { correctFlagsOf, subjectCorrectCommand } from './subject/subject-correct
 import type { CaseSeams } from './test/case-mode.js'
 import { caseAddCommand, caseAddFlagsOf } from './case/case-add-command.js'
 import { runScrubHook } from './hook/scrub-hook-entry.js'
+import { presenceCommand, presenceFlagsOf, type PresenceHome } from './key/presence-command.js'
 import { aiFirstCommands } from './ai-first/commands.js'
 import { policySendCommand, policySendFlagsOf } from './policy/send-command.js'
 import type { RoadClientFor } from '../seams/road.js'
@@ -70,6 +71,8 @@ export interface CliSeams {
   readonly fetch?: typeof fetch
   readonly road?: RoadClientFor
   readonly cases?: CaseSeams
+  /** The computer whose installed presence helper key:presence asks. */
+  readonly presenceHome?: PresenceHome
   readonly stdin?: Readable
   /** The boundaries of baori create: the host sandbox writer, git, the clock and the temp folder. */
   readonly create?: CreateSeams
@@ -108,6 +111,10 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['key:create', (rest, io) => keyCreateCommand(createFlagsOf(rest), io)],
   ['key:list', (rest, io) => keyListCommand({ json: rest.includes('--json') }, io)],
   ['key:revoke', (rest, io) => keyRevokeCommand(keyNameOf(rest[0], keyUsages.revoke), io)],
+  [
+    'key:presence',
+    (rest, io, seams) => presenceCommand(presenceFlagsOf(rest), io, seams.presenceHome),
+  ],
   ['subject:show', (rest, io) => subjectCommand(subjectFlagsOf('show', rest), io)],
   ['subject:erase', (rest, io) => subjectCommand(subjectFlagsOf('erase', rest), io)],
   ['subject:correct', (rest, io) => subjectCorrectCommand(correctFlagsOf(rest), io)],

@@ -79,7 +79,18 @@ Builds the ways in from `entries/` and prints one row per route: kind, address, 
 | `baori key:list`                                               | Shows names, permissions and expiry, never a key or a hash. `--json` prints the same as JSON |
 | `baori key:revoke <name>`                                      | Removes the key. The guard refuses it from its next call                                     |
 
-Permissions, the dev key and the refusals are on [the keys page](../../../../instructions/keys/README.md). Each refusal is a sentence of the [error catalog](../../error-catalog.md).
+## `baori key:presence [--out <file>]`
+
+Reads the public key of this device from the installed Baori presence helper into `.baori/trust/presence-key.pem`, or the file `--out` names, which `baori deploy --presence-key` takes. It prints the key id, where the helper says the key sits and the next command. It makes, changes and replaces no key, and writes no other file.
+
+- It asks the helper at its fixed location only: `/Library/Application Support/Baori/baori-presence-helper` on a Mac and `/usr/lib/baori/baori-presence-helper` on Linux. With `BAORI_PRESENCE_HELPER` set it stops.
+- The same key already in the file is left as it is. A file with anything else is never written over.
+- After a cancel, or 60 seconds with no answer, nothing is written and the command to run again is named. With no key yet it says how to make one.
+- Baori cannot check where a key sits: the helper's word is recorded in the trust policy as `secure-enclave` or `hardware-key`. A test build of the helper, whose key is in software, is refused here, in a policy and for a signature.
+
+The installed helper is refused when it, or a folder it is in, is not owned by root or can be written by others. `baori doctor` prints its sha256 beside the released one. It does not check the signature Apple puts on a program yet.
+
+Permissions, the dev key and the refusals of `baori key:create` are on [the keys page](../../../../instructions/keys/README.md). Each refusal is a sentence of the [error catalog](../../error-catalog.md).
 
 ## `baori connections:accept <connection>`
 
