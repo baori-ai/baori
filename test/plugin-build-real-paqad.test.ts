@@ -23,12 +23,17 @@ interface Checks {
   bundledProblems(options: { outDir: string }): string[]
 }
 
+const pinned = (
+  JSON.parse(readFileSync(join(repo, 'plugins/baori/paqad-pin.json'), 'utf8')) as {
+    version: string
+  }
+).version
 const tarball = process.env.BAORI_PAQAD_TARBALL ?? process.env.BAORI_PAQAD_PACKAGE ?? ''
 
 /**
- * The local gate for the real bundle while CI is off: builds both hosts from the real paqad-ai tarball, then runs
+ * The gate for the real bundle, which the plugins job of checks.yml runs: builds both hosts from the real paqad-ai tarball, then runs
  * the built Claude Code session start the way Claude Code would, from the plugin cache path, in a temp project
- * with a fake HOME. Opt in with BAORI_PAQAD_TARBALL=<path to paqad-ai-1.135.0.tgz> (npm pack paqad-ai@1.135.0
+ * with a fake HOME. Opt in with BAORI_PAQAD_TARBALL=<path to the pinned tarball> (npm pack paqad-ai@<pinned version>
  * --ignore-scripts); the packages must be built first. Nothing here reaches the network.
  * Why the real-tarball run is off, or nothing when it runs.
  */
@@ -37,7 +42,7 @@ export function realPaqadOff(
 ): string | undefined {
   const given = env.BAORI_PAQAD_TARBALL ?? env.BAORI_PAQAD_PACKAGE ?? ''
   return given === ''
-    ? 'the real paqad-ai run is off: set BAORI_PAQAD_TARBALL to the real paqad-ai 1.135.0 tarball (npm pack paqad-ai@1.135.0 --ignore-scripts)'
+    ? `the real paqad-ai run is off: set BAORI_PAQAD_TARBALL to the real paqad-ai ${pinned} tarball (npm pack paqad-ai@${pinned} --ignore-scripts)`
     : undefined
 }
 const off = realPaqadOff(process.env)
@@ -167,11 +172,12 @@ if (off === undefined)
     const session = installed(outDir, built.version)
 
     const first = start(session, 's-1')
-    assert.match(
-      readFileSync(join(session.project, '.paqad/configs/bundle.yaml'), 'utf8'),
-      /^managed_version: 1\.135\.0$/mu,
+    assert.ok(
+      readFileSync(join(session.project, '.paqad/configs/bundle.yaml'), 'utf8')
+        .split('\n')
+        .includes(`managed_version: ${pinned}`),
     )
-    assert.equal(minimumIn(session.project), '1.135.0')
+    assert.equal(minimumIn(session.project), pinned)
     assert.match(first.stdout, /Baori manages the engine version/u)
     assert.ok(!existsSync(join(session.project, '.paqad/locks/update.lock')), 'no self-update')
     assert.doesNotMatch(first.stdout, /Checks are off/u)
@@ -185,9 +191,9 @@ if (off === undefined)
       .stdout.split('\n')
       .filter((line) => line.includes('minimum_version'))
     assert.deepEqual(edited, [
-      'Baori manages the engine version: updates.minimum_version was 1.0.0, reset to 1.135.0.',
+      `Baori manages the engine version: updates.minimum_version was 1.0.0, reset to ${pinned}.`,
     ])
-    assert.equal(minimumIn(session.project), '1.135.0')
+    assert.equal(minimumIn(session.project), pinned)
     assert.doesNotMatch(start(session, 's-3').stdout, /minimum_version/u)
     assert.ok(!existsSync(join(session.project, '.paqad/locks/update.lock')), 'no self-update')
 

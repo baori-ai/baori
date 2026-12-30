@@ -2,6 +2,7 @@
 // manifest, MCP server, hooks, agents and skills on top (I11, I30, AF-D123, AF-D167).
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { codexRootFiles } from './codex-tree.mjs'
 import { copyBaoriPackages } from './packages.mjs'
 import { bundleHooks, packageAgents } from './hooks.mjs'
 import { readJson, refuse, SOURCE } from './common.mjs'
@@ -17,6 +18,7 @@ import {
 const ROOTS = { 'claude-code': '${CLAUDE_PLUGIN_ROOT}', codex: '${PLUGIN_ROOT}' }
 // What the plugin root needs from Paqad's npm package. Its own manifest and README would show Paqad's name.
 const PAQAD_PARTS = ['package.json', 'dist', 'runtime', 'LICENSE']
+const OWNER = 'Eliyce'
 const PAQAD_AGENTS = 'runtime/claude-plugin/agents'
 const PAQAD_SKILLS = 'runtime/claude-plugin/skills'
 const PAQAD_BIN = 'runtime/claude-plugin/bin'
@@ -128,6 +130,7 @@ export function writeHost(options) {
     version,
     description: source.description,
     homepage: source.homepage,
+    author: { name: OWNER },
   }
   const bundled = {
     paqad: { version: pin.version, integrity: pin.integrity, fingerprint: pin.fingerprint },
@@ -141,6 +144,9 @@ export function writeHost(options) {
   if (host === 'codex') {
     const manifest = { ...identity, mcpServers: serversOf(source, host), ...shared, bundled }
     checkVersions(out, pin, manifest)
+    const servers = serversOf(source, host)
+    for (const [file, value] of Object.entries(codexRootFiles({ source, version, servers })))
+      write(join(out, file), value)
     return write(join(out, '.codex-plugin/plugin.json'), manifest)
   }
   const agents = writeAgents(out, packageDir, packageAgents(packageDir))
@@ -155,6 +161,7 @@ export function writeHost(options) {
 /** The marketplace entry: key eliyce, one plugin baori. */
 export const marketplaceOf = (source, version) => ({
   name: source.marketplace.key,
-  owner: { name: 'Eliyce' },
+  owner: { name: OWNER },
+  description: source.description,
   plugins: [{ name: source.name, source: './', description: source.description, version }],
 })

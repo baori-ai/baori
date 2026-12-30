@@ -5,7 +5,6 @@
 - [TD-01MABTKX1CAWYNVVV0J6JG6VE0](TD-01MABTKX1CAWYNVVV0J6JG6VE0.md) (debt, low): Older checks and release jobs may run longer than 8 minutes
 - [TD-01MABTKVBHFMJ0NACC3S3X81KA](TD-01MABTKVBHFMJ0NACC3S3X81KA.md) (follow-up, low): baori/deploy exports no ready runner of the installed deploy program
 - [TD-01MABTKSX82H2ANCBNBSETE1E2](TD-01MABTKSX82H2ANCBNBSETE1E2.md) (gap, high): The shipped guard and deploy program have no signature of our own and no SBOM, to settle before 1.0.0
-- [TD-01MABTKRCXT3GY1W2TPWYRD5RN](TD-01MABTKRCXT3GY1W2TPWYRD5RN.md) (gap, medium): The Baori and Egret plugins carry no guard, so baori dev from a plugin cannot start
 - [TD-01M9A886CV45RW7FADK5J85AAD](TD-01M9A886CV45RW7FADK5J85AAD.md) (debt, medium): Published packages depend on the unpublished contract, view and tokens with a star range, so npm install fails with a 404
 - [TD-01M98FP89J9XQJHK6ENPQG6MF1](TD-01M98FP89J9XQJHK6ENPQG6MF1.md) (gap, low): A set-back licence clock loses the guard's downtime on each restart
 - [TD-01M98FJ88RNW3PXWKW1NHB43MS](TD-01M98FJ88RNW3PXWKW1NHB43MS.md) (gap, low): A licence clock stepped forward on purpose can still walk ahead

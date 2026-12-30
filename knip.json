@@ -276,7 +276,9 @@
     "pkgutil",
     "lsbom",
     "pkgbuild",
-    "softhsm2-util"
+    "softhsm2-util",
+    "lipo",
+    "ssh-keygen"
   ],
   "ignoreUnresolved": ["tap"]
 }
