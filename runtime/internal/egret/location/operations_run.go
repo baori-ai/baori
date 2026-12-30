@@ -77,7 +77,7 @@ func handlers() map[string]func(context.Context, work) (did, error) {
 	return map[string]func(context.Context, work) (did, error){
 		OpSleepSet: setSleep, OpDatabaseWake: wakeDatabase, OpConsoleWake: wakeDatabase, OpPinnedRead: readPins,
 		OpStopRaise: stop, OpStopRelease: stop, OpRunningRemove: remove, OpLifecycleSet: keepFolders,
-		OpPinnedChoose: choosePins,
+		OpPinnedChoose: choosePins, OpAccessEnd: endAccess, OpAccessRestore: restoreAccess,
 	}
 }
 
@@ -94,7 +94,10 @@ func (h *operations) do(ctx context.Context, driver drivers.Driver, c *asked) (d
 func setSleep(ctx context.Context, w work) (did, error) {
 	sleeper, ok := w.driver.(drivers.SleepSetter)
 	if values := w.asked.doc.Values; ok && values != nil && values.Mode != nil {
-		return did{}, sleeper.SetSleep(ctx, w.asked.attachment.Ref(), *values.Mode)
+		if err := sleeper.SetSleep(ctx, w.asked.attachment.Ref(), *values.Mode); err != nil {
+			return did{}, err
+		}
+		return did{}, w.gate.noteSleep(w.asked, *values.Mode)
 	}
 	return did{}, drivers.ErrNotSupported
 }

@@ -34,7 +34,8 @@ func (r *opsRig) spoil(t *testing.T, folder string) {
 	}
 }
 
-// A gate whose own records cannot be read or written does nothing, except raise an emergency stop.
+// A gate whose own records cannot be read or written does nothing, except raise an emergency stop
+// for a person: Egret may ask nothing when nobody can read that its access is open.
 func TestARecordThatCannotBeKeptStopsEverythingButAStop(t *testing.T) {
 	for name, broken := range map[string]func(r *opsRig){
 		"no nonce store":        func(r *opsRig) { r.options.Nonces = nil },
@@ -47,7 +48,7 @@ func TestARecordThatCannotBeKeptStopsEverythingButAStop(t *testing.T) {
 		r := newOpsRig(t)
 		broken(r)
 		r.start()
-		if got := r.send(t, egretKey, r.ask(OpSleepSet)); got.code != chain.CodeStateNotWritable {
+		if got := r.send(t, person, r.ask(OpSleepSet)); got.code != chain.CodeStateNotWritable {
 			t.Errorf("%s: the sleep answered %d %s", name, got.status, got.raw)
 		}
 		r.called(t)
@@ -55,7 +56,7 @@ func TestARecordThatCannotBeKeptStopsEverythingButAStop(t *testing.T) {
 	r := newOpsRig(t)
 	r.options.Nonces, r.options.Dir = &NonceFiles{Dir: unwritable}, unwritable
 	r.start()
-	if gap := r.send(t, egretKey, r.ask(OpStopRaise)).good(t).Result.AuditGap; gap == nil || !*gap {
+	if gap := r.send(t, person, r.ask(OpStopRaise)).good(t).Result.AuditGap; gap == nil || !*gap {
 		t.Error("a stop that is on no record does not say so")
 	}
 	r.called(t, callRaise)

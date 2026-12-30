@@ -100,7 +100,7 @@ func limitSentence(limit *drivers.PinLimitError) string {
 // operationCode is the refusal of an operation that did not go well.
 func operationCode(err error) string {
 	switch {
-	case errors.Is(err, errNotForgotten):
+	case errors.Is(err, errNotForgotten), errors.Is(err, errNotKept):
 		return chain.CodeStateNotWritable
 	case errors.Is(err, drivers.ErrShorter):
 		return chain.CodeGateCallerNotAllowed

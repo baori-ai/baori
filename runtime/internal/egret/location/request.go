@@ -199,6 +199,11 @@ func (a *AttachedFiles) Named(environment string) ([]Attachment, error) {
 	return a.matching(func(one Attachment) bool { return one.Environment == environment })
 }
 
+// All gives every attachment of the gate.
+func (a *AttachedFiles) All() ([]Attachment, error) {
+	return a.matching(func(Attachment) bool { return true })
+}
+
 func (a *AttachedFiles) matching(wanted func(Attachment) bool) ([]Attachment, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()

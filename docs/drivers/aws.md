@@ -501,6 +501,20 @@ retry ladder leaves no schedule behind. Receivers dedupe on the `Baori-Delivery`
 
 **Existing installs must re-grant.** The function's role needs `lambda:PutFunctionConcurrency` and `lambda:DeleteFunctionConcurrency` on its own function, and the `baori-boundary` policy must allow both on `baori-*` functions. Replace the boundary with the output of `go run ./cmd/awspolicy --account <id> --boundary`, then attach the environment again. Until then the gate moves the capacity with its own rights, and the console's stop is held by the flag alone.
 
+## Ending Egret's access
+
+`egret_access.end` hands a gate back to the customer. Egret or a strict key of the trust policy may ask it. It covers every environment the gate holds, at each of its locations:
+
+1. Each run database is woken once.
+2. One a person set to stay awake stays awake, at 0.5 units. Every other one pauses after 300 idle seconds, also when Egret had set it to stay awake. The first call after a pause waits 16 to 33 seconds.
+3. Then the gate writes that the access ended. From that moment every operation of Egret's key answers `gate-egret-access-ended`, the emergency stop included, also after a restart.
+
+When one environment fails, Egret's access stays open. Send the request again with the same `idempotency_key` and a new nonce: it goes on after the steps that are done and calls nothing twice. The answer lists each environment of the location asked as `stays_awake` or `pauses_when_idle`, and counts those at other locations.
+
+Then remove Egret's key from `BAORI_EGRET_GATE_KEYS` and start the connector again.
+
+Only a present person can give the access back, with `egret_access.restore`. The gate keeps the state in `gate-access` in the connector's folder. It is written when the first environment is attached. When it is missing or cannot be read, Egret is refused, also for an emergency stop, until a person restores it. So a gate that attached environments before this version needs one `egret_access.restore` before Egret may ask. A person's own keys always work.
+
 ## How many older releases may wait
 
 At most 5 releases beside the live one may have runs that are not finished. A deploy that would make a sixth is refused with `gate-pin-limit` before anything changes, and says how many releases, how many runs and since when. A rollback and an emergency stop are never held back.

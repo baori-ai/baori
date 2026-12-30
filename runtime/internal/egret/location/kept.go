@@ -45,6 +45,7 @@ type Attached interface {
 	Forget(location, environment string) error
 	Sharing(attachment Attachment) ([]Attachment, error)
 	Named(environment string) ([]Attachment, error)
+	All() ([]Attachment, error)
 }
 
 // The folders of what the gate keeps of each environment: its attachment, and the release live in it.
@@ -59,12 +60,16 @@ type AttachedFiles struct {
 	mu  sync.Mutex
 }
 
-// Mark keeps an attachment, replacing an earlier one of the same environment in one step.
+// Mark keeps an attachment, replacing an earlier one of the same environment in one step. The first one of a gate opens
+// Egret's access; a record of it that is gone later is never made again here, so it refuses Egret.
 func (a *AttachedFiles) Mark(location, environment string, attachment Attachment) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	attachment.Location, attachment.Environment = location, environment
 	raw, err := json.Marshal(attachment)
+	if err == nil {
+		err = a.openFirst()
+	}
 	if err == nil {
 		err = writeKept(a.path(location, environment), raw)
 	}
@@ -72,6 +77,23 @@ func (a *AttachedFiles) Mark(location, environment string, attachment Attachment
 		return errors.New("location: the attachment could not be kept; check the connector folder can be written")
 	}
 	return nil
+}
+
+// openFirst writes that Egret may ask, when the gate holds no environment and no such record yet.
+func (a *AttachedFiles) openFirst() error {
+	held, err := filepath.Glob(filepath.Join(a.Dir, attachedFolder, "*"))
+	if err != nil || len(held) > 0 {
+		return err
+	}
+	path := filepath.Join(a.Dir, accessFolder, accessRecord)
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	raw, err := json.Marshal(access{State: accessOpen})
+	if err != nil {
+		return err
+	}
+	return writeKept(path, raw)
 }
 
 // Of gives the attachment of an environment, and false when the gate never attached it.

@@ -1,4 +1,4 @@
-// @obligation AC-85 AC-86 AC-87 AC-88 AC-89 AC-90 AC-92 AC-93 AC-94 AC-95 AC-96 AC-97 AC-98 AC-99
+// @obligation AC-85 AC-86 AC-87 AC-88 AC-89 AC-90 AC-92 AC-93 AC-94 AC-95 AC-96 AC-97 AC-98 AC-99 AC-110 AC-111 AC-112
 import { test } from 'node:test'
 
 import { goProof } from './go-proofs/runner.js'
@@ -113,5 +113,27 @@ void test(
   goProof(
     'internal/egret/location/TestAC99EgretNeverShortensRetentionAndTheSignedPlanStillCounts',
     'cmd/guard/TestAC99TheGatesDaysAreKeptInTheStoreAndReadByTheDailySweepOnLambda',
+  ),
+)
+
+void test(
+  'AC-110: an end of Egret access that failed half way is finished by the same key, and only then is Egret refused',
+  goProof(
+    'internal/egret/location/TestAC110AnEndThatFailedHalfWayIsFinishedByTheSameKeyWithNoCallTwice',
+  ),
+)
+
+void test(
+  'AC-111: only a present person gives Egret its access back, and no readable record is no access',
+  goProof(
+    'internal/egret/location/TestAC111AnEndWaitsForTheOperationsOfEgretThatRun',
+    'internal/egret/location/TestAC111OnlyAPresentPersonGivesTheAccessBackAndNoRecordIsNoAccess',
+  ),
+)
+
+void test(
+  'AC-112: each run database is left as a person chose or pausing, and the answer says which',
+  goProof(
+    'internal/egret/location/TestAC112EachDatabaseIsLeftAsAPersonChoseOrPausingAndTheAnswerSaysWhich',
   ),
 )

@@ -70,6 +70,8 @@ type operations struct {
 	records *gateRecords
 	limiter *chain.Limiter
 	locks   locks
+	// access is held for reading by each operation of Egret's, so the end of its access waits for them.
+	access sync.RWMutex
 }
 
 // NewOperationsHandler is the operations route (gate-upload.json): one signed gate request asks for one operation of
@@ -203,6 +205,9 @@ func (h *operations) inPlace(c *asked) string {
 
 // permitted reads the attachment, which says whether the environment is production, and whether the caller may ask.
 func (h *operations) permitted(c *asked) string {
+	if code := h.ended(c); code != "" {
+		return code
+	}
 	if c.environment != "" {
 		var err error
 		if h.o.Attached == nil {
@@ -253,6 +258,11 @@ func (c *asked) lock() string {
 	if c.environment == "" {
 		return keyOf("access")
 	}
+	return c.lockOf()
+}
+
+// lockOf names the lock of the environment the attachment names.
+func (c *asked) lockOf() string {
 	return keyOf("environment", c.attachment.LocationID, c.attachment.EnvironmentID)
 }
 
@@ -291,7 +301,8 @@ func (h *operations) refuse(w http.ResponseWriter, c *asked, code string) {
 
 // act does one permitted request while its environment is locked.
 func (h *operations) act(ctx context.Context, w http.ResponseWriter, c *asked) {
-	if code := h.once(c); code != "" {
+	defer h.asking(c)()
+	if code := h.fresh(c); code != "" {
 		h.refuse(w, c, code)
 		return
 	}
@@ -312,9 +323,7 @@ func (h *operations) act(ctx context.Context, w http.ResponseWriter, c *asked) {
 		h.refuse(w, c, code)
 		return
 	}
-	driver, err := h.o.driverFor(ctx, Place{
-		Location: c.location, Account: c.attachment.Account, Region: c.attachment.Region,
-	})
+	driver, err := h.driverOf(ctx, c)
 	if err != nil {
 		h.refuse(w, c, driverCode(err))
 		return
@@ -324,6 +333,33 @@ func (h *operations) act(ctx context.Context, w http.ResponseWriter, c *asked) {
 		return
 	}
 	h.effect(ctx, w, c, driver, key)
+}
+
+// driverOf is the driver of the environment an operation names, and none for one on Egret's access.
+func (h *operations) driverOf(ctx context.Context, c *asked) (drivers.Driver, error) {
+	if c.environment == "" {
+		return nil, nil //nolint:nilnil // an operation on the access names no environment
+	}
+	return h.o.driverFor(ctx, Place{
+		Location: c.location, Account: c.attachment.Account, Region: c.attachment.Region,
+	})
+}
+
+// asking holds the end of Egret's access back while an operation of Egret's runs, and gives what lets it go.
+func (h *operations) asking(c *asked) func() {
+	if c.who.kind != SignerEgret || c.operation == OpAccessEnd {
+		return func() {}
+	}
+	h.access.RLock()
+	return h.access.RUnlock
+}
+
+// fresh asks once more whether Egret may still ask, now that nothing can end its access, then takes the nonce.
+func (h *operations) fresh(c *asked) string {
+	if code := h.ended(c); code != "" {
+		return code
+	}
+	return h.once(c)
 }
 
 // goesOn says whether a request goes on when something about it cannot be written: an emergency stop does, and its
@@ -349,7 +385,8 @@ func (h *operations) once(c *asked) string {
 }
 
 // kept gives the answer this idempotency key got in the last 24 hours, under the digest of this request. A read runs
-// again, and a key used for another wish is refused.
+// again, and so does an operation on Egret's access, which keeps its own record. A key used for another wish is
+// refused.
 func (h *operations) kept(c *asked, key string) (*contract.GateUploadOperationAnswer, string) {
 	was, found, err := h.records.outcomeOf(key, h.o.Now())
 	switch {
@@ -359,7 +396,7 @@ func (h *operations) kept(c *asked, key string) (*contract.GateUploadOperationAn
 		return nil, ""
 	case was.Wish != c.wish():
 		return nil, chain.CodeGateIdempotencyMismatch
-	case c.operation == OpPinnedRead:
+	case c.operation == OpPinnedRead, c.environment == "":
 		return nil, ""
 	}
 	answer := was.Answer
