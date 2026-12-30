@@ -2,16 +2,14 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { Acting } from './support.js'
+import { mustRun, type Acting } from './support.js'
 
 export const PIN = '493817'
 
-/** Why the proof with SoftHSM cannot run here. The job of the presence helpers sets the variable, so there it must. */
-export const skip: string | false =
-  process.env.BAORI_PRESENCE_REQUIRED === '1' ||
+/** Whether the proof with SoftHSM runs here. */
+export const withSoftHsm =
+  mustRun ||
   (process.platform === 'linux' && spawnSync('softhsm2-util', ['--version']).status === 0)
-    ? false
-    : 'needs Linux with SoftHSM; the presence-helpers job runs it'
 
 const libraries = ['/usr/lib/softhsm/libsofthsm2.so', '/usr/lib64/pkcs11/libsofthsm2.so']
 

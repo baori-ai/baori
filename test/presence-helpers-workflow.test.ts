@@ -131,6 +131,22 @@ void test('AC-119: a Linux program passes only with the signature of a named sig
   }, /not published/u)
 })
 
+void test('AC-119: the job of each platform fails when a helper test would be skipped there', () => {
+  const proofs = { mac: 'presence-helper-mac', linux: 'presence-helper-linux' }
+  for (const [name, proof] of Object.entries(proofs)) {
+    const file = `test/${proof}.test.ts`
+    const step = flow.jobs[name as 'mac' | 'linux'].steps.find(({ run = '' }) => run.includes(file))
+    assert.deepEqual(step?.env, { BAORI_PRESENCE_REQUIRED: '1' })
+  }
+  const elsewhere = process.platform === 'darwin' ? proofs.linux : proofs.mac
+  const env: NodeJS.ProcessEnv = { ...process.env, BAORI_PRESENCE_REQUIRED: '1' }
+  delete env.NODE_TEST_CONTEXT
+  const args = ['--import', 'tsx', '--test', '--test-reporter=tap', `test/${elsewhere}.test.ts`]
+  const ran = spawnSync(process.execPath, args, { cwd: root, env, encoding: 'utf8' })
+  assert.equal(ran.status, 1, ran.stdout)
+  assert.match(ran.stdout, /^# skipped 0$/mu)
+})
+
 void test('AC-119: both systems run the same kit and check the release build', () => {
   const { mac, linux } = flow.jobs
   assert.equal(mac['runs-on'], 'macos-15')

@@ -6,10 +6,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 
-import { PIN, skip, softHsm, type SoftHsm } from './presence/softhsm.js'
+import { PIN, softHsm, withSoftHsm, type SoftHsm } from './presence/softhsm.js'
 import { codeOf, kit, linux, root } from './presence/support.js'
 
 const { ask, heldKey, runKit, signLine, signedBy } = kit
+const skip = withSoftHsm ? false : 'needs Linux with SoftHSM; the presence-helpers job runs it'
 const scratch = mkdtempSync(join(tmpdir(), 'presence-linux-test-'))
 let program = ''
 let hsm: SoftHsm

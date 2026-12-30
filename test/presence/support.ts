@@ -33,6 +33,9 @@ interface Linux {
   buildLinux: (build: { root: string; out: string; testBuild: boolean }) => string
 }
 
+/** Set by the job of each platform: its helper tests must run there, so they fail where they would else be skipped. */
+export const mustRun = process.env.BAORI_PRESENCE_REQUIRED === '1'
+
 export const root = join(import.meta.dirname, '..', '..')
 const scripts = join(root, 'scripts', 'presence')
 

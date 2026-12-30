@@ -61,6 +61,8 @@ jobs:
       - name: Build the contract and the signer
         run: npm run build -w @baori/contract -w @baori/signer
       - name: The conformance kit and the release build
+        env:
+          BAORI_PRESENCE_REQUIRED: '1'
         run: npx tsx --test test/presence-helper-mac.test.ts test/presence-helpers-workflow.test.ts
       - name: Build the release, refuse a software key and record the sha256
         run: |

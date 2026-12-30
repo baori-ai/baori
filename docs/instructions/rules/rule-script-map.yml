@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-12-30T21:21:54.103Z
-rule_files_hash: sha256-289e3f83272c9d4b81a50499cbfc0d82a19cc4a9d6c941bb20e6d7dff3990d3d
+generated_at: 2026-12-30T21:29:43.195Z
+rule_files_hash: sha256-64258a0e528c7dd1858167bf5424d3f336177d16338ca9446624431aa3a7a67f
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -1980,8 +1980,8 @@ rules:
     scripts: []
   - id: RL-fc32
     source: docs/instructions/rules/baori/testing.md
-    text: MUST NOT commit `.only`, `.skip`, `todo` or `t.Skip`.
-    text_hash: a60b707d164a61127862b60abfde8a9c52d18f61b0f6337ffa28b961b947db31
+    text: "MUST NOT commit `.only`, `.skip`, `todo` or `t.Skip`. One exception, by exact path, allowed by the owner on 30 December 2026: a test in `test/presence-helper-linux.test.ts` or `test/presence-helper-mac.test.ts` may take the option `{ skip }`, set once in that file to `false` on the right platform and to a written reason on any other. `.only`, `todo` and every other form of skip stay forbidden there too, and the CI job of each platform fails when one of these tests cannot run."
+    text_hash: c6764cd7024b6426bfbb746b1c46bbb596a4c679090ba1d90ca16c4bcd54ca78
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -1990,7 +1990,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-14T07:45:25.552Z
+        last_validated_at: 2026-12-30T21:29:44.488Z
         fixtures_passed: true
   - id: RL-b815
     source: docs/instructions/rules/baori/testing.md

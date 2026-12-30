@@ -8,11 +8,12 @@ import { after, test } from 'node:test'
 
 import { installedKey } from '@baori/signer'
 
-import { codeOf, kit, mac, root } from './presence/support.js'
+import { codeOf, kit, mac, mustRun, root } from './presence/support.js'
 
 const { ask, heldKey, runKit, signLine } = kit
 const { buildMac, packMac } = mac
-const skip = process.platform === 'darwin' ? false : 'the Mac helper is built on a Mac'
+const onMac = mustRun || process.platform === 'darwin'
+const skip = onMac ? false : 'the Mac helper is built on a Mac; the presence-helpers job runs it'
 const scratch = mkdtempSync(join(tmpdir(), 'presence-mac-test-'))
 after(() => {
   rmSync(scratch, { recursive: true, force: true })
