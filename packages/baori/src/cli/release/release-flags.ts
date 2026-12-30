@@ -10,6 +10,8 @@ export interface ReleaseFlags {
   readonly sign: SignerScope
   /** The environment the release goes to: staging for a test signature, production for a strict one. */
   readonly environment: string
+  /** Set when --env names none: the environments file then says it, from the checked out branch or tag. */
+  readonly fromRef?: true
   /** --ci: headless, never a prompt, keyless when the CI hands out a token, one JSON line on stdout. */
   readonly ci?: boolean
   /** --location: the location gate the release goes to, with the signed image baori deploy recorded. */
@@ -77,6 +79,7 @@ export function releaseFlagsOf(args: readonly string[]): ReleaseFlags {
     target: values.image === true || location !== undefined ? 'image' : 'source',
     sign,
     environment,
+    ...(values.env === undefined ? { fromRef: true as const } : {}),
     ...(values.ci === true ? { ci: true } : {}),
     ...(location === undefined ? {} : { location }),
   }

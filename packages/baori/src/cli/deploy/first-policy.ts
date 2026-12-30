@@ -3,16 +3,19 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
+import type { EnvironmentsDoc } from '@baori/contract'
 import { digestOf, dsseBundleOf, signEnvelopeWith, type Signer } from '@baori/contract/signing'
 import {
   buildPolicy,
   keyIdOf,
+  type EnvironmentInput,
   type KeyInput,
   type PolicyLimits,
   type PresenceKey,
   type ProjectRef,
 } from '@baori/signer'
 
+import { readEnvironmentsFile } from '../../environments/load.js'
 import { badFlag } from '../../errors/cli.js'
 import { pinnedProject } from '../../release/identity.js'
 import type { Io } from '../io.js'
@@ -115,6 +118,12 @@ const strictKey = ({ keyid, publicKey }: PresenceKey, { store }: PolicySigner): 
   store,
 })
 
+/** The environment this deploy makes, reaching nobody yet, unless the environments file says its reach and limits. */
+const deployedTo = (name: string, file: EnvironmentsDoc | undefined): EnvironmentInput[] =>
+  file?.environments[name]?.rules === 'test'
+    ? []
+    : [{ name, reach: { people: [], domains: [], systems: [] } }]
+
 /** Builds the first policy with a random person id and the presence key, signs it once, keeps both files. */
 async function made(flags: DeployFlags, io: Io, seams: FirstPolicySeams): Promise<FirstPolicy> {
   if (flags.presenceKey === undefined)
@@ -124,16 +133,13 @@ async function made(flags: DeployFlags, io: Io, seams: FirstPolicySeams): Promis
   const key = await presenceKeyOf(flags.presenceKey)
   const project = pinnedProject(io.cwd, { clock, random, say: io.out })
   const signer = await (seams.presence ?? helperSigner)(key, { root: io.cwd, id: project.id })
+  const environmentsFile = await readEnvironmentsFile(io.cwd)
   const issuedAt = clock()
   const { policy } = buildPolicy(
     {
       project: project.id,
-      environments: [
-        {
-          name: policyEnvironment(flags.environment),
-          reach: { people: [], domains: [], systems: [] },
-        },
-      ],
+      environments: deployedTo(policyEnvironment(flags.environment), environmentsFile),
+      ...(environmentsFile === undefined ? {} : { environmentsFile }),
       keys: [strictKey(key, signer)],
       ...(flags.limits === undefined ? {} : { limits: flags.limits }),
       issuedAt,

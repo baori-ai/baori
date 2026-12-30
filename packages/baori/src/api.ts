@@ -25,7 +25,10 @@ const fixItEnvironment = 'staging'
 /** What baori release is asked for: the project, the environment and the signer scope. */
 export interface ReleaseOptions {
   readonly projectRoot: string
-  /** Staging for a test signature, production for a strict one, unless named. */
+  /**
+   * Unless named, the one the environments file routes the checked out branch or tag to; with no such file,
+   * staging for a test signature and production for a strict one.
+   */
   readonly environment?: string
   readonly sign?: SignerScope
   readonly image?: boolean
@@ -65,7 +68,12 @@ export async function release(
   const sign = options.sign ?? 'test'
   const environment = options.environment ?? (sign === 'strict' ? 'production' : 'staging')
   const outcome = await releaseOver(
-    { target: options.image === true ? 'image' : 'source', sign, environment },
+    {
+      target: options.image === true ? 'image' : 'source',
+      sign,
+      environment,
+      ...(options.environment === undefined ? { fromRef: true as const } : {}),
+    },
     here,
     released(seams, here),
   )

@@ -21,7 +21,8 @@ export interface Git {
   readonly remote: () => string | undefined
 }
 
-const run = (root: string, args: readonly string[]): string | undefined => {
+/** What a git command says in a folder, or undefined when it fails. */
+export const gitOutput = (root: string, args: readonly string[]): string | undefined => {
   const ran = spawnSync('git', ['-C', root, ...args], {
     encoding: 'utf8',
     maxBuffer: 256 * 1024 * 1024,
@@ -32,7 +33,8 @@ const run = (root: string, args: readonly string[]): string | undefined => {
 const COMMIT = /^[0-9a-f]{40}([0-9a-f]{24})?$/u
 
 const isAncestor = (root: string, commit: string): boolean =>
-  COMMIT.test(commit) && run(root, ['merge-base', '--is-ancestor', commit, 'HEAD']) !== undefined
+  COMMIT.test(commit) &&
+  gitOutput(root, ['merge-base', '--is-ancestor', commit, 'HEAD']) !== undefined
 
 const safeRemote = (address: string | undefined): string | undefined => {
   const url = address?.trim() ?? ''
@@ -44,17 +46,18 @@ const safeRemote = (address: string | undefined): string | undefined => {
 export function gitAt(root: string): Git {
   return {
     commit: () => {
-      const commit = run(root, ['rev-parse', '--verify', 'HEAD^{commit}'])?.trim() ?? ''
+      const commit = gitOutput(root, ['rev-parse', '--verify', 'HEAD^{commit}'])?.trim() ?? ''
       if (!COMMIT.test(commit)) throw releaseNoGit()
       return commit
     },
-    dirty: () => (run(root, ['status', '--porcelain']) ?? 'unknown').trim() !== '',
-    files: () => (run(root, ['ls-files', '-z']) ?? '').split('\0').filter((one) => one !== ''),
+    dirty: () => (gitOutput(root, ['status', '--porcelain']) ?? 'unknown').trim() !== '',
+    files: () =>
+      (gitOutput(root, ['ls-files', '-z']) ?? '').split('\0').filter((one) => one !== ''),
     authors: (since) => {
       const range = since !== undefined && isAncestor(root, since) ? [`${since}..HEAD`] : ['HEAD']
-      const said = run(root, ['log', '--format=%ae', ...range]) ?? ''
+      const said = gitOutput(root, ['log', '--format=%ae', ...range]) ?? ''
       return said.split('\n').filter((one) => one !== '')
     },
-    remote: () => safeRemote(run(root, ['config', '--get', 'remote.origin.url'])),
+    remote: () => safeRemote(gitOutput(root, ['config', '--get', 'remote.origin.url'])),
   }
 }

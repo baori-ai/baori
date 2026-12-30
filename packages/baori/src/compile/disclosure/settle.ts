@@ -1,6 +1,6 @@
 import type { AgentManifest, Plan } from '@baori/contract'
 
-import { badDisclosure } from '../../errors/config/disclosure.js'
+import { badDisclosure } from '../../errors/config/project.js'
 import type { BaoriConfig } from '../../project/define-config.js'
 
 /** What baori says when the project does not say it in its own words. */

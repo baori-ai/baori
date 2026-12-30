@@ -1,12 +1,9 @@
 import { randomBytes } from 'node:crypto'
 
-import { digestOf } from '@baori/contract/signing'
-
 import { checkReleaseEnvironment } from '../../environments/release.js'
 import { ciLine, ciRefusalLine } from '../../release/ci/ci-line.js'
 import { desiredSignerOf, headless } from '../../release/ci/ci-signers.js'
 import * as ci from '../../release/ci/release-ci.js'
-import type { SourceBuilding } from '../../release/content.js'
 import { runRelease, type Released, type ReleaseRun } from '../../release/run-release.js'
 import { shippedRoot } from '../../road/trusted-root.js'
 import { gateSendOf, type GateSend } from '../../release/send/gate-image.js'
@@ -19,15 +16,12 @@ import { gitAt, type Git } from '../../release/source/git.js'
 import type { ReleaseSeams } from '../../seams/release.js'
 import { buildProject } from '../build/build-project.js'
 import { dockerBuildImage, type BuildImage } from '../build/image/docker.js'
-import {
-  agentDockerfile,
-  defaultImagePort,
-  defaultRuntimeImage,
-} from '../build/image/dockerfile.js'
 import type { buildGuard } from '../guard-process.js'
 import type { Io } from '../io.js'
 import { baoriVersion } from '../make/connector-workflow.js'
 import type { ReleaseFlags } from './release-flags.js'
+import { routed } from './routed.js'
+import { sourceBuilding } from './source-building.js'
 
 /**
  * What baori release runs through: the guard build its project build needs, the image build of --image, the frozen
@@ -42,19 +36,6 @@ export interface ReleaseCommandSeams extends ci.CiSeams {
   readonly platform?: string
   readonly fetch?: typeof fetch
   readonly road?: RoadClientFor
-}
-
-/**
- * The builder a source release names: until the signed builder image is published, the digest of the B26 layout the
- * server builds with, conformance/image-layout/Dockerfile.
- */
-const sourceBuilding: SourceBuilding = {
-  builderImage: digestOf(
-    new TextEncoder().encode(
-      agentDockerfile({ runtimeImage: defaultRuntimeImage, port: defaultImagePort }),
-    ),
-  ),
-  platform: 'linux/amd64',
 }
 
 /** The OCI platform of an image built on this machine. */
@@ -107,10 +88,11 @@ export interface ReleaseOutcome {
  * recorded, and is refused before anything is built when there is none. With --ci, production and strict are refused before anything else and nothing prompts.
  */
 export async function releaseOver(
-  flags: ReleaseFlags,
+  asked: ReleaseFlags,
   io: Io,
   given: ReleaseCommandSeams,
 ): Promise<ReleaseOutcome> {
+  const flags = await routed(asked, io, given)
   const seams = headless(flags, given)
   await checkReleaseEnvironment(io.cwd, flags)
   const gate = gateSendOf(io.cwd, flags)
@@ -162,16 +144,18 @@ async function connectedServer(
  * stdout holds exactly one JSON line, exit 0 when the release went through and 1 when it was refused.
  */
 export async function releaseCommand(
-  flags: ReleaseFlags,
+  asked: ReleaseFlags,
   io: Io,
   seams: ReleaseCommandSeams,
 ): Promise<number> {
-  if (flags.ci !== true) {
-    await releaseOver(flags, io, seams)
+  if (asked.ci !== true) {
+    await releaseOver(asked, io, seams)
     return 0
   }
+  const quiet = { ...io, out: io.err }
   try {
-    io.out(ciLine(flags, await releaseOver(flags, { ...io, out: io.err }, seams)))
+    const flags = await routed(asked, quiet, seams)
+    io.out(ciLine(flags, await releaseOver(flags, quiet, seams)))
     return 0
   } catch (error) {
     io.out(ciRefusalLine(error))
