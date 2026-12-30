@@ -101,7 +101,7 @@ func EraseStep(step *StepResult) {
 
 // EraseOperation removes the answer an operation kept.
 func EraseOperation(op *Operation) {
-	op.Answer = nil
+	op.Answer, op.Facts = nil, nil
 }
 
 // EraseEvent removes the content an event carries.

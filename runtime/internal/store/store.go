@@ -30,6 +30,8 @@ type Store interface {
 	CreateOperation(Operation) error
 	UpdateOperation(id string, outcome Outcome) error
 	Unresolved(runID string) ([]Operation, error)
+	// Unanswered lists a run's operations that are done with no kept answer: rows an older guard wrote, or erased ones.
+	Unanswered(runID string) ([]Operation, error)
 	ClaimUnique(tool string, key []string, opID string) (bool, error)
 	CreateApproval(Approval) error
 	AnswerApproval(id string, a Answer) (Approval, error)

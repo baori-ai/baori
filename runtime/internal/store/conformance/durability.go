@@ -2,16 +2,16 @@ package conformance
 
 import (
 	"errors"
-	"time"
+	"reflect"
+	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/events"
+	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/suite"
 )
 
-const consoleDigest = "console-digest-1"
-
-// keptSeal is the sealed value a record keeps so a reopen can find it unchanged.
-const keptSeal = "kept"
+const keptText = `{"record":"r-1"}`
 
 func durability(t suite.T, h Harness) {
 	t.Helper()
@@ -31,6 +31,7 @@ func durability(t suite.T, h Harness) {
 		durable(t, h)
 		eraseHolds(t, h)
 	})
+	keptAnswers(t, h)
 }
 
 func reopen(t suite.T, h Harness, s store.Store) store.Store {
@@ -102,87 +103,113 @@ func eraseHolds(t suite.T, h Harness) {
 	checkErased(t, reopen(t, h, s), "r1")
 }
 
-func consoleSessions(t suite.T, h Harness) {
+func keptAnswers(t suite.T, h Harness) {
 	t.Helper()
-	t.Run("AC-2 a console pending flow is taken once and expired ones are purged", func(t suite.T) {
-		consolePendingOnce(t, h)
-	})
-	t.Run("AC-14 a console session renews within the absolute bound and idle wins", func(t suite.T) {
-		consoleRenewed(t, h)
-	})
-	t.Run("AC-1 a console nonce records its first use and refuses a replay", func(t suite.T) {
-		consoleNonceOnce(t, h)
-	})
-	t.Run("AC-8 a console session survives a reopen", func(t suite.T) {
+	t.Run("45 a write done before a crash is met again with its whole answer", func(t suite.T) {
 		durable(t, h)
-		consoleRestarted(t, h)
+		answerSurvives(t, h.Fresh(t.Testing()), h.Crash)
 	})
-}
-
-func consolePendingOnce(t suite.T, h Harness) {
-	t.Helper()
-	s := fresh(t, h)
-	live := store.ConsolePending{Digest: consoleDigest, Nonce: "n1", Verifier: "v1", ExpiresAt: noon().Add(time.Minute)}
-	old := store.ConsolePending{Digest: "d0", Nonce: "n0", ExpiresAt: noon().Add(-time.Second)}
-	must(t, s.SaveConsolePending(live))
-	must(t, s.SaveConsolePending(old))
-	got, err := s.TakeConsolePending(consoleDigest, noon())
-	if err != nil || got.Nonce != "n1" || got.Verifier != "v1" {
-		t.Fatalf("the take gave %+v, %v", got, err)
-	}
-	if _, err := s.TakeConsolePending(consoleDigest, noon()); !errors.Is(err, store.ErrNotFound) {
-		t.Fatalf("a replayed take must find nothing, got %v", err)
-	}
-	if _, err := s.TakeConsolePending("d0", noon()); !errors.Is(err, store.ErrNotFound) {
-		t.Fatalf("an expired pending flow must be purged, got %v", err)
+	t.Run("46 a write done before a reopen is met again with its whole answer", func(t suite.T) {
+		durable(t, h)
+		answerSurvives(t, h.Fresh(t.Testing()), h.Reopen)
+	})
+	t.Run("47 a done write with no answer takes one answer once and never reads as failed", func(t suite.T) {
+		answeredLater(t, fresh(t, h))
+	})
+	for _, by := range []string{"", "customer:d1", "case:c1"} {
+		t.Run("48 erasing by "+eraseRoad(by)+" leaves no kept answer", func(t suite.T) {
+			answerErased(t, fresh(t, h), by)
+		})
 	}
 }
 
-func consoleRenewed(t suite.T, h Harness) {
+func eraseRoad(subject string) string {
+	if subject == "" {
+		return "run"
+	}
+	return subject
+}
+
+// doneWrite is a write outside any loop, as its first attempt records it.
+func doneWrite() store.Operation {
+	return store.Operation{ID: opID, RunID: "r1", Path: sendPath, Attempt: 1, Digest: "d", Status: store.OpPending}
+}
+
+func wholeAnswer() store.Outcome {
+	return store.Outcome{Status: store.OpDone, Answer: []byte(keptText), Facts: &store.AnswerFacts{
+		Untrusted: true, Cost: &events.Cost{Money: &plan.Money{Amount: 0.25, Currency: "EUR"}},
+		Ticket: &store.KeptTicket{Attempt: 1, Deadline: noon()},
+	}}
+}
+
+// metAgain sends a write again, as a run that comes back does, and gives the done operation it meets.
+func metAgain(t suite.T, s store.Store) store.Operation {
 	t.Helper()
-	s := fresh(t, h)
-	live := store.ConsoleSession{
-		Digest: consoleDigest, Issuer: "shop", Subject: "sara", Environment: "prod", Company: "acme",
-		AuthTime: noon(), IdleAt: noon().Add(time.Hour), AbsoluteAt: noon().Add(8 * time.Hour),
+	var settled *store.SettledOperation
+	if err := s.CreateOperation(doneWrite()); !errors.As(err, &settled) {
+		t.Fatalf("a done write that runs again met %v", err)
 	}
-	must(t, s.SaveConsoleSession(live))
-	got, err := s.RenewConsoleSession(consoleDigest, noon(), noon().Add(2*time.Hour))
-	if err != nil || got.Subject != "sara" || !got.IdleAt.Equal(noon().Add(2*time.Hour)) {
-		t.Fatalf("the renew gave %+v, %v", got, err)
+	return settled.Operation
+}
+
+func answerSurvives(t suite.T, s store.Store, again func(*testing.T, store.Store) store.Store) {
+	t.Helper()
+	withRun(t, s, "r1")
+	must(t, s.CreateOperation(doneWrite()))
+	must(t, s.UpdateOperation(opID, wholeAnswer()))
+	back := again(t.Testing(), s)
+	t.Cleanup(func() { _ = back.Close() })
+	op, want := metAgain(t, back), wholeAnswer()
+	if string(op.Answer) != keptText || !reflect.DeepEqual(op.Facts, want.Facts) {
+		t.Fatalf("the answer came back as %s with %+v", op.Answer, op.Facts)
 	}
-	capped, err := s.RenewConsoleSession(consoleDigest, noon().Add(time.Hour), noon().Add(20*time.Hour))
-	if err != nil || !capped.IdleAt.Equal(noon().Add(8*time.Hour)) {
-		t.Fatalf("the idle bound must cap at the absolute bound, got %+v, %v", capped, err)
-	}
-	if _, err := s.RenewConsoleSession(consoleDigest, noon().Add(9*time.Hour), noon().Add(10*time.Hour)); !errors.Is(
-		err, store.ErrNotFound) {
-		t.Fatalf("an over-age session must be refused, got %v", err)
+	if left, err := back.Unanswered("r1"); err != nil || len(left) != 0 {
+		t.Fatalf("an answered write is listed as unanswered: %+v (%v)", left, err)
 	}
 }
 
-func consoleNonceOnce(t suite.T, h Harness) {
+func answeredLater(t suite.T, s store.Store) {
 	t.Helper()
-	s := fresh(t, h)
-	first, err := s.RecordConsoleNonce(consoleDigest, noon(), noon().Add(time.Hour))
-	if err != nil || !first {
-		t.Fatalf("the first use gave %v, %v", first, err)
+	withRun(t, s, "r1")
+	must(t, s.CreateOperation(doneWrite()))
+	must(t, s.UpdateOperation(opID, store.Outcome{Status: store.OpDone}))
+	left, err := s.Unanswered("r1")
+	if err != nil || len(left) != 1 || left[0].ID != opID {
+		t.Fatalf("the done writes with no answer are %+v (%v)", left, err)
 	}
-	again, err := s.RecordConsoleNonce(consoleDigest, noon(), noon().Add(time.Hour))
-	if err != nil || again {
-		t.Fatalf("a replayed nonce must be refused, got %v, %v", again, err)
+	refused := []store.Outcome{
+		{Status: store.OpFailed, Answer: []byte(keptText)}, {Status: store.OpUnknown}, {Status: store.OpDone},
+	}
+	for _, outcome := range refused {
+		if err := s.UpdateOperation(opID, outcome); !errors.Is(err, store.ErrSettled) {
+			t.Fatalf("a done write took %+v: %v", outcome, err)
+		}
+	}
+	must(t, s.UpdateOperation(opID, store.Outcome{Status: store.OpDone, Answer: []byte("null")}))
+	if err := s.UpdateOperation(opID, wholeAnswer()); !errors.Is(err, store.ErrSettled) {
+		t.Fatalf("a second answer gave %v", err)
+	}
+	if op := metAgain(t, s); string(op.Answer) != "null" {
+		t.Fatalf("an answer of nothing came back as %q", op.Answer)
 	}
 }
 
-func consoleRestarted(t suite.T, h Harness) {
+func answerErased(t suite.T, s store.Store, subject string) {
 	t.Helper()
-	s := h.Fresh(t.Testing())
-	must(t, s.SaveConsoleSession(store.ConsoleSession{
-		Digest: consoleDigest, Issuer: "shop", Subject: keptSeal, IdleAt: noon().Add(time.Hour),
-		AbsoluteAt: noon().Add(8 * time.Hour),
-	}))
-	again := reopen(t, h, s)
-	got, err := again.RenewConsoleSession(consoleDigest, noon(), noon().Add(time.Hour))
-	if err != nil || got.Subject != keptSeal {
-		t.Fatalf("after a reopen the session read %+v, %v", got, err)
+	withRun(t, s, "r1")
+	must(t, s.CreateOperation(doneWrite()))
+	must(t, s.UpdateOperation(opID, wholeAnswer()))
+	about := []store.Run{{ID: "r1"}}
+	if subject != "" {
+		must(t, s.TagSubject("r1", subject))
+		tagged, err := s.RunsAbout(subject)
+		must(t, err)
+		about = tagged
+	}
+	for _, run := range about {
+		must(t, s.EraseContent(run.ID))
+	}
+	if op := metAgain(t, s); op.Answer != nil || op.Facts != nil {
+		t.Fatalf("after the erase the write still holds %s with %+v", op.Answer, op.Facts)
 	}
 }

@@ -1,7 +1,9 @@
 package store
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -170,15 +172,45 @@ type Operation struct {
 	Status  string    `json:"status"`
 	Key     []string  `json:"key,omitempty"`
 	Created time.Time `json:"created"`
-	// Answer is the write's answer, kept once it is done when the write lies inside a loop, so an item that runs again
-	// after a crash gives it and sends nothing (B6). Erasing a run's content removes it.
+	// Answer is the write's output, kept in the update that records it done, so a run that comes back after a crash
+	// gives it again and sends nothing. Erasing a run's content removes it.
 	Answer json.RawMessage `json:"answer,omitempty"`
+	// Facts is what the answer said beside its output. A row an older guard wrote has none.
+	Facts *AnswerFacts `json:"facts,omitempty"`
+}
+
+// AnswerFacts is what a kept answer holds beside its output, so a replay gives the same step result.
+type AnswerFacts struct {
+	Untrusted bool         `json:"untrusted,omitempty"`
+	Cost      *events.Cost `json:"cost,omitempty"`
+	Ticket    *KeptTicket  `json:"ticket,omitempty"`
+}
+
+// KeptTicket is the ticket a slow write left open: the attempt it was minted for and when it closes.
+type KeptTicket struct {
+	Attempt  int       `json:"attempt"`
+	Deadline time.Time `json:"deadline"`
+}
+
+// Take moves an operation to an outcome. One that failed, or is done with its answer kept, takes no more. One that is
+// done with no kept answer takes its answer once and nothing else, so it never reads as a write that may be sent.
+func (op *Operation) Take(outcome Outcome) error {
+	answers := op.Status == OpDone && op.Answer == nil && outcome.Status == OpDone && outcome.Answer != nil
+	if (op.Status == OpDone || op.Status == OpFailed) && !answers {
+		return fmt.Errorf("operation %s: %w", op.ID, ErrSettled)
+	}
+	op.Status = outcome.Status
+	if outcome.Answer != nil {
+		op.Answer, op.Facts = bytes.Clone(outcome.Answer), outcome.Facts
+	}
+	return nil
 }
 
 // Outcome is a new status for an operation, with the answer to keep when it is done.
 type Outcome struct {
 	Status string          `json:"status"`
 	Answer json.RawMessage `json:"answer,omitempty"`
+	Facts  *AnswerFacts    `json:"facts,omitempty"`
 }
 
 // SettledOperation is the refusal of a new attempt of an operation already done. It matches ErrSettled and carries the

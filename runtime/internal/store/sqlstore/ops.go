@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -67,12 +68,8 @@ func (s *Store) UpdateOperation(id string, outcome store.Outcome) error {
 		if !found {
 			return fmt.Errorf("operation %s: %w", id, store.ErrNotFound)
 		}
-		if op.Status == store.OpDone || op.Status == store.OpFailed {
-			return fmt.Errorf("operation %s: %w", id, store.ErrSettled)
-		}
-		op.Status = outcome.Status
-		if outcome.Answer != nil {
-			op.Answer = outcome.Answer
+		if err := op.Take(outcome); err != nil {
+			return err
 		}
 		return s.putOperation(tx, op, false)
 	})
@@ -80,8 +77,19 @@ func (s *Store) UpdateOperation(id string, outcome store.Outcome) error {
 
 // Unresolved lists a run's operations that were sent and have no recorded answer.
 func (s *Store) Unresolved(runID string) ([]store.Operation, error) {
-	rows, err := s.db.QueryContext(s.ctx(), s.q(`SELECT doc FROM operations WHERE run_id = ? AND status IN (?, ?)
-		ORDER BY ord`), runID, store.OpSent, store.OpUnknown)
+	return s.operationsWhere(runID, `status IN (?, ?)`, store.OpSent, store.OpUnknown)
+}
+
+// Unanswered lists a run's operations that are done with no kept answer. The database leaves out each one with an
+// answer, so no answer is read here.
+func (s *Store) Unanswered(runID string) ([]store.Operation, error) {
+	done, err := s.operationsWhere(runID, `status = ? AND `+s.d.Field("answer")+` = ''`, store.OpDone)
+	return slices.DeleteFunc(done, func(op store.Operation) bool { return op.Answer != nil }), err
+}
+
+func (s *Store) operationsWhere(runID, where string, args ...any) ([]store.Operation, error) {
+	rows, err := s.db.QueryContext(s.ctx(), s.q(`SELECT doc FROM operations WHERE run_id = ? AND `+where+` ORDER BY ord`),
+		append([]any{runID}, args...)...)
 	if err != nil {
 		return nil, fmt.Errorf("listing the operations of run %s: %w", runID, err)
 	}
