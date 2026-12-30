@@ -1,15 +1,11 @@
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { plansFolder } from '../build/plans-folder.js'
-import type { Io } from '../io.js'
-import { nextWorker } from './next-worker.js'
-import { retireDone, type WorkerSet } from './worker-set.js'
-
 const everyMs = 500
 const tries = 5
 
-const stamp = (file: string, name: string): string => {
+/** One file as a watch sees it: its name, time and size. */
+export const stamp = (file: string, name: string): string => {
   const { mtimeMs, size } = statSync(file)
   return `${name}:${String(mtimeMs)}:${String(size)}`
 }
@@ -56,6 +52,8 @@ export function landingOf(read: () => string, baseline: string = read()): () => 
 
 /** What dev does on each read: 'again' asks the next tick to try the same set, and the last try may not ask. */
 export interface LandedWork {
+  /** Runs before each read, so what it writes can land. One that throws leaves the tick to the next one. */
+  readonly before?: () => Promise<void>
   readonly landed: () => boolean
   readonly onLanded: (lastTry: boolean) => Promise<'done' | 'again'>
   readonly afterTick: () => Promise<void>
@@ -67,6 +65,7 @@ export function tickerOf(work: LandedWork): () => Promise<void> {
   let tried = 0
   let running: Promise<void> | undefined
   const tick = async (): Promise<void> => {
+    await work.before?.()
     const landed = work.landed()
     if (landed) tried = 0
     if (landed || again) {
@@ -98,31 +97,4 @@ export function watchLanded(
     clearInterval(timer)
     await last
   }
-}
-
-/** What a rebuild watch needs: the project, the plans it started on, the samples, and the guard and its workers. */
-export interface RebuildWatch {
-  readonly root: string
-  readonly baseline: string
-  readonly samples: string
-  readonly io: Io
-  readonly guardUrl: string
-  readonly set: WorkerSet
-}
-
-/** Watches the plans folder while dev runs, and swaps in a new worker when a build lands. */
-export function watchRebuilds(watch: RebuildWatch): () => Promise<void> {
-  const { root, guardUrl, set, io, samples } = watch
-  const folder = join(root, plansFolder)
-  return watchLanded(
-    {
-      landed: landingOf(() => plansFingerprint(folder), watch.baseline),
-      onLanded: (lastTry) =>
-        nextWorker({ root, guardUrl, samples, io, onSwapped: set.add }, lastTry),
-      afterTick: () => retireDone(guardUrl, set),
-    },
-    (error) => {
-      io.err(String(error))
-    },
-  )
 }

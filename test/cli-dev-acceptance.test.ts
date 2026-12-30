@@ -67,7 +67,7 @@ void test('AC-2: npm run dev boots through the bin link and prints the block in 
     '  order-status (support)',
     '  refund (support)',
     'Dev key: DEV_KEY is in use.',
-    'Edits to baori.config.ts, config/ or entries/ apply after baori build.',
+    'Edits to baori.config.ts, config/ or entries/ apply once saved.',
     'Run API: ',
     'Start a run on fakes:',
     "  curl -sS -X POST '",

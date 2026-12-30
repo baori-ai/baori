@@ -15,6 +15,8 @@ interface WorkerRow {
  */
 export interface WorkerSet {
   readonly add: (worker: RunningWorker, generation: number) => void
+  /** Takes a worker as the only one: a guard that started again counts its workers from the first. */
+  readonly replace: (worker: RunningWorker) => Promise<void>
   readonly retire: (rows: readonly WorkerRow[]) => Promise<void>
   readonly count: () => number
   readonly part: Part
@@ -40,6 +42,10 @@ export function workerSetOf(first: RunningWorker): WorkerSet {
   add(first, 0)
   return {
     add,
+    replace: async (worker) => {
+      await Promise.all([...running.keys()].map(stopOne))
+      add(worker, 0)
+    },
     count: () => running.size,
     retire: async (rows) => {
       const done = rows.filter(({ current, liveRuns }) => !current && liveRuns === 0)

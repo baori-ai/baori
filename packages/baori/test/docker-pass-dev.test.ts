@@ -164,12 +164,12 @@ void test('AC-305: models-only live keeps the dev key line', () => {
   assert.ok(block.includes('authorization: Bearer DEV_KEY'))
 })
 
-void test('AC-306: the answer example uses the first approver, else a pointer to config/approvers.ts, and says edits need baori build', () => {
+void test('AC-306: the answer example uses the first approver, else a pointer to config/approvers.ts, and says config edits apply once saved', () => {
   const named = bannerOf({ agents, guardUrl, start, entries: noRoutes, approver: 'maya' })
   assert.ok(named.includes('"by":"maya"'))
   const none = bannerOf({ agents, guardUrl, start, entries: noRoutes })
   assert.ok(none.includes('<an approver named in config/approvers.ts>'))
-  assert.ok(none.includes('Edits to baori.config.ts, config/ or entries/ apply after baori build.'))
+  assert.ok(none.includes('Edits to baori.config.ts, config/ or entries/ apply once saved.'))
   const { root, drop } = project()
   try {
     assert.equal(exampleApprover(root, []), undefined)

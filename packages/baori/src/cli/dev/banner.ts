@@ -93,7 +93,7 @@ export function bannerOf({
     'Agents:',
     ...agents.map(({ name, module }) => `  ${name} (${module ?? 'no module'})`),
     keyLine(liveTools),
-    'Edits to baori.config.ts, config/ or entries/ apply after baori build.',
+    'Edits to baori.config.ts, config/ or entries/ apply once saved. Edits under app/ apply after baori build.',
     `Run API: ${runs}`,
     `Start a run${liveTools ? '' : ' on fakes'}:${marked}`,
     `  ${postCommand(runs, startBody(start), key)}`,
