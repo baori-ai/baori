@@ -37,6 +37,9 @@ type image struct {
 	extra []string
 	tries int
 	pause time.Duration
+	// started is told of each process the bootstrap starts and leaves running. The image itself needs none, as its
+	// container ends them; a test ends them with it.
+	started func(*exec.Cmd)
 }
 
 // imageFiles are the fixed paths baked into the runtime image.
@@ -61,7 +64,7 @@ func run(ctx context.Context, getenv func(string) string, img image, log io.Writ
 		_, _ = fmt.Fprintln(log, err)
 		return exitRefused
 	}
-	guard := start(log, img.guard, guardArgs(getenv, img, addr)...)
+	guard := img.start(log, img.guard, guardArgs(getenv, img, addr)...)
 	guardUp := img.waitTCP(ctx, probeAddr(addr))
 	version, workerUp := img.waitWorker(ctx)
 	_, _ = fmt.Fprintf(log, "bootstrap: mode=%s guard up=%v, worker up=%v (node %s)\n",
@@ -139,7 +142,7 @@ func bringUpWorker(ctx context.Context, getenv func(string) string, img image, l
 	if err := os.Remove(file); port == 0 && err != nil && !os.IsNotExist(err) {
 		return img, fmt.Errorf("bootstrap: removing the stale worker port file %s (%s): %w", file, keyPortFile, err)
 	}
-	start(log, img.node, img.worker)
+	img.start(log, img.node, img.worker)
 	if getenv(keyWorkerPort) != "" {
 		if port == 0 {
 			port, err = img.waitPortFile(ctx, file)
@@ -234,12 +237,15 @@ func modeWord(under bool) string {
 
 // start runs a fixed file of the image beside the bootstrap, writing its output to the log; it gives nil when the
 // file could not be started.
-func start(log io.Writer, name string, args ...string) *exec.Cmd {
+func (img image) start(log io.Writer, name string, args ...string) *exec.Cmd {
 	cmd := exec.Command(name, args...) //nolint:gosec,noctx // fixed paths baked into the image, alive with the process
 	cmd.Stdout, cmd.Stderr = log, log
 	if err := cmd.Start(); err != nil {
 		_, _ = fmt.Fprintf(log, "bootstrap: starting %s: %v\n", name, err)
 		return nil
+	}
+	if img.started != nil {
+		img.started(cmd)
 	}
 	return cmd
 }

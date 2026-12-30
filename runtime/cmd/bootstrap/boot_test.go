@@ -3,14 +3,17 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -89,7 +92,23 @@ func standIns(t *testing.T) (image, string) {
 		slicePolicy: "slices.json",
 		workerBase:  worker.URL, tries: 2, pause: time.Millisecond,
 	}
-	return img, listener.Addr().String()
+	return reaped(t, img), listener.Addr().String()
+}
+
+// reaped gives the image with every process it starts ended and waited for when the test ends, so a test leaves none
+// behind. A process the test already waited for is only checked.
+func reaped(t *testing.T, img image) image {
+	t.Helper()
+	img.started = func(cmd *exec.Cmd) {
+		t.Cleanup(func() {
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+			if err := syscall.Kill(cmd.Process.Pid, 0); !errors.Is(err, syscall.ESRCH) {
+				t.Errorf("process %d of %v is still there: %v", cmd.Process.Pid, cmd.Args, err)
+			}
+		})
+	}
+	return img
 }
 
 func env(values map[string]string) func(string) string {

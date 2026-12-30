@@ -82,6 +82,27 @@ func TestAC44TheStopSignalAJobGetsIsHandedToTheGuardWake(t *testing.T) {
 	}
 }
 
+// The worker of the test above waits for a signal the bootstrap never sends it, as the container ends it: the test ends
+// it, so no process outlives the run.
+func TestTheWorkerOfAStoppedJobWakeIsGoneWhenItsTestEnds(t *testing.T) {
+	t.Setenv(helperKey, "term")
+	var ran []*exec.Cmd
+	t.Run("a stopped job wake", func(t *testing.T) {
+		img, _ := standIns(t)
+		reap := img.started
+		img.started = func(cmd *exec.Cmd) {
+			ran = append(ran, cmd)
+			reap(cmd)
+		}
+		stop := make(chan os.Signal, 1)
+		stop <- syscall.SIGTERM
+		_ = pass(t.Context(), env(nil), img, &lockedLog{}, []string{passWake}, stop)
+	})
+	if len(ran) != 1 || ran[0].ProcessState == nil {
+		t.Fatalf("the worker was not waited for: %v", ran)
+	}
+}
+
 func TestAJobWakeWhoseGuardCannotStartEndsWithAnError(t *testing.T) {
 	img, _ := standIns(t)
 	img.guard, img.node = "/no/such/guard", "/no/such/node"

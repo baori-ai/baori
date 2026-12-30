@@ -51,7 +51,7 @@ func TestAC4ABadConsoleAddressStopsBootNamingTheSetting(t *testing.T) {
 		}
 	}
 	if _, err := bringUpWorker(t.Context(), env(map[string]string{keyConsole: "http://console:8080"}),
-		image{node: os.Args[0]}, &lockedLog{}); err != nil {
+		reaped(t, image{node: os.Args[0]}), &lockedLog{}); err != nil {
 		t.Fatalf("a valid http address was refused: %v", err)
 	}
 }
@@ -105,7 +105,7 @@ func portWorker(t *testing.T, file, content string) image {
 	t.Setenv(helperPortKey, content)
 	img := imageFiles()
 	img.node, img.tries, img.pause = os.Args[0], 400, 5*time.Millisecond
-	return img
+	return reaped(t, img)
 }
 
 // @obligation AC-6
