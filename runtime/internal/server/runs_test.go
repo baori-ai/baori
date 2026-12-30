@@ -294,3 +294,15 @@ func TestASecondApproverAnsweringAnOldPageGetsAConflict(t *testing.T) {
 	expect(t, "status", s.status(runID), store.RunWaiting)
 	expect(t, "sends", len(s.stub.CallsTo(workertest.EndpointExecute, "pay")), 0)
 }
+
+// @obligation AC-19
+// TestAC19AnInputRefusalReadsAsTheDocumentsSay proves the error of a run refused for its input is the sentence the
+// command line page gives, followed by the fields, with nothing before it.
+func TestAC19AnInputRefusalReadsAsTheDocumentsSay(t *testing.T) {
+	s := newSite(t)
+	answer := s.expectStatus(http.MethodPost, "/api/runs", `{"agent":"refund","input":{}}`, http.StatusBadRequest)
+	got := field(t, answer, "error")
+	if !strings.HasPrefix(got, "the input does not match the schema: ") || !strings.Contains(got, "required field") {
+		t.Errorf("the refusal reads %q", got)
+	}
+}
