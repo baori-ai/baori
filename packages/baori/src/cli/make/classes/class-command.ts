@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util'
 import { badFlag } from '../../../errors/cli.js'
 import { makeBadClassName, makeExists } from '../../../errors/make/make.js'
 import { camelCase, capital, kebabCase, pascalCase, sentenceCase } from '../../../names.js'
-import { scanLayout } from '../../../project/layout.js'
+import { loadProject } from '../../../project/load-project.js'
 import type { Io } from '../../io.js'
 import { filled } from '../project/stubs.js'
 import { requireProject, writeNew } from '../project/write-new.js'
@@ -80,10 +80,14 @@ const classFiles =
     )
 
 /** An agent gets its own folder and its first step, so it builds as written. */
-function agentFiles(root: string, kind: ClassKind, asked: Asked): Record<string, string> {
+async function agentFiles(
+  root: string,
+  kind: ClassKind,
+  asked: Asked,
+): Promise<Record<string, string>> {
   const words = wordsOf(asked)
-  if (scanLayout(root).agents.has(words.grant))
-    throw makeExists(`An agent named ${words.grant}`, 'make:agent')
+  const { agents } = await loadProject(root)
+  if (agents.includes(words.grant)) throw makeExists(`An agent named ${words.grant}`, 'make:agent')
   const write = classFiles(root)
   const first = wordsOf({ ...asked, name: `Start${asked.name}` })
   return {
@@ -103,14 +107,18 @@ function betterName(kind: string, name: string): string | undefined {
 }
 
 /** Runs make:agent, step, tool, approval, notification or event: writes the files, then says what is next. */
-export function makeClassCommand(kind: ClassKind, args: readonly string[], io: Io): number {
+export async function makeClassCommand(
+  kind: ClassKind,
+  args: readonly string[],
+  io: Io,
+): Promise<number> {
   const command = `make:${kind.kind}`
   const asked = askedOf(kind.kind, args)
   requireProject(io.cwd, command)
   const words = wordsOf(asked)
   const files =
     kind.kind === 'agent'
-      ? agentFiles(io.cwd, kind, asked)
+      ? await agentFiles(io.cwd, kind, asked)
       : classFiles(io.cwd)(kind, words, join(words.module, kind.folder))
   writeNew(io.cwd, { command, files })
   for (const file of Object.keys(files)) io.out(`Wrote ${file}`)
