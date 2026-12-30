@@ -86,12 +86,12 @@
   },
   "crypto/vendor-schemes.json": {
     "version": "1.0.0",
-    "sha256": "5b710fa0b876bdc4632b371ba146eadf597f8f79235e8f9afe0ccfae537f8bcc",
+    "sha256": "63b6a85615b7534225d076f41e5199d982baed84b1e5510ec30eddbf4c5e08c9",
     "mark": "internal"
   },
   "crypto/vendor-schemes.schema.json": {
     "version": "1.0.0",
-    "sha256": "85f8624d10932a0521c21d45f42b8b41d9cb2a2aa93c64dd435ef304910114c8",
+    "sha256": "d0f4d9274ca2d2a19805cddbd89096e6a33471cae98bde433b900b16d9519c74",
     "mark": "internal"
   },
   "desired-upload.json": {
