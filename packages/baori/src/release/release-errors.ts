@@ -18,6 +18,7 @@ export const releaseCodes = [
   'release-check-failed',
   'release-ci-production',
   'release-ci-prompt',
+  'release-gate-no-image',
 ] as const
 
 /** The catalog entries of the Egret chain on the laptop: the FR-12 codes, then those of baori release. */
@@ -106,5 +107,13 @@ export function releaseCiPrompt(): BuildError {
   return refusal(
     'release-ci-prompt',
     'Run baori release --ci with every answer given as a flag, or run it on your laptop.',
+  )
+}
+
+/** A release to a location gate has no signed image to name: baori deploy never recorded one for the environment. */
+export function releaseGateNoImage(environment: string): BuildError {
+  return refusal(
+    'release-gate-no-image',
+    `No signed image is recorded for ${environment}, so nothing was sent. Run baori deploy --target aws first, ${again}`,
   )
 }

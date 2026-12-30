@@ -21,7 +21,11 @@ import {
   waitForWithinLong,
   waitForWithinShort,
 } from '../../src/errors/wait/wait-for.js'
-import { releaseCiProduction, releaseCiPrompt } from '../../src/release/release-errors.js'
+import {
+  releaseCiProduction,
+  releaseCiPrompt,
+  releaseGateNoImage,
+} from '../../src/release/release-errors.js'
 import { serverRefusal, serverRefusalCodes } from '../../src/seams/server-refusals.js'
 
 const waits = { cls: 'Refund', title: 'Wait for the reply', key: 'reply', line: 3, flow: 'Refund' }
@@ -42,6 +46,11 @@ export const efRefusalCases: readonly (readonly [CatalogCode, string, () => Prom
   ['deploy-pin-mismatch', 'a runtime that is not the pinned one', raises(deployPinMismatch)],
   ['release-ci-production', 'a CI release to production', raises(releaseCiProduction)],
   ['release-ci-prompt', 'a CI release that would ask a question', raises(releaseCiPrompt)],
+  [
+    'release-gate-no-image',
+    'a release to a gate with no signed image recorded',
+    raises(() => releaseGateNoImage('staging')),
+  ],
   [
     'delivery-bad-block',
     'a deliveries block that is not an object',

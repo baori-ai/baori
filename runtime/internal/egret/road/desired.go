@@ -84,9 +84,10 @@ type desiredBody struct {
 // shape, the desired state's signature under a key of the current policy (desired-outside-policy), its closed shape
 // (a body carrying company_state is bad-bundle), that it names the path environment and this server
 // (desired-other-environment, desired-other-server), the location or the mounting route's own check, that its release
-// was not pulled (desired-release-pulled), and a sequence strictly above the last for the environment (desired-old-sequence). Then
-// the plan limits apply, progress reads received, and the upload goes to the runner. A live run answers 201, a
-// production release waiting for its Go live confirmation 202, and a refused run 409 with the runner's code.
+// was not pulled (desired-release-pulled), and a sequence strictly above the last for the environment
+// (desired-old-sequence). Then the plan limits apply, progress reads received, and the upload goes to the runner. A
+// live run answers 201, a production release waiting for its Go live confirmation 202, and a refused run 409 with the
+// runner's code.
 func (h desiredHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	route := chain.DesiredRoute()
 	environment, ok := route.Environment(r)

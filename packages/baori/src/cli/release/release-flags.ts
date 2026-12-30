@@ -12,6 +12,8 @@ export interface ReleaseFlags {
   readonly environment: string
   /** --ci: headless, never a prompt, keyless when the CI hands out a token, one JSON line on stdout. */
   readonly ci?: boolean
+  /** --location: the location gate the release goes to, with the signed image baori deploy recorded. */
+  readonly location?: string
 }
 
 type Options = NonNullable<ParseArgsConfig['options']>
@@ -38,10 +40,30 @@ const releaseOptions: Options = {
   sign: { type: 'string' },
   env: { type: 'string' },
   ci: { type: 'boolean' },
+  location: { type: 'string' },
 }
 
 /** How baori release is run. */
-const releaseUsage = 'baori release [--image] [--sign test|strict] [--env <name>] [--ci]'
+export const releaseUsage =
+  'baori release [--image] [--sign test|strict] [--env <name>] [--location <name>] [--ci]'
+
+const locationOf = (value: unknown): string | undefined => {
+  const location = text(value)
+  if (location === undefined || /^[a-z0-9][a-z0-9-]{0,63}$/u.test(location)) return location
+  throw badFlag(
+    `--location takes a lowercase name of letters, digits and hyphens, not ${location}`,
+    releaseUsage,
+  )
+}
+
+const environmentOf = (value: unknown, sign: SignerScope): string => {
+  const environment = text(value) ?? (sign === 'strict' ? 'production' : 'staging')
+  if (/^[a-z0-9][a-z0-9-]{0,63}$/u.test(environment)) return environment
+  throw badFlag(
+    `--env takes a lowercase name of letters, digits and hyphens, not ${environment}`,
+    releaseUsage,
+  )
+}
 
 /** Parses baori release's flags: the source target and the test signer unless named. */
 export function releaseFlagsOf(args: readonly string[]): ReleaseFlags {
@@ -49,16 +71,13 @@ export function releaseFlagsOf(args: readonly string[]): ReleaseFlags {
   const sign = text(values.sign) ?? 'test'
   if (sign !== 'test' && sign !== 'strict')
     throw badFlag(`--sign takes test or strict, and ${sign} is neither`, releaseUsage)
-  const environment = text(values.env) ?? (sign === 'strict' ? 'production' : 'staging')
-  if (!/^[a-z0-9][a-z0-9-]{0,63}$/u.test(environment))
-    throw badFlag(
-      `--env takes a lowercase name of letters, digits and hyphens, not ${environment}`,
-      releaseUsage,
-    )
+  const environment = environmentOf(values.env, sign)
+  const location = locationOf(values.location)
   return {
-    target: values.image === true ? 'image' : 'source',
+    target: values.image === true || location !== undefined ? 'image' : 'source',
     sign,
     environment,
     ...(values.ci === true ? { ci: true } : {}),
+    ...(location === undefined ? {} : { location }),
   }
 }

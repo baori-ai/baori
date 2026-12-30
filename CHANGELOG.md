@@ -9,6 +9,7 @@ The first release with a public install that works.
 - `@baori/contract`, `@baori/view` and `@baori/tokens` are on npm, in the 0.x line, at the version of the release.
 - The guard and the deploy program ship as ready programs, one npm package for each platform, for macOS and Linux on arm64 and x64. No Go is needed.
 - Before each start, `baori` checks the program's sha256 and version, and refuses a program built for another processor.
+- `baori release --location <name>` sends a release to a location gate with the signed image `baori deploy` recorded. The location is inside the signed upload, so it works at that location only. A gate now refuses an upload that names no location.
 - A clean-machine check installs and walks the packed release on Linux and macOS before it is published, and again from npm after it.
 
 ## 0.1.1, 17 December 2026

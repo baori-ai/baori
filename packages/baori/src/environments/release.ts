@@ -5,13 +5,12 @@
  */
 import type { EnvironmentsDoc } from '@baori/contract'
 
+import { releaseUsage } from '../cli/release/release-flags.js'
 import { badFlag } from '../errors/cli.js'
 import { signerStrictTestKey } from '../seams/signer-errors.js'
 import type { SignerScope } from '../seams/signer.js'
 import { environmentsPath, readEnvironmentsFile } from './load.js'
 import { fitsTarget, isReserved } from './names.js'
-
-const usage = 'baori release [--image] [--sign test|strict] [--env <name>] [--ci]'
 
 const listed = (doc: EnvironmentsDoc, name: string): boolean =>
   name in doc.environments || (doc.routes ?? []).some((route) => fitsTarget(route.to, name))
@@ -29,7 +28,7 @@ export async function checkReleaseEnvironment(
   if (doc !== undefined && !listed(doc, flags.environment))
     throw badFlag(
       `--env names ${flags.environment}, which ${environmentsPath} neither lists nor routes to. Add it there or name a listed environment`,
-      usage,
+      releaseUsage,
     )
   if (flags.sign === 'test' && isProduction(doc, flags.environment)) throw signerStrictTestKey()
 }

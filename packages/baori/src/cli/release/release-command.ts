@@ -9,6 +9,7 @@ import * as ci from '../../release/ci/release-ci.js'
 import type { SourceBuilding } from '../../release/content.js'
 import { runRelease, type Released, type ReleaseRun } from '../../release/run-release.js'
 import { shippedRoot } from '../../road/trusted-root.js'
+import { gateSendOf, type GateSend } from '../../release/send/gate-image.js'
 import { noServerLine, sendRelease } from '../../release/send/send.js'
 import { roadClientFor, type SourceSending } from '../../road/client.js'
 import { readServerRecord } from '../../road/record.js'
@@ -61,7 +62,11 @@ export function laptopPlatform(arch: string): string {
   return `linux/${arch === 'arm64' ? 'arm64' : 'amd64'}`
 }
 
-const runOf = (flags: ReleaseFlags, io: Io, seams: ReleaseCommandSeams): ReleaseRun => ({
+const runOf = (
+  { gate, ...flags }: ReleaseFlags & { readonly gate: GateSend | undefined },
+  io: Io,
+  seams: ReleaseCommandSeams,
+): ReleaseRun => ({
   ...seams.release,
   root: io.cwd,
   scope: flags.sign,
@@ -78,6 +83,7 @@ const runOf = (flags: ReleaseFlags, io: Io, seams: ReleaseCommandSeams): Release
     build: seams.buildImage ?? dockerBuildImage,
     platform: seams.platform ?? laptopPlatform(process.arch),
     warn: io.err,
+    ...(gate === undefined ? {} : { signed: gate.image }),
   },
   source: sourceBuilding,
   git: (seams.git ?? gitAt)(io.cwd),
@@ -97,7 +103,8 @@ export interface ReleaseOutcome {
  * baori release: runs the local gate, builds, checks the C8 rules, signs through the chosen signer and writes the
  * signed release bundle to .baori/ship/<n>/. With a connected server it then sends the source and the signed desired
  * state to it, after checking that the server holds the trust policy this project sent; with none it posts nothing
- * and says so in one line. With --ci, production and strict are refused before anything else and nothing prompts.
+ * and says so in one line. With --location the release goes to that location gate with the signed image baori deploy
+ * recorded, and is refused before anything is built when there is none. With --ci, production and strict are refused before anything else and nothing prompts.
  */
 export async function releaseOver(
   flags: ReleaseFlags,
@@ -106,10 +113,11 @@ export async function releaseOver(
 ): Promise<ReleaseOutcome> {
   const seams = headless(flags, given)
   await checkReleaseEnvironment(io.cwd, flags)
+  const gate = gateSendOf(io.cwd, flags)
   const { server, client } = await connectedServer(io, seams)
   await client?.approvedReleases(flags.environment)
   const connected = server?.server !== undefined && client !== undefined
-  const run = runOf(flags, io, seams)
+  const run = runOf({ ...flags, gate }, io, seams)
   const done: Partial<ci.CiReleased> & { released: Released } =
     flags.ci === true
       ? await ci.runCiRelease(run, ci.ciReleasingOf(seams, shippedRoot), connected)
@@ -130,6 +138,7 @@ export async function releaseOver(
     client,
     server,
     serverId: server.server,
+    ...(gate === undefined ? {} : { gate }),
     clock: seams.release.clock,
     ...(seams.random === undefined ? {} : { random: seams.random }),
     say: io.out,
