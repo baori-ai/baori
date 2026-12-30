@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { storyNoTemplate } from '../../errors/cli.js'
+import { storyNoTemplate } from '../../errors/story.js'
 import { viewBundle } from '../dev/view-bundle.js'
 import type { Io } from '../io.js'
 import { readRun, type StoryRead } from './story-read.js'
