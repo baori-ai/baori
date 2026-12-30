@@ -14,6 +14,10 @@ const GUARD_GONE =
 const STREAM_GONE = 'The stream of this run dropped, so the clock stopped. Trying again.'
 const REMOTE = 'Anyone who can reach this page can answer an approval.'
 
+/** That this is an AI agent, on the first run of a conversation only. */
+const Disclosure = ({ sentence }: { sentence: string | undefined }): ReactElement | null =>
+  sentence === undefined ? null : <Notice tone="info" text={sentence} />
+
 /** The notices, and the run-state announcement, which stays quiet while a replay's caption speaks. */
 export const Notices = ({ state }: NoticesProps): ReactElement => {
   const sentence = stoppedSentence(state.run)
@@ -27,6 +31,7 @@ export const Notices = ({ state }: NoticesProps): ReactElement => {
           sample starts a fresh run.
         </p>
       ) : null}
+      <Disclosure sentence={state.run.disclosure} />
       {state.guardGone ? <Notice tone="attention" text={GUARD_GONE} /> : null}
       {state.streamGone ? <Notice tone="attention" text={STREAM_GONE} /> : null}
       {state.nextPlanReady ? <Notice tone="info" text={NEXT_PLAN} /> : null}

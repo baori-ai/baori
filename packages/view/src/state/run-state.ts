@@ -83,6 +83,8 @@ export type RunStatus =
 export interface RunState {
   readonly lastSeq: number
   readonly runId?: string
+  /** The sentence that says this is an AI agent, on the first run of a conversation. */
+  readonly disclosure?: string
   readonly agent?: string
   readonly version?: string
   readonly mode?: string

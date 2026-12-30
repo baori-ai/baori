@@ -57,6 +57,7 @@ const handlers: HandlerTable = {
     status: 'running',
     startedAt: event.timestamp,
     ...('input' in event ? { input: event.input } : {}),
+    ...(event.disclosure === undefined ? {} : { disclosure: event.disclosure }),
   }),
   RUN_FINISHED: (run, event) => ({
     ...run,
