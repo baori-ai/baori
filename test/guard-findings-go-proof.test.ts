@@ -43,3 +43,8 @@ void test(
     server('TestAC22AnOutlivedTaskLeavesItsRunUntouched'),
   ),
 )
+
+void test(
+  'AC-23: a page a knowledge set never held is not reported deleted',
+  goProof('internal/knowledge/TestAC23APageTheSetNeverHeldIsNotReportedDeleted'),
+)

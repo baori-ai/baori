@@ -283,17 +283,19 @@ func TestAC6ASyncLoopFailsVisiblyOnABadBookmarkAStoreThatIsDownAndARefusedDelete
 	if _, err := planned.Apply(context.Background(), driver, nil); err == nil {
 		t.Fatal("a store that cannot list at the end must fail the sync")
 	}
+	gone := &listed{listing: knowledge.Listing{Incremental: true, Deleted: []string{oldDocument}}}
 	kept := fake.New()
-	_, _, _ = kept.StoreDocument(context.Background(), knowledge.Tenant, wire.Document{
-		Set: set.Set, Source: policyFolder, Document: "old.md", Version: "1",
-		Passages: []wire.Passage{{Address: "old", Text: "Old."}},
-	})
+	for _, source := range []string{policyFolder, gone.Name()} {
+		_, _, _ = kept.StoreDocument(context.Background(), knowledge.Tenant, wire.Document{
+			Set: set.Set, Source: source, Document: oldDocument, Version: "1",
+			Passages: []wire.Passage{{Address: "old", Text: "Old."}},
+		})
+	}
 	refusing := &faultDriver{Driver: kept, listsLeft: -1, deletes: true}
 	planned, _ = knowledge.Plan(context.Background(), refusing, set, folder, nil)
 	if _, err := planned.Apply(context.Background(), refusing, nil); err == nil {
 		t.Fatal("a delete the store refuses must fail the sync")
 	}
-	gone := &listed{listing: knowledge.Listing{Incremental: true, Deleted: []string{"old.md"}}}
 	planned, _ = knowledge.Plan(context.Background(), refusing, set, []knowledge.Reader{gone}, nil)
 	if _, err := planned.Apply(context.Background(), refusing, nil); err == nil {
 		t.Fatal("a deletion at the source the store refuses must fail the sync")

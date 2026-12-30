@@ -108,7 +108,8 @@ func (d *Documents) Next(ctx context.Context, bookmark string) (loop.Page, error
 	return page, nil
 }
 
-// page reads one page of one source and makes each document, refusal and deletion an item; a source's last page ends
+// page reads one page of one source and makes each document, refusal and deletion of a document the
+// set holds an item; a source's last page ends
 // with its end item, and a source that fails gives a failed item and the loop goes on to the next source.
 func (d *Documents) page(ctx context.Context, at int, within string) (loop.Page, error) {
 	source := d.sources[at]
@@ -137,16 +138,27 @@ func (d *Documents) page(ctx context.Context, at int, within string) (loop.Page,
 		d.listed[at][doc.Document] = true
 		page.Items = append(page.Items, loop.Item{Key: strconv.Itoa(at) + "/" + doc.Document, Value: d.sort(at, doc, held)})
 	}
-	for _, gone := range listing.Deleted {
-		d.report.Deleted = append(d.report.Deleted, gone)
-		page.Items = append(page.Items, loop.Item{Key: strconv.Itoa(at) + "~" + gone, Value: entry{
-			kind: ItemDeleted, at: at, source: name, name: gone,
-		}})
-	}
+	page.Items = append(page.Items, d.gone(at, name, listing.Deleted)...)
 	if last {
 		page.Items = append(page.Items, d.end(at, name, listing, after, held))
 	}
 	return page, nil
+}
+
+// gone makes an item of each document the source says is gone, of those the set holds or this sync has listed. One it
+// never held has nothing to delete, so it is not reported.
+func (d *Documents) gone(at int, name string, deleted []string) []loop.Item {
+	var items []loop.Item
+	for _, document := range deleted {
+		if _, kept := d.held[at][document]; !kept && !d.listed[at][document] {
+			continue
+		}
+		d.report.Deleted = append(d.report.Deleted, document)
+		items = append(items, loop.Item{Key: strconv.Itoa(at) + "~" + document, Value: entry{
+			kind: ItemDeleted, at: at, source: name, name: document,
+		}})
+	}
+	return items
 }
 
 // failed is the page of a source that could not be read: one failed item naming it, and the loop goes on to the next
