@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/pinned-runs/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori pinned runs",
+  "description": "Which releases still have runs that are not finished in one environment, so nobody removes or replaces what a waiting run needs. It is the answer of the gate operation pinned_runs.read and of guard pins. It holds counts and times only: never a run id, an input, a result or a person.",
+  "type": "object",
+  "required": ["contract_version", "releases", "more"],
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {
+      "const": "1",
+      "description": "Pinned runs format version."
+    },
+    "releases": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/pinnedRelease"
+      },
+      "description": "One entry for each release a run that is not finished started on, the release of the oldest run first. A release with no such run is not listed."
+    },
+    "more": {
+      "type": "boolean",
+      "description": "True when more than 100 releases have such runs and the rest are left out."
+    },
+    "unrecorded": {
+      "type": "object",
+      "required": ["runs", "oldest_started_at"],
+      "additionalProperties": false,
+      "description": "The runs that are not finished and carry no release, started before releases were recorded. Left out when there are none. While it is here nobody can say which release those runs need.",
+      "properties": {
+        "runs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many of its runs are not finished: running, waiting, parked, queued or held."
+        },
+        "oldest_started_at": {
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime",
+          "description": "When the oldest of them started."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "pinnedRelease": {
+      "type": "object",
+      "required": ["release_digest", "runs", "oldest_started_at"],
+      "additionalProperties": false,
+      "description": "One release and the runs that started on it and are not finished.",
+      "properties": {
+        "release_digest": {
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
+          "description": "The release the runs started on."
+        },
+        "runs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many of its runs are not finished: running, waiting, parked, queued or held."
+        },
+        "oldest_started_at": {
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime",
+          "description": "When the oldest of them started."
+        }
+      }
+    }
+  }
+}

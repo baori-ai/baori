@@ -46,6 +46,7 @@ export const addedContracts: Readonly<Record<string, string>> = {
   'slice-policy.json': 'SlicePolicy',
   'gate-request.json': 'GateRequest',
   'gate-upload.json': 'GateUploadRequest',
+  'pinned-runs.json': 'PinnedRuns',
 }
 
 /** The route contracts: OpenAPI documents whose type is the UploadRequest the connector checks before the body. */
@@ -62,7 +63,7 @@ export const routeContractFiles: ReadonlySet<string> = new Set([
 
 /** The schemas that refer to common.json by its address. */
 export const newContractFiles =
-  /^(release|trust-policy|state|case|receipt|approval-statement|case-test|attack-library|signer-helper|project|people-map|erase-request|people-document|rollback-request|view-link|pull-request|run-log-read|run-log|environments|licence|erase-receipt|draft|code-settings|config-version|enrol-request|location-request|gate-request)\.json$/
+  /^(release|trust-policy|state|case|receipt|approval-statement|case-test|attack-library|signer-helper|project|people-map|erase-request|people-document|rollback-request|view-link|pull-request|run-log-read|run-log|environments|licence|erase-receipt|draft|code-settings|config-version|enrol-request|location-request|pinned-runs|gate-request)\.json$/
 
 const read = (dir: string, file: string): unknown =>
   JSON.parse(readFileSync(join(dir, file), 'utf8'))
@@ -105,14 +106,14 @@ function withoutItemLimits(dir: string, node: unknown): unknown {
   return Object.fromEntries(entries.map(([key, value]) => [key, withoutItemLimits(dir, value)]))
 }
 
-/** The rules that say which values go with which operation of a gate request; a type cannot say them. */
-const ruledByValue: ReadonlySet<string> = new Set(['gate-request.json'])
-
-/** A schema that refers to common.json by its address refers to the file next to it while types are made. */
+/**
+ * A schema that refers to common.json by its address refers to the file next to it while types are made. The rules that
+ * say which values go with which operation of a gate request are left out, because a type cannot say them.
+ */
 export function localRefs(dir: string, file: string): JSONSchema {
   const text = JSON.stringify(read(dir, file)).split(commonUrl).join('common.json#/')
   const schema = JSON.parse(text) as Record<string, unknown>
-  if (ruledByValue.has(file)) delete schema.allOf
+  if (file === 'gate-request.json') delete schema.allOf
   return withoutItemLimits(dir, schema) as JSONSchema
 }
 

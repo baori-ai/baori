@@ -15,6 +15,7 @@ const files = Object.fromEntries(versionedSchemas.map((name) => [name, read(vers
 
 /** The schemas the run watch and the gate operations change, each with the type it gives, if any, and whether Go keeps a copy. */
 const steps: Readonly<Record<string, { type?: string; goCopy: boolean }>> = {
+  'pinned-runs.json': { type: 'PinnedRuns', goCopy: true },
   'common.json': { goCopy: true },
   'gate-upload.json': { type: 'GateUploadRequest', goCopy: true },
   'gate-request.json': { type: 'GateRequest', goCopy: true },

@@ -1,0 +1,15 @@
+{
+  "contract_version": "1",
+  "releases": [
+    {
+      "release_digest": "sha256:9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f",
+      "runs": 2,
+      "oldest_started_at": "2026-12-28T08:15:00Z",
+      "run_id": "run_1",
+      "input": {
+        "order": "1042"
+      }
+    }
+  ],
+  "more": false
+}

@@ -3,10 +3,10 @@
 // people-map and erase-request, the runtime road: people-document, desired-upload, rollback-request, view-link,
 // pull-request, run-log-read and run-log, Phase I: environments, licence, erase-receipt and draft, the settings:
 // code-settings, config-version and its road config-upload, enrolment: enrol-request, and the location gate:
-// location-request and its road location-upload, the slice-policy of the image and the gate operations: gate-request
-// and its road gate-upload) against their JSON Schemas. The writer schema is the strict one Baori writes by; the
-// reader schema is the generated one a reader holds a later minor version to. Both are byte copies of
-// packages/contract, because the embed directive cannot reach outside this module; a test fails when a copy drifts.
+// location-request and its road location-upload, the slice-policy of the image and the gate operations: gate-request,
+// its road gate-upload and the pinned-runs answer) against their JSON Schemas. The writer schema is the strict one
+// Baori writes by; the reader schema is the generated one a reader holds a later minor version to. Both are byte copies
+// of packages/contract, because the embed directive cannot reach outside this module; a test fails when a copy drifts.
 package contract
 
 import (
@@ -22,7 +22,7 @@ import (
 
 // The copies are made by go generate and checked by TestEmbeddedCopiesMatchPackagesContract.
 //
-//go:generate sh -c "for n in common release trust-policy state case receipt source-upload approval-statement policy-upload case-test attack-library signer-helper project people-map erase-request people-document desired-upload rollback-request view-link pull-request run-log-read run-log environments licence erase-receipt draft code-settings config-version enrol-request config-upload location-request location-upload slice-policy gate-request gate-upload; do cp ../../../packages/contract/schema/${DOLLAR}n.json schemas/writer/${DOLLAR}n.json; cp ../../../packages/contract/reader/${DOLLAR}n.json schemas/reader/${DOLLAR}n.json; done"
+//go:generate sh -c "for n in common release trust-policy state case receipt source-upload approval-statement policy-upload case-test attack-library signer-helper project people-map erase-request people-document desired-upload rollback-request view-link pull-request run-log-read run-log environments licence erase-receipt draft code-settings config-version enrol-request config-upload location-request location-upload slice-policy gate-request gate-upload pinned-runs; do cp ../../../packages/contract/schema/${DOLLAR}n.json schemas/writer/${DOLLAR}n.json; cp ../../../packages/contract/reader/${DOLLAR}n.json schemas/reader/${DOLLAR}n.json; done"
 //go:generate go run ./gen -dir .
 //go:embed schemas
 var schemaFiles embed.FS
@@ -45,7 +45,7 @@ func Names() []string {
 		"erase-request", "people-document", desiredUpload, "rollback-request", "view-link", "pull-request",
 		"run-log-read", "run-log", "environments", "licence", "erase-receipt", "draft", "code-settings",
 		"config-version", "enrol-request", configUpload, "location-request", locationUpload,
-		"slice-policy", gateRequest, gateUpload,
+		"slice-policy", gateRequest, gateUpload, "pinned-runs",
 	}
 }
 

@@ -3,7 +3,7 @@ import { gateRequestProblems } from './gate-rules.js'
 import type { Checked } from '../validate.js'
 import type * as T from '../types.js'
 
-export type { GateRequest, GateUploadRequest, SlicePolicy } from '../types.js'
+export type { GateRequest, GateUploadRequest, PinnedRuns, SlicePolicy } from '../types.js'
 export { gateRequestExpired, gateRequestProblems, gateRequestSeconds } from './gate-rules.js'
 
 /** The slice policy of the runtime image, and the signed operations of the gate. */
@@ -34,4 +34,14 @@ export function readGateRequest(value: unknown): Checked<T.GateRequest> {
 /** Checks the parts of a gate operation call the connector reads before the body, as a writer. */
 export function checkGateUpload(value: unknown): Checked<T.GateUploadRequest> {
   return checked<T.GateUploadRequest>('gate-upload', 'writer', value)
+}
+
+/** Checks a pinned runs answer as a writer: counts and times for at most 100 releases. */
+export function checkPinnedRuns(value: unknown): Checked<T.PinnedRuns> {
+  return checked<T.PinnedRuns>('pinned-runs', 'writer', value)
+}
+
+/** Reads a pinned runs answer as a consumer. */
+export function readPinnedRuns(value: unknown): Checked<T.PinnedRuns> {
+  return checked<T.PinnedRuns>('pinned-runs', 'reader', value)
 }

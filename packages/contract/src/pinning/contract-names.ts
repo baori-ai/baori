@@ -37,6 +37,7 @@ export const contractNames = [
   'slice-policy',
   'gate-request',
   'gate-upload',
+  'pinned-runs',
 ] as const
 
 /** One of the contracts with conformance fixtures. */

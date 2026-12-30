@@ -59,6 +59,7 @@ const sources: readonly string[] = [
   'slice-policy.json',
   'gate-request.json',
   'gate-upload.json',
+  'pinned-runs.json',
   'protocol/confirmation.json',
   'protocol/desired-state.json',
   'protocol/egret-statement.json',

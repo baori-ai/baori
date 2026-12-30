@@ -187,6 +187,7 @@ func researchExamples() [][2]string {
 		{"slice-policy", "default"},
 		{gateRequest, "sleep-set"},
 		{gateUpload, "ask-operation"},
+		{"pinned-runs", "one-version"},
 	}
 }
 

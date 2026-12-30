@@ -6829,6 +6829,54 @@ export interface GateUploadRequest {
 }
 
 /**
+ * Which releases still have runs that are not finished in one environment, so nobody removes or replaces what a waiting run needs. It is the answer of the gate operation pinned_runs.read and of guard pins. It holds counts and times only: never a run id, an input, a result or a person.
+ */
+export interface PinnedRuns {
+  /**
+   * Pinned runs format version.
+   */
+  contract_version: '1'
+  /**
+   * One entry for each release a run that is not finished started on, the release of the oldest run first. A release with no such run is not listed.
+   */
+  releases: PinnedRelease[]
+  /**
+   * True when more than 100 releases have such runs and the rest are left out.
+   */
+  more: boolean
+  /**
+   * The runs that are not finished and carry no release, started before releases were recorded. Left out when there are none. While it is here nobody can say which release those runs need.
+   */
+  unrecorded?: {
+    /**
+     * How many of its runs are not finished: running, waiting, parked, queued or held.
+     */
+    runs: number
+    /**
+     * When the oldest of them started.
+     */
+    oldest_started_at: string
+  }
+}
+/**
+ * One release and the runs that started on it and are not finished.
+ */
+export interface PinnedRelease {
+  /**
+   * The release the runs started on.
+   */
+  release_digest: string
+  /**
+   * How many of its runs are not finished: running, waiting, parked, queued or held.
+   */
+  runs: number
+  /**
+   * When the oldest of them started.
+   */
+  oldest_started_at: string
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [
