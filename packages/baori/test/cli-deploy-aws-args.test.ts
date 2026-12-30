@@ -66,6 +66,9 @@ interface Parsed {
   readonly Region: string
   readonly Credentials: string
   readonly Estimate: boolean
+  readonly Lanes: number
+  readonly Reserved: number
+  readonly MemoryMB: number
 }
 
 /** Runs the argument list through runtime/cmd/deploy's own flag parser, in a Go test that prints what it read. */
@@ -98,6 +101,29 @@ void test('AC-27 AC-30: the CLI argument list for --target aws goes through the 
       ['aws', '123456789012', 'eu-west-3', credentials, true],
     )
   }
+})
+
+void test('AC-18: an estimate passes --lanes, --reserved and --memory-mb to the Go command, and a wrong size is refused by name', async () => {
+  const size = ['--lanes', '4', '--reserved', '0', '--memory-mb', '2048']
+  const ran = await deploy(awsArgs('env', ...size))
+  assert.equal(ran.code, 0, ran.printed)
+  const parsed = await goParsed(ran.sent[0] ?? [])
+  assert.deepEqual([parsed.Lanes, parsed.Reserved, parsed.MemoryMB], [4, 0, 2048])
+  for (const [flag, value] of [
+    ['lanes', '0'],
+    ['reserved', '1.5'],
+    ['memory-mb', 'many'],
+    ['lanes', ''],
+  ] as const) {
+    const refused = await deploy(awsArgs('env', `--${flag}=${value}`))
+    assert.equal(refused.code, 1)
+    assert.match(refused.printed, new RegExp(`--${flag} takes a whole number`, 'u'))
+    assert.equal(refused.sent.length, 0)
+  }
+  const installing = awsArgs('env', '--lanes', '4').filter((arg) => arg !== '--estimate')
+  const refused = await deploy([...installing, '--to', 'https://agents.example'])
+  assert.match(refused.printed, /--lanes sizes an estimate, so it needs --estimate/u)
+  assert.equal(refused.sent.length, 0)
 })
 
 // @obligation AC-28

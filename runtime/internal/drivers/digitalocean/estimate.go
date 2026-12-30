@@ -53,8 +53,10 @@ func instanceFor(memoryMB int, named string) (instance, bool) {
 func (d *Driver) EstimateCost(_ context.Context, environment drivers.EnvironmentRef,
 	scaling drivers.Scaling,
 ) (drivers.Estimate, error) {
-	if _, err := namesOf(environment); err != nil {
-		return drivers.Estimate{}, err
+	if environment != (drivers.EnvironmentRef{}) {
+		if _, err := namesOf(environment); err != nil {
+			return drivers.Estimate{}, err
+		}
 	}
 	size, found := instanceFor(scaling.MemoryMB, d.size())
 	if !found {

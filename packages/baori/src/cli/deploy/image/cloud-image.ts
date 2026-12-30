@@ -12,6 +12,7 @@ import type { Io } from '../../io.js'
 import type { StepAnswer } from './aws-steps.js'
 import type { DeploySeams } from '../deploy-command.js'
 import { deployUsage, type DeployFlags } from '../deploy-flags.js'
+import { checkScaling } from '../estimate-scaling.js'
 import { imageTargetOf } from '../image-targets.js'
 import { recordDeploy } from '../release/release-history.js'
 import type { Migration, PinBundle } from '../release/release-record.js'
@@ -29,9 +30,10 @@ function checkServerFlags(flags: DeployFlags, target: string): void {
 /**
  * Refuses, before anything is signed, checked or sent, the flags the target cannot take: --state with an agent image
  * target, which keeps no local file; --sign-key, --region, or --account for aws and gcp, missing for such a target;
- * any of them given to the server; a cloud's credentials that are not env or env:<PREFIX>.
+ * any of them given to the server; a size that is no whole number or comes without --estimate; a cloud's credentials that are not env or env:<PREFIX>.
  */
 export function checkTargetFlags(flags: DeployFlags): void {
+  checkScaling(flags, flags.estimate)
   const target = String(flags.target)
   const image = imageTargetOf(target)
   if (image === undefined) {

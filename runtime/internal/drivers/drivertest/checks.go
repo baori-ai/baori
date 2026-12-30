@@ -66,7 +66,8 @@ func DeployKeepsPinnedVersions(t T, s Setup) {
 	}
 }
 
-// EstimateAlwaysLabelled proves every estimate is labelled an estimate, in a currency, never negative, with a basis.
+// EstimateAlwaysLabelled proves every estimate is labelled an estimate, in a currency, never negative, with a basis,
+// and that one of an environment not made yet is given too.
 func EstimateAlwaysLabelled(t T, s Setup) {
 	t.Helper()
 	environment := Attach(t, s)
@@ -75,6 +76,9 @@ func EstimateAlwaysLabelled(t T, s Setup) {
 		{Lanes: 2, Reserved: 1, MemoryMB: 1024, SleepAfter: 15 * time.Minute},
 		{Lanes: 200, Reserved: 50, MemoryMB: 10240, SleepAfter: time.Hour},
 	} {
+		if _, err := s.Driver.EstimateCost(t.Context(), drivers.EnvironmentRef{}, scaling); err != nil {
+			t.Fatalf("EstimateCost for %+v before an environment is made: %v", scaling, err)
+		}
 		estimate, err := s.Driver.EstimateCost(t.Context(), environment, scaling)
 		if err != nil {
 			t.Fatalf("EstimateCost for %+v: %v", scaling, err)

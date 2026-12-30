@@ -36,6 +36,7 @@ func TestTheCLIArgumentListParses(t *testing.T) {
 	out, _ := json.Marshal(map[string]any{
 		"Target": f.Target, "Account": f.Account, "Region": f.Region, "Credentials": f.Credentials,
 		"State": f.State, "Estimate": f.Estimate, "FirstPolicyDigest": f.FirstPolicyDigest,
+		"Lanes": f.Lanes, "Reserved": f.Reserved, "MemoryMB": f.MemoryMB,
 	})
 	fmt.Println(parsedMark + string(out))
 }

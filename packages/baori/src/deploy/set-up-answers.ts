@@ -71,6 +71,9 @@ function flagsOf(options: SetUpOptions): DeployFlags {
     'to',
     'presenceKey',
     'signKey',
+    'lanes',
+    'reserved',
+    'memoryMb',
   ] as const
   const named = answers.flatMap((name) =>
     options[name] === undefined ? [] : [[name, options[name]]],

@@ -235,7 +235,10 @@ func (d *Driver) Metrics(_ context.Context, environment drivers.EnvironmentRef) 
 func (d *Driver) EstimateCost(_ context.Context, environment drivers.EnvironmentRef,
 	scaling drivers.Scaling,
 ) (drivers.Estimate, error) {
-	_, err := d.environment(environment)
+	var err error
+	if environment != (drivers.EnvironmentRef{}) {
+		_, err = d.environment(environment)
+	}
 	return drivers.Estimate{
 		Label: drivers.EstimateLabel, Currency: "USD", Monthly: 0,
 		Basis: []string{

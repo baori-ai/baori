@@ -134,6 +134,9 @@ baori deploy --target server --to <runtime address> [--presence-key <file>]
 ```
 
 - `--to` is the runtime's address. It is required unless `--estimate` is given.
+- `--estimate` prints the cost and changes nothing: it checks the access, and creates, attaches and installs nothing. On
+  every target `--lanes`, `--reserved` and `--memory-mb` say the size to price; unnamed, it is 1 lane, 0 reserved and
+  1024 MB.
 - `--presence-key` is the presence public key file (PEM or DER). It is needed only when no trust policy is held in
   `.baori/trust` yet.
 - `--first-policy-digest sha256:<64 hex>` is passed by the CLI to `runtime/cmd/deploy` on every run. Deploy sets it as

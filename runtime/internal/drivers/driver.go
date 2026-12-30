@@ -40,6 +40,7 @@ type Driver interface {
 	EmergencyStop(ctx context.Context, environment EnvironmentRef) error
 	Health(ctx context.Context, environment EnvironmentRef) (Health, error)
 	Metrics(ctx context.Context, environment EnvironmentRef) (Metrics, error)
+	// EstimateCost needs no environment: with the zero EnvironmentRef it prices one that is not made yet.
 	EstimateCost(ctx context.Context, environment EnvironmentRef, scaling Scaling) (Estimate, error)
 	Inventory(ctx context.Context, location LocationRef) ([]Item, error)
 	Remove(ctx context.Context, environment EnvironmentRef) (Removed, error)

@@ -101,26 +101,35 @@ func settingsOf(f Flags) map[string]string {
 	return map[string]string{TrustPolicyKey: f.FirstPolicyDigest}
 }
 
-func reach(ctx context.Context, target Target, o Options, name string,
-	settings map[string]string,
-) (drivers.Driver, drivers.EnvironmentRef, error) {
+// allowed gives the target's driver once its access check passes. It creates and attaches nothing.
+func allowed(ctx context.Context, target Target, o Options) (drivers.Driver, error) {
 	driver, err := target(o)
 	if errors.Is(err, errNoEngine) {
-		return nil, drivers.EnvironmentRef{}, refuse(StepReach, CodeNoEngine, "Use a deploy command built with the "+
+		return nil, refuse(StepReach, CodeNoEngine, "Use a deploy command built with the "+
 			"container engine, or start the runtime with docker compose.", err)
 	}
 	if err != nil {
-		return nil, drivers.EnvironmentRef{}, refuse(StepReach, CodeAccess, rerun, err)
+		return nil, refuse(StepReach, CodeAccess, rerun, err)
 	}
 	access, err := driver.VerifyAccess(ctx, drivers.Credentials{Source: o.Flags.Credentials})
 	if err != nil {
-		return nil, drivers.EnvironmentRef{}, refuse(StepReach, CodeAccess, rerun, err)
+		return nil, refuse(StepReach, CodeAccess, rerun, err)
 	}
 	for _, missing := range access.Missing {
 		if fatal(missing, o.Flags.Remove) {
-			return nil, drivers.EnvironmentRef{}, refuse(StepReach, CodeAccess, "Give the deploy command what is "+
+			return nil, refuse(StepReach, CodeAccess, "Give the deploy command what is "+
 				"missing, then run it again.", fmt.Errorf("missing: %s", strings.Join(access.Missing, ", ")))
 		}
+	}
+	return driver, nil
+}
+
+func reach(ctx context.Context, target Target, o Options, name string,
+	settings map[string]string,
+) (drivers.Driver, drivers.EnvironmentRef, error) {
+	driver, err := allowed(ctx, target, o)
+	if err != nil {
+		return nil, drivers.EnvironmentRef{}, err
 	}
 	location, err := driver.CreateLocation(ctx, drivers.Location{
 		Account: o.Flags.Account, Region: o.Flags.Region, Tags: map[string]string{"baori.company": o.Flags.Company},
@@ -203,19 +212,15 @@ func connectorRefusal(runtime string, err error) *refusal {
 		"not installed again; only the connector is.", err)
 }
 
-// estimateCost reaches the target and prints its cost estimate; nothing is installed.
+// estimateCost checks the access and prints the target's cost estimate. It creates, attaches and installs nothing, so
+// it names no environment to the driver.
 func estimateCost(ctx context.Context, target Target, o Options) (Result, error) {
-	driver, environment, err := reach(ctx, target, o, o.Flags.Environment, nil)
+	driver, err := allowed(ctx, target, o)
 	if err != nil {
 		return Result{}, err
 	}
-	return estimateWith(ctx, o.Flags, driver, environment)
-}
-
-func estimateWith(ctx context.Context, f Flags, driver drivers.Driver, environment drivers.EnvironmentRef,
-) (Result, error) {
-	estimate, err := driver.EstimateCost(ctx, environment, drivers.Scaling{
-		Lanes: f.Lanes, Reserved: f.Reserved, MemoryMB: f.MemoryMB,
+	estimate, err := driver.EstimateCost(ctx, drivers.EnvironmentRef{}, drivers.Scaling{
+		Lanes: o.Flags.Lanes, Reserved: o.Flags.Reserved, MemoryMB: o.Flags.MemoryMB,
 	})
 	if err != nil {
 		return Result{}, refuse(StepDeploy, CodeFailed, rerun, err)

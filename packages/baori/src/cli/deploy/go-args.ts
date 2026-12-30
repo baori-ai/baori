@@ -2,6 +2,7 @@ import { join, resolve } from 'node:path'
 
 import type { Io } from '../io.js'
 import type { DeployFlags } from './deploy-flags.js'
+import { scalingArgs } from './estimate-scaling.js'
 import { imageTargetOf } from './image-targets.js'
 
 /** What the Go deploy's arguments are built from: the flags, where it runs and any first policy digest. */
@@ -27,6 +28,6 @@ export function goArgsOf({ flags, io, firstPolicyDigest }: GoCall): string[] {
   if (flags.company !== undefined) args.push('--company', flags.company)
   if (flags.credentials !== undefined) args.push('--credentials', flags.credentials)
   if (firstPolicyDigest !== undefined) args.push('--first-policy-digest', firstPolicyDigest)
-  if (flags.estimate) args.push('--estimate')
+  if (flags.estimate) args.push('--estimate', ...scalingArgs(flags))
   return args
 }

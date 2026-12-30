@@ -1,9 +1,10 @@
 import type { PolicyLimits } from '@baori/signer'
 
 import { strictly, text } from '../release/release-flags.js'
+import { scalingOf, scalingOptions, type EstimateScaling } from './estimate-scaling.js'
 
 /** The flags of baori deploy. There is no default key and no default target. */
-export interface DeployFlags {
+export interface DeployFlags extends EstimateScaling {
   readonly target?: string
   readonly environment: string
   readonly company?: string
@@ -34,11 +35,12 @@ const deployOptions = {
   'presence-key': { type: 'string' },
   'sign-key': { type: 'string' },
   estimate: { type: 'boolean' },
+  ...scalingOptions,
 } as const
 
 /** The usage line of baori deploy, said in every flag refusal. */
 export const deployUsage =
-  'baori deploy --target server|aws|azure|gcp|digitalocean --to https://<your runtime address> --presence-key <public key file> [--credentials env|env:<PREFIX> --account <id> --region <name> --sign-key <cosign private key>] [--estimate]'
+  'baori deploy --target server|aws|azure|gcp|digitalocean --to https://<your runtime address> --presence-key <public key file> [--credentials env|env:<PREFIX> --account <id> --region <name> --sign-key <cosign private key>] [--estimate [--lanes <n>] [--reserved <n>] [--memory-mb <n>]]'
 
 const named = ['target', 'company', 'credentials', 'account', 'region', 'state', 'to'] as const
 
@@ -58,6 +60,7 @@ export function deployFlagsOf(args: readonly string[]): DeployFlags {
     ...(signKey === undefined ? {} : { signKey }),
     ...(presence === undefined ? {} : { presenceKey: presence }),
     environment: text(values.environment) ?? 'production',
+    ...scalingOf(values),
     estimate: values.estimate === true,
   }
 }
