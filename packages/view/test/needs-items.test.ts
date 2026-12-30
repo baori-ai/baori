@@ -136,7 +136,10 @@ void test('AC-5 FR-3: a run parked at its budget is listed, and an approval with
 })
 
 void test('AC-5: the outcome after an answer says what the person said and what happens now, per kind', () => {
-  assert.match(outcomeOf('budget', undefined), /keeps the new limit or stops it/)
+  assert.match(
+    outcomeOf('budget', undefined),
+    /keeps the new limit, ends the run after this step or stops it/,
+  )
   assert.match(outcomeOf('parked', undefined), /without doing the write twice/)
   assert.equal(outcomeOf('approval', 'declined'), 'You said no. The run stops at this step.')
   assert.equal(outcomeOf('lesson', 'approved'), 'You said yes. The agent goes on with this step.')

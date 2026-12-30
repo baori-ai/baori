@@ -123,7 +123,8 @@ export const nextItem = (
 /** What a yes does, for the answer's side: one plain sentence per kind. */
 export const YES_WORDS: Readonly<Record<NeedKind, string>> = {
   approval: 'Yes lets the agent go on with this step; no stops it here.',
-  budget: 'Raising the limit lets the run go on; stopping ends it here.',
+  budget:
+    'Raising the limit lets the run go on, finishing the step ends it after that step, and stopping ends it here.',
   parked: 'Say whether the write happened, so the run goes on without doing it twice.',
   lesson: 'Yes puts the lesson in use for the next runs; no leaves it out.',
 }
@@ -131,7 +132,7 @@ export const YES_WORDS: Readonly<Record<NeedKind, string>> = {
 /** What the person sees after an answer: what they said and what happens now. */
 export const outcomeOf = (kind: NeedKind, status: string | undefined): string => {
   if (kind === 'budget')
-    return 'Your answer reached the run. The guard keeps the new limit or stops it.'
+    return 'Your answer reached the run. The guard keeps the new limit, ends the run after this step or stops it.'
   if (kind === 'parked')
     return 'Your answer reached the run. It goes on without doing the write twice.'
   if (status === 'declined') return 'You said no. The run stops at this step.'

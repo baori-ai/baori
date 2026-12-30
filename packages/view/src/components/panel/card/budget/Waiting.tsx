@@ -6,6 +6,7 @@ import type { BudgetPark } from '../../../../state/budget/park.js'
 export const Waiting = ({ park }: { readonly park: BudgetPark }): ReactElement | null =>
   park.answer === undefined ? (
     <p className="card-condition" data-waiting="budget">
-      The run waits here for a person to raise the {park.envelope} limit or stop the run.
+      The run waits here for a person to raise the {park.envelope} limit, let this step finish or
+      stop the run.
     </p>
   ) : null

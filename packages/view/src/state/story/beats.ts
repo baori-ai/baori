@@ -43,7 +43,7 @@ const stepOpening = (plan: Plan, held: Opening | undefined, event: Event): Openi
 
 const budgetKind = (event: Event & { readonly type: 'CUSTOM' }): BeatKind | undefined => {
   if (event.name === 'run.parked') return event.value.reason === 'budget' ? 'budget' : undefined
-  if (event.name === 'budget.raised') return 'raised'
+  if (event.name === 'budget.raised' || event.name === 'budget.finish_allowed') return 'raised'
   return event.name === 'budget.stopped' && typeof event.value.by === 'string'
     ? 'raised'
     : undefined

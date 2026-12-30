@@ -25,6 +25,9 @@ export const BudgetPart = ({ panel, park }: BudgetPartProps): ReactElement | nul
       onRaise={(limit) => {
         void actions.budget(runId, { raise: limit })
       }}
+      onFinish={() => {
+        void actions.budget(runId, { finish: true })
+      }}
       onStop={() => {
         void actions.budget(runId, { stop: true })
       }}

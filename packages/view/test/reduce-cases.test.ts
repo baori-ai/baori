@@ -229,3 +229,17 @@ void test('FR-27: a step reference with only a path, and values of the wrong sha
   assert.equal(stepOf(run, 'p')?.kind, 'unknown')
   assert.equal(stepOf(run, 'p')?.id, 'p')
 })
+
+void test('AC-69: a park for a version that is gone is no unknown write and no budget wait', () => {
+  const run = reduceAll([
+    custom(1, 'run.parked', {
+      step,
+      reason: 'version-unavailable',
+      sentence: 'version 3 of this agent is no longer here',
+    }),
+  ])
+  assert.equal(run.status, 'parked')
+  assert.equal(run.sentence, 'version 3 of this agent is no longer here')
+  assert.equal(run.budget, undefined)
+  assert.notEqual(stepOf(run, 's')?.status, 'unknown')
+})
