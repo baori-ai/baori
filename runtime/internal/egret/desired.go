@@ -9,10 +9,12 @@ package egret
 // carries no company state (that is the Egret statement's). It travels only on the runtime road, as a DSSE envelope
 // with payload type application/vnd.baori.c9.desired-state.v1+json, and is the desired-state.json shape. Server is the
 // id of the server it is for: the server fingerprint the connector prints, as 64 lowercase hex characters; the road
-// refuses a desired state for another server with desired-other-server.
+// refuses a desired state for another server with desired-other-server. Location is the location of the gate it is for,
+// empty for a plain server; one for another place is refused with desired-other-location.
 type DesiredState struct {
 	Environment       string         `json:"environment"`
 	Server            string         `json:"server"`
+	Location          string         `json:"location,omitempty"`
 	ReleaseDigest     string         `json:"release_digest"`
 	SigstoreBundleRef BundleRef      `json:"sigstore_bundle_ref"`
 	TargetPlatform    string         `json:"target_platform"`

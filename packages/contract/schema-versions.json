@@ -96,7 +96,7 @@
   },
   "desired-upload.json": {
     "version": "1.0.0",
-    "sha256": "3af20cbe12879cadb4556ad7a4ec71d55120f60e5d7027df08284dade5bc8be2",
+    "sha256": "2ed9c067a733d6067d770fa309f2661c8ae98396dc42943dd254fe23eeaf8465",
     "mark": "published"
   },
   "draft.json": {
@@ -166,7 +166,7 @@
   },
   "location-upload.json": {
     "version": "1.0.0",
-    "sha256": "a2906258bd7a188f520c5a2c0009445a8553e643b1670636b366b0b45d6377a9",
+    "sha256": "0dfb6e4efebc115754ae78d81cf0299bcbac9d574e0290932827ac9c5b3e9947",
     "mark": "published"
   },
   "memory-driver.json": {
@@ -231,7 +231,7 @@
   },
   "protocol/desired-state.json": {
     "version": "1.0.0",
-    "sha256": "483000037b1c7963ce1afcdd5960b065dac785a5a52bd48c79117142e6405798",
+    "sha256": "9ec92026e66257f17ca9b4cf7dbbc4bac8764452691c5e9c9faadea29de52b9b",
     "mark": "published"
   },
   "protocol/egret-statement.json": {

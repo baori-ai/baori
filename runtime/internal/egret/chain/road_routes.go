@@ -97,6 +97,10 @@ const (
 	CodeGateImageKeyWrong   = "gate-image-key-wrong"
 )
 
+// CodeDesiredOtherLocation answers a desired state for another place: a gate takes only one that names its location,
+// and a plain server only one that names none.
+const CodeDesiredOtherLocation = "desired-other-location"
+
 // The two run codes the deploy route answers 409: an action off the gate's list (pull, verify-image, start, replace,
 // health, report), and a passing failure the next sync tries again. They are the codes egret.CodeActionOffList and
 // apply.CodeRetry name.
@@ -110,6 +114,7 @@ func GateCodes() []string {
 	return []string{
 		CodeLocationRoleMissing, CodeLocationRoleRefused, CodeLocationNotAttached, CodeActionOffList, CodeRetryNextSync,
 		CodeLocationShared, CodeLocationUnclaimed, CodeGateImageKeyMissing, CodeGateImageKeyWrong,
+		CodeDesiredOtherLocation,
 	}
 }
 

@@ -237,6 +237,8 @@ func gateSentences() map[string]string {
 			"BAORI_IMAGE_KEY on the connector to your cosign public key, start it again, then send the deploy again.",
 		CodeGateImageKeyWrong: "The image was not signed with the key this gate trusts, so nothing was deployed. Sign " +
 			"it with that key, or set BAORI_IMAGE_KEY on the connector to the key that signed it.",
+		CodeDesiredOtherLocation: "This desired state is for another place. A location gate takes one that names its " +
+			"location, and a plain server one that names none. Release again to the address you mean.",
 		CodeLocationShared: "Two locations hold this environment, so nothing was changed. Attach one of them under " +
 			"another environment name, then drop its old record as docs/drivers/aws.md says.",
 		CodeLocationUnclaimed: "This environment was made before environments had an owner. If it is yours, run baori " +

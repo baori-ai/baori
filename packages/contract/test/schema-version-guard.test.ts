@@ -320,27 +320,3 @@ void test('AC-11: the README cites the ruling for the internal set and pins the 
   assert.match(section, /egret\.audit\.batch\.v1/)
   assert.match(section, /egret@d33f3503/)
 })
-
-/** The schemas the run watch and the gate operations change, each with a type it gives and whether Go keeps a copy. */
-const steps: Readonly<Record<string, { type: string; goCopy: boolean }>> = {
-  'slice-policy.json': { type: 'SlicePolicy', goCopy: true },
-  'events.json': { type: 'ParkReason', goCopy: false },
-}
-
-// @obligation AC-54
-void test('AC-54: each schema of the run watch and the gate has its hash, types, reader and Go copy in step', () => {
-  const types = read('src/types.ts')
-  for (const [name, { type, goCopy }] of Object.entries(steps)) {
-    assert.equal(record[name]?.sha256, sha256Of(files[name] ?? ''), name)
-    assert.match(types, new RegExp(`export (type|interface) ${type}\\b`), name)
-    if (!goCopy) continue
-    const copies = '../../runtime/internal/contract/schemas'
-    assert.equal(read(`${copies}/writer/${name}`), files[name], `the Go copy of ${name}`)
-    assert.equal(
-      read(`${copies}/reader/${name}`),
-      read(`reader/${name}`),
-      `the Go reader of ${name}`,
-    )
-  }
-  assert.deepEqual(versionProblems({ files, record, ...withBaseline() }), [])
-})

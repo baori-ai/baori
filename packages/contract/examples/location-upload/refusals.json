@@ -204,6 +204,13 @@
   },
   {
     "body": {
+      "code": "desired-other-location",
+      "sentence": "This desired state is for another place. A location gate takes one that names its location, and a plain server one that names none. Release again to the address you mean."
+    },
+    "status": 409
+  },
+  {
+    "body": {
       "code": "desired-old-sequence",
       "sentence": "Release again with a sequence above the last desired state this server took."
     },

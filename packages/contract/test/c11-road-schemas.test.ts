@@ -29,6 +29,7 @@ const roads: [string, string, number, string[]][] = [
       'desired-outside-policy',
       'desired-other-environment',
       'desired-other-server',
+      'desired-other-location',
       'desired-old-sequence',
       'plan-limit-environments',
       'key-paused-removal',

@@ -280,7 +280,7 @@
       "put": {
         "operationId": "deployEnvironment",
         "summary": "Deploy a desired state to an attached environment",
-        "description": "Deploys the desired state to one environment attached to the location, through the same apply pipeline as the desired road: the policy check, the release gate, then Driver.Deploy in the customer's account under the customer's own role; a failure takes the pinned rollback. The body is the same as desired-upload.json (DesiredUpload). A repeat for the same release and environment answers the first outcome. Every refusal is also recorded in the report's refused_releases. The body is at most 1 MiB.",
+        "description": "Deploys the desired state to one environment attached to the location, through the same apply pipeline as the desired road: the policy check, the release gate, then Driver.Deploy in the customer's account under the customer's own role; a failure takes the pinned rollback. The body is the same as desired-upload.json (DesiredUpload), and its signed desired state names the location of the path. A repeat for the same release and environment answers the first outcome. Every refusal is also recorded in the report's refused_releases. The body is at most 1 MiB.",
         "parameters": [
           {
             "name": "location",
@@ -373,10 +373,11 @@
             }
           },
           "409": {
-            "description": "Another environment or server, an old sequence, over the plan limit, a pulled release, a release the release gate refuses, an environment not attached to the location or held by two, a gate with no image key or an image signed with another, an action off the gate's list (pull, verify-image, start, replace, health, report), or a passing failure the next sync tries again.",
+            "description": "Another environment, server or location, no location, an old sequence, over the plan limit, a pulled release, a release the release gate refuses, an environment not attached to the location or held by two, a gate with no image key or an image signed with another, an action off the gate's list (pull, verify-image, start, replace, health, report), or a passing failure the next sync tries again.",
             "x-baori-refusals": [
               "desired-other-environment",
               "desired-other-server",
+              "desired-other-location",
               "desired-old-sequence",
               "plan-limit-environments",
               "desired-release-pulled",
@@ -571,6 +572,7 @@
               "location-role-refused",
               "desired-other-environment",
               "desired-other-server",
+              "desired-other-location",
               "desired-old-sequence",
               "plan-limit-environments",
               "desired-release-pulled",
