@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { arch, platform, release, tmpdir } from 'node:os'
+import { arch, hostname, platform, release, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
 import { setTimeout as sleep } from 'node:timers/promises'
+
+import { recorded, recordOf, verdict, versionCommand } from './spike-s14/run.mjs'
 
 // Spike S14: does the server builder's sandbox hold on a real gVisor? It points DOCKER_HOST at the Docker engine
 // inside an OrbStack Linux machine on this laptop (runsc registered, platform systrap, no nested KVM), reached by
@@ -14,6 +16,9 @@ import { setTimeout as sleep } from 'node:timers/promises'
 // records pass or fail with the runtime's name, version and platform, the kernel, the architecture, the Docker
 // version and the machine. A run that lands on runc, or an engine without runsc, records fail-closed, never pass.
 // Options: --machine <name> (baori-s14), --out <file> (spike-s14/result.json); a unix:// DOCKER_HOST is used as is.
+// With --here it uses the Docker engine of this machine and reads runsc on it, with no ssh, as the builder-sandbox job
+// of checks.yml does. That record goes to spike-s14/result-<arch>.json and names the run that made it, so it never
+// takes the place of the arm64 record of the laptop.
 
 const root = join(import.meta.dirname, '..')
 const WAIT_MS = 30_000
@@ -23,8 +28,9 @@ const option = (name, fallback) => {
   return at < 0 ? fallback : (process.argv[at + 1] ?? fallback)
 }
 
-const machine = option('--machine', 'baori-s14')
-const out = option('--out', join(root, 'docker', 'runtime', 'spike-s14', 'result.json'))
+const here = process.argv.includes('--here')
+const machine = option('--machine', here ? hostname() : 'baori-s14')
+const out = option('--out', recordOf(here, arch()))
 
 const capture = (command, args, env) => {
   const ran = spawnSync(command, args, { cwd: root, env, encoding: 'utf8' })
@@ -34,6 +40,7 @@ const capture = (command, args, env) => {
 const forward = async (scratch) => {
   if (process.env.DOCKER_HOST?.startsWith('unix://') === true)
     return { socket: process.env.DOCKER_HOST.slice('unix://'.length), stop: () => undefined }
+  if (here) return { socket: '/var/run/docker.sock', stop: () => undefined }
   const socket = join(scratch, 'docker.sock')
   const tunnel = spawn(
     'ssh',
@@ -64,7 +71,7 @@ const runscOf = (runsc) => {
   if (runsc === undefined)
     return { runtime: 'missing', runtime_version: 'none', runsc_platform: 'none' }
   const platformArg = (runsc.runtimeArgs ?? []).find((one) => one.startsWith('--platform='))
-  const version = capture('ssh', [`${machine}@orb`, 'runsc', '--version'])?.split('\n')[0]
+  const version = capture(...versionCommand(here, machine))?.split('\n')[0]
   return {
     runtime: 'runsc',
     runtime_version: version ?? 'unknown',
@@ -125,14 +132,6 @@ const spike = (env, scratch) => {
   return { passed: tested.status === 0, ...read }
 }
 
-// verdict is pass only when the sandbox landed on gVisor and every probe held; an engine without runsc or a run on
-// runc is fail-closed.
-const verdict = (engine, ran) => {
-  if (engine.runtime !== 'runsc' || (ran.landed !== undefined && ran.landed !== 'runsc'))
-    return 'fail-closed'
-  return ran.passed && ran.landed === 'runsc' ? 'pass' : 'fail'
-}
-
 const main = async () => {
   const scratch = mkdtempSync(join(tmpdir(), 'spike-s14-'))
   let tunnel = { stop: () => undefined }
@@ -150,26 +149,15 @@ const main = async () => {
       build(env)
       ran = spike(env, scratch)
     }
-    result = {
-      spike: 'S14',
-      result: verdict(engine, ran),
-      ran_at: new Date().toISOString(),
-      ...engine,
-      ...ran,
-    }
+    result = { result: verdict(engine, ran), ...engine, ...ran }
   } catch (error) {
-    result = {
-      spike: 'S14',
-      result: 'fail-closed',
-      ran_at: new Date().toISOString(),
-      reason: error.message,
-    }
+    result = { result: 'fail-closed', reason: error.message }
   } finally {
     tunnel.stop()
     rmSync(scratch, { recursive: true, force: true })
   }
-  result.ran_from = `${platform()} ${release()} ${arch()}`
-  writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`)
+  const record = recorded(result, process.env, `${platform()} ${release()} ${arch()}`)
+  writeFileSync(out, `${JSON.stringify(record, null, 2)}\n`)
   process.stdout.write(`S14 ${String(result.result)}; the result is in ${out}\n`)
   return result.result === 'pass' ? 0 : 1
 }
