@@ -5637,3 +5637,62 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Security, us and customers:_ none.
 
 **Earlier suites edited for these:** `attach_environment_parts_test.go` (the role of an environment may list the names of secrets, the one right AWS limits to nothing), `cryptowire_test.go` (the folder has two sources), `aws_stop_dockerproofs_test.go` (the release is signed after the stop), `aws_pins_dockerproofs_test.go` (it takes the address of its schedule from the proof), `aws_wake_dockerproofs_test.go` and its helpers (the schedules are read before the first call, and the schedule runs every two minutes, was five), `docker-extra-ca.test.ts` and `aws-sandbox-tooling-fixes.test.ts` (the CA file goes alone into the build, not its folder), `checks-shards.test.ts` (one more test).
+
+### What the second late review asked for (change 01MB37BD0HW1KNX762YG2NNEKX)
+
+- **A sent write with no answer parks its run whatever ended the work around it (builder, on the chief's ruling).** The review found a failed sibling that left such a write behind. Its probe showed more: the fallback of the group then paid a second time. So the check sits where a group and a run end, not on the one path the review named, and every other place that ends a step early asks it too.
+  - _Scalability:_ one read of the open writes for each drive, as before. The list is empty on almost every run.
+  - _Maintenance:_ two functions hold the rule, so a new kind of group is covered without a line of its own.
+  - _Cost, us and customers:_ none. A payment is not made twice.
+  - _Ease of use:_ the weak side: a run that would have failed at once now waits for a person first. The sentence says which write and what to answer.
+  - _Security, us and customers:_ no write is lost or repeated without a person seeing it.
+- **A branch whose claim cannot be read runs nowhere until it can (builder, on the chief's ruling).** Before, it ran in this invocation as well, so a message could be sent twice. A branch whose claim was made and that never started, because the guard died in between, is started again by the group.
+  - _Scalability:_ one claim more for each branch that runs away.
+  - _Maintenance:_ one rule for an unread end, an unread claim and an unread lease: wait and look again.
+  - _Cost, us and customers:_ one short invocation more after a store fault.
+  - _Ease of use:_ the run goes on by itself.
+  - _Security, us and customers:_ no step runs twice because the store was away.
+- **A write leaves only once its record is saved (builder).** The guard sent it also when the store could not take the mark `sent`. After a crash nobody could have told that it went out.
+  - _Scalability:_ none.
+  - _Maintenance:_ one check before the call.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the weak side: a store fault now stops a write that might have worked. The run says `store_failed`.
+  - _Security, us and customers:_ every request that can move money is on record first.
+- **A person's settlement stands once it is on the step (builder).** It was written on the operation first, so a guard that died right after left a run that nobody could settle or move. The order is now step, run, operation. When only the last one fails, the run goes on and the log says that the operation still counts as unknown.
+  - _Scalability:_ the same three writes.
+  - _Maintenance:_ no repair job for runs stuck half way.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a person who got an error can give the same answer again.
+  - _Security, us and customers:_ the answer and who gave it are in the event log as before.
+- **An approval of a run that cannot be read does not expire in that sweep (builder).** Emergency stop holds the deadlines of a run. A run that cannot be read may be held, so the sweep waits for the next pass.
+  - _Scalability:_ none.
+  - _Maintenance:_ one case less that guesses.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the weak side: an expiry can come one sweep late after a store fault.
+  - _Security, us and customers:_ no approval ends by a fault of the store.
+- **A guard on AWS refuses to start when its key folder lacks a key of its data (builder, on the chief's ruling).** It checks the keys the re-lock record names, as a server guard does, and says which is missing and what to do. A new environment has no such record and starts as before.
+  - _Scalability:_ one read for each key named, and those are few.
+  - _Maintenance:_ one check for both hosts; the key store of each says it in its own words.
+  - _Cost, us and customers:_ two calls to Secrets Manager for each named key at a start.
+  - _Ease of use:_ the weak side: the owner copies the keys by hand. Baori has no step for it yet (TD-01MB5GRN58GBEB5GATPQ85ZC6K).
+  - _Security, us and customers:_ no guard serves from data it cannot open, and no new key is mixed in.
+- **An eval counts no plan the guard will not run as a refusal (builder, on the chief's ruling).** The guard sends the code `plan_refused` beside its sentence, and `baori test --evals` reads that code and not the status. An agent the guard does not know stays a refusal, as AC-16 has it.
+  - _Scalability:_ none.
+  - _Maintenance:_ one code, which any other caller can read too.
+  - _Cost, us and customers:_ no spend on a measurement that could not work.
+  - _Ease of use:_ the message says what to correct.
+  - _Security, us and customers:_ no signed score comes from an agent that did not run.
+- **A rollback is never held back by waiting runs, by either way back (builder, on the chief's ruling).** A kept image whose version AWS no longer holds is deployed again without asking the limit. The gate's own way back after a failed deploy does the same; the review did not name that one.
+  - _Scalability:_ an environment can hold one release more than the limit after a rollback.
+  - _Maintenance:_ one optional method of a driver; only AWS has a limit.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a person who has to go back does not have to clear runs first.
+  - _Security, us and customers:_ the kept image is checked against the customer's key as before.
+- **The boundary policy in the AWS guide is held to the command that prints it (builder, on the chief's ruling).** A test compares both.
+  - _Scalability:_ none.
+  - _Maintenance:_ a right added in the code and not in the guide fails the test.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ an owner may copy either.
+  - _Security, us and customers:_ nobody grants an older, wider or narrower policy from the page.
+
+**Earlier suites edited for these:** `branchrun_test.go` and `parallel_test.go` (a claim that cannot be read makes the group wait, it ran the branch here; a join that cannot be claimed wakes the run once), `faults_test.go` (a settlement whose operation cannot be updated stands, it was an error; a write whose mark cannot be saved is not sent), `park_test.go` (one place in the source parks both kinds of open write), `act_test.go` of the controls (an approval of a run that is gone is acted on, one of a run that cannot be read waits), `atbudget_test.go` (the call takes the saved steps), `cryptowire_test.go` (a helper moved out), `runs_test.go` (the code beside a refused plan), `make-error-cases.ts` (the status is part of the sentence it is given).

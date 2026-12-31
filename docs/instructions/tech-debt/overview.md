@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01MB5PKC9AAT8HH25S2G65NM4A](TD-01MB5PKC9AAT8HH25S2G65NM4A.md) (gap, medium): Stop and Cancel end a run whose write has no known outcome, and nobody is asked about it after
 - [TD-01MB5GRPDQDJ2YMCF4S17XMNDY](TD-01MB5GRPDQDJ2YMCF4S17XMNDY.md) (gap, low): The AWS sandbox sweep leaves the server keys of a finished test environment
 - [TD-01MB5GRN58GBEB5GATPQ85ZC6K](TD-01MB5GRN58GBEB5GATPQ85ZC6K.md) (gap, medium): An older AWS environment keeps its server keys in the folder all older ones share
 - [TD-01MB53RTXKXW99WB28DFJNX8M6](TD-01MB53RTXKXW99WB28DFJNX8M6.md) (bug, medium): A run told of a ticket answer or a timer while its read fails waits on
