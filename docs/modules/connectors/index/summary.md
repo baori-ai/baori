@@ -45,6 +45,8 @@ A Postgres connection refuses a url that asks for the simple query protocol, and
 
 A model provider connection takes its webhooks at one route, `/callbacks/models/<connection>`.
 
+A write tool that sends a person a message names the field that holds its words with `says`, so the guard can put the AI sentence at the top of a first message. The email, Google Workspace, Microsoft 365, Slack, Teams, Telegram, Twilio, WhatsApp, GitHub and Zendesk packages declare it.
+
 ## Webhook registration
 
 Each of the nineteen packages with a webhook declares how its vendor is told where to send it and which events, read on the vendor's own page on 17 November 2026: Stripe through its API, which `baori connect` uses with the connection's own key, and the others by hand, for which `baori doctor` prints the exact address and events to paste. The findings are on the [webhook registration](../features/webhook-registration/technical.md) page, with its [business](../features/webhook-registration/business.md) and [api](../features/webhook-registration/api.md) pages.
