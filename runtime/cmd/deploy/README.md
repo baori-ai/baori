@@ -5,6 +5,9 @@
 `release-key.pub`. Both files are filled by the release and checked before each npm publish. A build whose pin or key is
 empty, or whose pin does not verify, fails closed (`deploy-key-unset`, `deploy-pin-mismatch`).
 
+- **Live mode.** A deployed image serves on fakes until `BAORI_GUARD_MODE=live` is set in its environment. `deploy` never
+  sets it and has no flag for it. The section Live mode of each guide in `docs/drivers/` says where to set it on AWS,
+  Azure, Google Cloud and DigitalOcean. On a server there is no way to set it yet.
 - **Fill the pin.** After the images are built and signed, run
   `node scripts/deploy-pin.mjs fill --runtime <repo@sha256:...> --connector <repo@sha256:...> --key <path outside the repository>`
   (or `--keychain <service>`, or the release's `--runtime-signature` and `--connector-signature` files). It verifies

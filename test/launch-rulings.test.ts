@@ -93,3 +93,9 @@ void test('AC-152: the choices of the last proofs have all five reasons too, and
   for (const ruling of choices) complete(ruling)
   assert.match(last, /\*\*Earlier suites edited in this last part:\*\*/u)
 })
+
+void test('AC-152: the ruling on live mode after a deploy has all five reasons', () => {
+  const choices = rulings(under('Live mode on a deploy is told, not chosen'))
+  assert.equal(choices.length, 1)
+  for (const ruling of choices) complete(ruling)
+})

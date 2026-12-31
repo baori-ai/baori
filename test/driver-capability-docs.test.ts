@@ -287,3 +287,26 @@ void test("AC-107: AWS describes the resume on the run's own version and its lim
     assert.ok(!page.includes('goes on with the function version'), name)
   }
 })
+
+/** What the live mode section of each page says of the place the setting has there. */
+const livePlaces = {
+  aws: 'Deploying a digest that is already published gives that version again, with its old settings.',
+  azure: '`<environment>-due` job and its `<environment>-run` job',
+  gcp: 'The due and run jobs copy the variables of the service at each deploy',
+  digitalocean: 'an environment variable of the `agent` service',
+  server: 'On this target there is no way to set it yet.',
+} as const
+
+void test('every deploy guide says an image serves on fakes until live mode is set, and where to set it', () => {
+  for (const [name, place] of Object.entries(livePlaces)) {
+    const said = answerTo(readFileSync(join(root, `docs/drivers/${name}.md`), 'utf8'), 'live mode')
+    assert.match(said, /serves on fakes until `BAORI_GUARD_MODE=live` is set/u, name)
+    assert.ok(said.replaceAll(/\s+/gu, ' ').includes(place), `${name} names the place`)
+  }
+  for (const page of ['runtime/cmd/deploy/README.md', 'docs/modules/framework/features/cli/api.md'])
+    assert.match(
+      readFileSync(join(root, page), 'utf8'),
+      /serves on fakes until `BAORI_GUARD_MODE=live`/u,
+      page,
+    )
+})

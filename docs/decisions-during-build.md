@@ -5464,3 +5464,14 @@ By part of the work. Each change stands in the commit that needed it, and a titl
   - _Security, us and customers:_ fakes is the safe side: nothing real is reached before a person says so.
 
 **Earlier suites edited in this last part:** `fd03-approval-fixture.test.ts` and `egret-asks-progress.test.ts` (new tests), `connector_test.go` (a new test) and `harness_test.go` (it notes which environment is asked), `aws_wake_dockerproofs_test.go` and `helpers_dockerproofs_test.go` (the clean-up named above), and the conformance tests of Postgres and the Data API (the tables a guard makes at their first use).
+
+### Live mode on a deploy is told, not chosen
+
+Ruled on 31 December 2026 by the chief architect for the owner.
+
+- **No deploy turns live mode on by itself, and the deploy guides say so.** A deployed image serves on fakes until its owner sets `BAORI_GUARD_MODE=live`. Each guide under `docs/drivers/` says where to set it, and the one of the server says that its driver offers no way yet. A clearer switch stays open as TD-01MB4WM9XP5SXQ4QQTD5MZA2QZ. This agrees with the choice above that leaves live mode to the owner.
+  - _Scalability:_ one setting for every cloud, which the guard already reads.
+  - _Maintenance:_ no new option to keep; a test holds each guide to the sentence.
+  - _Cost, us and customers:_ no model or vendor is billed until a person chooses it.
+  - _Ease of use:_ the weak side, since a reader could think the agent is live; the guides close that gap.
+  - _Security, us and customers:_ a first deploy can never move real money or write to a real vendor by accident.

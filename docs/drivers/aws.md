@@ -235,6 +235,21 @@ keeps the environment, its runs and its secrets.
 The tags come from the tagging API and from the environment's own role, which that API does not list. They are never
 copied from the location's shared role.
 
+## Live mode
+
+A deployed image serves on fakes until `BAORI_GUARD_MODE=live` is set in its environment: no model and no vendor is
+called, and nothing real is sent or changed. No deploy sets it, and `baori deploy` has no flag for it. The guard's start
+line says which mode it serves in (`mode=fakes` or `mode=live`), so read it in the log before you trust an answer.
+
+Set it on the Lambda function of the environment, among its environment variables. Two things to know first:
+
+- **Add it, do not replace the rest.** `aws lambda update-function-configuration --environment` replaces the whole set.
+  Read the variables the function has and send them all back with this one, or add the one line in the Lambda console.
+- **It works from the next new release on.** The front door calls a published version, and a published version keeps the
+  settings it was published with. Set it, then deploy an image with a new digest: the deploy copies every variable the
+  function holds into the new version. Deploying a digest that is already published gives that version again, with its
+  old settings. A rollback also goes back to the settings of the version it goes to.
+
 ## Deploy, pinned versions and rollback
 
 Each signed image becomes a published Lambda version whose description is its digest; publishing the same digest again

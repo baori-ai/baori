@@ -88,6 +88,18 @@ zero beyond the server the customer already pays for.
 | `inventory`                        | Everything this driver made, by tags                                                         |
 | `remove`                           | Stops containers; **never deletes data**: volumes and the run database are kept and listed   |
 
+## Live mode
+
+A deployed image serves on fakes until `BAORI_GUARD_MODE=live` is set in its environment: no model and no vendor is
+called, and nothing real is sent or changed. The guard's start line says which mode it serves in (`mode=fakes` or
+`mode=live`).
+
+**On this target there is no way to set it yet.** The driver starts the container itself, with only the settings an
+attach gave it, and `baori deploy --target server` gives one, `BAORI_TRUST_POLICY_DIGEST`. It has no flag, no file and
+no install setting for the mode, and a container you change by hand is replaced at the next release. So an environment
+this driver runs serves on fakes. A container you start yourself reads the setting like any other. It is an open gap:
+[TD-01MB4WM9XP5SXQ4QQTD5MZA2QZ](../instructions/tech-debt/TD-01MB4WM9XP5SXQ4QQTD5MZA2QZ.md).
+
 ## Deploy, pinned versions and rollback
 
 Only the plan is pinned. A waiting run keeps the plan it started with, but its next step runs on the code of the release that is live then. Continuing on the version a run started on works on AWS alone ([TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y](../instructions/tech-debt/TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y.md)).

@@ -152,6 +152,20 @@ The driver never sends a `DELETE`: that is how `Remove`, a deploy and a rollback
 cannot do is answered `drivers.ErrNotSupported` in the table above: `pause` and `stop` of one agent or run, and
 `schedule` and `unschedule` while no held-wakes scheduler is given.
 
+## Live mode
+
+A deployed image serves on fakes until `BAORI_GUARD_MODE=live` is set in its environment: no model and no vendor is
+called, and nothing real is sent or changed. No deploy sets it, and `baori deploy` has no flag for it. The guard's start
+line says which mode it serves in (`mode=fakes` or `mode=live`), so read it in the log before you trust an answer.
+
+Set it as an environment variable of the Cloud Run service, then deploy once more. The service makes a new revision with
+it, which is live when the traffic goes to the latest revision, as it does after a deploy. After a rollback the traffic
+stays on the chosen revision until the next deploy. The due and run jobs copy the variables of the service at each
+deploy, so until that deploy a run a schedule starts is still on fakes. A later deploy keeps the variable.
+
+This driver makes no memory key, and a live guard on Postgres does not start without one: set `BAORI_MEMORY_KEY` on the
+service as well (see Secret store).
+
 ## Deploy, pinned versions and rollback
 
 Only the plan is pinned. A waiting run keeps the plan it started with, but its next step runs on the code of the release that is live then. Continuing on the version a run started on works on AWS alone ([TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y](../instructions/tech-debt/TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y.md)).
