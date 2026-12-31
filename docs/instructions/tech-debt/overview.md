@@ -1,4 +1,9 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01MB4TNHX1TE1NYNVZD7TV963C](TD-01MB4TNHX1TE1NYNVZD7TV963C.md) (gap, medium): The runtime image holds a shell
+- [TD-01MB4TNGQH7JYA6AYFK2CW6XRE](TD-01MB4TNGQH7JYA6AYFK2CW6XRE.md) (gap, medium): A person can confirm a wider policy without opening the change
+- [TD-01MB4TNFJGFVV9BS8T2K483M65](TD-01MB4TNFJGFVV9BS8T2K483M65.md) (gap, medium): No git hook stops a real case from being committed with git add -f
+- [TD-01MB4TNECZX1QF0V3TCGMFCA3H](TD-01MB4TNECZX1QF0V3TCGMFCA3H.md) (gap, low): The local paste page has no door: only its test opens it
+- [TD-01MB4TND5DDMC2RESB7JJP7ZAB](TD-01MB4TND5DDMC2RESB7JJP7ZAB.md) (gap, medium): A failed run cannot be resumed from its failed step after a fix
 - [TD-01MB4FYXHV5YDSMS9KTEP4QMYY](TD-01MB4FYXHV5YDSMS9KTEP4QMYY.md) (gap, medium): compliance.markOutput has no effect: generated output carries no mark
 - [TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y](TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y.md) (gap, medium): Off AWS a waiting run goes on on the live code, only its plan is pinned
 - [TD-01MAC3K1AAA39YTJT3Q4S04R8E](TD-01MAC3K1AAA39YTJT3Q4S04R8E.md) (debt, low): The guard calls itself 0.1.0 in every release
@@ -150,13 +155,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 147 open, 171 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 152 open, 172 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 1    |
-| medium   | 20   |
-| low      | 126  |
+| medium   | 24   |
+| low      | 127  |
 
 ## Re-rated as features
 
