@@ -5590,3 +5590,50 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Security, us and customers:_ none; no document gives a number from a test that did not run.
 
 **Earlier suites edited in this late part:** `egret-chain-e2e.test.ts` (its agent refuses attacks itself, as the schema refused them for it before), `run-on-guard-faults.test.ts` (a 400 is a broken case, no refusal), `rollback_test.go` (it asks through the recorder), `disclosure.test.ts` and `disclosure_test.go` (they gained cases), `zendesk-tools.json`, `calendly-tools.json`, `github-tools.json` and `mollie-tools.json` (they hold what the build makes now), `write_replay_test.go` (its table runs on the SQL stores too), `handle_test.go` of the branches (a group that cannot be read now wakes the run once, was not at all), `branchrun_test.go`, `parallel_test.go`, `branch_split_test.go` and `groupsplit_test.go` (the calls give an error too), `band.test.ts` (`baori dev` writes the state file, the test did), `store_dataapi_test.go`, `wake_route_test.go` and `framewire_guard_test.go` (constants only), `refund-plan.test.ts` of the example shop (the promise of an agent states its AI sentence), `bundle-trackers.test.ts` and `launch-rulings.test.ts` (new tests).
+
+### What the last Docker proofs asked for (change 01MB37BD0HW1KNX762YG2NNEKX)
+
+- **A new AWS environment gets a key folder of its own, in a setting of its own (builder, on the chief's ruling).** The ruling was a folder for each new environment, and its patch set `BAORI_ENVIRONMENT`. That setting also carries the name a person gives an environment for calls between agents, and the name the connector tells Egret. The connector on AWS is attached as an environment too, so the patch would have made it report a wrong name, and a person who then corrected the name would have moved the keys. So the driver sets `BAORI_KEYS_PATH`. An environment that has neither keeps the shared folder, and one whose owner set `BAORI_ENVIRONMENT` by hand keeps that folder.
+  - _Scalability:_ any number of environments in one account and region; before, the second could not start.
+  - _Maintenance:_ one more setting beside `BAORI_SECRETS_PATH`, named by the driver in one place. An older environment is moved by nobody yet (TD-01MB5GRN58GBEB5GATPQ85ZC6K).
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ nothing to set. The weak side: a second older environment is still refused, and the guide says what a person reads then and what to do.
+  - _Security, us and customers:_ no environment reads the keys of another. A deploy never moves a key, as a guard that cannot find its key can read nothing it stored.
+- **The role of an AWS environment may use its own key folder (builder).** The role had no right to any key folder at all: only the older shared runtime role had. The emulator checks no rights, so no proof could show it; on real AWS the guard would have been refused when it opened its key store. The role now may create, tag and read secrets in its own folder, and list names, which AWS limits to no folder. It may not replace or delete a key.
+  - _Scalability:_ one statement for each environment, on its own role.
+  - _Maintenance:_ the setting and the right come from the same function of the driver, and a test compares both with the folder the key store reads.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the next deploy writes the role's policy, so nobody grants anything.
+  - _Security, us and customers:_ no wider than the folder. The weak side: the role may read the names and tags of every secret of the account, never a value.
+- **A removal leaves the server's keys, and the guide says so (builder).** No role gets a right to delete them. The nightly sandbox sweep does not see them either, as they carry no sandbox tag (TD-01MB5GRPDQDJ2YMCF4S17XMNDY).
+  - _Scalability:_ the same for each environment.
+  - _Maintenance:_ no list of keys to keep beside the store.
+  - _Cost, us and customers:_ about 0.40 USD a month for each secret left.
+  - _Ease of use:_ the weak side: a person deletes them by hand once the data is gone.
+  - _Security, us and customers:_ kept data can still be read, and nothing of Baori can destroy a key.
+- **A stop is never released by an older request, in the console either (builder).** The proof released a stop with a request signed before it, which the guard refuses, rightly. The console sends the number of the state it read, so an undo from a page opened before the stop is refused with a sentence and the page reads the state again. `guard controls` reads the state right before it asks and sends its number too. `baori` itself has no command that ends a stop. Only a test was added.
+  - _Scalability:_ nothing new to store.
+  - _Maintenance:_ one test on the rule that both ways in share.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a person presses once more after the page shows the new stop.
+  - _Security, us and customers:_ an old page or an old signed request ends no stop.
+- **A build gets the CA file alone (builder).** A build context is a whole folder, so a proxy CA that lay beside private keys sent the keys to the build as well. The scripts now copy the one file into a new folder and remove it when they end. A secret mount was the other choice; a secret is no part of Docker's cache key, so a changed CA would not have been seen.
+  - _Scalability:_ the same for every image.
+  - _Maintenance:_ one helper for the proofs, the checks and the AWS sandbox set-up.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ nobody has to move the file. The weak side: whoever calls `docker buildx build` by hand has to give a folder that holds the file only, and the Dockerfiles say so.
+  - _Security, us and customers:_ no key that lies beside the file leaves its folder.
+- **The deploy proofs run on two runners, and six slices stay enough (builder).** `cmd/deploy` is dealt in two parts, as `cmd/guard` is, by the seconds measured here. A test now fails when a part has no weight, or when a slice is planned over its share of eight minutes with four minutes kept for the set-up.
+  - _Scalability:_ a package that grows is dealt in more parts by one number.
+  - _Maintenance:_ the weights are measured numbers in one file.
+  - _Cost, us and customers:_ no runner more.
+  - _Ease of use:_ a failed slice still names its tests.
+  - _Security, us and customers:_ none; each test still runs once in every full run.
+- **The proof of a scheduled wake waits before it calls the agent (builder).** It called the agent right after the deploy, so it could not show that a deploy alone arms the schedules. It now reads the schedules first.
+  - _Scalability:_ the same proof, no second image.
+  - _Maintenance:_ one wait in a helper that was there.
+  - _Cost, us and customers:_ a few seconds of one proof.
+  - _Ease of use:_ a project that has schedules only starts by itself, and the proof says so.
+  - _Security, us and customers:_ none.
+
+**Earlier suites edited for these:** `attach_environment_parts_test.go` (the role of an environment may list the names of secrets, the one right AWS limits to nothing), `cryptowire_test.go` (the folder has two sources), `aws_stop_dockerproofs_test.go` (the release is signed after the stop), `aws_wake_dockerproofs_test.go` and its helpers (the schedules are read before the first call), `docker-extra-ca.test.ts` and `aws-sandbox-tooling-fixes.test.ts` (the CA file goes alone into the build, not its folder), `checks-shards.test.ts` (one more test).
