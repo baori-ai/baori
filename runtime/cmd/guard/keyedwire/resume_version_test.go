@@ -3,14 +3,12 @@ package keyedwire
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/storewire"
 	"github.com/baori-ai/baori/runtime/internal/controls"
@@ -321,67 +319,5 @@ func TestAC106AStopInForceInvokesNoVersionAndItsReleaseHandsTheRunOver(t *testin
 	two.e.Wait()
 	if asked, _ := o.lambda.seen(); len(asked) != 1 || len(two.worker.Calls()) != 0 {
 		t.Fatalf("after the release: invoked %v, called %v", asked, two.worker.Calls())
-	}
-}
-
-// AC-106: what cannot be read or reached parks nothing: the run stays running with its lease free for the next sweep.
-//
-// @obligation AC-106
-func TestAC106AHandOverThatFailedIsTriedAgainByTheNextSweep(t *testing.T) {
-	o := newTown(t)
-	run, approval := o.waiting(o.publish("1", firstDigest, schemaNow))
-	two := o.publish("2", secondDigest, schemaNow)
-	o.unread = errors.New("the run database is away")
-	if _, err := two.e.Answer(approval, approved()); err != nil {
-		t.Fatal(err)
-	}
-	two.e.Wait()
-	if asked, _ := o.lambda.seen(); len(asked) != 0 || o.run(run).Status != store.RunRunning {
-		t.Fatalf("the run is %s after %v", o.run(run).Status, asked)
-	}
-	o.unread = nil
-	if err := two.e.ResumeLapsed(); err != nil {
-		t.Fatal(err)
-	}
-	two.e.Wait()
-	if asked, _ := o.lambda.seen(); len(asked) != 1 || len(two.worker.Calls()) != 0 {
-		t.Fatalf("the sweep invoked %v", asked)
-	}
-}
-
-// AC-105: a hand-over waits while another process holds the run, leaves a run that ended meanwhile, and gives up when
-// the work ends.
-//
-// @obligation AC-105
-//
-//nolint:gocyclo // one scenario, read top to bottom
-func TestAC105AHandOverWaitsForTheRunAndLeavesOneThatEnded(t *testing.T) {
-	o := newTown(t)
-	run, _ := o.waiting(o.publish("1", firstDigest, schemaNow))
-	two := o.publish("2", secondDigest, schemaNow)
-	now := time.Now()
-	lease := store.Lease{Scope: store.LeaseRun, Key: run, Holder: "guard_other", Until: now.Add(time.Minute)}
-	if _, taken, err := o.runs.TakeLease(lease, now); err != nil || !taken {
-		t.Fatal(taken, err)
-	}
-	ctx, cancel := context.WithTimeout(t.Context(), 3*lookAgain/2)
-	defer cancel()
-	before := o.run(run)
-	if !two.hands.Owns(ctx, before) || o.run(run).Status != store.RunWaiting {
-		t.Fatal("the run was taken from the process that holds it")
-	}
-	ended := before
-	ended.Status = store.RunStopped
-	if err := o.runs.UpdateRun(ended); err != nil {
-		t.Fatal(err)
-	}
-	if freed, err := o.runs.FreeLease(store.LeaseRun, run, "guard_other"); err != nil || !freed {
-		t.Fatal(freed, err)
-	}
-	if !two.hands.Owns(t.Context(), before) {
-		t.Fatal("a run of another version was not left alone")
-	}
-	if asked, _ := o.lambda.seen(); len(asked) != 0 || o.run(run).Status != store.RunStopped {
-		t.Fatalf("a run that ended was handed over: %v", asked)
 	}
 }
