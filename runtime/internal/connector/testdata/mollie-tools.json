@@ -5,6 +5,7 @@
       "connection": "mollie",
       "source": "package",
       "access": "write",
+      "maySay": "description",
       "description": "Refund a payment in whole or in part. The amount is always stated.",
       "input": {
         "type": "object",

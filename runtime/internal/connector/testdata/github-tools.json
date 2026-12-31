@@ -97,6 +97,7 @@
       "connection": "github",
       "source": "package",
       "access": "write",
+      "maySay": "body",
       "description": "Open an issue in a listed repository. It writes, so it waits for its approval, and it is never retried.",
       "input": {
         "type": "object",
