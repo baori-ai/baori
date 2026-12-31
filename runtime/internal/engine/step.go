@@ -3,15 +3,12 @@ package engine
 import (
 	"cmp"
 	"context"
-	"errors"
 	"maps"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/disclosure"
 	"github.com/baori-ai/baori/runtime/internal/engine/approved"
-	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
-	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
@@ -290,49 +287,9 @@ func (r *runner) runFallback(ctx context.Context, a at, res store.StepResult) fl
 	return r.runStep(ctx, next)
 }
 
-// attemptFunc is one try of a step's work; a returned error says whether another try may help.
-type attemptFunc func(ctx context.Context, attempt int) (store.StepResult, error)
-
-func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.StepResult {
-	tries := stepplan.Tries(a.step)
-	for n := a.firstTry(); ; n++ {
-		res, err := stepplan.TryOnce(ctx, a.step, func(c context.Context) (store.StepResult, error) { return attempt(c, n) })
-		if err == nil {
-			res.Attempt = n
-			return res
-		}
-		if n >= tries || !wire.Retryable(err) {
-			return failureOf(err, n)
-		}
-		if waited := r.backoff(ctx, a.step, n); waited != nil {
-			return interrupted(err, waited, n)
-		}
-	}
-}
-
-func (r *runner) backoff(ctx context.Context, s *plan.Step, done int) error {
-	return stepplan.Backoff(ctx, r.e.options.Clock.Sleep, s, done)
-}
-
-func failureOf(err error, attempt int) store.StepResult {
-	return store.StepResult{
-		Status: events.StatusFailed, Attempt: attempt, Error: err.Error(), Untrusted: grant.StatedUntrusted(err),
-		Unreachable: errors.Is(err, wire.ErrUnreachable), CutOff: errors.Is(err, context.Canceled),
-	}
-}
-
 // waitLength is how long a wait lasts: at most a short while in fakes mode.
 func (r *runner) waitLength(d time.Duration) time.Duration {
 	return stepplan.WaitLength(r.e.options.Mode == ModeFakes, d)
-}
-
-// runSlowTool runs a slow tool as any tool, its call carrying a ticket open until the step's deadline; a body that
-// parked leaves the step waiting on that ticket (D-01M7Q8MN8KGC4SSQXW7TCZ3NQG). A write settles its operation when the
-// job started, so a resumed run never starts it again (D-01M7Q9FB73RMCTPKHSGCHXTHJ1).
-func (r *runner) runSlowTool(ctx context.Context, a at) store.StepResult {
-	now := r.e.options.Clock.Now()
-	ticketed, call := slowtool.WithTicket(ctx, r.e.options.Tickets, r.run.ID, a.path, now, a.step.Deadline.Value)
-	return checkback.Mark(call.Park(r.runTool(ticketed, a)), r.owner(), a.step.CheckBack.Value, now)
 }
 
 func (e *Engine) answering() slowtool.Answering {

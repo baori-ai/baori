@@ -14,7 +14,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
-	"github.com/baori-ai/baori/runtime/internal/engine/outbox"
 	"github.com/baori-ai/baori/runtime/internal/engine/runend"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
@@ -71,7 +70,7 @@ type runner struct {
 	// stated is the budget as the plan and the raises give it, which every event shows.
 	stated *plan.Budget
 	// loops counts, by loop path, the finished items of each running loop and the items it had left.
-	loops map[string]*ledger.Count
+	loops ledger.Counts
 	// budgetStop is the stated sentence once the run reached its budget.
 	budgetStop string
 	// month is the agent's month envelope in the spend store, nil when none is enforced.
@@ -138,9 +137,7 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 	}
 	r.setStatus(store.RunRunning)
 	r.stretch = r.e.options.Clock.Now()
-	if r.run.Finish != nil {
-		r.finishParked()
-	}
+	r.atBudget().Rerun()
 	if sentence := r.monthRefused(); sentence != "" {
 		r.finish(ctx, nil, r.endFinishing(ctx, flow{kind: flowFail, code: codeBudget, message: sentence}))
 		return
@@ -283,6 +280,8 @@ func (r *runner) endWithOutcome(final flow, result any) {
 	r.append(outcome, r.rootTrace())
 }
 
+func (r *runner) indexMoved() { runend.Moved(r.e.options.RunFolders, r.e.options.Logger, r.run.ID) }
+
 func (r *runner) alert() {
 	action := r.top.OnFailed
 	if action == nil || action.Action != plan.ActionAlert {
@@ -343,36 +342,9 @@ func (r *runner) saveNow(path string, res store.StepResult) {
 	}
 }
 
-// Keep holds a step result read again from the store, as a branch in its own invocation saved it there.
-func (a acting) Keep(path string, res store.StepResult) {
-	a.r.mu.Lock()
-	defer a.r.mu.Unlock()
-	a.r.saved[path] = res
-	a.r.count(path, res)
-}
-
 func (r *runner) count(path string, res store.StepResult) {
 	if !r.ledger.Count(path, res.Cost) {
 		r.e.options.Logger.Warn("a cost in another currency is left out of the run total",
 			slog.String("runId", r.run.ID), slog.String("stepId", path))
-	}
-}
-
-func (r *runner) saveOutbox(via map[string]any, path, text string) []string {
-	message := store.Message{RunID: r.run.ID, Path: path, Text: text}
-	return outbox.Save(r.e.options.Store.SaveOutbox, r.e.options.Clock.Now, message, via, func(err error) {
-		r.fail(fmt.Errorf("writing to the outbox: %w", err))
-	})
-}
-
-// indexMoved regenerates the run's index after its record moved on. The index is a copy of the record, so a failure is
-// logged and the run goes on.
-func (r *runner) indexMoved() {
-	if r.e.options.RunFolders == nil {
-		return
-	}
-	if err := r.e.options.RunFolders.Moved(context.Background(), r.run.ID); err != nil {
-		r.e.options.Logger.Error("the run's index could not be written", slog.String("runId", r.run.ID),
-			slog.String("error", err.Error()))
 	}
 }

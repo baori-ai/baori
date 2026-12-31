@@ -5,15 +5,17 @@ import (
 	"context"
 	"fmt"
 	"maps"
-	"slices"
-	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/bind"
+	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/engine/approved"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
-	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/restore"
+	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
 const noBindsSentence = "this approval binds no write, so a skip would hold nothing"
@@ -25,74 +27,8 @@ const liveSentence = "the guard is live, so a false on the condition does not sk
 // wasSkipped says an approval left nobody answering, by its own false or a false on a group around it.
 const wasSkipped = "was skipped"
 
-// keyFailedSteps holds, in the shows of an approval.requested event, the failed steps behind a false the guard did not
-// trust. It sits only in the event, never in what the person approves, and the dot keeps it apart from a field of an
-// author's show.
-const keyFailedSteps = "baori.failedSteps"
-
-// keyFalseNotTrusted holds, beside it, the sentence saying why the check in the plan did not settle a false.
-const keyFalseNotTrusted = "baori.falseNotTrusted"
-
-// neverRan is what a step that has no error of its own says for itself: the group around it failed first.
-const neverRan = "it did not run"
-
-// failedSteps lists what has failed in the whole run so far, at any depth, in plan order. It reads only the saved
-// results, so a resume finds the same steps, including inside a failed group, whose children are not replayed.
-func (r *runner) failedSteps() []store.FailedStep {
-	return r.failedAmong(r.top.Steps, "", false)
-}
-
-func (r *runner) failedAmong(steps []plan.Step, path string, cutOff bool) []store.FailedStep {
-	found := []store.FailedStep{}
-	for i := range steps {
-		found = append(found, r.failedAt(&steps[i], plan.Join(path, steps[i].ID), cutOff)...)
-	}
-	return found
-}
-
-// failedAt lists what has failed at a step and under it. A skipped step has nothing under it. A step whose fallback
-// answered has not failed, though a child that failed inside it has. cutOff says a group around this step failed, so a
-// step with no result never got to run; elsewhere no result only means its turn has not come.
-func (r *runner) failedAt(s *plan.Step, path string, cutOff bool) []store.FailedStep {
-	res, ran := r.result(path)
-	if ran && res.Status == events.StatusSkipped {
-		return nil
-	}
-	found := []store.FailedStep{}
-	missed := !ran && cutOff
-	fell := ran && hasFailed(res.Status) && !r.fallbackAnswered(s, path)
-	if missed {
-		found = append(found, store.FailedStep{Path: path, Error: neverRan})
-	}
-	if fell {
-		found = append(found, store.FailedStep{Path: path, Error: res.Error})
-	}
-	found = append(found, r.failedAmong(childrenOf(s), path, missed || fell)...)
-	if s.OrUse != nil {
-		found = append(found, r.failedAt(s.OrUse, plan.Join(path, s.OrUse.ID), false)...)
-	}
-	return found
-}
-
-func childrenOf(s *plan.Step) []plan.Step {
-	if s.Plan != nil {
-		return s.Plan.Steps
-	}
-	return s.Steps
-}
-
 func hasFailed(status string) bool {
 	return status == events.StatusFailed || status == store.StepRefused
-}
-
-// fallbackAnswered tells whether a step's fallback ran to an answer. One that was skipped, failed or is still running
-// has answered nothing.
-func (r *runner) fallbackAnswered(s *plan.Step, path string) bool {
-	if s.OrUse == nil {
-		return false
-	}
-	res, ran := r.result(plan.Join(path, s.OrUse.ID))
-	return ran && res.Status == events.StatusDone
 }
 
 // askOrSkip reads an approval's condition: whether the approval goes to its approvers, and the failed steps to show
@@ -114,7 +50,8 @@ func (r *runner) askOrSkip(ctx context.Context, a at) (approvalRead, *store.Step
 	if holds {
 		return approvalRead{ask: true}, nil
 	}
-	read := approvalRead{failed: r.failedSteps(), context: context, reason: r.falseReason(a, context)}
+	read := approvalRead{failed: restore.Failed(r.result, r.top.Steps), context: context}
+	read.reason = check.FalseReason(a.step.Condition.Check, context, a.frame.scope.ReadsUntrusted)
 	if read.reason == "" && r.e.options.Mode == ModeLive {
 		read.reason = liveSentence
 	}
@@ -160,91 +97,6 @@ func (r *runner) skipBinding(ctx context.Context, a at, seen map[string]any) (*s
 	}
 	bound.Skipped = true
 	return bound, nil
-}
-
-// conditionalGroupBinding refuses an approval inside a group with a condition when the write it binds lies outside that
-// group. A false there would skip the approval without its having run, with nothing to hold the write to.
-func conditionalGroupBinding(p *plan.Plan) error {
-	r := &runner{top: p}
-	var found error
-	plan.Walk(p, func(path string, s *plan.Step) {
-		if found == nil && s.Kind == plan.KindApproval && s.Binds != "" {
-			found = r.groupCanSkip(path, s)
-		}
-	})
-	return found
-}
-
-func (r *runner) groupCanSkip(path string, s *plan.Step) error {
-	for _, level := range r.levelsOf(path) {
-		group := r.stepAt(level)
-		if group == nil || group.Condition == nil {
-			continue
-		}
-		outside := func(write string) bool { return !strings.HasPrefix(write, level+".") }
-		if slices.ContainsFunc(r.boundCandidates(path, s.Binds), outside) {
-			return fmt.Errorf("%w: %s binds %s outside the %s group, whose condition can skip it; "+
-				"move the approval or the write", ErrRefused, plan.SentenceName(s.ID), s.Binds, group.ID)
-		}
-	}
-	return nil
-}
-
-// showsWithReasons lays the reasons a false was not trusted over a copy of the shows, under keys no author's field has.
-func showsWithReasons(approval store.Approval, failed []store.FailedStep) map[string]any {
-	shows := map[string]any{}
-	maps.Copy(shows, approval.Shows)
-	if len(failed) > 0 {
-		shows[keyFailedSteps] = shownFailures(failed)
-	}
-	if approval.FalseNotTrusted != "" {
-		shows[keyFalseNotTrusted] = approval.FalseNotTrusted
-	}
-	return shows
-}
-
-func requestText(a at, approval store.Approval, failed []store.FailedStep) string {
-	text := approvalText(a) + deadlineWords(approval)
-	if approval.FalseNotTrusted != "" {
-		text += " (" + approval.FalseNotTrusted + ")"
-	}
-	if len(failed) == 0 {
-		return text
-	}
-	paths := make([]string, 0, len(failed))
-	for _, found := range failed {
-		paths = append(paths, found.Path)
-	}
-	return text + " (a step in this run failed: " + strings.Join(paths, ", ") + ")"
-}
-
-func shownFailures(failed []store.FailedStep) []any {
-	shown := make([]any, 0, len(failed))
-	for _, found := range failed {
-		shown = append(shown, map[string]any{"path": found.Path, "error": found.Error})
-	}
-	return shown
-}
-
-// falseReason says why a false from the worker cannot stand by the check alone, or nothing when the guard agrees.
-func (r *runner) falseReason(a at, values map[string]any) string {
-	judged := a.step.Condition.Check
-	if judged == nil {
-		return "the guard could not confirm the worker's false, as this condition has no check it can read"
-	}
-	own := check.Evaluate(judged, values)
-	if own == check.True {
-		read, _ := scope.LookupIn(values, judged.Read)
-		return fmt.Sprintf("the worker answered false, but %s is %s, so the guard reads %s as true",
-			judged.Read, check.ValueWords(read), check.Words(judged))
-	}
-	if own == check.CannotTell {
-		return "the guard could not tell from " + judged.Read + " whether the worker's false is right"
-	}
-	if a.frame.scope.ReadsUntrusted([]string{judged.Read}) {
-		return judged.Read + " holds outside content, so the guard does not rely on the worker's false"
-	}
-	return ""
 }
 
 // holdToTheLine maps what a skip would clear and holds every number in it to the line of an upper check, then every
@@ -374,4 +226,118 @@ func (w *writer) refusedAfterASkip(origin string) error {
 		return nil
 	}
 	return fmt.Errorf("the approval at %s was skipped, and nobody answered for this fallback of %s", skipped, origin)
+}
+
+// bindWrite maps the bound write with this approval's shown values in the context, since its mapping reads them.
+func (r *runner) bindWrite(ctx context.Context, a at, shown map[string]any) (*store.Binding, *store.StepResult) {
+	if a.step.Binds == "" {
+		return nil, nil
+	}
+	mapContext := r.contextFor(a.frame.scope)
+	mapContext[a.key] = shown
+	binding, failure := r.mapBound(ctx, a, mapContext)
+	if failure != nil {
+		return nil, failure
+	}
+	binding.OperationID = r.operationFor(binding.Path)
+	return binding, nil
+}
+
+// mapBound maps the one write an approval binds on the given context and digests the input: the one binding path of an
+// answered approval and a skipped one.
+func (r *runner) mapBound(ctx context.Context, a at, mapContext map[string]any) (*store.Binding, *store.StepResult) {
+	path := r.boundPath(a)
+	if path == "" {
+		failure := failureOf(fmt.Errorf("step %s binds %s, and no one write by that id is in reach", a.path, a.step.Binds), 1)
+		return nil, &failure
+	}
+	proposed, failure := r.proposedInput(ctx, a, wire.MapRequest{Agent: r.top.Agent, Path: path, Context: mapContext})
+	if failure != nil {
+		return nil, failure
+	}
+	digest, err := bind.Digest(proposed)
+	if err != nil {
+		failed := failureOf(err, 1)
+		return nil, &failed
+	}
+	return &store.Binding{Path: path, Digest: digest, Input: proposed}, nil
+}
+
+// boundPath is the one write an approval binds, or nothing when it has none or cannot tell which it is.
+func (r *runner) boundPath(a at) string {
+	candidates := r.boundCandidates(a.path, a.step.Binds)
+	if len(candidates) == 1 {
+		return candidates[0]
+	}
+	return ""
+}
+
+func (r *runner) proposedInput(
+	ctx context.Context, a at, req wire.MapRequest,
+) (map[string]any, *store.StepResult) {
+	var proposed map[string]any
+	res := r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) {
+		answer, err := r.worker().Map(ctx, req)
+		if err != nil {
+			return store.StepResult{}, err
+		}
+		object, ok := r.told(req.Path, r.e.options.Tools.Filled(r.stepAt(req.Path), answer.Input)).(map[string]any)
+		if !ok {
+			return store.StepResult{}, fmt.Errorf("step %s binds a write whose input is not an object", a.path)
+		}
+		proposed = object
+		return store.StepResult{Status: events.StatusDone}, nil
+	})
+	if res.Status != events.StatusDone {
+		return nil, &res
+	}
+	return proposed, nil
+}
+
+func (r *runner) newApproval(a at, shown map[string]any, binding *store.Binding) store.Approval {
+	approval := store.Approval{
+		ID: "apr_" + r.e.options.IDs.Hex(stepplan.IDSize), RunID: r.run.ID, Path: a.path, Approvers: a.step.Approvers,
+		Count: max(a.step.Count, 1), CanChange: a.step.CanChange, Status: store.ApprovalPending, Shows: shown,
+		ChangeKinds: maps.Clone(a.step.ChangeKinds),
+	}
+	now := r.e.options.Clock.Now()
+	approval.ExpiresAt, approval.RemindAt = approved.Due(now, a.step.Within), approved.Due(now, a.step.RemindAfter)
+	approval.EscalateAt = approved.Due(now, a.step.EscalateAfter)
+	approval.RemindAgainAt = approved.Due(now, a.step.RemindAgainAfter)
+	if binding != nil {
+		approval.Binds = binding.Path
+		approval.OperationID = binding.OperationID
+		approval.Digest = binding.Digest
+		approval.Proposed = binding.Input
+		senders := connections.Senders{Table: r.e.options.Connections, Person: r.run.Actor.Person()}
+		addressed := r.e.options.Tools.Addressed(r.stepAt(binding.Path), shown, binding.Input, senders)
+		approval.Shows = r.e.teller().Shown(r.top, binding.Path, addressed, binding.Input)
+	}
+	return approval
+}
+
+func (r *runner) requestedValue(a at, approval store.Approval, failed []store.FailedStep) map[string]any {
+	value := map[string]any{
+		keyApproval: approval.ID, keyStep: ref(a), "approvers": approval.Approvers, "count": approval.Count,
+		"via": a.step.Via, "policyVersion": r.top.Agent + "@" + r.top.Version,
+	}
+	bound := r.stepAt(approval.Binds)
+	labelled := r.e.options.Tools.Labelled(bound, approved.ShowsWithReasons(approval, failed), approval.Proposed)
+	if approval.Shows != nil || len(labelled) > 0 {
+		value["shows"] = labelled
+	}
+	if len(approval.CanChange) > 0 {
+		value["canChange"] = approval.CanChange
+	}
+	if !a.step.Within.IsZero() {
+		value["within"] = a.step.Within.Value.Milliseconds()
+		value[keyExpiresAt] = approval.ExpiresAt.UnixMilli()
+	}
+	if approval.Binds != "" {
+		maps.Copy(value, map[string]any{
+			"binds": r.boundRef(approval.Binds), keyOperation: approval.OperationID,
+			keyDigest: approval.Digest, "proposed": approval.Proposed,
+		})
+	}
+	return value
 }

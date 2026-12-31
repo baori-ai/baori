@@ -1,6 +1,7 @@
 package earlyevent
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 
@@ -74,4 +75,28 @@ func Awaiting(saved map[string]store.StepResult, event string) []string {
 		}
 	}
 	return found
+}
+
+// Offer gives an event to every run that runs or waits, or to the one it names, and says whether it reached a run.
+func Offer(s interface {
+	Runs(status string) ([]store.Run, error)
+}, d Delivery, give func(runID string) error,
+) (bool, error) {
+	reached := false
+	for _, status := range []string{store.RunRunning, store.RunWaiting} {
+		runs, err := s.Runs(status)
+		if err != nil {
+			return reached, fmt.Errorf("listing %s runs: %w", status, err)
+		}
+		for _, run := range runs {
+			if d.RunID != "" && d.RunID != run.ID {
+				continue
+			}
+			reached = true
+			if err := give(run.ID); err != nil {
+				return reached, err
+			}
+		}
+	}
+	return reached, nil
 }

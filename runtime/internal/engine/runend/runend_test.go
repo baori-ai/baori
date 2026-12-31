@@ -3,6 +3,8 @@ package runend_test
 import (
 	"context"
 	"errors"
+	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/runend"
@@ -62,5 +64,31 @@ func TestAC1104AnAgentWithNoOutputIsNotAskedAndAFailedAskNamesTheAgent(t *testin
 	if _, err := runend.Output(context.Background(), worker, "top", declared, "s1", values); err == nil ||
 		err.Error() != "asking for the output of child: down" {
 		t.Errorf("a failed ask gave %v", err)
+	}
+}
+
+// folders is a run folder that keeps the runs it was told of, or fails.
+type folders struct {
+	moved []string
+	err   error
+}
+
+func (f *folders) Moved(_ context.Context, runID string) error {
+	f.moved = append(f.moved, runID)
+	return f.err
+}
+
+func TestARunsIndexFollowsItsRecordAndAFailureIsOnlyLogged(t *testing.T) {
+	var logged strings.Builder
+	logger := slog.New(slog.NewTextHandler(&logged, nil))
+	runend.Moved(nil, logger, "run_1")
+	kept := &folders{}
+	runend.Moved(kept, logger, "run_1")
+	if len(kept.moved) != 1 || logged.Len() != 0 {
+		t.Fatalf("moved %v, logged %q", kept.moved, logged.String())
+	}
+	runend.Moved(&folders{err: errors.New("the disk is full")}, logger, "run_2")
+	if !strings.Contains(logged.String(), "run_2") || !strings.Contains(logged.String(), "the disk is full") {
+		t.Errorf("logged %q", logged.String())
 	}
 }

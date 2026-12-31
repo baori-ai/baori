@@ -3,11 +3,10 @@ package engine
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"time"
 
-	"github.com/baori-ai/baori/runtime/internal/engine/answering"
+	"github.com/baori-ai/baori/runtime/internal/engine/atbudget"
 	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/earlyevent"
@@ -21,6 +20,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
+	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
 // runWait sleeps through the clock seam. In fakes mode the wait lasts at most shortenedWait, and the events say so.
@@ -69,21 +69,10 @@ type Delivered = earlyevent.Delivered
 // Deliver gives an outside event to the runs waiting for it and resumes each one once. It says how many took it and
 // how many have it queued; a second delivery of the same event finds nobody waiting and changes nothing.
 func (e *Engine) Deliver(d Delivery) (Delivered, error) {
-	got, reached := Delivered{}, false
-	for _, status := range []string{store.RunRunning, store.RunWaiting} {
-		runs, err := e.options.Store.Runs(status)
-		if err != nil {
-			return got, fmt.Errorf("listing %s runs: %w", status, err)
-		}
-		for _, run := range runs {
-			if d.RunID != "" && d.RunID != run.ID {
-				continue
-			}
-			reached = true
-			if err := e.deliverTo(run.ID, d, &got); err != nil {
-				return got, err
-			}
-		}
+	got := Delivered{}
+	reached, err := earlyevent.Offer(e.options.Store, d, func(runID string) error { return e.deliverTo(runID, d, &got) })
+	if err != nil {
+		return got, err
 	}
 	if reached {
 		return got, nil
@@ -177,7 +166,7 @@ func (r *runner) complete(a at, res store.StepResult) {
 }
 
 // ErrMovedOn means a budget answer came after the run already moved on: it was raised, stopped or never parked.
-var ErrMovedOn = errors.New("the run already moved on")
+var ErrMovedOn = atbudget.ErrMovedOn
 
 // ErrRaise means a raise was refused: not above the spend so far, or above the highest limit the agent allows.
 var ErrRaise = ledger.ErrRaise
@@ -205,129 +194,31 @@ func (e *Engine) answerBudgetLocked(runID string, answer BudgetAnswer) (bool, er
 	if err != nil {
 		return false, err
 	}
-	path, parked := ledger.ParkedStep(r.saved)
-	if r.run.Status != store.RunWaiting || r.run.Reason != store.ReasonBudget || !parked {
-		return false, fmt.Errorf("run %s: %w", runID, ErrMovedOn)
-	}
-	saved, _ := r.result(path)
-	a := r.atPath(path, saved)
-	if answer.Stop {
-		r.stopAtBudget(a, answer.By, answer.By+" stopped the run at its budget")
-		return false, r.failed()
-	}
-	if answer.Finish {
-		return true, errors.Join(r.letFinish(a, saved, answer.By), r.failed())
-	}
-	if err := r.raise(a, saved.Parked, saved.ParkedField, answer); err != nil {
-		return false, err
-	}
-	return true, r.failed()
+	return r.atBudget().Answer(r.saved, answer)
 }
 
-// raise checks a new limit against the spend so far and the park setting's most, records it with budget.raised and
-// sets the parked step to run again.
-func (r *runner) raise(a at, envelope, reached string, answer BudgetAnswer) error {
-	limit, spent := r.top.Budget.Run, r.spentOf(envelope)
-	if envelope == ledger.EnvelopeMonth {
-		limit = r.top.Budget.Month
-	}
-	field, old, raised, err := ledger.Raise(limit, reached, spent, r.top.Budget.Park.Most, answer.Raise)
-	if err != nil {
-		return err
-	}
-	r.append(events.Event{Type: events.TypeCustom, Name: events.NameBudgetRaised, By: answer.By, Value: map[string]any{
-		keyStep: ref(a), "by": answer.By, keyEnvelope: envelope, keyField: field, "old": old, "new": answer.Raise,
-	}}, r.stepTrace(a))
-	r.run.Raised = ledger.Keep(r.run.Raised, envelope, raised)
-	r.runAgain(a.path)
-	r.run.Reason, r.run.ParkedAt = "", time.Time{}
-	r.setStatus(store.RunRunning)
-	return nil
-}
-
-// runAgain sets a parked step to run again, keeping what it already spent.
-func (r *runner) runAgain(path string) {
-	saved, _ := r.result(path)
-	r.save(path, store.StepResult{Status: store.StepRunning, Cost: saved.Cost, Resumed: true})
-}
-
-// spentOf is what an envelope of the run holds so far: the run's saved steps, or the agent's month.
-func (r *runner) spentOf(envelope string) *events.Cost {
-	if envelope == ledger.EnvelopeMonth && r.e.options.Spend != nil {
-		total, err := r.e.options.Spend.Month(r.top.Agent, store.MonthOf(r.e.options.Clock.Now()))
-		if err == nil {
-			return total.Cost
-		}
-	}
-	return r.ledger.Spent()
-}
-
-// letFinish checks that the parked step fits the most the agent allows and then saves the promise with the run's new
-// status, in one write. From there the run can only end after that step, whatever happens to this guard; the step is
-// set to run again after it, and a drive that finds it still parked does so itself.
-func (r *runner) letFinish(a at, saved store.StepResult, by string) error {
-	spent := map[string]*events.Cost{
-		ledger.EnvelopeRun: r.spentOf(ledger.EnvelopeRun), ledger.EnvelopeMonth: r.spentOf(ledger.EnvelopeMonth),
-	}
-	if err := ledger.Finishes(r.top.Budget, a.path, spent, saved.ParkedWorst); err != nil {
-		return err
-	}
-	r.run.Finish = &store.Finish{Step: a.path, By: by}
-	r.run.Reason, r.run.ParkedAt = "", time.Time{}
-	r.setStatus(store.RunRunning)
-	if err := r.failed(); err != nil {
-		return err
-	}
-	r.append(events.Event{
-		Type: events.TypeCustom, Name: events.NameBudgetFinishAllowed, By: by, Value: map[string]any{
-			keyStep: ref(a), "by": by, keyEnvelope: saved.Parked, keyField: saved.ParkedField,
-		},
-	}, r.stepTrace(a))
-	r.runAgain(a.path)
-	return nil
-}
-
-// finishParked sets the step a person let finish to run again when the guard died before it did.
-func (r *runner) finishParked() {
-	if saved, _ := r.result(r.run.Finish.Step); saved.Parked != "" {
-		r.runAgain(r.run.Finish.Step)
-	}
+// atBudget is the run as a person's answer at its budget, and the step it may let finish, reach it.
+func (r *runner) atBudget() atbudget.Run {
+	options := r.e.options
+	return atbudget.Run{Held: acting{r}, Stated: r.stated, Spend: options.Spend, Now: options.Clock.Now}
 }
 
 // barred holds back every step of a finishing run but the one a person let finish, as finishing.Say says.
 func (r *runner) barred(path string, saved store.StepResult, known bool) (flow, bool) {
-	finish := r.run.Finish
-	if finish == nil {
-		return flow{}, false
-	}
-	parked, _ := r.result(finish.Step)
-	switch finishing.Say(finish, parked, finishing.Seen{Path: path, Result: saved, Known: known}) {
+	switch r.atBudget().Say(finishing.Seen{Path: path, Result: saved, Known: known}) {
 	case finishing.Waits:
 		return flow{kind: flowPause, status: store.RunWaiting}, true
 	case finishing.Stops:
-		return r.finishedStop(finish, parked), true
+		step, sentence := r.atBudget().Ended()
+		return flow{kind: flowStop, stoppedBy: step, message: sentence}, true
 	case finishing.Goes:
 	}
 	return flow{}, false
 }
 
-// finishedStop is the ending of a finishing run: stopped at the step a person let finish, naming who.
-func (r *runner) finishedStop(finish *store.Finish, parked store.StepResult) flow {
-	step := &events.StepRef{ID: finish.Step, Path: finish.Step}
-	if s := r.stepAt(finish.Step); s != nil {
-		step = ref(at{step: s, path: finish.Step})
-	}
-	return flow{kind: flowStop, stoppedBy: step, message: finishing.Sentence(finish, parked)}
-}
-
-// heldBack says that a drive of a finishing run paused only for the steps held back, so one more pass over the saved
-// results says whether anything is left to start.
+// heldBack says that a drive of a finishing run paused only for the steps held back.
 func (r *runner) heldBack(final flow) bool {
-	if final.kind != flowPause || final.status != store.RunWaiting || r.run.Finish == nil {
-		return false
-	}
-	parked, _ := r.result(r.run.Finish.Step)
-	return finishing.Held(r.run.Finish, parked)
+	return final.kind == flowPause && final.status == store.RunWaiting && r.atBudget().HeldBack()
 }
 
 // endFinishing gives a finishing run its ending: stopped with who let the step finish, whatever held it back or
@@ -337,61 +228,25 @@ func (r *runner) endFinishing(ctx context.Context, final flow) flow {
 	if r.run.Finish == nil || !own && !r.heldBack(final) || r.failed() != nil {
 		return final
 	}
-	parked, _ := r.result(r.run.Finish.Step)
-	stop := r.finishedStop(r.run.Finish, parked)
-	r.run.Reason = store.ReasonFinished
-	r.append(events.Event{
-		Type: events.TypeCustom, Name: events.NameBudgetStopped, By: r.run.Finish.By, Value: map[string]any{
-			keyStep: stop.stoppedBy, keyReason: stop.message, "by": r.run.Finish.By,
-			keyRunTotal: ledger.OrNone(r.ledger.Spent()), keyBudget: r.stated.Run,
-		},
-	}, r.rootTrace())
-	return stop
-}
-
-// stopAtBudget ends a parked run as stopped, with budget.stopped naming who stopped it.
-func (r *runner) stopAtBudget(a at, by, sentence string) {
-	r.custom(a, events.NameBudgetStopped, map[string]any{
-		keyStep: ref(a), keyReason: sentence, "by": by, keyRunTotal: ledger.OrNone(r.ledger.Spent()),
-		keyBudget: r.top.Budget.Run,
-	})
-	r.complete(a, store.StepResult{Status: events.StatusStopped, Attempt: 1, Error: sentence})
-	r.run.Reason, r.run.ParkedAt = "", time.Time{}
-	r.endWithOutcome(flow{kind: flowStop, stoppedBy: ref(a), message: sentence}, nil)
+	step, sentence := r.atBudget().End()
+	return flow{kind: flowStop, stoppedBy: step, message: sentence}
 }
 
 // stopUnanswered stops every run parked at its budget that nobody answered within the park setting's wait, and fails
 // each slow step whose ticket deadline passed with no answer.
 func (e *Engine) stopUnanswered(now time.Time) error {
 	return slowtool.SweepWaiting(e.options.Store, now, e.sweeps.First(),
-		func(runID string) error { return e.stopIfDue(runID, now) },
+		e.stopIfDue,
 		func(runID string) error { return e.expireTickets(runID, now) })
 }
 
-func (e *Engine) stopIfDue(runID string, now time.Time) error {
+func (e *Engine) stopIfDue(runID string) error {
 	defer e.runs.Lock(runID)()
 	r, err := e.load(runID)
 	if err != nil {
 		return err
 	}
-	path, parked := ledger.ParkedStep(r.saved)
-	if !parked || r.top.Budget == nil || r.top.Budget.Park == nil || r.run.Reason != store.ReasonBudget ||
-		now.Before(r.run.ParkedAt.Add(r.top.Budget.Park.Wait.Value)) {
-		return nil
-	}
-	saved, _ := r.result(path)
-	r.stopAtBudget(r.atPath(path, saved), "the budget", fmt.Sprintf("nobody raised the budget within %s, so the "+
-		"budget stopped the run", r.top.Budget.Park.Wait.Text))
-	return r.failed()
-}
-
-// needsOf gives the fields a person settling a parked write as happened supplies: those its output schema requires.
-func (e *Engine) needsOf(runID, path string) []string {
-	r, err := e.load(runID)
-	if err != nil {
-		return nil
-	}
-	return answering.Needs(r.stepOutput(path))
+	return r.atBudget().StopIfDue(r.saved)
 }
 
 // withHandOver makes a gate that stops with a hand-over tell the team it handed the run to.
@@ -496,4 +351,17 @@ func (e *Engine) ParkUnavailable(runID, sentence string) error {
 	r.run.Reason = events.ParkVersionUnavailable
 	r.setStatus(store.RunParked)
 	return r.failed()
+}
+
+// failureFlow is a failure that came from no step's result, such as asking for an agent's output. It carries the same
+// mark as failureOf: the mark only ranks endings inside a group, so a run's own cancel stays a failed run.
+func failureFlow(err error) flow {
+	failed := flow{kind: flowFail, message: err.Error(), cutOff: errors.Is(err, context.Canceled)}
+	switch {
+	case errors.Is(err, wire.ErrUnreachable):
+		failed.code = codeWorker
+	case !failed.cutOff:
+		failed.code = codeOutputFailed
+	}
+	return failed
 }

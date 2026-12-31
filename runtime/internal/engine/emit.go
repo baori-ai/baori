@@ -13,8 +13,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
-	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
-	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -140,29 +138,6 @@ func (r *runner) emitCost(a at, res store.StepResult) {
 	r.append(events.Custom(events.NameCostUpdated, value), r.rootTrace())
 }
 
-// runModel hands an AI step to its model attempts, with the plan around it and the run as their host.
-func (r *runner) runModel(ctx context.Context, a at) store.StepResult {
-	around := r.planAround(a.path)
-	step := modelcall.Step{
-		Path: a.path, Name: a.step.Step, Model: a.step.Model, Input: a.input, Schema: a.step.Output,
-		Limit: r.callLimit(a), Agent: around.Agent, Connections: around.Connections, Stream: modelcall.Public(a.step.Output),
-		Mode: a.step.Mode, Waiting: r.e.callers.Waits(r.run.ID),
-	}
-	parking := callback.Parking{RunID: r.run.ID, Attempt: a.firstTry(), Open: r.top.ModelCallback.Value, Owner: r.owner()}
-	if res, parked := callback.Park(ctx, r.e.options.Models, step, modelHost{r: r, a: a}, parking); parked {
-		return res
-	}
-	res := modelcall.Run(ctx, r.e.options.Models, step, modelHost{r: r, a: a})
-	r.e.options.Hub.Live().Clear(r.run.ID, a.path)
-	if prior, ok := r.result(a.path); ok && prior.Status == store.StepRunning && prior.Cost != nil {
-		var tally scope.Tally
-		tally.Add(prior.Cost)
-		tally.Add(res.Cost)
-		res.Cost = tally.Total()
-	}
-	return res
-}
-
 // modelHost is the run as one AI step's model attempts see it.
 type modelHost struct {
 	r *runner
@@ -261,20 +236,10 @@ func (h modelHost) Sleep(ctx context.Context, d time.Duration) error {
 func (r *runner) estimate(path string, worst *events.Cost) map[string]any {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	around := ""
-	for loop := range r.loops {
-		if strings.HasPrefix(path, loop+"/") && len(loop) > len(around) {
-			around = loop
-		}
-	}
-	if around == "" {
-		return ledger.OfCall(worst)
-	}
-	calls := func(path string) bool {
+	return r.loops.Estimate(path, worst, r.saved, func(path string) bool {
 		step := r.stepAt(path)
 		return step != nil && step.Kind == plan.KindAI
-	}
-	return r.loops[around].Loop(around, r.saved, calls).Estimate()
+	})
 }
 
 // budgetStopped gives the stated sentence once the run reached its budget, empty before.

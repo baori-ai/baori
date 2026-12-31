@@ -14,7 +14,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/groupsplit"
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
 	"github.com/baori-ai/baori/runtime/internal/engine/listening"
-	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/restore"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
@@ -22,7 +21,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
-	"github.com/baori-ai/baori/runtime/internal/ratelimit"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
@@ -67,44 +65,6 @@ func (b branching) child(i int) at {
 	return at{step: s, path: plan.Join(b.a.path, s.ID), key: s.ID, frame: b.f}
 }
 
-// runLoop goes through an each or a reduce step's list. The loop package drives the items in their lanes; each item
-// runs the inner steps here, as any group runs its children, under <loop>/<item key> with the item as c.item. The
-// first item that fails, stops or parks ends the loop with what it ended with.
-func (r *runner) runLoop(ctx context.Context, a at) flow {
-	boundary, ended := r.boundary(ctx, a), &groupsplit.First[flow]{}
-	ctx, limited := ratelimit.Watch(ctx)
-	host := loop.Host{
-		Step: a.step, Scope: a.frame.scope, Path: a.path, LanesFor: r.lanesFor(a, limited),
-		Order: r.e.options.Lanes.Order(), PageSize: r.e.options.PageSize,
-		RunItem: func(ctx context.Context, prefix string, own *scope.Scope) bool {
-			inner := frame{scope: own, prefix: prefix, parent: a.span, fence: a.frame.fence}
-			return ended.Next(groupsplit.Run(boundary, func() flow { return r.runSteps(ctx, inner, a.step.Steps) }))
-		},
-	}
-	release, err := r.checkpointed(ctx, a, &host)
-	if err != nil {
-		return flow{kind: flowFail, message: err.Error()}
-	}
-	r.countItems(a.path, &host)
-	r.onlyTheParkedItem(a, &host, ended)
-	err = r.pagedSource(a, &host)
-	var output any
-	if err == nil {
-		output, _, err = loop.Drive(ctx, host)
-	}
-	handedOver := release()
-	last, stopped := ended.Ended()
-	switch {
-	case handedOver && err == nil && !stopped:
-		return r.continueNext()
-	case err != nil:
-		return flow{kind: flowFail, message: err.Error()}
-	case stopped:
-		return boundary.Ended(last)
-	}
-	return flow{output: output}
-}
-
 // merged picks what a group's children mean together, reading them in plan order and never by which finished first: an
 // unknown write parks the run whatever its siblings did, then a gate's false, then a gate that gave no answer, then the
 // first other ending. A child the group itself cut off did not end the group, so its sentence comes only when no child
@@ -141,44 +101,12 @@ func markCutOff(outcome flow, res store.StepResult) flow {
 	return marked
 }
 
-// interrupted is a failure a retry would have had another go at, had a cancel not ended the wait for it. The error is
-// the step's own, and the cancel is why it stands.
-func interrupted(err, waited error, attempt int) store.StepResult {
-	res := failureOf(err, attempt)
-	res.CutOff = res.CutOff || errors.Is(waited, context.Canceled)
-	return res
-}
-
 func isEnding(outcome flow) bool {
 	return outcome.kind == flowFail || outcome.kind == flowStop
 }
 
 func isPaused(outcome flow) bool {
 	return outcome.kind == flowPause
-}
-
-// gateNeverReached tells whether a group that failed left a gate behind. Nothing can say that gate would have passed,
-// so the run fails as it does for a gate that gave no answer, and no optional, continue or fallback carries past it.
-func (r *runner) gateNeverReached(steps []plan.Step, prefix string) bool {
-	for i := range steps {
-		if r.leftAGate(&steps[i], plan.Join(prefix, steps[i].ID)) {
-			return true
-		}
-	}
-	return false
-}
-
-// leftAGate judges one step. A gate under a skipped step does not count, and neither does one only in a fallback that
-// had no reason to run.
-func (r *runner) leftAGate(s *plan.Step, path string) bool {
-	res, ran := r.result(path)
-	if ran && res.Status == events.StatusSkipped {
-		return false
-	}
-	if (s.Kind == plan.KindGate && !ran) || r.gateNeverReached(childrenOf(s), path) {
-		return true
-	}
-	return s.OrUse != nil && ran && hasFailed(res.Status) && r.leftAGate(s.OrUse, plan.Join(path, s.OrUse.ID))
 }
 
 // parallelFrame is where a group's children run. It reads their saved results, so a group entered again on a resume
@@ -391,4 +319,65 @@ func (r *runner) stopFailed(a at, res store.StepResult) flow {
 		r.tellTeam(a, action, handover.Expired(r.run.ID, r.top.Agent, action.To, titleOf(a), slowtool.ExpiredBy(res)))
 	}
 	return flow{kind: flowStop, stoppedBy: ref(a), message: res.Error}
+}
+
+func (r *runner) runSequence(ctx context.Context, a at) flow {
+	inner := frame{scope: a.frame.scope, prefix: a.path, parent: a.span, fence: a.frame.fence}
+	return r.runSteps(ctx, inner, a.step.Steps)
+}
+
+// runGroup runs a step made of other steps. Its saved running marker keeps STEP_STARTED to once across a pause.
+func (r *runner) runGroup(ctx context.Context, a at, entry kind) flow {
+	current := a
+	early, proceed := r.enterGroup(ctx, &current, entry)
+	if !proceed {
+		return r.conclude(ctx, current, early)
+	}
+	outcome := entry.group(r, ctx, current)
+	if outcome.kind == flowPause || outcome.code == codeStore {
+		return outcome
+	}
+	if outcome.kind == flowFail && restore.GateNeverReached(r.result, a.step, a.path) {
+		outcome.gateUnread = true
+	}
+	return r.conclude(ctx, current, groupResult(outcome))
+}
+
+func (r *runner) enterGroup(ctx context.Context, a *at, entry kind) (store.StepResult, bool) {
+	if saved, resumed := r.result(a.path); resumed {
+		a.span = saved.SpanID
+		a.started = saved.Started
+		a.input = saved.Input
+		return store.StepResult{}, true
+	}
+	early, proceed := r.begin(ctx, a, entry)
+	if !proceed {
+		return early, false
+	}
+	r.save(a.path, store.StepResult{
+		Status: store.StepRunning, Attempt: 1, Input: a.input, SpanID: a.span, Started: a.started,
+	})
+	if entry.announce != nil {
+		entry.announce(r, *a)
+	}
+	return store.StepResult{}, true
+}
+
+func groupResult(outcome flow) store.StepResult {
+	res := store.StepResult{
+		Status: events.StatusDone, Attempt: 1, Error: outcome.message, Output: outcome.output, CutOff: outcome.cutOff,
+	}
+	if outcome.kind == flowStop {
+		res.Status = events.StatusStopped
+		res.StoppedBy = outcome.stoppedBy
+	}
+	if outcome.kind == flowFail {
+		res.Status = events.StatusFailed
+		res.Unreachable = outcome.code == codeWorker
+		res.GateUnread = outcome.gateUnread
+	}
+	if outcome.refused {
+		res.Status = store.StepRefused
+	}
+	return res
 }

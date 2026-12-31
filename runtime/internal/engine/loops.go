@@ -2,11 +2,9 @@ package engine
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
-	"strconv"
 	"strings"
 	"time"
 
@@ -15,7 +13,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/finishing"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/groupsplit"
-	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop/paged"
 	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
@@ -48,11 +45,11 @@ func (r *runner) checkpointed(
 	if book == nil {
 		return func() bool { return false }, nil
 	}
-	resume, count, err := r.resumeLoop(ctx, book, a.path)
+	resume, count, err := loop.ResumeFrom(ctx, book, r.run.ID, a.path)
 	if err != nil {
 		return nil, fmt.Errorf("reading the checkpoint of loop %s: %w", a.path, err)
 	}
-	if r.finishesIn(a.path) {
+	if r.atBudget().Pending(a.path) {
 		host.Resume = resume
 		return func() bool { return false }, nil
 	}
@@ -99,7 +96,7 @@ func (r *runner) lanesFor(a at, limited *ratelimit.Seen) func(left int) int {
 		Policy: r.slices(), Loop: slice.LoopRef{Path: a.path, InOrder: a.step.Kind != plan.KindEach},
 	}
 	return func(left int) int {
-		r.itemsLeft(a.path, left)
+		r.loops.Left(a.path, left)
 		signals := slice.LaneSignals{ItemsLeft: left, RateLimited: limited.Take()}
 		if r.e.options.StoreRoom != nil {
 			signals.Store = r.e.options.StoreRoom()
@@ -136,48 +133,13 @@ func (r *runner) handsOverSince(sinceCheckpoint time.Duration) bool {
 	return r.slices().ShouldHandOver(r.times(sinceCheckpoint))
 }
 
-// resumeLoop reads a loop's checkpoint back: nil and zero for a loop that has none.
-func (r *runner) resumeLoop(ctx context.Context, book checkpoints.Book, path string) (*loop.Resume, int, error) {
-	cp, ok, err := book.Checkpoint(ctx, r.run.ID, path)
-	if err != nil || !ok {
-		return nil, 0, err
-	}
-	items, err := book.Items(ctx, r.run.ID, path)
-	if err != nil {
-		return nil, 0, err
-	}
-	resume := &loop.Resume{Bookmark: cp.Bookmark, Results: make([]loop.Result, len(items))}
-	if len(cp.Carried) > 0 {
-		_ = json.Unmarshal(cp.Carried, &resume.Carried)
-	}
-	for i, item := range items {
-		resume.Results[i].Key = item.Key
-		_ = json.Unmarshal(item.Doc, &resume.Results[i].Value)
-	}
-	return resume, cp.Count, nil
-}
-
 // writeCheckpoint saves the inner results held so far, then the checkpoint with its batch of item results, so a
 // checkpoint never points past a result that is not kept, and records loop.checkpoint with counts only.
 func (r *runner) writeCheckpoint(ctx context.Context, a at, book checkpoints.Book, saved loop.Saved) error {
 	for _, held := range r.takeHeld(a.path, false) {
 		r.saveNow(held.path, held.res)
 	}
-	cp := checkpoints.Checkpoint{
-		Run: r.run.ID, Loop: a.path, Bookmark: saved.Bookmark, Count: saved.Count,
-		Status: checkpoints.Running,
-	}
-	if saved.Finished {
-		cp.Status = checkpoints.Finished
-	}
-	if saved.Carried != nil {
-		cp.Carried, _ = json.Marshal(saved.Carried)
-	}
-	items := make([]checkpoints.Item, len(saved.Results))
-	for i, result := range saved.Results {
-		items[i].Key = result.Key
-		items[i].Doc, _ = json.Marshal(result.Value)
-	}
+	cp, items := saved.Entry(r.run.ID, a.path)
 	if err := book.Save(ctx, cp, items); err != nil {
 		return fmt.Errorf("writing the checkpoint of loop %s: %w", a.path, err)
 	}
@@ -188,52 +150,10 @@ func (r *runner) writeCheckpoint(ctx context.Context, a at, book checkpoints.Boo
 	return nil
 }
 
-// countItems counts the items a loop finished, those a checkpoint kept included.
-func (r *runner) countItems(path string, host *loop.Host) {
-	count := &ledger.Count{Total: -1}
-	if host.Resume != nil {
-		count.Finished = len(host.Resume.Results)
-	}
-	r.mu.Lock()
-	if r.loops == nil {
-		r.loops = map[string]*ledger.Count{}
-	}
-	r.loops[path] = count
-	r.mu.Unlock()
-	run := host.RunItem
-	host.RunItem = func(ctx context.Context, prefix string, own *scope.Scope) bool {
-		done := run(ctx, prefix, own)
-		r.mu.Lock()
-		defer r.mu.Unlock()
-		if done {
-			count.Finished++
-		}
-		return done
-	}
-}
-
-// itemsLeft keeps how many items a loop has in all, from the items left as a page starts.
-func (r *runner) itemsLeft(path string, left int) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if count := r.loops[path]; count != nil && left >= 0 {
-		count.Total = count.Finished + left
-	}
-}
-
-// finishesIn says that a loop holds the step a person let finish and that step has not ended.
-func (r *runner) finishesIn(path string) bool {
-	if r.run.Finish == nil {
-		return false
-	}
-	parked, _ := r.result(r.run.Finish.Step)
-	return finishing.Pending(r.run.Finish, parked, path)
-}
-
 // onlyTheParkedItem drives a loop of a finishing run to the item that parked and no further. Items before it are read
 // back from their saved results, an item that would start is passed over, and the loop pauses after the parked item.
 func (r *runner) onlyTheParkedItem(a at, host *loop.Host, ended *groupsplit.First[flow]) {
-	if !r.finishesIn(a.path) {
+	if !r.atBudget().Pending(a.path) {
 		return
 	}
 	host.RunItem = func(ctx context.Context, prefix string, own *scope.Scope) bool {
@@ -344,81 +264,26 @@ func (r *runner) runResearch(ctx context.Context, a at) flow {
 // researchDrive is a research step's rounds as the research package runs them, its split, branch and join run as this
 // run's own steps.
 func (r *runner) researchDrive(a at) research.Research {
-	s := researching{r: r, a: a, untrusted: a.frame.scope.ReadsUntrusted(a.step.Reads)}
-	if len(a.step.Reads) > 0 {
-		s.question, _ = a.frame.scope.Lookup(a.step.Reads[0])
-	}
+	own := research.StepsOf(a.step, a.path, a.frame.scope,
+		func(ctx context.Context, prefix string, sc *scope.Scope, step plan.Step) error {
+			f := frame{scope: sc, prefix: prefix, parent: a.span, fence: a.frame.fence}
+			if outcome := r.runSteps(ctx, f, []plan.Step{step}); outcome.kind != flowNext {
+				return &stepEnded{outcome: outcome}
+			}
+			return nil
+		})
 	return research.Research{
 		Rounds: a.step.Rounds, Branches: a.step.Branches, Within: a.step.BranchWithin.Value,
 		Lanes: r.slices().LanesAllowed(slice.LoopRef{Path: a.path}, slice.LaneSignals{ItemsLeft: -1}),
-		Split: s.split, Branch: s.branch, Join: s.join,
+		Split: own.Split, Branch: own.Branch, Join: own.Join,
 		Spent: func() bool { return r.budgetStopped() != "" },
-		Told:  s.told,
+		Told: func(round research.Round) {
+			r.custom(a, events.NameResearchRound, map[string]any{
+				keyStep: ref(a), "round": round.Number, "branches": round.Branches, "answered": round.Answered,
+				"gaps": research.Plain(round.Gaps), "outcome": round.Outcome,
+			})
+		},
 	}
-}
-
-// researching is one research step as its rounds run: the question it reads and whether that is untrusted.
-type researching struct {
-	r         *runner
-	a         at
-	question  any
-	untrusted bool
-}
-
-// one runs one of the step's own steps on its own context and gives its output, or a stepEnded when it did not go on.
-func (s researching) one(ctx context.Context, prefix string, own *scope.Scope, step plan.Step) (any, error) {
-	f := frame{scope: own, prefix: prefix, parent: s.a.span, fence: s.a.frame.fence}
-	outcome := s.r.runSteps(ctx, f, []plan.Step{step})
-	if outcome.kind != flowNext {
-		return nil, &stepEnded{outcome: outcome}
-	}
-	value, _ := own.Lookup(step.ID)
-	return value, nil
-}
-
-func (s researching) asked(round int) *scope.Scope {
-	own := s.a.frame.scope.Child()
-	own.Set(research.NameQuestion, s.question, s.untrusted)
-	own.Set(research.NameRound, round, false)
-	return own
-}
-
-func (s researching) roundPath(round int) string { return s.a.path + "/r" + strconv.Itoa(round) }
-
-func (s researching) split(ctx context.Context, round int, previous any) ([]string, error) {
-	own := s.asked(round)
-	own.Set(research.NamePrevious, previous, true)
-	value, err := s.one(ctx, s.roundPath(round), own, s.a.step.Steps[0])
-	if err != nil {
-		return nil, err
-	}
-	return research.QuestionsOf(value), nil
-}
-
-func (s researching) branch(ctx context.Context, round int, key, small string) (any, error) {
-	own := s.a.frame.scope.Child()
-	own.Set(loop.NameItem, small, true)
-	return s.one(ctx, s.roundPath(round)+"/"+loop.Segment(key), own, s.a.step.Steps[1])
-}
-
-func (s researching) join(
-	ctx context.Context, round int, answers []research.Answer, gaps []research.Gap,
-) (research.Joined, error) {
-	own := s.asked(round)
-	own.Set(research.NameAnswers, research.Plain(answers), true)
-	own.Set(research.NameGaps, research.Plain(gaps), true)
-	value, err := s.one(ctx, s.roundPath(round), own, s.a.step.Steps[2])
-	if err != nil {
-		return research.Joined{}, err
-	}
-	return research.JoinedOf(value), nil
-}
-
-func (s researching) told(round research.Round) {
-	s.r.custom(s.a, events.NameResearchRound, map[string]any{
-		keyStep: ref(s.a), "round": round.Number, "branches": round.Branches, "answered": round.Answered,
-		"gaps": research.Plain(round.Gaps), "outcome": round.Outcome,
-	})
 }
 
 // stepEnded carries a split, branch or join that did not go on: a branch's becomes a gap with its sentence, a split's
@@ -434,8 +299,6 @@ func (e *stepEnded) Error() string {
 
 func (r *runner) stepAt(path string) *plan.Step { return planpath.StepAt(r.top, path) }
 
-func (r *runner) levelsOf(path string) []string { return planpath.Levels(r.top, path) }
-
 func (r *runner) boundCandidates(approvalPath, binds string) []string {
 	return planpath.Candidates(r.top, approvalPath, binds)
 }
@@ -449,4 +312,43 @@ func parentPath(path string) string { return planpath.Parent(path) }
 // builtinCaller is the run a built-in baori tool is called for: its tenant, its agent and its id.
 func (r *runner) builtinCaller() builtin.Caller {
 	return builtin.Caller{Tenant: r.run.Tenant, Agent: r.top.Agent, Run: r.run.ID}
+}
+
+// runLoop goes through an each or a reduce step's list. The loop package drives the items in their lanes; each item
+// runs the inner steps here, as any group runs its children, under <loop>/<item key> with the item as c.item. The
+// first item that fails, stops or parks ends the loop with what it ended with.
+func (r *runner) runLoop(ctx context.Context, a at) flow {
+	boundary, ended := r.boundary(ctx, a), &groupsplit.First[flow]{}
+	ctx, limited := ratelimit.Watch(ctx)
+	host := loop.Host{
+		Step: a.step, Scope: a.frame.scope, Path: a.path, LanesFor: r.lanesFor(a, limited),
+		Order: r.e.options.Lanes.Order(), PageSize: r.e.options.PageSize,
+		RunItem: func(ctx context.Context, prefix string, own *scope.Scope) bool {
+			inner := frame{scope: own, prefix: prefix, parent: a.span, fence: a.frame.fence}
+			return ended.Next(groupsplit.Run(boundary, func() flow { return r.runSteps(ctx, inner, a.step.Steps) }))
+		},
+	}
+	release, err := r.checkpointed(ctx, a, &host)
+	if err != nil {
+		return flow{kind: flowFail, message: err.Error()}
+	}
+	host.Counted(
+		func(finished int) { r.loops.Start(a.path, finished) }, func() { r.loops.Finished(a.path) })
+	r.onlyTheParkedItem(a, &host, ended)
+	err = r.pagedSource(a, &host)
+	var output any
+	if err == nil {
+		output, _, err = loop.Drive(ctx, host)
+	}
+	handedOver := release()
+	last, stopped := ended.Ended()
+	switch {
+	case handedOver && err == nil && !stopped:
+		return r.continueNext()
+	case err != nil:
+		return flow{kind: flowFail, message: err.Error()}
+	case stopped:
+		return boundary.Ended(last)
+	}
+	return flow{output: output}
 }

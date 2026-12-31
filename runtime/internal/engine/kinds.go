@@ -9,11 +9,15 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/builtin"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
+	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
+	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
-	"github.com/baori-ai/baori/runtime/internal/engine/handover"
 	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/keptline"
+	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
+	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -122,32 +126,16 @@ func (r *runner) sendOut(ctx context.Context, a at, t try) (wire.ExecuteResponse
 		acting := connector.WithActor(connector.WithOperation(ctx, t.operation), r.run.Actor)
 		return r.call(a).Send(builtin.WithCaller(acting, r.builtinCaller()))
 	}
-	if err := r.heldOnFakes(a); err != nil {
-		return wire.ExecuteResponse{}, err
+	if r.e.options.Mode == ModeFakes {
+		if err := grant.HeldOnFakes(r.e.options.SignIns, a.step, r.run.Actor); err != nil {
+			r.call(a).Refused(err)
+			return wire.ExecuteResponse{}, err
+		}
 	}
 	return r.contexts.Execute(ctx, r.held(), a.frame.scope, r.worker(), wire.ExecuteRequest{
 		Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Input: a.input,
 		Attempt: t.attempt, OperationID: t.operation, Person: r.run.Actor.Person(),
 	})
-}
-
-// heldOnFakes asks the sign-ins, on fakes, whether a connector tool step may call the worker for the run's person. A
-// refusal is the guard's own stated failure, with its refused event, never retried, so the step fails at attempt 1
-// and the worker sees nothing.
-func (r *runner) heldOnFakes(a at) error {
-	held := r.e.options.SignIns
-	if held == nil || r.e.options.Mode != ModeFakes || !grant.IsConnector(a.step) {
-		return nil
-	}
-	tenant, actor := connector.ActorOf(connector.WithActor(context.Background(), r.run.Actor))
-	if actor == "" {
-		return nil
-	}
-	if err := held.Held(a.step.Connection, tenant, actor); err != nil {
-		r.call(a).Refused(err)
-		return &grant.Stated{Message: err.Error(), Refused: true}
-	}
-	return nil
 }
 
 func (r *runner) emitToolCall(a at, call string) {
@@ -214,67 +202,6 @@ func (r *runner) runGate(ctx context.Context, a at) store.StepResult {
 	return store.StepResult{Status: events.StatusStopped, Attempt: 1, StoppedBy: ref(a)}
 }
 
-func (r *runner) runSequence(ctx context.Context, a at) flow {
-	inner := frame{scope: a.frame.scope, prefix: a.path, parent: a.span, fence: a.frame.fence}
-	return r.runSteps(ctx, inner, a.step.Steps)
-}
-
-// runGroup runs a step made of other steps. Its saved running marker keeps STEP_STARTED to once across a pause.
-func (r *runner) runGroup(ctx context.Context, a at, entry kind) flow {
-	current := a
-	early, proceed := r.enterGroup(ctx, &current, entry)
-	if !proceed {
-		return r.conclude(ctx, current, early)
-	}
-	outcome := entry.group(r, ctx, current)
-	if outcome.kind == flowPause || outcome.code == codeStore {
-		return outcome
-	}
-	if outcome.kind == flowFail && r.gateNeverReached(childrenOf(a.step), a.path) {
-		outcome.gateUnread = true
-	}
-	return r.conclude(ctx, current, groupResult(outcome))
-}
-
-func (r *runner) enterGroup(ctx context.Context, a *at, entry kind) (store.StepResult, bool) {
-	if saved, resumed := r.result(a.path); resumed {
-		a.span = saved.SpanID
-		a.started = saved.Started
-		a.input = saved.Input
-		return store.StepResult{}, true
-	}
-	early, proceed := r.begin(ctx, a, entry)
-	if !proceed {
-		return early, false
-	}
-	r.save(a.path, store.StepResult{
-		Status: store.StepRunning, Attempt: 1, Input: a.input, SpanID: a.span, Started: a.started,
-	})
-	if entry.announce != nil {
-		entry.announce(r, *a)
-	}
-	return store.StepResult{}, true
-}
-
-func groupResult(outcome flow) store.StepResult {
-	res := store.StepResult{
-		Status: events.StatusDone, Attempt: 1, Error: outcome.message, Output: outcome.output, CutOff: outcome.cutOff,
-	}
-	if outcome.kind == flowStop {
-		res.Status = events.StatusStopped
-		res.StoppedBy = outcome.stoppedBy
-	}
-	if outcome.kind == flowFail {
-		res.Status = events.StatusFailed
-		res.Unreachable = outcome.code == codeWorker
-		res.GateUnread = outcome.gateUnread
-	}
-	if outcome.refused {
-		res.Status = store.StepRefused
-	}
-	return res
-}
-
 func (r *runner) runNotify(ctx context.Context, a at) store.StepResult {
 	preview := ""
 	res := r.retrying(ctx, a, func(ctx context.Context, attempt int) (store.StepResult, error) {
@@ -292,28 +219,6 @@ func (r *runner) runNotify(ctx context.Context, a at) store.StepResult {
 	sent := r.tellChannels(a, a.step.Via, text)
 	res.Output = map[string]any{"sent": sent}
 	return res
-}
-
-// tellChannels writes one outbox message per channel and emits notify.sent for each.
-func (r *runner) tellChannels(a at, via map[string]any, text string) []any {
-	sent := make([]any, 0, len(via))
-	for _, channel := range r.saveOutbox(via, a.path, text) {
-		to, _ := via[channel].(string)
-		r.custom(a, events.NameNotifySent, map[string]any{
-			keyStep: ref(a), "channel": channel, "to": to, "preview": text, "outbox": true,
-		})
-		sent = append(sent, channel)
-	}
-	return sent
-}
-
-// outboxOnly leaves out of an approval's via the keys that name an approval channel's connection: those show a card
-// there instead, so they are no outbox target.
-func (r *runner) outboxOnly(via map[string]any) map[string]any {
-	if r.e.options.Channels == nil {
-		return via
-	}
-	return handover.OutboxOnly(via, r.e.options.Channels.Holds)
 }
 
 // heldToTheLineOfASkip holds a read fallback's whole input to the line of each upper check that cleared a skip of the
@@ -369,4 +274,59 @@ func (a acting) Drive(ctx context.Context, group string) {
 			return
 		}
 	}
+}
+
+// attemptFunc is one try of a step's work; a returned error says whether another try may help.
+type attemptFunc func(ctx context.Context, attempt int) (store.StepResult, error)
+
+func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.StepResult {
+	tries := stepplan.Tries(a.step)
+	for n := a.firstTry(); ; n++ {
+		res, err := stepplan.TryOnce(ctx, a.step, func(c context.Context) (store.StepResult, error) { return attempt(c, n) })
+		if err == nil {
+			res.Attempt = n
+			return res
+		}
+		if n >= tries || !wire.Retryable(err) {
+			return failureOf(err, n)
+		}
+		if waited := r.backoff(ctx, a.step, n); waited != nil {
+			return grant.Interrupted(err, waited, n)
+		}
+	}
+}
+
+func (r *runner) backoff(ctx context.Context, s *plan.Step, done int) error {
+	return stepplan.Backoff(ctx, r.e.options.Clock.Sleep, s, done)
+}
+
+func failureOf(err error, attempt int) store.StepResult { return grant.Failure(err, attempt) }
+
+// runSlowTool runs a slow tool as any tool, its call carrying a ticket open until the step's deadline; a body that
+// parked leaves the step waiting on that ticket (D-01M7Q8MN8KGC4SSQXW7TCZ3NQG). A write settles its operation when the
+// job started, so a resumed run never starts it again (D-01M7Q9FB73RMCTPKHSGCHXTHJ1).
+func (r *runner) runSlowTool(ctx context.Context, a at) store.StepResult {
+	now := r.e.options.Clock.Now()
+	ticketed, call := slowtool.WithTicket(ctx, r.e.options.Tickets, r.run.ID, a.path, now, a.step.Deadline.Value)
+	return checkback.Mark(call.Park(r.runTool(ticketed, a)), r.owner(), a.step.CheckBack.Value, now)
+}
+
+// runModel hands an AI step to its model attempts, with the plan around it and the run as their host.
+func (r *runner) runModel(ctx context.Context, a at) store.StepResult {
+	around := r.planAround(a.path)
+	step := modelcall.Step{
+		Path: a.path, Name: a.step.Step, Model: a.step.Model, Input: a.input, Schema: a.step.Output,
+		Limit: r.callLimit(a), Agent: around.Agent, Connections: around.Connections, Stream: modelcall.Public(a.step.Output),
+		Mode: a.step.Mode, Waiting: r.e.callers.Waits(r.run.ID),
+	}
+	parking := callback.Parking{RunID: r.run.ID, Attempt: a.firstTry(), Open: r.top.ModelCallback.Value, Owner: r.owner()}
+	if res, parked := callback.Park(ctx, r.e.options.Models, step, modelHost{r: r, a: a}, parking); parked {
+		return res
+	}
+	res := modelcall.Run(ctx, r.e.options.Models, step, modelHost{r: r, a: a})
+	r.e.options.Hub.Live().Clear(r.run.ID, a.path)
+	if prior, ok := r.result(a.path); ok && prior.Status == store.StepRunning && prior.Cost != nil {
+		res.Cost = scope.Sum(prior.Cost, res.Cost)
+	}
+	return res
 }

@@ -89,3 +89,15 @@ type CardSent struct {
 type RunFolders interface {
 	Moved(ctx context.Context, runID string) error
 }
+
+// The notes the engine gives approval channels.
+const (
+	NoteRequested = "requested"
+	NoteAnswered  = "answered"
+	NoteReopened  = "reopened"
+	NoteExpired   = "expired"
+	NoteReminded  = "reminded"
+	NoteEscalated = "escalated"
+	// NoteHandedOver tells one person a gate handed its run to a team they belong to; it carries no approval.
+	NoteHandedOver = "handedOver"
+)

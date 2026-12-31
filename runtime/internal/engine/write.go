@@ -6,10 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/baori-ai/baori/runtime/internal/engine/approved"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/loop"
-	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/replay"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 
@@ -67,23 +65,17 @@ func (r *runner) operationFor(path string) string {
 }
 
 // sentBefore finds the operation of this write that an earlier drive of the run sent and got no answer for, read
-// before this attempt records itself over it. Inside a loop it is the item's own action id. Elsewhere it is the one
-// unresolved operation at the write's path, which an older guard may have given another id: the write takes that id
-// over, so a run resumed after a crash sends again only under it, inside the provider's retention, or parks for a
-// person: never under a new id (P3-05).
+// before this attempt records itself over it, and takes over its id, as replay.Prior says.
 func (w *writer) sentBefore() *store.Operation {
 	found, err := w.r.e.options.Store.Unresolved(w.r.run.ID)
 	if err != nil {
 		return nil
 	}
-	inside := loop.Inside(w.a.path)
-	for _, op := range found {
-		if op.ID == w.operation || (!inside && op.Path == w.a.path) {
-			w.operation = op.ID
-			return &op
-		}
+	prior := replay.Prior(found, w.operation, w.a.path)
+	if prior != nil {
+		w.operation = prior.ID
 	}
-	return nil
+	return prior
 }
 
 // again carries a write that runs again after a crash: a done operation gives its kept answer and sends nothing, a done
@@ -105,14 +97,6 @@ func (w *writer) again(ctx context.Context, attempt int) (store.StepResult, bool
 		return store.StepResult{}, false
 	}
 	return w.resolve(ctx, attempt), true
-}
-
-// approvalsOf gives the approvals with an operation id for a write path. A skip's record has none: the id is minted at
-// the send, so a skip disturbs no id of the stream.
-func (r *runner) approvalsOf(path string) []store.StepResult {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return approved.Binding(r.saved, path)
 }
 
 // authorise does everything that must hold before a request may leave: the input is the approved one, no sibling has
@@ -145,47 +129,6 @@ func (w *writer) authorise(ctx context.Context, attempt int) (store.StepResult, 
 		return w.refuse(ctx, events.NameGuardBlocked, sentence, attempt), true
 	}
 	return store.StepResult{}, false
-}
-
-// checkApprovals is the execute-time check. A write is held to the approvals that bind it, and a fallback also to those
-// of every write it falls back from, for the fields that write has (D-01M6JQ19F2MB7MHMPYA86068XM), and after a skip to
-// the line that cleared it. Only a write's own fallback lies under its path, and a group has no approvals, so going up
-// the path finds exactly those. A write that names an approval must also be bound by it.
-func (w *writer) checkApprovals() error {
-	if err := w.boundByTheNamedApproval(); err != nil {
-		return err
-	}
-	if err := w.heldToTheLinesAround(); err != nil {
-		return err
-	}
-	if err := w.heldTo(w.a.path, bind.Check); err != nil {
-		return err
-	}
-	for origin := parentPath(w.a.path); origin != ""; origin = parentPath(origin) {
-		if err := w.heldTo(origin, bind.CheckCarried); err != nil {
-			return err
-		}
-		if err := w.refusedAfterASkip(origin); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// boundByTheNamedApproval holds a write to the approval it names: one by that id must bind the write or a write it
-// falls back from. Whether that approval has been answered is for heldTo to say.
-func (w *writer) boundByTheNamedApproval() error {
-	named := w.a.step.Approval
-	if named == "" || planpath.NamesItsApproval(w.r.top, w.a.path, named) {
-		return nil
-	}
-	return fmt.Errorf("step %s names the approval %s, and no approval by that id binds it", w.a.path, named)
-}
-
-// heldTo walks the plan rather than the saved results, so an approval that failed or never ran still counts: each one
-// that binds the write path must have a finished answer or a recorded skip, and the input must be what that holds.
-func (w *writer) heldTo(writePath string, check func(map[string]any, any) error) error {
-	return approved.HeldTo(w.r.approvalsBinding(writePath), w.r.result, w.a.input, check)
 }
 
 func (w *writer) remap(ctx context.Context, attempt int) (store.StepResult, bool) {
@@ -324,7 +267,7 @@ func (w *writer) afterError(ctx context.Context, attempt int, err error) (store.
 		return failureOf(err, attempt), false
 	}
 	if waited := w.r.backoff(ctx, w.a.step, attempt); waited != nil {
-		return interrupted(err, waited, attempt), false
+		return grant.Interrupted(err, waited, attempt), false
 	}
 	return store.StepResult{}, true
 }
@@ -353,6 +296,25 @@ func (w *writer) resolve(ctx context.Context, attempt int) store.StepResult {
 	}
 }
 
+func (w *writer) park(attempt int) store.StepResult {
+	sentence, res := replay.Unanswered(w.a.step, attempt)
+	w.r.custom(w.a, events.NameRunParked, map[string]any{
+		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.sent, keyReason: events.ParkUnknownWrite,
+		keySentence: sentence,
+	})
+	return res
+}
+
+// parkUnanswered parks a write that is done and kept no answer, as replay.NotKept says.
+func (w *writer) parkUnanswered() store.StepResult {
+	sentence, res := replay.NotKept(*w.kept)
+	w.r.custom(w.a, events.NameRunParked, map[string]any{
+		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest, keyReason: events.ParkUnknownWrite,
+		keySentence: sentence,
+	})
+	return res
+}
+
 // reconcile asks the worker what happened to the operation when the step declares it. A live connector tool's call does
 // not pass the worker, so nothing there can answer.
 func (w *writer) reconcile(ctx context.Context) (wire.ReconcileResponse, bool) {
@@ -366,31 +328,4 @@ func (w *writer) reconcile(ctx context.Context) (wire.ReconcileResponse, bool) {
 		Agent: r.top.Agent, Path: plan.StepPathOf(w.a.path), OperationID: w.operation,
 	})
 	return answer, err == nil && answer.Outcome == store.OpDone
-}
-
-func (w *writer) park(attempt int) store.StepResult {
-	w.r.custom(w.a, events.NameRunParked, map[string]any{
-		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.sent, keyReason: events.ParkUnknownWrite,
-		keySentence: parkedSentence(w.a.step),
-	})
-	return store.StepResult{
-		Status: events.StatusParked, Attempt: attempt, NoFallback: true,
-		Error: "the write was sent and no answer came back, a person must say whether it happened",
-	}
-}
-
-// parkUnanswered parks a write that is done and kept no answer. It is never sent again: a person says what it answered.
-func (w *writer) parkUnanswered() store.StepResult {
-	w.r.custom(w.a, events.NameRunParked, map[string]any{
-		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest, keyReason: events.ParkUnknownWrite,
-		keySentence: "the guard does not know " + replay.Unknown(*w.kept),
-	})
-	return store.StepResult{
-		Status: events.StatusParked, Attempt: w.kept.Attempt, NoFallback: true,
-		Error: "the write was done and its answer was not kept, a person must say what it answered",
-	}
-}
-
-func parkedSentence(s *plan.Step) string {
-	return "the guard does not know whether " + s.Tool + " took effect"
 }

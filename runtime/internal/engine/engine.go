@@ -3,6 +3,7 @@
 package engine
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -31,7 +32,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
-	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
 // The modes a guard runs in.
@@ -77,14 +77,9 @@ type Holders = seams.Holders
 
 // The notes the engine gives approval channels.
 const (
-	NoteRequested = "requested"
-	NoteAnswered  = "answered"
-	NoteReopened  = "reopened"
-	NoteExpired   = "expired"
-	NoteReminded  = "reminded"
-	NoteEscalated = "escalated"
-	// NoteHandedOver tells one person a gate handed its run to a team they belong to; it carries no approval.
-	NoteHandedOver = "handedOver"
+	NoteRequested, NoteAnswered, NoteReopened = seams.NoteRequested, seams.NoteAnswered, seams.NoteReopened
+	NoteExpired, NoteReminded, NoteEscalated  = seams.NoteExpired, seams.NoteReminded, seams.NoteEscalated
+	NoteHandedOver                            = seams.NoteHandedOver
 )
 
 // Channels is the outbound seam to approval channels; see seams.Channels.
@@ -208,10 +203,10 @@ func (e *Engine) Check(p *plan.Plan) error {
 	if e.options.Mode == ModeLive {
 		guard.Live = &check.Live{Models: e.options.Models != nil, Memory: e.options.Memory, Tools: e.options.Tools}
 	}
-	if err := guard.Plan(p); err != nil {
+	if err := cmp.Or(guard.Plan(p), check.GroupSkips(p)); err != nil {
 		return fmt.Errorf("%w: %w", ErrRefused, err)
 	}
-	return conditionalGroupBinding(p)
+	return nil
 }
 
 // StartRequest says what to run.
@@ -297,19 +292,6 @@ func (e *Engine) resume(runID string) {
 		}
 		e.failedLater(runID, "a held ticket answer could not be given to its run", e.answering().Redeliver(runID))
 	})
-}
-
-// failureFlow is a failure that came from no step's result, such as asking for an agent's output. It carries the same
-// mark as failureOf: the mark only ranks endings inside a group, so a run's own cancel stays a failed run.
-func failureFlow(err error) flow {
-	failed := flow{kind: flowFail, message: err.Error(), cutOff: errors.Is(err, context.Canceled)}
-	switch {
-	case errors.Is(err, wire.ErrUnreachable):
-		failed.code = codeWorker
-	case !failed.cutOff:
-		failed.code = codeOutputFailed
-	}
-	return failed
 }
 
 // expireTickets is the sweep's turn at a waiting run whose ticket deadline passed, or whose deadline is not known yet
