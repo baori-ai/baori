@@ -5,6 +5,7 @@ package builder
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -33,13 +34,21 @@ type s14Probe struct {
 	Held  bool   `json:"held"`
 }
 
-// landedOn runs dmesg in a sandbox with the configured runtime: gVisor answers with its own boot lines, runc does
-// not, so a runtime registered under the name runsc that is really runc is caught.
-func landedOn(t *testing.T, p *proof) string {
+// landedUnknown is what the record says of a sandbox that runs neither on the engine's own kernel nor, as far as its
+// boot lines tell, on gVisor. It fails closed as runc does.
+const landedUnknown = "unknown"
+
+// look prints the kernel a sandbox runs on and its boot lines, with how dmesg ended.
+const look = "uname -rv; cat /proc/version; dmesg; echo \"dmesg ended with $?\""
+
+// landedOn reads the boot lines in a sandbox with the configured runtime: gVisor answers with its own, runc does not,
+// so a runtime registered under the name runsc that is really runc is caught. It gives all it read as well, so a
+// record that is not gVisor says why.
+func landedOn(t *testing.T, p *proof, host string) (landed, read string) {
 	t.Helper()
 	ctx := t.Context()
 	box := p.builder.sandbox("baori-s14-landed", "", canaries{}, "verify")
-	box.Cmd = []string{"dmesg"}
+	box.Cmd = []string{"sh", "-c", look}
 	_ = p.docker.Remove(ctx, box.Name)
 	id, err := p.docker.Create(ctx, box)
 	if err != nil {
@@ -49,12 +58,29 @@ func landedOn(t *testing.T, p *proof) string {
 	if err := p.docker.Start(ctx, id); err != nil {
 		t.Fatalf("starting the runtime check: %v", err)
 	}
-	_, _ = p.docker.Wait(ctx, id)
-	logs, _ := p.docker.Logs(ctx, id)
-	if strings.Contains(string(logs), "gVisor") {
-		return RuntimeGVisor
+	exit, err := p.docker.Wait(ctx, id)
+	if err != nil {
+		t.Fatalf("waiting for the runtime check: %v", err)
 	}
-	return runtimeRunc
+	state, err := p.docker.Inspect(ctx, id)
+	if err != nil {
+		t.Fatalf("inspecting the runtime check: %v", err)
+	}
+	logs, err := p.docker.Logs(ctx, id)
+	if err != nil {
+		t.Fatalf("reading the runtime check: %v", err)
+	}
+	read = fmt.Sprintf("the engine ran it on %q, its own kernel is %q, the check ended with %d and printed %d bytes:\n%s",
+		state.Runtime, host, exit, len(logs), logs)
+	kernel, _, _ := strings.Cut(string(logs), " ")
+	switch {
+	case strings.Contains(string(logs), "gVisor"):
+		return RuntimeGVisor, read
+	case kernel == host:
+		return runtimeRunc, read
+	default:
+		return landedUnknown, read
+	}
 }
 
 // startAgent starts a stand-in running agent beside the builds, on the default runtime.
@@ -92,8 +118,9 @@ func TestSpikeS14(t *testing.T) {
 		t.Fatalf("fail closed: the engine has no %s runtime", result.Runtime)
 	}
 	result.RuntimeArgs = info.Runtimes[result.Runtime].RuntimeArgs
-	if result.Landed = landedOn(t, p); result.Landed != RuntimeGVisor {
-		t.Fatalf("fail closed: the sandbox landed on %s, not gVisor", result.Landed)
+	landed, read := landedOn(t, p, info.KernelVersion)
+	if result.Landed = landed; landed != RuntimeGVisor {
+		t.Fatalf("fail closed: the sandbox landed on %s, not gVisor; %s", landed, read)
 	}
 	agent := startAgent(t, p)
 	previous, err := p.builder.Build(t.Context(), release("previous"), p.probeSource(t, "release"))
