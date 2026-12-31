@@ -351,6 +351,8 @@ func statusOf(err error) int {
 	return http.StatusInternalServerError
 }
 
+// writeError answers an error with its status and sentence. A plan the guard will not run, such as one that needs a key
+// nobody set, carries the code plan_refused beside it: no agent ran.
 func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	status := statusOf(err)
 	if status == http.StatusInternalServerError {
@@ -363,7 +365,6 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 		writeSentence(w, status, err.Error(), "signIn", console.StartPath+"?fresh=1")
 		return
 	}
-	// The code beside a plan the guard will not run, such as one that needs a key nobody set: no agent ran.
 	if errors.Is(err, engine.ErrRefused) || errors.Is(err, plan.ErrVersion) || errors.Is(err, plan.ErrInvalid) {
 		writeSentence(w, status, ruleOf(err), "code", "plan_refused")
 		return

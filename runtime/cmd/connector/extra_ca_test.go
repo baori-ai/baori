@@ -19,7 +19,7 @@ func extraCAFlags(t *testing.T, file string) []string {
 		t.Fatalf("BAORI_DOCKER_EXTRA_CA cannot be read: %v", err)
 	}
 	alone, name := t.TempDir(), filepath.Base(file)
-	if err := os.WriteFile(filepath.Join(alone, name), pem, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(alone, name), pem, 0o600); err != nil { //nolint:gosec // a folder of the test
 		t.Fatal(err)
 	}
 	return []string{"--build-context", "extra-ca=" + alone, "--build-arg", "EXTRA_CA_FILE=" + name}
