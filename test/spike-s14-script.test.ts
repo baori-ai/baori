@@ -14,7 +14,6 @@ const root = join(import.meta.dirname, '..')
 const script = join(root, 'scripts/spike-s14/run.mjs')
 const s14 = (await import(pathToFileURL(script).href)) as {
   recordOf: (onItself: boolean, cpu: string) => string
-  runOf: (env: Record<string, string>) => string | undefined
   versionCommand: (onItself: boolean, name: string) => [string, string[]]
   recorded: (found: object, env: Record<string, string>, ranFrom: string) => Record<string, string>
   verdict: (engine: { runtime: string }, ran: { passed: boolean; landed?: string }) => string
@@ -38,13 +37,12 @@ void test('AC-147: the x86_64 record has a file of its own and names its run, an
     GITHUB_RUN_ID: '42',
     GITHUB_RUN_ATTEMPT: '2',
   }
-  assert.equal(s14.runOf(env), 'https://github.com/baori-ai/baori/actions/runs/42/attempts/2')
-  assert.equal(s14.runOf({}), undefined)
   const made = s14.recorded({ result: 'pass' }, env, 'linux 6.14 x64')
   assert.deepEqual(
     [made.run, made.ran_from, made.result],
-    [s14.runOf(env), 'linux 6.14 x64', 'pass'],
+    ['https://github.com/baori-ai/baori/actions/runs/42/attempts/2', 'linux 6.14 x64', 'pass'],
   )
+  assert.equal('run' in s14.recorded({ result: 'pass' }, {}, 'darwin 27 arm64'), false)
   const laptop = JSON.parse(readFileSync(join(RECORDS, 'result.json'), 'utf8')) as object
   assert.deepEqual(
     Object.entries(laptop).filter(([key]) => ['arch', 'result', 'machine'].includes(key)),

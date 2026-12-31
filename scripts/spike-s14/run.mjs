@@ -9,7 +9,7 @@ export const recordOf = (onItself, cpu) =>
   join(RECORDS, onItself ? `result-${cpu === 'x64' ? 'x86_64' : cpu}.json` : 'result.json')
 
 /** The address of the GitHub run this is a part of, or undefined outside one. */
-export const runOf = ({ GITHUB_SERVER_URL: server, GITHUB_REPOSITORY: repository, ...env }) =>
+const runOf = ({ GITHUB_SERVER_URL: server, GITHUB_REPOSITORY: repository, ...env }) =>
   env.GITHUB_RUN_ID === undefined
     ? undefined
     : `${server}/${repository}/actions/runs/${env.GITHUB_RUN_ID}/attempts/${env.GITHUB_RUN_ATTEMPT ?? '1'}`
