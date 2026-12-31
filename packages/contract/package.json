@@ -81,7 +81,7 @@
     "safe-regex2": "^5.1.2"
   },
   "devDependencies": {
-    "json-schema-to-typescript": "^15.0.4",
+    "json-schema-to-typescript": "^17.0.2",
     "yaml": "^2.9.1"
   },
   "publishConfig": {
