@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -15,12 +16,17 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/wakes"
 )
 
-// caps is AWS as the guard on Lambda sees it: it keeps each cap put on the running copies of a function.
-func caps(t *testing.T, g *wakeGuard) *[]string {
+// caps is AWS as the guard on Lambda sees it: it keeps each cap put on the running copies of a function,
+// and refuses the ones it is told to.
+func caps(t *testing.T, g *wakeGuard, refuses func(body string) bool) *[]string {
 	t.Helper()
 	asked := &[]string{}
 	aws := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
+		if refuses(string(body)) {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
 		*asked = append(*asked, r.Method+" "+r.URL.Path+" "+string(body))
 		_, _ = io.WriteString(w, "{}")
 	}))
@@ -49,14 +55,13 @@ func (g *wakeGuard) moved(runID, status string) {
 	})
 }
 
-// AC-88: the cap of an emergency stop follows the runs down: raised over one running run, it falls
-// to what the console needs at the first wake of the guard after that run came to rest.
-//
-// @obligation AC-88
-func TestAC88AWakeUnderAStopLowersTheCapOnceNoRunRuns(t *testing.T) {
+// raisedOverARun gives a guard whose stop was raised over one running run that has come to rest since, and the caps AWS
+// was asked for.
+func raisedOverARun(t *testing.T, refuses func(body string) bool) (*wakeGuard, *[]string) {
+	t.Helper()
 	g := newWakeGuard(t, map[string]string{nudgedAgent: nudgedPlan}, routesOf(nudgedRoute))
 	runID := g.startRun(nudgedAgent)
-	asked := caps(t, g)
+	asked := caps(t, g, refuses)
 	g.moved(runID, store.RunRunning)
 	event, earlier := gateevent.New(gateevent.RaiseStop, gateevent.SignerEgret, "egret", slotAt(9)), 40
 	event.Earlier = &earlier
@@ -64,13 +69,42 @@ func TestAC88AWakeUnderAStopLowersTheCapOnceNoRunRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 	g.moved(runID, store.RunWaiting)
+	return g, asked
+}
+
+func (g *wakeGuard) sweeps() {
+	g.t.Helper()
 	sweep := wakes.Wake{Kind: wakes.KindSweep, Name: wakes.DailyName}
 	if outcome, err := g.wake(sweep, slotAt(9).Add(time.Minute)); err != nil {
-		t.Fatalf("the wake gave %s and %v", outcome, err)
+		g.t.Fatalf("the wake gave %s and %v", outcome, err)
 	}
-	path := "PUT /2017-10-31/functions/baori-acme/concurrency "
-	want := []string{path + `{"ReservedConcurrentExecutions":18}`, path + `{"ReservedConcurrentExecutions":10}`}
-	if !slices.Equal(*asked, want) {
+}
+
+const (
+	capPath     = "PUT /2017-10-31/functions/baori-acme/concurrency "
+	capOfOneRun = `{"ReservedConcurrentExecutions":18}`
+	capOfNone   = `{"ReservedConcurrentExecutions":10}`
+)
+
+// AC-88: the cap of an emergency stop follows the runs down: raised over one running run, it falls
+// to what the console needs at the first wake of the guard after that run came to rest.
+//
+// @obligation AC-88
+func TestAC88AWakeUnderAStopLowersTheCapOnceNoRunRuns(t *testing.T) {
+	g, asked := raisedOverARun(t, func(string) bool { return false })
+	g.sweeps()
+	if want := []string{capPath + capOfOneRun, capPath + capOfNone}; !slices.Equal(*asked, want) {
 		t.Fatalf("AC-88 the caps were %q, want %q", *asked, want)
+	}
+}
+
+// A cap AWS refuses to lower is logged and fails no wake, as the flag holds the stop.
+//
+// @obligation AC-88
+func TestAC88ACapAWakeCannotLowerIsLoggedAndTheWakeGoesOn(t *testing.T) {
+	g, asked := raisedOverARun(t, func(body string) bool { return body == capOfNone })
+	g.sweeps()
+	if len(*asked) != 1 || !strings.Contains(g.logs.String(), "the capacity of the emergency stop was not lowered") {
+		t.Fatalf("AC-88 the caps were %q and the log is %s", *asked, g.logs.String())
 	}
 }

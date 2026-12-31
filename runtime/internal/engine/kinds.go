@@ -17,6 +17,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/keptline"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
+	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
@@ -343,4 +344,16 @@ func (r *runner) runModel(ctx context.Context, a at) store.StepResult {
 		res.Cost = scope.Sum(prior.Cost, res.Cost)
 	}
 	return res
+}
+
+// besideInParallel tells whether the nearest group holding both steps is a parallel one, so neither waits for the
+// other. A step's own fallback is not beside it: it runs only after the step has ended.
+func (r *runner) besideInParallel(one, other string) bool {
+	return planpath.BesideInParallel(r.top, one, other)
+}
+
+// planAround is the plan a step belongs to: the nearest sub-agent above it, or the top plan. A sub-agent's tools run
+// on that sub-agent's own grants.
+func (r *runner) planAround(path string) *plan.Plan {
+	return planpath.Around(r.top, path)
 }

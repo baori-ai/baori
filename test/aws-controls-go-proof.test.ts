@@ -37,6 +37,7 @@ void test(
   goProof(
     driver('TestAC88TheCapFollowsTheRunningRunsAndComesBackOnRelease'),
     'cmd/guard/TestAC88AWakeUnderAStopLowersTheCapOnceNoRunRuns',
+    'cmd/guard/TestAC88ACapAWakeCannotLowerIsLoggedAndTheWakeGoesOn',
   ),
 )
 

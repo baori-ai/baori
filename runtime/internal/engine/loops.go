@@ -10,6 +10,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/builtin"
 	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
 	"github.com/baori-ai/baori/runtime/internal/engine/finishing"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/groupsplit"
@@ -351,4 +352,17 @@ func (r *runner) runLoop(ctx context.Context, a at) flow {
 		return boundary.Ended(last)
 	}
 	return flow{output: output}
+}
+
+// siblingStop is what a branch gives at a child boundary once a sibling ended its group, or while that cannot be read;
+// nothing when it goes on.
+func (r *runner) siblingStop(ctx context.Context) flow {
+	ended, err := r.siblingsRead(branchrun.Stopped(ctx))
+	switch {
+	case ended:
+		return flow{kind: flowFail, cutOff: true, message: branchrun.StoppedBySibling}
+	case err != nil:
+		return splitForTime()
+	}
+	return flow{}
 }

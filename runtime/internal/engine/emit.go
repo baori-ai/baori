@@ -365,3 +365,13 @@ func (r *runner) countStep(a at) *ledger.Refusal {
 func (e *Engine) ArmWaitDeadlines() error {
 	return e.deadlines().ArmAll()
 }
+
+// siblingsUnread is what is logged when a group goes on in the next invocation, as it cannot tell yet what its branches
+// did.
+const siblingsUnread = "a parallel group goes on later, as the ends of its branches cannot be read"
+
+// siblingsRead passes on whether a sibling ended the group, logging a read that failed.
+func (r *runner) siblingsRead(ended bool, err error) (bool, error) {
+	r.e.failedLater(r.run.ID, siblingsUnread, err)
+	return ended, err
+}

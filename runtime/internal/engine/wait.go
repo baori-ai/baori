@@ -11,6 +11,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/earlyevent"
 	"github.com/baori-ai/baori/runtime/internal/engine/finishing"
+	"github.com/baori-ai/baori/runtime/internal/engine/groupsplit"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/split"
@@ -367,4 +368,9 @@ func failureFlow(err error) flow {
 		failed.code = codeOutputFailed
 	}
 	return failed
+}
+
+// splitForTime pauses the run to go on in the next invocation.
+func splitForTime() flow {
+	return flow{kind: flowPause, status: store.RunRunning, message: groupsplit.Marker}
 }

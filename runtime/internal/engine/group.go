@@ -14,7 +14,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/groupsplit"
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
 	"github.com/baori-ai/baori/runtime/internal/engine/listening"
-	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/engine/restore"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
@@ -144,34 +143,6 @@ func (r *runner) boundary(ctx context.Context, a at) *groupsplit.Boundary[flow] 
 	return groupsplit.New(options)
 }
 
-// splitForTime pauses the run to go on in the next invocation.
-func splitForTime() flow {
-	return flow{kind: flowPause, status: store.RunRunning, message: groupsplit.Marker}
-}
-
-// siblingsUnread is what is logged when a group goes on in the next invocation, as it cannot tell yet what its branches
-// did.
-const siblingsUnread = "a parallel group goes on later, as the ends of its branches cannot be read"
-
-// siblingsRead passes on whether a sibling ended the group, logging a read that failed.
-func (r *runner) siblingsRead(ended bool, err error) (bool, error) {
-	r.e.failedLater(r.run.ID, siblingsUnread, err)
-	return ended, err
-}
-
-// siblingStop is what a branch gives at a child boundary once a sibling ended its group, or while that cannot be read;
-// nothing when it goes on.
-func (r *runner) siblingStop(ctx context.Context) flow {
-	ended, err := r.siblingsRead(branchrun.Stopped(ctx))
-	switch {
-	case ended:
-		return flow{kind: flowFail, cutOff: true, message: branchrun.StoppedBySibling}
-	case err != nil:
-		return splitForTime()
-	}
-	return flow{}
-}
-
 // restoreSteps puts back the keys the children of a failed group left, at any depth, from their saved results.
 func (r *runner) restoreSteps(sc *scope.Scope, prefix string, steps []plan.Step) {
 	restore.Steps(sc, r.result, prefix, steps)
@@ -216,18 +187,6 @@ func agentOutcome(outcome flow) string {
 		return events.OutcomeFailed
 	}
 	return events.OutcomeCompleted
-}
-
-// besideInParallel tells whether the nearest group holding both steps is a parallel one, so neither waits for the
-// other. A step's own fallback is not beside it: it runs only after the step has ended.
-func (r *runner) besideInParallel(one, other string) bool {
-	return planpath.BesideInParallel(r.top, one, other)
-}
-
-// planAround is the plan a step belongs to: the nearest sub-agent above it, or the top plan. A sub-agent's tools run
-// on that sub-agent's own grants.
-func (r *runner) planAround(path string) *plan.Plan {
-	return planpath.Around(r.top, path)
 }
 
 // slowWorker carries a slow step's ticket on its call and shows a parked answer as the parked marker.
