@@ -1,8 +1,11 @@
 import { execFileSync, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { PROGRAM } from './mac.mjs'
 
 const MARKER = 'baori-software-key-test-build'
 
@@ -29,6 +32,28 @@ function withPrograms(file, look) {
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }
+}
+
+/** The sha256 of the program a file gives a system: the file itself, or the helper an installer carries. */
+const installedDigest = (file) =>
+  withPrograms(file, (programs) => {
+    const program = programs.find((one) => one === file || basename(one) === PROGRAM)
+    if (program === undefined) throw new Error(`${basename(file)} holds no ${PROGRAM}.`)
+    return createHash('sha256').update(readFileSync(program)).digest('hex')
+  })
+
+/** The systems a released file is for, as `baori doctor` names them. The Mac helper holds both processors. */
+const systemsOf = (file) =>
+  file.endsWith('.pkg')
+    ? ['darwin-arm64', 'darwin-x64']
+    : [basename(file).slice(`${PROGRAM}-`.length)]
+
+/** The sha256 of the installed helper of each system the files are for. */
+export function installedPrograms(files) {
+  const found = {}
+  for (const file of files)
+    for (const system of systemsOf(file)) found[system] = installedDigest(file)
+  return found
 }
 
 /** Refuses a file with the software key of a test build in it: a key in software proves no person was there. */

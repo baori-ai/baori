@@ -55,8 +55,8 @@ The `presence-helpers` workflow builds and tests both helpers on every change an
 - [ ] Name Baori's Apple Team ID in `helpers/presence/release-team`: its ten characters, as in the brackets of `Developer ID Installer: <name> (<team>)`. It is no secret. Until the file is there, no Mac installer passes the check, whoever signed it.
 - [ ] Name the public SSH key that signs the Linux programs in `helpers/presence/release-signers`, as `release@baori <public key>`. Use a key on a hardware key.
 - [ ] Build the Linux helper on x64 and on arm64 as `baori-presence-helper-linux-<processor>`, write its list with `scripts/presence-helper.mjs sbom <file> > <file>.cdx.json`, and sign it with `ssh-keygen -Y sign -n baori-presence-helper -f <key> <file>`.
-- [ ] Make a draft release `presence-v<version>` with `baori-presence-helper-<version>.pkg`, the two Linux programs and their `.sig` and `.cdx.json` files, then run the workflow by hand on `main` with that tag. It checks every signature and publishes the release only when all are right.
-- [ ] Write the released sha256 values into `packages/baori/presence-helpers.json`, so `baori doctor` knows them.
+- [ ] Make a draft release `presence-v<version>` with `baori-presence-helper-<version>.pkg`, the two Linux programs and their `.sig` and `.cdx.json` files, then run the workflow by hand on `main` with that tag. It checks every signature and every list, and publishes the release only when all are right and no file changed meanwhile. A run that stopped half way can be run again.
+- [ ] Copy the last block of the run's summary into `packages/baori/presence-helpers.json`, so `baori doctor` knows the released helpers. It holds the sha256 of the program each system has once it is installed (`darwin-arm64`, `darwin-x64`, `linux-x64`, `linux-arm64`), which on a Mac is not that of the installer. `scripts/presence-helper.mjs record <file>...` prints the same.
 
 ## Plugins, Homebrew and the marketplace: the owner's steps
 

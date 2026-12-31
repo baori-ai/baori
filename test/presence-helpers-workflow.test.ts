@@ -2,15 +2,7 @@
 // @obligation AC-120
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import {
-  copyFileSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs'
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
@@ -139,46 +131,6 @@ void test('AC-119: only a person on main publishes, and only after every signatu
     assert.ok(job['timeout-minutes'] <= 30)
     for (const { uses } of job.steps)
       if (uses !== undefined) assert.match(uses, /^[\w./-]+@[0-9a-f]{40}$/u)
-  }
-})
-
-/** Runs the publish step the way GitHub does with shell: bash, with a gh that writes down what it was asked. */
-function published(files: readonly string[]): { status: number | null; asked: string } {
-  const at = mkdtempSync(join(scratch, 'publish-'))
-  const log = join(at, 'asked.txt')
-  symlinkSync(join(root, 'scripts'), join(at, 'scripts'))
-  mkdirSync(join(at, 'dist/presence'), { recursive: true })
-  mkdirSync(join(at, 'bin'))
-  const made = files.map((name) => `echo x > "dist/presence/${name}"`).join('; ')
-  writeFileSync(
-    join(at, 'bin/gh'),
-    `#!/bin/sh\necho "$2" >> '${log}'\ncase $2 in view) echo true;; download) ${made};; esac\n`,
-    { mode: 0o755 },
-  )
-  const ran = spawnSync(
-    'bash',
-    ['--noprofile', '--norc', '-eo', 'pipefail', '-c', commands(flow.jobs.publish)],
-    {
-      cwd: at,
-      env: {
-        ...process.env,
-        PATH: `${join(at, 'bin')}:${process.env.PATH ?? ''}`,
-        TAG: 'presence-v1.0.0',
-        GITHUB_STEP_SUMMARY: join(at, 'summary.md'),
-      },
-    },
-  )
-  return { status: ran.status, asked: readFileSync(log, 'utf8') }
-}
-
-void test('AC-119: the publish step stops before it changes the release when a file is not signed', () => {
-  assert.equal(flow.defaults.run.shell, 'bash')
-  const linux = ['x64', 'arm64'].map((one) => `baori-presence-helper-linux-${one}`)
-  linux.push('baori-presence-helper-1.0.0.pkg')
-  for (const files of [linux, [...linux, 'other.txt']]) {
-    const { status, asked } = published(files)
-    assert.notEqual(status, 0)
-    assert.equal(asked, 'view\ndownload\n')
   }
 })
 

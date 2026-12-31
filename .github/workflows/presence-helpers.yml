@@ -3,7 +3,8 @@ name: presence-helpers
 # The presence helpers of helpers/presence. Every change builds both, runs the same conformance kit on each and records
 # the sha256 of the release builds; it uploads no program, as none of them is signed. By hand on main, with the tag of
 # a draft release a person made and signed, it publishes that release, but only when every file in it has its right
-# signature: Apple's notary for the Mac installer, a key of helpers/presence/release-signers for the Linux programs.
+# signature: Apple's notary and the team of helpers/presence/release-team for the Mac installer, a key of
+# helpers/presence/release-signers for the Linux programs.
 # No job here asks for an identity or holds a signing key.
 on:
   push:
@@ -139,6 +140,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 25
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: helpers/presence/linux/go.mod
+          cache: false
       - name: Publish the draft release when every file in it has its right signature
         env:
           GH_TOKEN: ${{ github.token }}
@@ -156,13 +161,29 @@ jobs:
           fi
           gh release download "$TAG" --dir dist/presence
           cd dist/presence
-          programs=("baori-presence-helper-${TAG#presence-v}.pkg" baori-presence-helper-linux-x64 baori-presence-helper-linux-arm64)
+          installer="baori-presence-helper-${TAG#presence-v}.pkg"
+          linux=(baori-presence-helper-linux-x64 baori-presence-helper-linux-arm64)
+          known=" SHA256SUMS $installer "
+          for program in "${linux[@]}"; do known+="$program $program.sig $program.cdx.json "; done
           for file in *; do
-            case " ${programs[*]} " in
-              *" ${file%.sig} "* | *" ${file%.cdx.json} "*) ;;
-              *) echo "The release holds $file, which is no presence helper."; exit 1 ;;
-            esac
+            if [[ "$known" != *" $file "* ]]; then
+              echo "The release holds $file, which is no presence helper."
+              exit 1
+            fi
           done
-          node ../../scripts/presence-helper.mjs check --signed "${programs[@]}" | tee SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
-          gh release upload "$TAG" SHA256SUMS
+          rm -f SHA256SUMS
+          node ../../scripts/presence-helper.mjs check --signed "$installer" "${linux[@]}" | tee SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+          for program in "${linux[@]}"; do
+            if ! node ../../scripts/presence-helper.mjs sbom "$program" | cmp - "$program.cdx.json"; then
+              echo "$program.cdx.json is missing or does not say what is in the program."
+              exit 1
+            fi
+          done
+          node ../../scripts/presence-helper.mjs record "$installer" "${linux[@]}" >> "$GITHUB_STEP_SUMMARY"
+          gh release upload "$TAG" SHA256SUMS --clobber
+          assets='.assets[] | "\(.digest | ltrimstr("sha256:"))  \(.name)"'
+          if ! diff <(shasum -a 256 -- * | sort) <(gh release view "$TAG" --json assets --jq "$assets" | sort); then
+            echo "The files of $TAG changed after they were checked, so it stays a draft."
+            exit 1
+          fi
           gh release edit "$TAG" --draft=false

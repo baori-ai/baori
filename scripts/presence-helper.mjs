@@ -5,6 +5,8 @@
 //     builds the helper of this machine and prints the sha256 of each file made. On a Mac a version adds the installer.
 //   check [--signed] <file>...
 //     refuses a test build and, with --signed, a file without its right signature. One refusal is a failure for all.
+//   record <released file>...
+//     prints packages/baori/presence-helpers.json for a release: the sha256 of the program each system then has.
 //   sbom <linux program>
 //     prints the CycloneDX list of what is compiled into it.
 import { createHash } from 'node:crypto'
@@ -14,7 +16,7 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-import { checkRelease, checkSigned } from './presence/check.mjs'
+import { checkRelease, checkSigned, installedPrograms } from './presence/check.mjs'
 import { buildLinux } from './presence/linux.mjs'
 import { buildMac, packMac } from './presence/mac.mjs'
 import { sbomOf } from './presence/sbom.mjs'
@@ -23,7 +25,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const USAGE = [
   'node scripts/presence-helper.mjs',
   'build mac|linux --out <folder> [--test-build | --version <version>],',
-  'check [--signed] <file>..., or sbom <program>',
+  'check [--signed] <file>..., record <file>..., or sbom <program>',
 ].join(' ')
 
 const say = (text) => process.stdout.write(`${text}\n`)
@@ -49,6 +51,11 @@ function check(files, { signed }) {
   files.forEach(sayDigest)
 }
 
+function record(files) {
+  if (files.length === 0) throw wrong()
+  say(JSON.stringify({ helpers: installedPrograms(files) }, null, 2))
+}
+
 function sbom([program]) {
   if (program === undefined) throw wrong()
   say(JSON.stringify(sbomOf(program), null, 2))
@@ -66,7 +73,7 @@ const { positionals, values } = parseArgs({
 const [command, ...rest] = positionals
 
 try {
-  const step = { build, check, sbom }[command]
+  const step = { build, check, record, sbom }[command]
   if (step === undefined) throw wrong()
   step(rest, values)
 } catch (error) {
