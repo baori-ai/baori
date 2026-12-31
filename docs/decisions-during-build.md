@@ -5558,3 +5558,9 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Cost, us and customers:_ the guard is asked up to three times in one deploy, which costs less than a cent; no image is stored for a deploy that is refused.
   - _Ease of use:_ a refusal says "Nothing was deployed" and that is true. The weak side: an image the local engine never pushed counts as a new release.
   - _Security, us and customers:_ no function, role or image is left behind by a refused deploy.
+- **A message too long with the AI sentence fails before a person is asked.** Nothing is cut and the sentence is never left out. The error gives the length, the limit and the sentence.
+  - _Scalability:_ one length compared for each message.
+  - _Maintenance:_ the limit is read from the input schema of the tool, so no vendor is named in the code.
+  - _Cost, us and customers:_ no approval is spent on a message that cannot be sent.
+  - _Ease of use:_ the reader sees what to shorten. The weak side: an agent that writes up to the limit has to leave room for the sentence.
+  - _Security, us and customers:_ a person is always told, and nothing is sent that nobody approved.

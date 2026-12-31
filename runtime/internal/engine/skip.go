@@ -281,7 +281,11 @@ func (r *runner) proposedInput(
 		if err != nil {
 			return store.StepResult{}, err
 		}
-		object, ok := r.told(req.Path, r.e.options.Tools.Filled(r.stepAt(req.Path), answer.Input)).(map[string]any)
+		told, err := r.told(req.Path, r.e.options.Tools.Filled(r.stepAt(req.Path), answer.Input))
+		if err != nil {
+			return store.StepResult{}, err
+		}
+		object, ok := told.(map[string]any)
 		if !ok {
 			return store.StepResult{}, fmt.Errorf("step %s binds a write whose input is not an object", a.path)
 		}

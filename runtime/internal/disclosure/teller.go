@@ -153,6 +153,9 @@ func (t Teller) toolAt(top *plan.Plan, path string) (connections.Tool, bool) {
 	return t.Tools.Find(step.Tool)
 }
 
+// nameAt is the grant name of the tool a write calls.
+func (t Teller) nameAt(w Writing) string { return planpath.StepAt(w.Top, w.Path).Tool }
+
 // saidIn says whether a finished message of a run told the same people.
 func (t Teller) saidIn(top *plan.Plan, saved iter.Seq2[string, store.StepResult], to string) bool {
 	for path, res := range saved {

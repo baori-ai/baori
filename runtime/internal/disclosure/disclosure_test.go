@@ -261,3 +261,35 @@ func TestAC135AChangeThatSendsANoteToTheCustomerMustSayTheSentenceAndOneThatKeep
 		}
 	}
 }
+
+func TestAC132AMessageThatIsTooLongOnlyWithTheSentenceNamesTheSentenceAsTheCause(t *testing.T) {
+	var logged strings.Builder
+	by := teller(&held{}, &connections.Says{Field: "text.body"}, &logged)
+	tool := by.Tools.Tools["chat/send"]
+	tool.Input = json.RawMessage(`{"properties":{"text":{"properties":{"body":{"type":"string","maxLength":50}}}}}`)
+	by.Tools.Tools["chat/send"] = tool
+	for name, c := range map[string]struct {
+		text    string
+		tooLong bool
+	}{
+		"one that fits":                 {strings.Repeat("é", 14), false},
+		"one too long with the words":   {strings.Repeat("é", 15), true},
+		"one too long without them too": {strings.Repeat("é", 51), false},
+	} {
+		w := writing(decoded(t, telling), map[string]any{"text": map[string]any{"body": c.text}}, none)
+		err := by.TooLong(w, by.Told(w))
+		if errors.Is(err, disclosure.ErrTooLong) != c.tooLong {
+			t.Errorf("%s gave %v", name, err)
+		}
+		if c.tooLong && err.Error() != `the message text.body of send is 51 characters with "`+sentence+
+			`" before it, and chat/send takes 50: shorten the message, or reword disclosure in baori.config.ts` {
+			t.Errorf("it says %q", err)
+		}
+	}
+	tool.Input = json.RawMessage(`{"properties":{"text":{"$ref":"#/$defs/text"}}}`)
+	by.Tools.Tools["chat/send"] = tool
+	w := writing(decoded(t, telling), map[string]any{"text": map[string]any{"body": strings.Repeat("a", 90)}}, none)
+	if err := by.TooLong(w, by.Told(w)); err != nil {
+		t.Errorf("a schema with no limit it can read gave %v", err)
+	}
+}

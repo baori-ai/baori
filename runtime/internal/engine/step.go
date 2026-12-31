@@ -162,16 +162,19 @@ func (r *runner) mapInput(ctx context.Context, a *at) (store.StepResult, bool) {
 		answer, err := r.contexts.Map(ctx, r.held(), a.frame.scope, r.worker(), wire.MapRequest{
 			Agent: r.top.Agent, Path: plan.StepPathOf(a.path),
 		})
-		a.input = r.told(a.path, r.e.options.Tools.Filled(a.step, answer.Input))
-		a.reads, a.readsPartial = answer.Reads, answer.ReadsPartial
-		return store.StepResult{Status: events.StatusDone}, err
+		told, long := r.told(a.path, r.e.options.Tools.Filled(a.step, answer.Input))
+		a.input, a.reads, a.readsPartial = told, answer.Reads, answer.ReadsPartial
+		return store.StepResult{Status: events.StatusDone}, cmp.Or(err, long)
 	})
 	return res, res.Status == events.StatusDone
 }
 
-// told gives a step's mapped input with the AI disclosure at the top of its message, when it opens a conversation.
-func (r *runner) told(path string, input any) any {
-	return r.e.teller().Told(r.writing(path, input))
+// told gives a step's mapped input with the AI disclosure at the top of its message, when it opens a conversation, and
+// the error of a message that no longer fits its tool with it.
+func (r *runner) told(path string, input any) (any, error) {
+	writing := r.writing(path, input)
+	told := r.e.teller().Told(writing)
+	return told, r.e.teller().TooLong(writing, told)
 }
 
 func (r *runner) writing(path string, input any) disclosure.Writing {

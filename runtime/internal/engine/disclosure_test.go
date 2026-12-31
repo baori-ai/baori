@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/bind"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine"
+	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
@@ -308,5 +310,30 @@ func TestAC132APrivateNoteHoldsNoSentenceAndTheFirstReplyTheCustomerReadsDoes(t 
 		expect(t, "notes", asText(t, wordsSent(b, sayFirst, c.Field)), asText(t, []string{aiHello, aiHello, aiHello}))
 		expect(t, "unmarked notes", asText(t, wordsSent(b, unmarked, c.Field)), asText(t, []string{aiHello, aiHello}))
 		expect(t, "replies", asText(t, wordsSent(b, sayNext, c.Field)), asText(t, []string{opened, aiHello, opened}))
+	})
+}
+
+func TestAC135AMessageTooLongWithTheSentenceFailsBeforeAPersonIsAskedAndSaysWhy(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		c := aiChannels(t)[2]
+		onChannelEngine(b, c)
+		long := maps.Clone(c.Input)
+		long[c.Field] = strings.Repeat("a", 1590)
+		b.stub.On(sayFirst, mapsTo(long))
+		for fails, steps := range map[string][]string{
+			"ask": {deskAsk(sayFirst), aiStep(sayFirst, c)}, sayFirst: {aiStep(sayFirst, c)},
+		} {
+			failed := b.stepResult(b.talk(aiPlan(c, aiOn, steps...), ""), fails)
+			expect(t, "the step "+fails, failed.Status, events.StatusFailed)
+			for _, words := range []string{"1626 characters", aiSentence, "takes 1600"} {
+				if !strings.Contains(failed.Error, words) {
+					t.Errorf("the step %s says %q, want %q", fails, failed.Error, words)
+				}
+			}
+		}
+		if asked, err := b.store.PendingApprovals(); err != nil || len(asked) != 0 {
+			t.Errorf("a person was asked: %v, %v", asked, err)
+		}
+		expect(t, "messages sent", len(wordsSent(b, sayFirst, c.Field)), 0)
 	})
 }
