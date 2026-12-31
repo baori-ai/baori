@@ -114,6 +114,7 @@ void test('AC-72: a change to a package, the runtime, an example or the release 
     'scripts/after-release.mjs',
     'scripts/contract-pack/tag.mjs',
     'scripts/deploy-pin/check.mjs',
+    'scripts/docker-extra-ca.mjs',
   ])
     assert.ok(areasOf([file]).has('release'), file)
   for (const name of ['pack', ...PROOFS]) assert.equal(checkNamed(name).area, 'release')

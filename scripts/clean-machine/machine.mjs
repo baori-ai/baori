@@ -22,8 +22,12 @@ const recordingGo = (work) => {
   return folder
 }
 
-/** The environment of the person: only what a new machine has, and the registry the check names. */
+/**
+ * The environment of the person: only what a new machine has, the registry the check names, and the CA of a proxy when
+ * the check was given one, since npm fetches the public tarballs from npm itself.
+ */
 const environmentOf = ({ work, registry }) => {
+  const ca = process.env.NODE_EXTRA_CA_CERTS
   for (const name of ['home', 'cache', 'tmp']) mkdirSync(join(work, name), { recursive: true })
   return {
     PATH: [recordingGo(work), process.env.PATH].join(delimiter),
@@ -33,6 +37,7 @@ const environmentOf = ({ work, registry }) => {
     npm_config_audit: 'false',
     npm_config_fund: 'false',
     npm_config_update_notifier: 'false',
+    ...(ca ? { NODE_EXTRA_CA_CERTS: ca } : {}),
     ...(registry === undefined
       ? {}
       : { npm_config_registry: registry, npm_config_replace_registry_host: 'never' }),
