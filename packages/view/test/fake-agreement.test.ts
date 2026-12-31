@@ -130,8 +130,8 @@ void test('FR-41: a refused answer is one sentence under error on both', async (
 })
 
 void test('AC-32: every field of a parked row in the page tests is one the guard writes', () => {
-  const source = readFileSync(join(repo, 'runtime/internal/engine/answer.go'), 'utf8')
-  const struct = /type ParkedWrite struct \{([^}]*)\}/.exec(source)?.[1] ?? ''
+  const source = readFileSync(join(repo, 'runtime/internal/engine/replay/settle.go'), 'utf8')
+  const struct = /type Parked struct \{([^}]*)\}/.exec(source)?.[1] ?? ''
   const fields = [...struct.matchAll(/json:"(\w+)/g)].map(([, name]) => name)
   for (const name of ['runId', 'step', 'tool', 'operationId', 'unknown']) {
     assert.ok(fields.includes(name), `${name} is not on the guard's parked row`)
