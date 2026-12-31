@@ -12,6 +12,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/road"
+	"github.com/baori-ai/baori/runtime/internal/egret/turns"
 )
 
 // The operations of the gate's closed list (gate-request.json).
@@ -67,7 +68,7 @@ type operations struct {
 	o       OperationsOptions
 	records *gateRecords
 	limiter *chain.Limiter
-	locks   locks
+	locks   turns.Locks
 	// access is held for reading by each operation of Egret's, so the end of its access waits for them.
 	access sync.RWMutex
 }
@@ -131,7 +132,7 @@ func (h *operations) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		defer done()
 	}
-	free := h.locks.take(c.lock(), c.operation == OpStopRaise)
+	free := h.locks.Take(c.lock(), c.operation == OpStopRaise)
 	defer free()
 	h.act(context.WithoutCancel(r.Context()), w, c)
 }

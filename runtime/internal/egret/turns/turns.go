@@ -1,4 +1,5 @@
-package location
+// Package turns holds one lock for each name, where an urgent caller goes before all that only wait.
+package turns
 
 import (
 	"slices"
@@ -6,9 +7,9 @@ import (
 	"sync"
 )
 
-// locks holds one lock for each environment, for the check and the effect together. An operation that waits for one is
-// let in by the operation before it, in the order they came, but an urgent one goes before all that are not.
-type locks struct {
+// Locks holds one lock for each name that is held. A caller that waits for one is let in by the caller before it, in
+// the order they came, but an urgent one goes before all that are not.
+type Locks struct {
 	mu   sync.Mutex
 	held map[string]*line
 }
@@ -18,8 +19,8 @@ type line struct {
 	urgent, others []chan struct{}
 }
 
-// take waits for a lock and gives the function that frees it.
-func (l *locks) take(key string, urgent bool) func() {
+// Take waits for a lock and gives the function that frees it.
+func (l *Locks) Take(key string, urgent bool) func() {
 	free := func() { l.free(key) }
 	l.mu.Lock()
 	if l.held == nil {
@@ -44,7 +45,7 @@ func (l *locks) take(key string, urgent bool) func() {
 }
 
 // free hands the lock to the next that waits, and forgets it when none does.
-func (l *locks) free(key string) {
+func (l *Locks) free(key string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	one := l.held[key]

@@ -165,7 +165,7 @@ func (h *handing) back(
 // anything to do, so a setting made after an end that stopped half way is put back too.
 func (h *handing) one(ctx context.Context, held Attachment, before bool) (string, error) {
 	gate, lock := h.w.gate, (&asked{environment: held.Environment, attachment: held}).lockOf()
-	defer gate.locks.take(lock, false)()
+	defer gate.locks.Take(lock, false)()
 	var chosen sleepChoice
 	if _, err := gate.records.read(sleepFolder, lock, &chosen); err != nil {
 		return "", errNotKept
