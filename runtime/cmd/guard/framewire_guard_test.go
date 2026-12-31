@@ -43,7 +43,7 @@ func TestAHalfSetBroadcasterStopsTheGuard(t *testing.T) {
 
 func TestOnAWSTheGuardTakesTheDynamoFrontDesk(t *testing.T) {
 	values := map[string]string{
-		storewire.KeyTarget: storewire.TargetAWS, storewire.KeyDeskTable: "desk", "AWS_REGION": "eu-west-1",
+		storewire.KeyTarget: storewire.TargetAWS, storewire.KeyDeskTable: "desk", "AWS_REGION": sampleRegion,
 	}
 	desk := deskOf(serving{env: func(key string) string { return values[key] }}, memory.New())
 	if _, inside := desk.(*frontdesk.Inside); desk == nil || inside {

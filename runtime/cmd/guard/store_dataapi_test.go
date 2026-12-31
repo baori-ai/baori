@@ -37,7 +37,11 @@ func dataapiTable(settings map[string]any) *connections.Table {
 	}}
 }
 
-const sampleRegion = "eu-west-1"
+const (
+	sampleRegion = "eu-west-1"
+	awsKeyID     = "AWS_ACCESS_KEY_ID"
+	awsSecret    = "AWS_SECRET_ACCESS_KEY" //nolint:gosec // the name of a variable, no secret
+)
 
 // Proves AC-6.
 func TestAC6ADataapiStoreConnectionMissingItsSettingsIsRefusedByConnection(t *testing.T) {

@@ -40,6 +40,8 @@ void test(
     driver('TestAC103AKeepOfAReleaseNothingWaitsOnChangesNothing'),
     gate('TestAC103TheGateRefusesADeployOverTheLimitWithItsCountsAndPutsNothingBack'),
     'cmd/deploy/TestAC103ADeployOverTheLimitSaysSoAndNamesTheNextStep',
+    'cmd/deploy/TestAC103ADeployOverTheLimitIsRefusedBeforeItPushesOrMakesOrAttachesAnything',
+    'internal/egret/engine/TestAC103PushedAsGivesTheDigestAnImageHasInOneRepositoryOnly',
   ),
 )
 

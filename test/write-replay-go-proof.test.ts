@@ -20,6 +20,11 @@ void test(
 )
 
 void test(
+  'AC-32: a write done before a crash is sent once on the memory store and on the stores that keep rows in SQL',
+  goProof(engine('TestAWriteDoneBeforeACrashIsSentOnceAndItsRunCompletes')),
+)
+
+void test(
   'AC-33: a replayed answer keeps its trust, its cost and its ticket',
   goProof(
     engine('TestAReplayedAnswerStaysUntrustedAndItsCostIsCountedOnce'),

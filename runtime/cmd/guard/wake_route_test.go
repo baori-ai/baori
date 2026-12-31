@@ -197,14 +197,14 @@ func TestAC106ServeStopsWhenTheDailySweepIsNotArmedAndKeepsServingWhenAReloadArm
 
 func wakeSettings() map[string]string {
 	return map[string]string{
-		keyRegion: "eu-west-1", "AWS_ACCESS_KEY_ID": "AKID", "AWS_SECRET_ACCESS_KEY": "secret", keyGroup: "baori",
+		keyRegion: sampleRegion, awsKeyID: "AKID", awsSecret: "secret", keyGroup: "baori",
 		keyTarget: "arn:aws:lambda:eu-west-1:1:function:wake", keyRole: "arn:aws:iam::1:role/wakes",
 	}
 }
 
 func TestAC105EachMissingSettingIsNamedAndServeAndGuardWakeArmNothing(t *testing.T) {
 	full := wakeSettings()
-	names := []string{keyRegion, "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", keyGroup, keyTarget, keyRole}
+	names := []string{keyRegion, awsKeyID, awsSecret, keyGroup, keyTarget, keyRole}
 	for _, missing := range names {
 		s := serving{options: serveOptions{Wakes: wakesEventBridge}, logger: discard(), env: without(full, missing)}
 		if _, err := wakesOf(s); err == nil || !strings.Contains(err.Error(), missing) {

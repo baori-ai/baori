@@ -94,6 +94,30 @@ func TestAHalfRaisedStopIsAnsweredAsSuchAndFinishedByTheNextPress(t *testing.T) 
 	}
 }
 
+// A stop whose flag failed holds on its capacity alone. The operation is done, so only the half named in the answer
+// says that the flag is not up, and the same wish asks again.
+//
+// @obligation AC-87
+func TestAC87AStopWhoseFlagFailedNamesThatHalfAndTheSameWishAsksAgain(t *testing.T) {
+	r := newOpsRig(t)
+	r.cloud.half = drivers.StopHalves{Flag: drivers.HalfFailed, Capacity: drivers.CapacityLowered}
+	same := with("idempotency_key", "wish-of-the-evening")
+	got := r.send(t, egretKey, r.ask(OpStopRaise, same)).good(t)
+	if halves := got.Result.EmergencyStop; got.Outcome != outcomeDone || halves.Flag != drivers.HalfFailed ||
+		halves.Capacity != drivers.CapacityLowered {
+		t.Fatalf("AC-87 the answer is %s with the halves %+v", got.Outcome, halves)
+	}
+	r.cloud.half = drivers.StopHalves{Flag: drivers.FlagRaised, Capacity: drivers.CapacityLowered}
+	if halves := r.send(t, egretKey, r.ask(OpStopRaise, same)).good(t).Result.EmergencyStop; halves.Flag !=
+		drivers.FlagRaised {
+		t.Fatalf("AC-87 the second press names the halves %+v", halves)
+	}
+	r.called(t, callRaise, callRaise)
+	if lines := r.lines(t); lines[1].Outcome != auditPartly {
+		t.Fatalf("AC-87 the audit ends the half stop as %q", lines[1].Outcome)
+	}
+}
+
 // breaking is a driver that breaks down in the middle of a call.
 type breaking struct{ drivers.Driver }
 

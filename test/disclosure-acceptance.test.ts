@@ -31,6 +31,8 @@ void test(
     words('TestAC132AnEarlierRunProvesAFirstContactOnlyWhenItKeptAMessageThatHeldTheSentence'),
     words('TestAC132AStoreThatCannotKeepAFirstContactIsLoggedAndTheAgentSaysItAgain'),
     words('TestAC132OnlyAMessageOfAnAgentThatTellsPeopleIsTouched'),
+    engine('TestAC132APrivateNoteHoldsNoSentenceAndTheFirstReplyTheCustomerReadsDoes'),
+    words('TestAC132AMessageThatIsTooLongOnlyWithTheSentenceNamesTheSentenceAsTheCause'),
   ),
 )
 
@@ -49,6 +51,10 @@ void test(
     engine('TestAC135AnApproverSeesTheSentenceAndTheSentBytesAreTheApprovedOnes'),
     engine('TestAC135AnApprovedMessageKeepsItsWordsWhenAnotherRunToldThePersonMeanwhile'),
     engine('TestAC135AnApproverMayRewordTheMessageButNotTakeTheSentenceOut'),
+    engine('TestAC135AMessageTooLongWithTheSentenceFailsBeforeAPersonIsAskedAndSaysWhy'),
+    words(
+      'TestAC135AChangeThatSendsANoteToTheCustomerMustSayTheSentenceAndOneThatKeepsItPrivateNeedNot',
+    ),
     words('TestAC135TheRowIsAddedToShownValuesOnlyForAMessageThatOpensWithTheSentence'),
   ),
 )

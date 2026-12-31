@@ -89,6 +89,13 @@ func TestAC110AnEndThatFailedHalfWayIsFinishedByTheSameKeyWithNoCallTwice(t *tes
 		r.start()
 	}
 	r.send(t, person, r.ask(OpDatabaseWake)).good(t)
+	d := newDeployRig(t, nil)
+	d.attached.Dir, d.base.Nonces = r.dir, &NonceFiles{Dir: r.dir}
+	d.mount()
+	d.send(t, stagingPath, d.upload(t, 1, 1)).is(t, http.StatusCreated, "")
+	if got := d.deploy.deployed(); len(got) != 1 {
+		t.Errorf("AC-110 the deploy a person signed after the end reached the driver %d times, want once", len(got))
+	}
 }
 
 // failsOn is a cloud whose wake of one environment fails while it is broken.

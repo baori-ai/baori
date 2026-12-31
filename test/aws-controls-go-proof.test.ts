@@ -28,12 +28,16 @@ void test(
   goProof(
     driver('TestAC87AHalfThatFailedIsNamedAndASecondPressFinishesTheJobOnce'),
     driver('TestAC87AStopWithNeitherHalfIsAnErrorAndTheDriverStandsInForAGuardWithoutTheRight'),
+    'internal/egret/location/TestAC87AStopWhoseFlagFailedNamesThatHalfAndTheSameWishAsksAgain',
   ),
 )
 
 void test(
   'AC-88: from a cap of 40 with 3 runs the cap reads 34, then 10, and 40 again after release',
-  goProof(driver('TestAC88TheCapFollowsTheRunningRunsAndComesBackOnRelease')),
+  goProof(
+    driver('TestAC88TheCapFollowsTheRunningRunsAndComesBackOnRelease'),
+    'cmd/guard/TestAC88AWakeUnderAStopLowersTheCapOnceNoRunRuns',
+  ),
 )
 
 void test(

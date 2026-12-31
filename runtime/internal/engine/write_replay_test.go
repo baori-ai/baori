@@ -127,7 +127,7 @@ func refunded(untrusted bool, cost *events.Cost) executeFunc {
 	}
 }
 
-// @obligation AC-31
+// @obligation AC-31 AC-32
 func TestAWriteDoneBeforeACrashIsSentOnceAndItsRunCompletes(t *testing.T) {
 	cases := []struct {
 		name, sent, saved, output string
@@ -140,7 +140,7 @@ func TestAWriteDoneBeforeACrashIsSentOnceAndItsRunCompletes(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			inBubble(t, func(b *bench) {
+			sentOnce := func(b *bench) {
 				scriptApproval(b)
 				b.gathering("s1")
 				executeScript(b, "1042", refunded(false, nil))
@@ -154,7 +154,9 @@ func TestAWriteDoneBeforeACrashIsSentOnceAndItsRunCompletes(t *testing.T) {
 				expect(b.t, "output", asText(b.t, got.Output), tc.output)
 				expect(b.t, "untrusted", got.Untrusted, false)
 				b.expectValidStream(runID)
-			})
+			}
+			inBubble(t, sentOnce)
+			onSQL(t, sentOnce)
 		})
 	}
 }
