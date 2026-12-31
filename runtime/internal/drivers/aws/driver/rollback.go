@@ -113,7 +113,7 @@ func (d *Driver) RemoveConnector(ctx context.Context, environment drivers.Enviro
 	if err != nil {
 		return drivers.Removed{}, err
 	}
-	return d.takeAway(ctx, n)
+	return d.takeAway(ctx, n, func() error { return nil })
 }
 
 // restore points the live alias back at the version that holds the previous digest. With no previous release there is

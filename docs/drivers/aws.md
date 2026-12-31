@@ -301,7 +301,9 @@ Finding an API by name reads every page of the account's APIs, so an account wit
 `baori deploy --target aws --account <id> --region <name> --environment <name> --remove` takes an environment and the
 connector beside it away by the same rules. It finds the environment by its tags and never attaches it first, so a name
 that is not there is `deploy-environment-not-found`. While runs are not finished it is `gate-runs-waiting`, with how many
-and since when. Nothing forces it: let the runs finish, or end each one in the console. The project's own record,
+and since when. Nothing forces it: let the runs finish, or end each one in the console. A run that starts while the schedules and
+doors are taken away is found before the function goes: the answer is the same, the function stays, and the same command
+finishes the removal later. The project's own record,
 `.baori/releases/aws-<name>.json`, goes too.
 
 A location gate removes an environment with `running.remove`. Egret's key may remove any environment but production; a

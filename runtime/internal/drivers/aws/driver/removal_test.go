@@ -78,6 +78,24 @@ func TestAC95ARemovalTakesTheFunctionSchedulesAndDoorsAndNamesEveryPartItKeeps(t
 	}
 }
 
+// A run that starts while the doors are taken away keeps the function it needs, and the removal says so. Once it ended,
+// the same removal takes the rest.
+//
+// @obligation AC-95
+func TestAC95ARunThatStartsDuringARemovalKeepsItsFunction(t *testing.T) {
+	fake, h, ref := deployed(t)
+	h.starts = len(h.askedPins) + 2
+	_, err := h.driver.Remove(t.Context(), ref)
+	if !errors.Is(err, drivers.ErrPinned) || fake.functions[ref.ID] == nil {
+		t.Fatalf("AC-95 a run started during the removal, which gave %v and left the function %v", err,
+			fake.functions[ref.ID] != nil)
+	}
+	h.pinned[drivertest.Digest(1)] = false
+	if _, err := h.driver.Remove(t.Context(), ref); err != nil || len(left(fake)) != 0 {
+		t.Fatalf("AC-95 the removal asked again gave %v and left %v", err, left(fake))
+	}
+}
+
 // goneGroup says whether the call deleted the schedules of an environment.
 func goneGroup(s sent) bool {
 	return s.method == http.MethodDelete && strings.HasPrefix(s.path, "/schedule-groups/")

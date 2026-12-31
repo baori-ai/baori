@@ -121,6 +121,8 @@ func (r *recorder) outputs() ([]string, []string) {
 }
 
 type harness struct {
+	// starts is the reading of the pins during which a run starts, 0 for none.
+	starts    int
 	driver    *driver.Driver
 	recorder  *recorder
 	pinned    map[string]bool
@@ -171,6 +173,9 @@ func (h *harness) pins(_ context.Context, ref drivers.EnvironmentRef) (contract.
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.askedPins = append(h.askedPins, ref.ID)
+	if h.starts == len(h.askedPins) {
+		h.pinned[drivertest.Digest(1)] = true
+	}
 	held := pins.None()
 	for digest, on := range h.pinned {
 		if on {

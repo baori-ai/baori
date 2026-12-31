@@ -130,26 +130,40 @@ var ErrNotStopped = errors.New("the AWS environment was not fully removed")
 // data: the object store, the front desk table, the secrets path with the memory key and the run database. It tries
 // every piece even when one fails, and then returns what it stopped and kept with an error matching ErrNotStopped that
 // names each piece it could not stop. It refuses, touching nothing, with a drivers.RunsWaitingError while a run is not
-// finished, or when nobody can say, since the function's versions go with it. It
-// also cleans up after an attach that failed part way.
+// finished, or when nobody can say, since the function's versions go with it. A run that starts while the schedules and
+// doors go keeps the function, and the same call finishes later. It also cleans up after an attach that failed part
+// way.
 func (d *Driver) Remove(ctx context.Context, environment drivers.EnvironmentRef) (drivers.Removed, error) {
 	n, err := namesOf(environment)
 	if err != nil {
 		return drivers.Removed{}, err
 	}
-	held, err := d.cfg.Pinned(ctx, environment)
-	if err != nil {
+	free := func() error {
+		held, err := d.cfg.Pinned(ctx, environment)
+		if err != nil {
+			return err
+		}
+		return pins.NoneLeft(held)
+	}
+	if err := free(); err != nil {
 		return drivers.Removed{}, err
 	}
-	if err := pins.NoneLeft(held); err != nil {
-		return drivers.Removed{}, err
-	}
-	return d.takeAway(ctx, n)
+	return d.takeAway(ctx, n, free)
 }
 
-// takeAway stops every running piece of an environment and lists what stays.
-func (d *Driver) takeAway(ctx context.Context, n names) (drivers.Removed, error) {
-	stopped, failed := d.stopAll(ctx, n)
+// takeAway stops every running piece of an environment and lists what stays. The function goes last, and only when free
+// says so once nothing starts a run any more: a run that started meanwhile needs it.
+func (d *Driver) takeAway(ctx context.Context, n names, free func() error) (drivers.Removed, error) {
+	stopped, failed := d.stopStarts(ctx, n)
+	if err := free(); err != nil {
+		return drivers.Removed{Stopped: stopped}, errors.Join(append(failed, err)...)
+	}
+	function := drivers.Item{Kind: "lambda:function", ID: n.functionARN()}
+	if err := d.functions(n).Delete(ctx, n.function()); err != nil {
+		failed = append(failed, notStopped(function, err))
+	} else {
+		stopped = append(stopped, function)
+	}
 	kept, keptErr := d.keptData(ctx, n)
 	removed := drivers.Removed{Stopped: stopped, KeptData: kept}
 	if len(failed) > 0 {
@@ -220,13 +234,17 @@ func missing(err error) bool {
 	return call.Is(err, "ResourceNotFoundException") || call.IsStatus(err, http.StatusNotFound)
 }
 
-// stopAll stops every running piece it can find, carrying on past a failure, and gives what it stopped and one error
+func notStopped(item drivers.Item, err error) error {
+	return fmt.Errorf("stopping %s %s: %w", item.Kind, item.ID, err)
+}
+
+// stopStarts stops every piece that starts a run, carrying on past a failure, and gives what it stopped and one error
 // per piece it could not stop, each naming the piece.
-func (d *Driver) stopAll(ctx context.Context, n names) ([]drivers.Item, []error) {
+func (d *Driver) stopStarts(ctx context.Context, n names) ([]drivers.Item, []error) {
 	stopped, failed := []drivers.Item{}, []error{}
 	note := func(item drivers.Item, err error) {
 		if err != nil {
-			failed = append(failed, fmt.Errorf("stopping %s %s: %w", item.Kind, item.ID, err))
+			failed = append(failed, notStopped(item, err))
 			return
 		}
 		stopped = append(stopped, item)
@@ -249,6 +267,5 @@ func (d *Driver) stopAll(ctx context.Context, n names) ([]drivers.Item, []error)
 			note(drivers.Item{Kind: "apigateway:api", ID: api.ID}, gateway.Delete(ctx, api.ID))
 		}
 	}
-	note(drivers.Item{Kind: "lambda:function", ID: n.functionARN()}, d.functions(n).Delete(ctx, n.function()))
 	return stopped, failed
 }
