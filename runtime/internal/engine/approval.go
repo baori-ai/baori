@@ -369,7 +369,7 @@ func (e *Engine) unheard() unheard.Sweep {
 	return unheard.Sweep{
 		Store: e.options.Store, Now: e.options.Clock.Now, Keeps: e.control.Keeps, Busy: e.runs.Busy, Resume: e.resume,
 		Expire: func(a store.Approval) error { return e.settler().Settle(listening.Handed{Approval: a}) },
-		Record: e.recordAnswer,
+		Record: e.recordAnswer, Failed: e.leftToSweep,
 	}
 }
 

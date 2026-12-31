@@ -363,9 +363,16 @@ func (e *Engine) Act(runID string, verdict seams.Verdict) error {
 // ResumeLapsed resumes every running run no guard process drives, from its record, gives every waiting run its kept
 // ticket answers again, goes on with each waiting run whose approval is answered, and finishes what a control left,
 // such as runs queued for later with no control in force.
-// Guard start, serve and wake all call it.
+// Guard start, serve and wake all call it. One run that cannot be read or written is logged and left to the next sweep,
+// so it never stops a start; a list of runs that cannot be read does.
 func (e *Engine) ResumeLapsed() error {
-	return errors.Join(e.Effects().Sweep(), e.answering().Resume(), e.unheard().Pass())
+	left := e.Effects()
+	left.Failed = e.leftToSweep
+	return errors.Join(left.Sweep(), e.answering().Resume(), e.unheard().Pass())
+}
+
+func (e *Engine) leftToSweep(runID string, err error) {
+	e.failedLater(runID, "a run could not be moved on, so it is left to the next sweep", err)
 }
 
 // Effects brings waiting, parked, queued and held runs in line with the control in force, and releases or cancels held

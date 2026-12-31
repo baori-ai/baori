@@ -28,6 +28,8 @@ type shelf struct {
 	steps             []store.StepResult
 	noList, noPending error
 	noRun             map[string]error
+	noWrite           error
+	told              []string
 	listed            int
 }
 
@@ -62,11 +64,12 @@ func waiting(status string) *shelf {
 func passOver(s *shelf, keeps, busy bool) ([]string, error) {
 	did := []string{}
 	note := func(what string) func(store.Approval) error {
-		return func(a store.Approval) error { did = append(did, what+" "+a.RunID); return nil }
+		return func(a store.Approval) error { did = append(did, what+" "+a.RunID); return s.noWrite }
 	}
 	err := unheard.Sweep{
 		Store: s, Now: time.Now, Keeps: func() bool { return keeps }, Busy: func(string) bool { return busy },
 		Resume: func(id string) { did = append(did, "resume "+id) }, Expire: note("expire"), Record: note("record"),
+		Failed: func(id string, err error) { s.told = append(s.told, id+": "+err.Error()) },
 	}.Pass()
 	return did, err
 }
@@ -109,11 +112,23 @@ func TestAC105OneRunThatCannotBeReadIsToldAndThePassGoesOnToTheNextPage(t *testi
 	lost := slices.Repeat([]store.Approval{answered("lost", store.ApprovalApproved)}, slowtool.Batch)
 	s.pages, s.noRun = [][]store.Approval{lost, s.pages[0]}, map[string]error{"lost": errDown}
 	did, err := passOver(s, false, false)
-	if !errors.Is(err, errDown) || !strings.Contains(err.Error(), "loading run lost") {
-		t.Errorf("AC-105 the lost run gave %v", err)
+	if err != nil || len(s.told) != slowtool.Batch || !strings.HasPrefix(s.told[0], "lost: loading run lost") {
+		t.Errorf("AC-105 the lost run gave %v and told %v", err, s.told)
 	}
 	if !slices.Equal(did, []string{"record run-1"}) || s.listed != 2 {
 		t.Errorf("AC-105 the pass did %v over %d pages", did, s.listed)
+	}
+}
+
+// @obligation AC-105
+func TestAC105ARunWhoseAnswerCannotBeWrittenIsToldAndIsNoErrorOfThePass(t *testing.T) {
+	for _, status := range []string{store.ApprovalApproved, store.ApprovalExpired} {
+		s := waiting(status)
+		s.noWrite = errDown
+		if did, err := passOver(s, false, false); err != nil || len(did) != 1 ||
+			!slices.Equal(s.told, []string{runID + ": " + errDown.Error()}) {
+			t.Errorf("AC-105 a %s answer gave %v (%v) and told %v", status, did, err, s.told)
+		}
 	}
 }
 

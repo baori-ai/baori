@@ -29,13 +29,16 @@ type Lister interface {
 type Claim func(scope, key string) (func(), bool)
 
 // Parked brings waiting, parked, queued and held runs in line with the control in force. Claim, when set, keeps two
-// processes from starting queued runs at once, so they start in arrival order.
+// processes from starting queued runs at once, so they start in arrival order. Failed, when set, is told of each listed
+// run that could not be moved, which is then no error of the pass.
 type Parked struct {
 	Gate  Gate
 	Store Lister
 	Runs  Runs
 	Now   func() time.Time
 	Claim Claim
+	// Failed is nil for a control a person applies, who reads what could not be moved.
+	Failed func(runID string, err error)
 }
 
 // queueKey is the key of the lease one process holds while it starts the runs queued for later.
@@ -105,7 +108,7 @@ func (p Parked) each(status string, verdict seams.Verdict) (int, error) {
 			return count, fmt.Errorf("listing the %s runs: %w", status, err)
 		}
 		for _, runID := range page {
-			found = append(found, p.Runs.Act(runID, verdict))
+			found = append(found, p.told(runID, p.Runs.Act(runID, verdict)))
 		}
 		count += len(page)
 		if len(page) < Batch {
@@ -113,6 +116,15 @@ func (p Parked) each(status string, verdict seams.Verdict) (int, error) {
 		}
 		after = last
 	}
+}
+
+// told hands what went wrong with one run to Failed, and gives it back when nobody is told.
+func (p Parked) told(runID string, err error) error {
+	if err == nil || p.Failed == nil {
+		return err
+	}
+	p.Failed(runID, err)
+	return nil
 }
 
 // Step is what one run does under a verdict, by its status: End, Hold, Start (a queued run), Release (a held run),

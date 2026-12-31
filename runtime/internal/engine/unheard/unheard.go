@@ -3,7 +3,6 @@
 package unheard
 
 import (
-	"errors"
 	"fmt"
 	"time"
 
@@ -21,7 +20,8 @@ type Store interface {
 }
 
 // Sweep goes on with each waiting run whose approval has its answer. Keeps says whether a control keeps answers now,
-// Expire and Record write an answer on the step that never got it.
+// Expire and Record write an answer on the step that never got it, and Failed is told of each run the pass could not
+// serve.
 type Sweep struct {
 	Store  Store
 	Now    func() time.Time
@@ -30,39 +30,44 @@ type Sweep struct {
 	Resume func(runID string)
 	Expire func(approval store.Approval) error
 	Record func(approval store.Approval) error
+	Failed func(runID string, err error)
 }
 
-// Pass goes through every page once. Under a control that keeps answers it does nothing. One run that cannot be read is
-// told, and the pass goes on.
+// Pass goes through every page once. Under a control that keeps answers it does nothing. A run that cannot be read or
+// written is told to Failed and the pass goes on, so one run never stops a start; only a list that cannot be read is an
+// error.
 func (s Sweep) Pass() error {
 	if s.Keeps() {
 		return nil
 	}
-	found := []error{}
 	for after := int64(0); ; {
 		page, last, err := s.Store.AnsweredApprovals(s.Now(), after, slowtool.Batch)
 		if err != nil {
-			return errors.Join(append(found, fmt.Errorf("listing the answered approvals of waiting runs: %w", err))...)
+			return fmt.Errorf("listing the answered approvals of waiting runs: %w", err)
 		}
 		for _, approval := range page {
-			found = append(found, s.goOn(approval))
+			if err := s.goOn(approval); err != nil {
+				return err
+			}
 		}
 		if len(page) < slowtool.Batch {
-			return errors.Join(found...)
+			return nil
 		}
 		after = last
 	}
 }
 
 // goOn resumes the run of an answered approval when its step still waits, and first writes the answer on the step when
-// it never got there. An approval the run went past, or asked again since, changes nothing.
+// it never got there. An approval the run went past, or asked again since, changes nothing. Its error is a list that
+// cannot be read, and what is wrong with the one run goes to Failed.
 func (s Sweep) goOn(approval store.Approval) error {
 	if s.Busy(approval.RunID) {
 		return nil
 	}
 	run, steps, err := s.Store.LoadRun(approval.RunID)
 	if err != nil {
-		return fmt.Errorf("loading run %s: %w", approval.RunID, err)
+		s.Failed(approval.RunID, fmt.Errorf("loading run %s: %w", approval.RunID, err))
+		return nil
 	}
 	at := stepOf(steps, approval.Path)
 	switch {
@@ -75,10 +80,14 @@ func (s Sweep) goOn(approval store.Approval) error {
 	if asked, err := s.askedAgain(approval); err != nil || asked {
 		return err
 	}
+	write := s.Record
 	if approval.Status == store.ApprovalExpired {
-		return s.Expire(approval)
+		write = s.Expire
 	}
-	return s.Record(approval)
+	if err := write(approval); err != nil {
+		s.Failed(approval.RunID, err)
+	}
+	return nil
 }
 
 func stepOf(steps []store.StepResult, path string) store.StepResult {
