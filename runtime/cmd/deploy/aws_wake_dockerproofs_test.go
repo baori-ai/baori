@@ -297,25 +297,13 @@ func (p *wakeProof) invoke(t *testing.T, function string, event json.RawMessage)
 	return answer
 }
 
-// armed lists the schedules the emulator holds in the environment's own group and logs them, which must include the
-// route's: the ping is answered only once the guard serves, and the guard serves only once its schedules are armed.
-func (p *wakeProof) armed(t *testing.T, environment, name string) {
-	t.Helper()
-	listed, err := p.client(eventbridge.Service).Do(t.Context(), call.Request{
-		Method: http.MethodGet, Path: "/schedules", Query: url.Values{"ScheduleGroup": {environment}},
-	})
-	t.Logf("AC-11 the schedules of the group %s: %s %v", environment, listed.Body, err)
-	if err != nil || !strings.Contains(string(listed.Body), `"`+name+`"`) {
-		t.Fatalf("AC-11 the emulator holds no schedule %s, so the guard armed none", name)
-	}
-}
-
 // AC-11: an agent image FROM the local runtime digest, pushed to the compose registry and deployed through the AWS
 // driver on floci with the Data API store, handles one scheduled wake delivered twice exactly once: one run record
 // and one claim. The first delivery is floci's own firing of the schedule the guard armed, and the proof fails when
 // none comes within two cadences. Only the second is emulated, with the pinned scheduler event, since floci delivers
 // each firing once. On AWS the run record is in the Data API database and the claim on the environment's DynamoDB
-// front desk, not in the store's repeats table (see held).
+// front desk, not in the store's repeats table (see held). The schedule is armed after the deploy with no call of the
+// agent.
 //
 // @obligation AC-11 LW-04
 func TestAC11AScheduledWakeOnTheAgentImageIsHandledOnceOnTheDataAPIStore(t *testing.T) {
@@ -325,13 +313,13 @@ func TestAC11AScheduledWakeOnTheAgentImageIsHandledOnceOnTheDataAPIStore(t *test
 	runtime, digest := p.pinRuntime(t)
 	environment := p.deploy(t, digest, p.buildAgent(t, runtime+"@"+digest))
 	p.desk = environment.ID + "-desk"
+	name := wakes.RouteName(entries.Route{Kind: entries.KindSchedule, Address: wakeAddress, Agent: "nudged"})
+	p.armed(t, environment.ID, name)
 	pinged := p.invoke(t, environment.ID, json.RawMessage(lambdart.PingEvent))
 	t.Logf("AC-11 the ping answered %s", pinged)
 	if !strings.Contains(pinged, `"guard":"started"`) {
 		t.Fatalf("AC-11 the guard of the deployed image did not start: %s", pinged)
 	}
-	name := wakes.RouteName(entries.Route{Kind: entries.KindSchedule, Address: wakeAddress, Agent: "nudged"})
-	p.armed(t, environment.ID, name)
 	db := p.db(t, p.database)
 	at := p.fired(t, db, name)
 	if answer := p.invoke(t, environment.ID, eventOf(t, name, at)); !strings.Contains(answer, `"wake":"handled"`) {

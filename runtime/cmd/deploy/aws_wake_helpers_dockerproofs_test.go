@@ -4,14 +4,17 @@ package main
 
 import (
 	"database/sql"
+	"net/http"
 	"net/url"
 	"os/exec"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
 	awsfrontdesk "github.com/baori-ai/baori/runtime/internal/drivers/aws/frontdesk"
 	"github.com/baori-ai/baori/runtime/internal/store/frontdesk"
+	"github.com/baori-ai/baori/runtime/internal/wakes/eventbridge"
 )
 
 // docker runs the docker CLI with the AC-11 proof's arguments and gives its trimmed output.
@@ -83,4 +86,23 @@ func (p *wakeProof) held(t *testing.T, db *sql.DB) ([]string, string) {
 	}
 	_ = db.QueryRowContext(t.Context(), `SELECT count(*)::text FROM runs`).Scan(&runs)
 	return claims, runs
+}
+
+// armed waits until the emulator holds the route's schedule in the environment's own group, and logs the group. The
+// test has called nothing yet, so the call the deploy itself made is what started the guard that armed it.
+func (p *wakeProof) armed(t *testing.T, environment, name string) {
+	t.Helper()
+	held := ""
+	var refused error
+	if !until(t, 2*time.Minute, func() bool {
+		listed, err := p.client(eventbridge.Service).Do(t.Context(), call.Request{
+			Method: http.MethodGet, Path: "/schedules", Query: url.Values{"ScheduleGroup": {environment}},
+		})
+		held, refused = string(listed.Body), err
+		return err == nil && strings.Contains(held, `"`+name+`"`)
+	}) {
+		t.Fatalf("AC-11 the emulator holds no schedule %s with no call of the agent, so the guard armed none: %s %v",
+			name, held, refused)
+	}
+	t.Logf("AC-11 armed with no call of the agent, the schedules of the group %s: %s", environment, held)
 }
