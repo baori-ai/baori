@@ -131,7 +131,7 @@ void test('AC-56 (PI-11): the committed docs-key.pub holds the docs key records 
 void test('AC-56 (PI-11): a docs key file that is not a list of key records fails closed as unset', () => {
   assert.throws(() => docsKey(''), refusedWith('docs_key_unset'))
   assert.throws(() => docsKey('not a key'), refusedWith('docs_key_unset'))
-  const rsa = generateKeyPairSync('rsa', { modulusLength: 1024 })
+  const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 })
   const pem = rsa.publicKey.export({ type: 'spki', format: 'pem' })
   assert.throws(() => docsKey(pem), refusedWith('docs_key_unset'))
   assert.throws(() => docsKey('[]'), refusedWith('docs_key_unset'))
