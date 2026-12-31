@@ -312,3 +312,24 @@ func lifeOf(s store.Store, runID string, p *plan.Plan) (scale.Life, error) {
 	life.Events, _ = s.Events(runID, 0)
 	return life, nil
 }
+
+// roomIn asks a store with a connection pool how much of it is free. The embedded file and the Data API have no pool
+// to ask, so they give nil and a loop's lanes never move for them.
+func roomIn(opened any) func() slice.Room {
+	pool, ok := opened.(interface{ Room() (int, bool) })
+	if !ok {
+		return nil
+	}
+	return func() slice.Room {
+		free, pooled := pool.Room()
+		return slice.Room{Pooled: pooled, Free: free}
+	}
+}
+
+// roomOf is the room of the store serve opened, or nil when none was.
+func roomOf(s serving) func() slice.Room {
+	if s.kept == nil {
+		return nil
+	}
+	return s.kept.room
+}

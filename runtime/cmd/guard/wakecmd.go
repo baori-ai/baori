@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,7 +9,6 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
-	"sync"
 	"time"
 
 	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
@@ -32,10 +30,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/runfolder/retention"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
-	"github.com/baori-ai/baori/runtime/internal/store/postgres"
-	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/heldtable"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
-	"github.com/baori-ai/baori/runtime/internal/wakes/held"
 )
 
 // wakesHeld is the --wakes value of a guard on Azure, Google Cloud or DigitalOcean: its wakes are rows in the held
@@ -274,82 +269,6 @@ func withResend(api *server.Server, delivered deliverywire.Wired) *server.Server
 // guard's own function, and nil anywhere else, so a server keeps every branch in one process.
 func branchWakesOf(s serving) wakes.Invoker {
 	return keyedwire.BranchInvoker(envOf(s), keyRegion, s.clock)
-}
-
-// tableParts is a SQL store that gives the parts a table of its own is built on.
-type tableParts interface {
-	TableParts() (*sql.DB, func(context.Context, bool, func(*sql.Tx) error) error, func(string) string)
-}
-
-// heldOf builds the held wakes table on the store serve opened, made once on a cloud install, and gives it with the
-// scheduler that arms wakes into it.
-func heldOf(ctx context.Context, s serving) (*heldtable.Table, wakes.Scheduler, error) {
-	var parts tableParts
-	if s.kept != nil {
-		parts, _ = s.kept.months.(tableParts)
-	}
-	if parts == nil {
-		return nil, nil, errors.New("guard: --wakes held needs the embedded or Postgres store, as its wakes are rows " +
-			"in the store; declare a store in config/store.ts and build again")
-	}
-	db, tx, q := parts.TableParts()
-	dialect := heldtable.Embedded(db, tx, q)
-	if s.kept.kind == postgres.Name {
-		dialect = heldtable.Postgres(db, tx, q)
-	}
-	table := heldtable.New(dialect)
-	if err := table.Ensure(ctx); err != nil {
-		return nil, nil, fmt.Errorf("guard: %w", err)
-	}
-	return table, held.Scheduler{Store: table, Now: nowOf(s)}, nil
-}
-
-// tickHeld fires every held wake that is due once, as guard wake --due does, and logs the tally.
-func tickHeld(ctx context.Context, s serving, fire held.Fire) error {
-	tally, err := held.Ticker{Store: s.held, Fire: fire, Now: nowOf(s), Logger: s.logger}.Tick(ctx)
-	s.logger.Info("held wakes fired", slog.Any("tally", tally))
-	if err != nil {
-		return fmt.Errorf("guard wake --due: %w", err)
-	}
-	return nil
-}
-
-// startHeldTicker fires the held wakes every minute in serve on DigitalOcean, where the one always-on process is the
-// only one that runs; Azure and Google Cloud fire them from their due job.
-func startHeldTicker(ctx context.Context, owner *sync.WaitGroup, s serving, e *engine.Engine, api *server.Server) {
-	if s.held == nil || envOf(s)(keyedwire.TargetSetting) != keyedwire.TargetDigitalOcean {
-		return
-	}
-	ticker := held.Ticker{Store: s.held, Fire: handlerOf(s, e, api).Handle, Now: nowOf(s), Logger: s.logger}
-	owner.Go(func() { ticker.Loop(ctx, s.clock, held.Every) })
-}
-
-// wakesModeOf is the --wakes guard wake runs under unless told: held where the guard holds its wakes in its store,
-// eventbridge anywhere else.
-func wakesModeOf(env func(string) string) string {
-	if keyedwire.HeldTarget(env) {
-		return wakesHeld
-	}
-	return wakesEventBridge
-}
-
-// startHeld builds the held wakes table under --wakes held, and arms every wake into it.
-func startHeld(ctx context.Context, s *serving) error {
-	if s.options.Wakes != wakesHeld {
-		return nil
-	}
-	table, scheduler, err := heldOf(ctx, *s)
-	if err != nil {
-		return err
-	}
-	s.held = table
-	if s.wakes == nil {
-		s.wakes = scheduler
-	}
-	if !s.waking {
-		s.rearm = make(chan struct{}, 1)
-	}
-	return nil
 }
 
 // controlsOf is the controls of a store, with the cap an emergency stop lowers when this guard runs on Lambda.

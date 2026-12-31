@@ -3,7 +3,6 @@ package location
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"net/http"
 	"slices"
 	"strings"
@@ -12,7 +11,6 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
-	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/road"
 )
@@ -139,31 +137,6 @@ func (h *operations) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.act(context.WithoutCancel(r.Context()), w, c)
 }
 
-// prove reads the body and proves who signed it. A request nobody trusted signed is not audited, so no stranger can
-// fill the audit.
-func (h *operations) prove(r *http.Request, c *asked) string {
-	if !locationName.MatchString(c.location) {
-		return chain.CodeLocationOtherLocation
-	}
-	if !mediaIs(r.Header.Get("Content-Type")) {
-		return chain.CodeWrongMediaType
-	}
-	raw, err := io.ReadAll(r.Body)
-	switch {
-	case chain.IsTooLarge(err):
-		return chain.CodeBodyTooLarge
-	case err != nil:
-		return chain.CodeBadBundle
-	}
-	payload, ok := signedPayload(raw, dsse.PayloadTypeGateRequest)
-	if !ok {
-		return chain.CodeBadBundle
-	}
-	who, code := h.o.callerOf(r.Context(), raw)
-	c.who, c.payload, c.digest = who, payload, digestOf(payload)
-	return code
-}
-
 // understood reads the operation's name first, so an operation the gate does not offer is refused as such whatever else
 // the request holds, then the whole shape.
 func (*operations) understood(c *asked) string {
@@ -204,23 +177,6 @@ func (h *operations) inPlace(c *asked) string {
 	return ""
 }
 
-// permitted reads the attachment, which says whether the environment is production, and whether the caller may ask.
-func (h *operations) permitted(c *asked) string {
-	if code := h.ended(c); code != "" {
-		return code
-	}
-	if c.environment != "" {
-		var err error
-		if h.o.Attached == nil {
-			return chain.CodeStateNotWritable
-		}
-		if c.attachment, c.attached, err = h.o.Attached.Of(c.location, c.environment); err != nil {
-			return chain.CodeStateNotWritable
-		}
-	}
-	return c.who.mayAsk(c.operation, c.environment, c.environment == Production || c.attachment.Production)
-}
-
 // onEnvironment checks that the environment is attached here, and that no second location holds it when the operation
 // would change it for both. Reads, sleep, the wakes and an emergency stop still run on a shared one.
 func (h *operations) onEnvironment(c *asked) string {
@@ -249,55 +205,6 @@ func (h *operations) onNone(c *asked) string {
 		}
 	}
 	return chain.CodeLocationNotAttached
-}
-
-// key is what the outcome of the request is kept under: the location, whose key signed, and the idempotency key.
-func (c *asked) key() string { return keyOf(c.location, string(c.who.kind), c.doc.IdempotencyKey) }
-
-// lock names what one request holds while it is checked and done: the environment, or the gate's access.
-func (c *asked) lock() string {
-	if c.environment == "" {
-		return keyOf("access")
-	}
-	return c.lockOf()
-}
-
-// lockOf names the lock of the environment the attachment names.
-func (c *asked) lockOf() string {
-	return keyOf("environment", c.attachment.LocationID, c.attachment.EnvironmentID)
-}
-
-// wish is what an idempotency key names: the operation, the environment and the values.
-func (c *asked) wish() string {
-	values, _ := json.Marshal(c.doc.Values)
-	return keyOf(c.operation, c.environment, string(values))
-}
-
-// record is the audit line of the request, with how it ended.
-func (h *operations) record(c *asked, outcome, code string) error {
-	record := OperationRecord{
-		At: h.o.Now(), Operation: auditName(c.operation), Location: c.location, Environment: c.environment,
-		Signer: c.who.kind, KeyID: c.who.key, Digest: c.digest, Outcome: outcome, Code: code, Person: c.person(),
-	}
-	if h.o.Server != nil {
-		record.Server = h.o.Server()
-	}
-	return h.o.Audit.Operation(record)
-}
-
-// refuse audits a refusal and answers it. A refusal that cannot be audited is still a refusal.
-func (h *operations) refuse(w http.ResponseWriter, c *asked, code string) {
-	outcome := auditRefused
-	if code == chain.CodeLocationDriverFailed || code == chain.CodeLocationRoleRefused {
-		outcome = auditFailed
-	}
-	_ = h.record(c, outcome, code)
-	refused := chain.LocationOperationsRoute().Refuse(code)
-	if code == chain.CodeLocationShared && len(c.sharing) > 1 {
-		refused.Sentence = sharedSentence(c.location, c.sharing)
-	}
-	explain(&refused, c.failed)
-	chain.WriteRefusal(w, refused)
 }
 
 // act does one permitted request while its environment is locked.
@@ -385,26 +292,6 @@ func (h *operations) once(c *asked) string {
 	return ""
 }
 
-// kept gives the answer this idempotency key got in the last 24 hours, under the digest of this request. A read runs
-// again, and so does an operation on Egret's access, which keeps its own record. A key used for another wish is
-// refused.
-func (h *operations) kept(c *asked, key string) (*contract.GateUploadOperationAnswer, string) {
-	was, found, err := h.records.outcomeOf(key, h.o.Now())
-	switch {
-	case err != nil && c.operation != OpStopRaise:
-		return nil, chain.CodeStateNotWritable
-	case !found:
-		return nil, ""
-	case was.Wish != c.wish():
-		return nil, chain.CodeGateIdempotencyMismatch
-	case c.operation == OpPinnedRead, c.environment == "":
-		return nil, ""
-	}
-	answer := was.Answer
-	answer.RequestDigest = contract.Digest(c.digest)
-	return &answer, ""
-}
-
 // effect does the operation within its limit, keeps the outcome when all of it was done, and answers.
 func (h *operations) effect(ctx context.Context, w http.ResponseWriter, c *asked, driver drivers.Driver, key string) {
 	did, err := h.within(ctx, func(ctx context.Context) (did, error) {
@@ -424,30 +311,6 @@ func (h *operations) effect(ctx context.Context, w http.ResponseWriter, c *asked
 		return
 	}
 	h.answer(w, c, answer, outcome)
-}
-
-func kept(at time.Time, c *asked, answer contract.GateUploadOperationAnswer) outcome {
-	return outcome{At: at, Wish: c.wish(), Answer: answer}
-}
-
-// answer audits how the request ended, then answers it.
-func (h *operations) answer(w http.ResponseWriter, c *asked, answer contract.GateUploadOperationAnswer, ended string) {
-	if h.record(c, ended, "") != nil && !h.goesOn(c) {
-		chain.WriteRefusal(w, chain.LocationOperationsRoute().Refuse(chain.CodeStateNotWritable))
-		return
-	}
-	if c.auditGap {
-		gap, result := true, contract.GateUploadOperationResult{}
-		if answer.Result != nil {
-			result = *answer.Result
-		}
-		result.AuditGap = &gap
-		answer.Result = &result
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Cache-Control", "no-store")
-	_ = json.NewEncoder(w).Encode(answer)
 }
 
 // locks holds one lock for each environment, for the check and the effect together.

@@ -167,27 +167,6 @@ func keptOf(s serving, opened durable, kind, name string) (kept, error) {
 	}, nil
 }
 
-// roomIn asks a store with a connection pool how much of it is free. The embedded file and the Data API have no pool
-// to ask, so they give nil and a loop's lanes never move for them.
-func roomIn(opened any) func() slice.Room {
-	pool, ok := opened.(interface{ Room() (int, bool) })
-	if !ok {
-		return nil
-	}
-	return func() slice.Room {
-		free, pooled := pool.Room()
-		return slice.Room{Pooled: pooled, Free: free}
-	}
-}
-
-// roomOf is the room of the store serve opened, or nil when none was.
-func roomOf(s serving) func() slice.Room {
-	if s.kept == nil {
-		return nil
-	}
-	return s.kept.room
-}
-
 // postgresURL reads the url of the store's connection from the environment key its config names.
 func postgresURL(s serving, table *connections.Table, name string) (string, error) {
 	connection, known := connectionOf(table, name)

@@ -191,3 +191,49 @@ func auditName(operation string) string {
 	}
 	return operation
 }
+
+// key is what the outcome of the request is kept under: the location, whose key signed, and the idempotency key.
+func (c *asked) key() string { return keyOf(c.location, string(c.who.kind), c.doc.IdempotencyKey) }
+
+// lock names what one request holds while it is checked and done: the environment, or the gate's access.
+func (c *asked) lock() string {
+	if c.environment == "" {
+		return keyOf("access")
+	}
+	return c.lockOf()
+}
+
+// lockOf names the lock of the environment the attachment names.
+func (c *asked) lockOf() string {
+	return keyOf("environment", c.attachment.LocationID, c.attachment.EnvironmentID)
+}
+
+// wish is what an idempotency key names: the operation, the environment and the values.
+func (c *asked) wish() string {
+	values, _ := json.Marshal(c.doc.Values)
+	return keyOf(c.operation, c.environment, string(values))
+}
+
+// kept gives the answer this idempotency key got in the last 24 hours, under the digest of this request. A read runs
+// again, and so does an operation on Egret's access, which keeps its own record. A key used for another wish is
+// refused.
+func (h *operations) kept(c *asked, key string) (*contract.GateUploadOperationAnswer, string) {
+	was, found, err := h.records.outcomeOf(key, h.o.Now())
+	switch {
+	case err != nil && c.operation != OpStopRaise:
+		return nil, chain.CodeStateNotWritable
+	case !found:
+		return nil, ""
+	case was.Wish != c.wish():
+		return nil, chain.CodeGateIdempotencyMismatch
+	case c.operation == OpPinnedRead, c.environment == "":
+		return nil, ""
+	}
+	answer := was.Answer
+	answer.RequestDigest = contract.Digest(c.digest)
+	return &answer, ""
+}
+
+func kept(at time.Time, c *asked, answer contract.GateUploadOperationAnswer) outcome {
+	return outcome{At: at, Wish: c.wish(), Answer: answer}
+}

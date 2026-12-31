@@ -5,6 +5,8 @@ import (
 	"crypto"
 	"encoding/base64"
 	"errors"
+	"io"
+	"net/http"
 	"slices"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
@@ -157,4 +159,46 @@ func (c caller) mayAsk(operation, environment string, production bool) string {
 		return chain.CodeGateCallerNotAllowed
 	}
 	return code
+}
+
+// prove reads the body and proves who signed it. A request nobody trusted signed is not audited, so no stranger can
+// fill the audit.
+func (h *operations) prove(r *http.Request, c *asked) string {
+	if !locationName.MatchString(c.location) {
+		return chain.CodeLocationOtherLocation
+	}
+	if !mediaIs(r.Header.Get("Content-Type")) {
+		return chain.CodeWrongMediaType
+	}
+	raw, err := io.ReadAll(r.Body)
+	switch {
+	case chain.IsTooLarge(err):
+		return chain.CodeBodyTooLarge
+	case err != nil:
+		return chain.CodeBadBundle
+	}
+	payload, ok := signedPayload(raw, dsse.PayloadTypeGateRequest)
+	if !ok {
+		return chain.CodeBadBundle
+	}
+	who, code := h.o.callerOf(r.Context(), raw)
+	c.who, c.payload, c.digest = who, payload, digestOf(payload)
+	return code
+}
+
+// permitted reads the attachment, which says whether the environment is production, and whether the caller may ask.
+func (h *operations) permitted(c *asked) string {
+	if code := h.ended(c); code != "" {
+		return code
+	}
+	if c.environment != "" {
+		var err error
+		if h.o.Attached == nil {
+			return chain.CodeStateNotWritable
+		}
+		if c.attachment, c.attached, err = h.o.Attached.Of(c.location, c.environment); err != nil {
+			return chain.CodeStateNotWritable
+		}
+	}
+	return c.who.mayAsk(c.operation, c.environment, c.environment == Production || c.attachment.Production)
 }
