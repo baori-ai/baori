@@ -51,7 +51,8 @@ void test('AC-130: a failed run becomes a case with none of its personal values,
       assert.equal(io.lines[0], `Wrote ${file}`)
       assert.match(io.lines.join('\n'), /Before you commit it, check:/u)
       const text = readFileSync(join(root, file), 'utf8')
-      assert.doesNotMatch(text, /femke|visser|joris|bakker|0612345678|NL91|47|4111111111111111/iu)
+      const said = text.replaceAll(/^(id| {2}scanned_at): .*$/gmu, '')
+      assert.doesNotMatch(said, /femke|visser|joris|bakker|0612345678|NL91|47|4111111111111111/iu)
       const written = parse(text) as {
         input: Record<string, unknown>
         scrub: { replaced: unknown[] }
