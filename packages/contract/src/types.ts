@@ -3411,7 +3411,7 @@ export interface VerifiedMcp {
 export type Identity = string
 
 /**
- * Who may answer an approval from a channel, compiled from config/approvers.ts by the build to .baori/approvers.json. Each person is keyed by the identity an approval slot or a role names, with the roles they hold and, per connection, the channel's own user id. A channel user id is matched exactly; it is never a display name or an email. The guard reads this document read-only.
+ * Who may answer an approval from a channel, compiled from config/approvers.ts by the build to .baori/approvers.json. Each person is keyed by the identity an approval slot or a role names, with the roles they hold and, per connection, the channel's own user id. A channel user id is matched exactly; it is never a display name or an email. An address under emails only says where an approval email goes, and nobody is matched by it. The guard reads this document read-only.
  */
 export interface Approvers {
   /**
@@ -3437,6 +3437,12 @@ export interface Person {
    * Per connection name, the person's user id in that channel: for Slack, U or W then capitals and digits; for Teams, the Microsoft directory object id, a lowercase GUID.
    */
   channels: {
+    [k: string]: string
+  }
+  /**
+   * Per mail connection name, the address the person's approval emails go to. The answer comes back through the sealed link of that email alone, so an address never identifies anyone.
+   */
+  emails?: {
     [k: string]: string
   }
   /**

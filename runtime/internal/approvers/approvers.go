@@ -42,6 +42,8 @@ type Identity struct {
 type Person struct {
 	Roles    []string          `json:"roles"`
 	Channels map[string]string `json:"channels"`
+	// Emails holds, per mail connection, where the person's approval emails go. Nobody is ever looked up by it.
+	Emails   map[string]string `json:"emails,omitempty"`
 	Users    map[string]string `json:"users,omitempty"`
 	Operator bool              `json:"operator,omitempty"`
 	// PersonalData is the owner's mark for a subject's records; Operator never implies it.
@@ -124,6 +126,33 @@ func (d Directory) Holding(role string) map[string]map[string]string {
 	return found
 }
 
+// Mailbox is where one person's approval emails go, and the signed-in person they confirm a high-risk answer as: their
+// subject at the one issuer the file gives them, empty when it gives none or several.
+type Mailbox struct {
+	Address string
+	Person  string
+}
+
+// Mailboxes gives who a slot of an approval stands for, by name, each with their mailbox on a mail connection: the
+// person of that name, or everyone holding that role. A person with no address there is left out.
+func (d Directory) Mailboxes(slot, connection string) map[string]Mailbox {
+	found := map[string]Mailbox{}
+	for name, person := range d.People {
+		address := person.Emails[connection]
+		if address == "" || slot == "" || (name != slot && !slices.Contains(person.Roles, slot)) {
+			continue
+		}
+		box := Mailbox{Address: address}
+		for issuer, subject := range person.Users {
+			if len(person.Users) == 1 {
+				box.Person = issuer + "#" + subject
+			}
+		}
+		found[name] = box
+	}
+	return found
+}
+
 // File is the approvers file on disk, read again on each lookup. An empty path maps nobody.
 type File struct {
 	Path string
@@ -155,6 +184,12 @@ func (f File) Person(name string) (Identity, bool, error) {
 func (f File) Holding(role string) (map[string]map[string]string, error) {
 	directory, err := f.read()
 	return directory.Holding(role), err
+}
+
+// Mailboxes reads the file and gives who a slot stands for with their mailbox on a mail connection.
+func (f File) Mailboxes(slot, connection string) (map[string]Mailbox, error) {
+	directory, err := f.read()
+	return directory.Mailboxes(slot, connection), err
 }
 
 func (f File) read() (Directory, error) {

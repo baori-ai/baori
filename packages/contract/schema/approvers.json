@@ -3,7 +3,7 @@
   "$id": "https://baori.ai/schema/approvers.json",
   "x-baori-contract-version": "1.0.0",
   "title": "Baori approvers",
-  "description": "Who may answer an approval from a channel, compiled from config/approvers.ts by the build to .baori/approvers.json. Each person is keyed by the identity an approval slot or a role names, with the roles they hold and, per connection, the channel's own user id. A channel user id is matched exactly; it is never a display name or an email. The guard reads this document read-only.",
+  "description": "Who may answer an approval from a channel, compiled from config/approvers.ts by the build to .baori/approvers.json. Each person is keyed by the identity an approval slot or a role names, with the roles they hold and, per connection, the channel's own user id. A channel user id is matched exactly; it is never a display name or an email. An address under emails only says where an approval email goes, and nobody is matched by it. The guard reads this document read-only.",
   "type": "object",
   "required": ["format", "people"],
   "additionalProperties": false,
@@ -53,6 +53,18 @@
           "additionalProperties": {
             "type": "string",
             "pattern": "^([UW][A-Z0-9]+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+          }
+        },
+        "emails": {
+          "type": "object",
+          "description": "Per mail connection name, the address the person's approval emails go to. The answer comes back through the sealed link of that email alone, so an address never identifies anyone.",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 254,
+            "pattern": "^[^\\s@<>\",;]+@[^\\s@<>\",;]+$"
           }
         },
         "users": {
