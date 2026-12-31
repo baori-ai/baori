@@ -23,6 +23,7 @@ const FEATURE_FORM = '.github/ISSUE_TEMPLATE/feature_request.yml'
 const FORMS_CONFIG = '.github/ISSUE_TEMPLATE/config.yml'
 const PRIVATE_REPORTING = 'https://github.com/baori-ai/baori/security/advisories/new'
 const DISCUSSIONS = 'https://github.com/baori-ai/baori/discussions'
+const RELEASES = 'https://github.com/baori-ai/baori/releases'
 const TRACING_GUIDE = 'docs/instructions/telemetry/README.md'
 const MAINTAINER = '@HLasani'
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/u
@@ -118,7 +119,11 @@ void test('AC-5: the readme keeps the clone route for a version before 0.2.0', (
 
 void test('AC-6: the security policy gives one private route, a 72-hour acknowledgement and no address', () => {
   const policy = read(SECURITY)
-  assert.ok(policy.includes(PRIVATE_REPORTING), 'no link to private vulnerability reporting')
+  assert.deepEqual(
+    links(policy).filter((link) => /^[a-z]+:/u.test(link)),
+    [PRIVATE_REPORTING],
+    'the one route is not private vulnerability reporting',
+  )
   assert.match(policy, /72 hours/u)
   assert.match(policy, /Never put a vulnerability in a public issue/u)
   for (const file of [SECURITY, BUG_FORM, FEATURE_FORM, FORMS_CONFIG])
@@ -247,7 +252,10 @@ void test('AC-13: the changelog holds 0.2.0, then 0.1.1 of 17 December 2026, and
   const next = changelog.search(/^## 0\.2\.0\b/mu)
   const first = changelog.search(/^## 0\.1\.1, 17 December 2026$/mu)
   assert.ok(next >= 0 && first > next, 'the 0.2.0 section does not come before the 0.1.1 one')
-  assert.ok(changelog.includes('https://github.com/baori-ai/baori/releases'))
+  assert.ok(
+    links(changelog).some((link) => link === RELEASES),
+    'no link to the releases',
+  )
 })
 
 void test('AC-18: every front-door file is formatted as prettier formats it', async () => {
