@@ -3,17 +3,21 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import {
   appendFileSync,
+  cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { after, before, test } from 'node:test'
+import { pathToFileURL } from 'node:url'
 
 const root = join(import.meta.dirname, '..')
 const load = (path: string): Promise<unknown> => import(new URL(path, import.meta.url).href)
@@ -175,6 +179,51 @@ void test('AC-145: one slice fewer, or one that is not whole, fails and names th
   const { status, stderr } = run()
   assert.equal(status, 1)
   assert.match(stderr, /slice 1, 2 of 2 of framework/u)
+})
+
+interface Suite {
+  readonly testFiles: (workspace: string) => string[]
+  readonly runFiles: (workspace: string, files: readonly string[], raw: string) => number
+  readonly judge: (workspace: string, raw: string) => number
+}
+
+void test('AC-145: a file name or a folder with a space or a shell character is a name and never a command', async () => {
+  const odd = "odd name;touch escaped; $(touch escaped) `touch escaped` & 'q'.test.ts"
+  const from = join(scratch, "a checkout; $(touch escaped) & 'q'")
+  mkdirSync(from)
+  cpSync(join(root, 'scripts/coverage'), join(from, 'scripts/coverage'), { recursive: true })
+  symlinkSync(join(root, 'node_modules'), join(from, 'node_modules'))
+  const suite = (await import(
+    pathToFileURL(join(from, 'scripts/coverage/suite.mjs')).href
+  )) as Suite
+  const workspace = join(from, 'package')
+  for (const folder of ['src', 'test']) mkdirSync(join(workspace, folder), { recursive: true })
+  writeFileSync(
+    join(workspace, 'package.json'),
+    JSON.stringify({ type: 'module', scripts: { test: SCRIPT } }),
+  )
+  writeFileSync(join(workspace, 'src/size.ts'), SIZE)
+  writeFileSync(join(workspace, 'test', odd), TESTS['large.test.ts'])
+  const raw = join(workspace, 'raw')
+  const named = suite.testFiles(workspace)
+  assert.deepEqual(named, [`test/${odd}`])
+  assert.equal(suite.runFiles(workspace, named, raw), 0)
+  const { files } = readRaw(raw, workspace)
+  assert.ok(files.length > 0, 'the test of that name ran and left its coverage')
+  assert.equal(suite.judge(workspace, raw), 1, 'one file alone is under the floor')
+  assert.ok(countsIn(workspace).includes('LF:11'), 'its coverage was read and judged')
+  assert.ok(!existsSync(join(workspace, 'escaped')), 'nothing in a name ran')
+})
+
+void test('AC-145: a test script that needs a shell is refused by its words, not run in part', async () => {
+  const { runFiles } = (await load('../scripts/coverage/suite.mjs')) as Suite
+  const workspace = join(scratch, 'shell-script')
+  mkdirSync(workspace)
+  for (const extra of [' > out.txt', ' | cat', ' $HOME', ' ; true', " 'open", ' || true']) {
+    const scripts = { test: `${SCRIPT}${extra}` }
+    writeFileSync(join(workspace, 'package.json'), JSON.stringify({ scripts }))
+    assert.throws(() => runFiles(workspace, ['test/a.test.ts'], scratch), /needs a shell/u, extra)
+  }
 })
 
 void test('AC-145: a file under the floor fails the merged run as it fails the whole one', () => {
