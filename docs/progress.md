@@ -678,7 +678,7 @@ Change 01MB37BD0HW1KNX762YG2NNEKX. The rulings and their reasons are in `decisio
 - [x] B4, O4 and O5 say what is true (S01, S02).
 - [x] The medium debts of the list are ruled, with the compose proof of agent calls, a repeated write after a crash and a lost answer (S20, S21). Proved on the file store, Postgres and the Data API stand-in.
 - [x] The product faults the outside-in test found (S03 to S19).
-- [ ] Every CI job within 8 minutes: the long suites are cut into slices (S59, S60). Seen on this machine only; the owner reads the first run on GitHub.
+- [ ] Every CI job within 8 minutes: the long suites are cut into slices (S59, S60). Seen on this machine only; the owner reads the first run on GitHub. On 31 December 2026 the proofs of `cmd/deploy` took 795 seconds here, as one of them waits up to eleven minutes for the AWS emulator to fire a schedule.
 - [x] A list of the parts of each shipped program on the GitHub release (S62). Not proved: a real release upload.
 - [ ] S2, the five template runs: the runner is built (S64), the runs are not made.
 - [ ] The dependency pull requests 153 and 154: the owner merges or closes them.
