@@ -1,6 +1,7 @@
 package estimate
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
@@ -24,6 +25,14 @@ func TestAC40AC38TheEstimateThatPrinted3Point6033IsRoundedAndNamesUSEast1Prices(
 	estimate := Monthly(drivers.Scaling{Lanes: 1, MemoryMB: 1024})
 	if estimate.Monthly != 3.6 || estimate.Basis[0] != "x86 Lambda list prices in us-east-1 on 21 November 2026" {
 		t.Fatalf("the estimate is %+v", estimate)
+	}
+}
+
+func TestAnEstimateSaysThatLanesAreACapAndChangeNoPrice(t *testing.T) {
+	one, eight := Monthly(drivers.Scaling{Lanes: 1}), Monthly(drivers.Scaling{Lanes: 8})
+	said := "lanes cap how many calls run at once and add no cost"
+	if one.Monthly != eight.Monthly || !slices.Contains(eight.Basis, said) {
+		t.Fatalf("1 lane costs %v and 8 lanes %v, on the basis %q", one.Monthly, eight.Monthly, eight.Basis)
 	}
 }
 

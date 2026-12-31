@@ -25,6 +25,7 @@ const (
 	estimateCurrency       = "USD"
 	basisPricesLine        = "x86 Lambda list prices in us-east-1 on 21 November 2026"
 	basisNotIncludedLine   = "Aurora Serverless v2, S3 storage, API Gateway and data transfer are not included"
+	basisLanesLine         = "lanes cap how many calls run at once and add no cost"
 	basisAssumedCallsLines = " calls a month of "
 )
 
@@ -48,6 +49,7 @@ func Monthly(scaling drivers.Scaling) drivers.Estimate {
 			strconv.Itoa(scaling.Reserved) + " warm copies of " + strconv.Itoa(memory) + " MB all month",
 			strconv.Itoa(assumedCallsPerMonth) + basisAssumedCallsLines + strconv.Itoa(assumedSecondsPerCall) +
 				" seconds each, with two front desk writes per call",
+			basisLanesLine,
 			basisNotIncludedLine,
 		},
 	}
