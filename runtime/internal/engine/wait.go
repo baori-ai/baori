@@ -322,10 +322,13 @@ func (e *Engine) WaitDue(_ context.Context, name string) error {
 func (a acting) Expire(res store.StepResult, deadline time.Time) (bool, error) {
 	at := a.r.atPath(res.Path, res)
 	a.r.custom(at, events.NameWaitEnded, map[string]any{keyStep: refAt(at, res.Attempt), keyEvent: at.step.Event})
-	if text, ok := waitdue.HandOverText(at.step, a.r.run.ID, a.r.top.Agent, titleOf(at), deadline); ok {
+	text, hands := waitdue.HandOverText(at.step, a.r.run.ID, a.r.top.Agent, titleOf(at), deadline)
+	if hands {
 		a.r.tellTeam(at, at.step.Otherwise, text)
 	}
-	a.r.complete(at, waitdue.Expired(at.step, res, deadline))
+	expired := waitdue.Expired(at.step, res, deadline)
+	expired.HandedOver = hands
+	a.r.complete(at, expired)
 	return a.r.run.Status == store.RunWaiting, a.r.failed()
 }
 

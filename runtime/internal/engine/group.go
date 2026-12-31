@@ -312,11 +312,15 @@ func (w *writer) settledAgain(err error) bool {
 	return w.a.expired != nil && errors.Is(err, store.ErrSettled)
 }
 
-// stopFailed stops the run for a failed step whose line says what to do otherwise. A step whose ticket deadline passed
-// and whose line hands over tells the team first; other failing steps keep their hand-over behaviour.
+// stopFailed stops the run for a failed step whose line says what to do otherwise. A line that hands over tells the
+// team first, and the saved result keeps that, so a run read again after a resume tells nobody twice.
 func (r *runner) stopFailed(a at, res store.StepResult) flow {
-	if action := a.step.Otherwise; a.step.Slow && res.Expired && action.Action == plan.ActionHandOver && action.To != "" {
-		r.tellTeam(a, action, handover.Expired(r.run.ID, r.top.Agent, action.To, titleOf(a), slowtool.ExpiredBy(res)))
+	ended := handover.Ended{Run: r.run.ID, Agent: r.top.Agent, Title: titleOf(a)}
+	if text, hands := handover.Failed(a.step, res, ended); hands {
+		r.tellTeam(a, a.step.Otherwise, text)
+		told := res
+		told.HandedOver = true
+		r.save(a.path, told)
 	}
 	return flow{kind: flowStop, stoppedBy: ref(a), message: res.Error}
 }

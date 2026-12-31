@@ -115,12 +115,15 @@ func (d Directory) Person(name string) (Identity, bool) {
 	return Identity{Name: name, Roles: slices.Clone(person.Roles)}, true
 }
 
-// Holding gives each person who holds a role, by name, with their user id on each channel connection.
+// Holding gives each person who holds a role, by name, with their user id on each channel connection and
+// their address on each mail connection.
 func (d Directory) Holding(role string) map[string]map[string]string {
 	found := map[string]map[string]string{}
 	for name, person := range d.People {
 		if slices.Contains(person.Roles, role) {
-			found[name] = maps.Clone(person.Channels)
+			found[name] = map[string]string{}
+			maps.Copy(found[name], person.Channels)
+			maps.Copy(found[name], person.Emails)
 		}
 	}
 	return found

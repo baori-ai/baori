@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
+	"github.com/baori-ai/baori/runtime/internal/engine/handover"
 	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/keptline"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
@@ -200,6 +201,15 @@ func (r *runner) runGate(ctx context.Context, a at) store.StepResult {
 	action := stepplan.OtherwiseOrStop(a.step)
 	r.custom(a, events.NameGateStopped, map[string]any{keyStep: ref(a), "action": action})
 	return store.StepResult{Status: events.StatusStopped, Attempt: 1, StoppedBy: ref(a)}
+}
+
+// stopReason is what the plan says of the step that stopped the run, empty when it says nothing.
+func (r *runner) stopReason(stopped *events.StepRef) string {
+	if stopped == nil {
+		return ""
+	}
+	res, _ := r.result(stopped.Path)
+	return handover.Reason(r.stepAt(stopped.Path), res)
 }
 
 func (r *runner) runNotify(ctx context.Context, a at) store.StepResult {

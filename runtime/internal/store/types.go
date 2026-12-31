@@ -155,6 +155,8 @@ type StepResult struct {
 	Expired bool `json:"expired,omitempty"`
 	// Operation is the operation id of a slow write, kept so a retry after its ticket deadline goes under it again.
 	Operation string `json:"operation,omitempty"`
+	// HandedOver marks a failed step whose line handed the run to a team that was told.
+	HandedOver bool `json:"handedOver,omitempty"`
 }
 
 // WithPaths gives the step results kept by path, each carrying its path, which a result saved in memory does not.

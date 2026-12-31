@@ -267,6 +267,7 @@ func (r *runner) endWithOutcome(final flow, result any) {
 	status := store.RunCompleted
 	if final.kind == flowStop {
 		status, outcome.Outcome, outcome.StoppedBy = store.RunStopped, events.OutcomeStopped, final.stoppedBy
+		outcome.Reason = r.stopReason(final.stoppedBy)
 	}
 	if final.kind == flowFail {
 		status, outcome.Outcome = store.RunFailed, events.OutcomeFailed

@@ -1264,11 +1264,15 @@ export interface RunFinished {
     [k: string]: unknown
   }
   stoppedBy?: StepRef
+  /**
+   * Why the run stopped, as the flow says with .orStop(reason) on the line of that step. Absent when it says nothing.
+   */
+  reason?: string
   cost?: Cost
   durationMs?: number
 }
 /**
- * The gate or approval that stopped the run.
+ * The step that stopped the run: a gate, an approval or a step that failed.
  */
 export interface StepRef {
   id: string

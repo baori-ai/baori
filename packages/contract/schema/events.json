@@ -230,7 +230,12 @@
         },
         "stoppedBy": {
           "$ref": "#/$defs/stepRef",
-          "description": "The gate or approval that stopped the run."
+          "description": "The step that stopped the run: a gate, an approval or a step that failed."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why the run stopped, as the flow says with .orStop(reason) on the line of that step. Absent when it says nothing."
         },
         "cost": {
           "$ref": "#/$defs/cost"

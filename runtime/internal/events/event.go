@@ -45,6 +45,8 @@ type Event struct {
 	Outcome   string   `json:"outcome,omitempty"`
 	Result    any      `json:"result,omitempty"`
 	StoppedBy *StepRef `json:"stoppedBy,omitempty"`
+	// Reason is why RUN_FINISHED says the run stopped, as the plan's orStop words it.
+	Reason string `json:"reason,omitempty"`
 
 	Agent   string `json:"agent,omitempty"`
 	Version string `json:"version,omitempty"`
