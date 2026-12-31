@@ -55,7 +55,7 @@ void test('AC-1: the readme says what is released and no longer that nothing is'
   assert.doesNotMatch(readme, /Nothing here is released yet/u)
   const status = section(readme, 'Status')
   assert.match(status, /0\.1\.1 is on npm/u)
-  assert.match(status, /0\.1\.2, the next release, is the first with a public install that works/u)
+  assert.match(status, /0\.2\.0, the next release, is the first with a public install that works/u)
   assert.match(status, /`npm view baori version`/u)
 })
 
@@ -110,7 +110,7 @@ void test('AC-4: every relative link of the front door resolves to a file', () =
     assert.ok(links(readme).includes(linked), `the readme does not link ${linked}`)
 })
 
-void test('AC-5: the readme keeps the clone route for a version before 0.1.2', () => {
+void test('AC-5: the readme keeps the clone route for a version before 0.2.0', () => {
   const readme = read(README)
   assert.match(readme, /^#{2,3} Try it from a clone$/mu)
   assert.ok(section(readme, 'Install').includes('(#try-it-from-a-clone)'))
@@ -242,11 +242,11 @@ void test('AC-12: the pull request template asks What, Why, How verified, Risk a
   assert.match(template, /^Closes #$/mu)
 })
 
-void test('AC-13: the changelog holds 0.1.2, then 0.1.1 of 17 December 2026, and points to the releases', () => {
+void test('AC-13: the changelog holds 0.2.0, then 0.1.1 of 17 December 2026, and points to the releases', () => {
   const changelog = read(CHANGELOG)
-  const next = changelog.search(/^## 0\.1\.2\b/mu)
+  const next = changelog.search(/^## 0\.2\.0\b/mu)
   const first = changelog.search(/^## 0\.1\.1, 17 December 2026$/mu)
-  assert.ok(next >= 0 && first > next, 'the 0.1.2 section does not come before the 0.1.1 one')
+  assert.ok(next >= 0 && first > next, 'the 0.2.0 section does not come before the 0.1.1 one')
   assert.ok(changelog.includes('https://github.com/baori-ai/baori/releases'))
 })
 

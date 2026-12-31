@@ -37,7 +37,7 @@ Settings and tooling to put in place as CI, GitHub and releases are set up. Thes
 
 ## Release
 
-- [x] Release notes without changesets: the `v<version>` tag sets the version. `CHANGELOG.md` holds 0.1.1 and 0.1.2 by hand. After each `npm-release`, `.github/workflows/release-notes.yml` writes the GitHub release of the tag with notes generated from the merged pull requests, and leaves a release that exists as it is.
+- [x] Release notes without changesets: the `v<version>` tag sets the version. `CHANGELOG.md` holds 0.1.1 and 0.2.0 by hand. After each `npm-release`, `.github/workflows/release-notes.yml` writes the GitHub release of the tag with notes generated from the merged pull requests, and leaves a release that exists as it is.
 - [x] npm trusted publishing (OIDC) with provenance; no long-lived npm token; publishing only from a `v<semver>` tag in CI. `.github/workflows/npm-release.yml` publishes every public package from a `v*` tag in the `npm-publish` environment, at the version of the tag. The repository files of `@baori/contract`, `@baori/view` and `@baori/tokens` stay at `1.0.0` before launch; their npm copy carries the version of the release. Before it publishes, the workflow runs the checks of `checks.yml` on the tagged commit as parallel slices (the workspaces, the framework in four, the view, the tooling in eight and the Go runtime in two), each about ten minutes, behind one `verify` job that `publish` needs. It also needs the `pack` job, which makes the tarballs, and the clean-machine jobs, which install and walk those tarballs on Linux and macOS. After the release `after-release.yml` runs the same walk against npm.
 - [x] The `npm-publish` GitHub environment, with a required reviewer.
 - [ ] The seven new npm names and their trusted publishers: [the owner's steps](#the-public-install-the-owners-steps).
@@ -129,15 +129,15 @@ Do these in this order. None asks you to edit, build or commit anything. Do step
    - Expect: `gh api repos/baori-ai/baori/rulesets --jq '.[] | [.name, .target, .enforcement] | @tsv'` shows `Only the owner makes release tags`, `tag`, `active`. The number 66885940 is the GitHub user `HLasani`, the only one who may then make these tags. An administrator of the repository can still edit or remove the ruleset, so keep that list short.
    - If the owner changes: open the ruleset under Settings, Rules, Rulesets, and put the new owner in its bypass list in place of `HLasani`.
    - If not: an answer 403 or 404 means that `gh` is signed in as somebody else: run `gh auth login` as the owner. An answer 422 names the field it refuses; send it to the developer and go on with step 5.
-5. **Tag the release, straight after step 3.**
-   - Do: `git switch main && git pull && git tag v0.1.2 && git push origin v0.1.2`.
-   - Expect: `gh run list --repo baori-ai/baori --workflow npm-release.yml --limit 1` shows a run for `v0.1.2`.
+5. **Tag the release, straight after step 3.** The tag is the version in `packages/baori/package.json` on `main`, which is 0.2.0 now; a tag of another version is refused. Tag after the pull request of the development items is merged, or 0.2.0 goes out without them.
+   - Do: `git switch main && git pull && git tag v0.2.0 && git push origin v0.2.0`.
+   - Expect: `gh run list --repo baori-ai/baori --workflow npm-release.yml --limit 1` shows a run for `v0.2.0`.
    - If not: "the tag already exists" means it was pushed before; look at its run.
 6. **Approve the publish.** Wait until `verify`, `pack`, `clean-machine` and `clean-machine-macos` are green in that run.
    - If one of these four is red or was skipped: do not approve. This run has published nothing; npm holds only the seven placeholders of step 3. Run `gh run rerun <run id> --failed --repo baori-ai/baori` once. If a job is red again, send its name and the run to the developer and stop here. Until a release is out, `npm install baori@0.1.1` ends without an error, but `baori` does not work.
    - Do: open the run with `gh run view --repo baori-ai/baori --web <run id>`, choose Review deployments, `npm-publish`, Approve.
-   - Expect: `publish` ends green, and `npm view baori version` and `npm view create-baori version` both say `0.1.2`. The `after-release` workflow then starts by itself and ends green on Linux and macOS.
-   - If not: a red `publish` names what it refused and has published nothing that is wrong. Choose "Re-run failed jobs"; it skips what npm already holds with the same content. When `after-release` says "not on npm yet", run it again later with `gh workflow run after-release.yml --repo baori-ai/baori -f version=0.1.2`. When it says "broken", send its last line to the developer.
+   - Expect: `publish` ends green, and `npm view baori version` and `npm view create-baori version` both say `0.2.0`. The `after-release` workflow then starts by itself and ends green on Linux and macOS.
+   - If not: a red `publish` names what it refused and has published nothing that is wrong. Choose "Re-run failed jobs"; it skips what npm already holds with the same content. When `after-release` says "not on npm yet", run it again later with `gh workflow run after-release.yml --repo baori-ai/baori -f version=0.2.0`. When it says "broken", send its last line to the developer.
 
 **When a release turns out bad.** Publish a new version. Until it is there, move `latest` back by hand on your own machine, for `baori` and for `create-baori`: `npm dist-tag add baori@<the good version> latest`. No workflow or script moves a tag.
 

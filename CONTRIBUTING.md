@@ -56,7 +56,7 @@ No check enforces the sign-off yet. Please add it anyway.
 
 Contributors never publish. All packages move at one version.
 
-1. The owner pushes a `v<version>` tag, such as `v0.1.2`, on a commit of `main`.
+1. The owner pushes a `v<version>` tag, such as `v0.2.0`, on a commit of `main`.
 2. `.github/workflows/npm-release.yml` checks that commit, packs the tarballs, and walks them on clean Linux and macOS machines. It then publishes from the `npm-publish` environment with npm trusted publishing: OIDC, with no token.
 3. `.github/workflows/after-release.yml` then installs the release from npm and checks its provenance.
 4. `.github/workflows/release-notes.yml` writes the GitHub release notes from the pull requests merged since the previous `v<version>` tag, so `contract-v*` releases never set the range.

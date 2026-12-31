@@ -38,7 +38,7 @@ Runtime values are checked on one shared, cached Ajv, and a schema from outside 
 Every schema carries `x-baori-contract-version` 1.0.0, recorded with its sha256 in `schema-versions.json`. The
 release, trust policy, source upload, state, case and receipt schemas, the `protocol/*` schemas, closed writer and
 open reader schemas, and a conformance kit give Egret one source. `@baori/contract/signing` signs and checks DSSE
-envelopes (ECDSA P-256, RSA-2048, offline keyless Sigstore) and refuses a compact JWS. Its signer contract (`Signer`, `signEnvelopeWith`) lets release code sign through the laptop test key or the external presence helper without ever holding a key path or key bytes, one signature per signer over the same PAE bytes. The laptop files of the Egret chain (case test, attack library, signer helper, project, people map and the fingerprint-only `erase-request`) have internal schemas and conformance kits of their own. From 0.1.2 on, the npm
+envelopes (ECDSA P-256, RSA-2048, offline keyless Sigstore) and refuses a compact JWS. Its signer contract (`Signer`, `signEnvelopeWith`) lets release code sign through the laptop test key or the external presence helper without ever holding a key path or key bytes, one signature per signer over the same PAE bytes. The laptop files of the Egret chain (case test, attack library, signer helper, project, people map and the fingerprint-only `erase-request`) have internal schemas and conformance kits of their own. From 0.2.0 on, the npm
 release workflow publishes the package as `@baori/contract` with provenance on a `v<version>` tag, at the version of
 that release, and a `contract-v<version>`
 tag packs the tarballs and publishes them as an OCI artifact on GHCR, pinned in `pins.json`. See

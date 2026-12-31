@@ -5717,3 +5717,12 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Cost, us and customers:_ a Go run in CI for a change of that one page.
   - _Ease of use:_ none.
   - _Security, us and customers:_ a policy that no longer matches the command cannot pass unseen.
+
+### The version this change ships in (change 01MB37BD0HW1KNX762YG2NNEKX)
+
+- **The development items ship in 0.2.0, and there is no 0.1.2 (builder).** The chain moved `main` to 0.2.0 with Paqad 1.137.0 before 0.1.2 was tagged. 0.2.0 is neither tagged nor on npm, so the changelog's open section now carries that number, and the packages, the lock file and the connector listing are at it. If the owner tags `v0.2.0` before this change is merged, these entries move to a new section for the version after it.
+  - _Scalability:_ none.
+  - _Maintenance:_ one number everywhere, the one the release workflow holds the tag to.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ people meet one next release, not two.
+  - _Security, us and customers:_ none.
