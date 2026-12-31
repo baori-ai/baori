@@ -8,6 +8,7 @@ import { checkCaseFile, type CaseFile } from '@baori/contract'
 
 import { newCaseId } from '../../case/new-id.js'
 import { evalFolderOf } from '../../case-test/evals/eval-cases.js'
+import { fitSchema } from '../../case-test/evals/fit-schema.js'
 import { scrubInput } from '../../case-test/evals/scrub-input.js'
 import { badFlag } from '../../errors/cli.js'
 import { captureRefused, evalUnknownAgent } from '../../errors/make/evals.js'
@@ -94,14 +95,27 @@ function schemaOf(id: string, { plan }: RunAnswer): Record<string, unknown> {
   )
 }
 
-/** The scrubbed case of a failed run, checked and scanned once more as every saved case is. */
-function caseOf(flags: CaptureFlags, answer: RunAnswer, seams: CaseAddSeams): CaseFile {
+interface Captured {
+  readonly file: CaseFile
+  /** The fields of the input a person fills in, each with what its schema wants. */
+  readonly left: readonly string[]
+}
+
+/**
+ * The scrubbed case of a failed run, scanned once more as every saved case is and checked. The scan comes before the
+ * made-up values are made to fit, as it cannot know that a sample address is nobody's.
+ */
+function caseOf(flags: CaptureFlags, answer: RunAnswer, seams: CaseAddSeams): Captured {
   const { agent } = answer.run
-  const { input, replaced } = scrubInput(
+  const schema = schemaOf(flags.run, answer)
+  const { input: clean, replaced } = scrubInput(
     failedInput(flags.run, answer),
-    schemaOf(flags.run, answer),
+    schema,
     seams.scanner,
   )
+  const { kinds } = seams.scanner(stringify({ agent, input: clean }, { lineWidth: 0 }))
+  if (kinds.length > 0) throw caseScanFailed(kinds)
+  const { input, left } = fitSchema(clean, schema)
   const now = seams.clock()
   const stamp = now.toISOString().replace(/\.\d+Z$/u, 'Z')
   const checked = checkCaseFile({
@@ -121,9 +135,7 @@ function caseOf(flags: CaptureFlags, answer: RunAnswer, seams: CaseAddSeams): Ca
       `gives no valid case (${checked.problems[0]?.message ?? ''})`,
       'Write a case for it with baori make:eval.',
     )
-  const { kinds } = seams.scanner(stringify({ agent, input }, { lineWidth: 0 }))
-  if (kinds.length > 0) throw caseScanFailed(kinds)
-  return checked.value
+  return { file: checked.value, left }
 }
 
 /**
@@ -148,13 +160,16 @@ export async function evalCaptureCommand(
       `was captured before, in ${file}`,
       'Edit that case, or remove it to capture the run again.',
     )
-  const text = stringify(caseOf(flags, answer, seams), { lineWidth: 0 })
+  const { file: captured, left } = caseOf(flags, answer, seams)
+  const text = stringify(captured, { lineWidth: 0 })
   writeNew(io.cwd, { command: 'eval:capture', files: { [file]: text } })
   io.out(`Wrote ${file}`)
   io.out('Before you commit it, check:')
   io.out('  1. No name of a real person or company is left in the input. Baori cannot find names.')
   io.out('  2. The input still shows what went wrong; its personal values are made up now.')
   io.out('  3. expected says what should have happened, such as refused: true.')
+  if (left.length > 0)
+    io.out(`  4. No made-up value fits these fields. Fill them in: ${left.join('; ')}.`)
   io.out(`Next: npx baori test --evals --agent ${agent}`)
   return 0
 }

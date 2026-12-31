@@ -179,3 +179,28 @@ void test('AC-130: a run that failed on the real guard is captured, and its case
     assert.equal(await main([...live, '--agent', AGENT], measured), 1, measured.errors.join('\n'))
     assert.match(measured.lines.join('\n'), /passed 0 of 3 tries\.[^]*A run cost 0/u)
   }))
+
+void test('AC-130: a captured email fits its field again, and a field no made-up value fits is named', () =>
+  withAgent(async (root) => {
+    const personal = { type: 'string', dataClass: 'personal' }
+    const vat = { ...personal, pattern: '^NL[0-9]{9}B[0-9]{2}$' }
+    const properties = { email: { ...personal, format: 'email' }, vat }
+    const run = {
+      agent: AGENT,
+      status: 'failed',
+      input: { email: 'femke@visser.nl', vat: 'NL001234567B01' },
+    }
+    await withRuns(
+      { R1: { run, plan: { input: { type: 'object', properties } } } },
+      async (url) => {
+        const io = keep(root)
+        assert.equal(await main(['eval:capture', 'R1', '--url', url], io), 0, io.errors.join('\n'))
+        const text = readFileSync(join(root, `evals/${AGENT}/run-R1.yaml`), 'utf8')
+        assert.match(text, /email: made\.up@example\.com\n {2}vat: made up/u)
+        assert.match(
+          io.lines.join('\n'),
+          /4\. No made-up value fits these fields\. Fill them in: \/vat must match pattern/u,
+        )
+      },
+    )
+  }))

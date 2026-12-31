@@ -9,7 +9,7 @@ export * from './event-types.js'
 export * from './settings/index.js'
 export * from './controls/controls.js'
 export * from './schemas.js'
-export { checkValue } from './check-value.js'
+export { checkValue, everyProblem } from './check-value.js'
 export {
   outsideSchemaRefusal,
   OUTSIDE_SCHEMA_MAX_BYTES,

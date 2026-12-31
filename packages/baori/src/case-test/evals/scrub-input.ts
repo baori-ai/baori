@@ -1,6 +1,6 @@
 /**
  * The scrub of a captured run's input. A value of a personal or secret field goes as a whole, wherever it stands,
- * and what the scrub detectors find in any other text goes too. The shape stays, so the case still fits the agent.
+ * and what the scrub detectors find in any other text goes too. The shape stays; fit-schema.ts makes the values fit.
  */
 import type { ScanCount, ScanKind, Scanner } from '../../seams/scrub.js'
 
