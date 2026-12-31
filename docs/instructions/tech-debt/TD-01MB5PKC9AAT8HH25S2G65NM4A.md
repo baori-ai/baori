@@ -21,8 +21,6 @@ closed_reason: null
 
 ## What
 
-## What
-
 A person who presses Stop, or Cancel on a held run, ends a run that is parked on a write with no known outcome. The table of the controls says so ("Cancelled, with a reason"), and the event names the control. After that the run is final, so the write is no longer listed under the open writes and nobody is asked whether it happened. `acting.End` in `runtime/internal/engine/engine.go`, called from `control.Acting.Move`.
 
 Found by reading, while going through every place that ends a run while a write may be open. All other places now park the run first.
