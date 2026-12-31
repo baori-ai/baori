@@ -143,7 +143,7 @@ const MEASURES = [
 const SANDBOX = 'runtime/internal/drivers/aws/sandbox'
 
 // @obligation AC-149
-void test('AC-149: with no AWS account every measurement test compiles and skips by its name', () => {
+void test('AC-149: with no AWS account every measurement test compiles and says by its name that it is off', () => {
   const source = readFileSync(join(root, SANDBOX, 'measure_test.go'), 'utf8')
   assert.ok(source.startsWith('//go:build awssandbox\n'))
   const written = [...source.matchAll(/^func (Test\w+)\(/gmu)].map(([, name]) => name)
@@ -158,9 +158,8 @@ void test('AC-149: with no AWS account every measurement test compiles and skips
   )
   assert.equal(ran.status, 0, ran.stdout + ran.stderr)
   for (const name of MEASURES) {
-    assert.ok(ran.stdout.includes(`--- SKIP: ${name} `), `${name} did not skip`)
     assert.ok(
-      ran.stdout.includes(`${name} needs a sandbox account: BAORI_AWS_SANDBOX_ACCOUNT is not set`),
+      ran.stdout.includes(`${name} is off and measured nothing: set BAORI_AWS_SANDBOX_ACCOUNT`),
     )
   }
 })

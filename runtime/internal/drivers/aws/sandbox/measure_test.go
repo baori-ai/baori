@@ -28,16 +28,17 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/dataapi"
 )
 
-// The measures that take many samples or need days. Each skips by name with no sandbox account, and once an account is
-// set every other setting is required, so a wrong setup fails and does not pass as a skip.
+// The measures that take many samples or need days. With no sandbox account each says by its name that it is off and
+// ends, as the other live checks do. Once an account is set every other setting is required, so a wrong setup fails.
 
-// measuring skips the test when no sandbox account is set, and otherwise is configured.
-func measuring(t *testing.T, keys ...string) sandbox {
+// measuring is configured when a sandbox account is set, and otherwise says that this measure is off.
+func measuring(t *testing.T, keys ...string) (s sandbox, on bool) {
 	t.Helper()
 	if os.Getenv(aws.SandboxKey) == "" {
-		t.Skip(t.Name() + " needs a sandbox account: " + aws.SandboxKey + " is not set, so nothing was measured")
+		t.Logf("%s is off and measured nothing: set %s to a sandbox account", t.Name(), aws.SandboxKey)
+		return sandbox{}, false
 	}
-	return configured(t, keys...)
+	return configured(t, keys...), true
 }
 
 // The sizes of the Data API search: from one byte to past what AWS documents for a statement and an answer.
@@ -57,7 +58,10 @@ func tooLarge(err error) bool {
 
 // The Data API limits: the largest statement parameter it takes and the largest answer it gives.
 func TestSandboxDataAPILimits(t *testing.T) {
-	s := measuring(t, keyCluster, keySecret)
+	s, on := measuring(t, keyCluster, keySecret)
+	if !on {
+		return
+	}
 	client := s.client(dataapi.Service)
 	ask := func(sql, text string) (bool, error) {
 		in := map[string]any{
@@ -103,7 +107,10 @@ func (c *counted) RoundTrip(r *http.Request) (*http.Response, error) {
 // The cost of a run on the Data API: how many calls the store makes for one run of runSteps steps, to be priced with
 // the account's own bill. The model, the function and the cluster's capacity are not in it.
 func TestSandboxDataAPICallsPerRun(t *testing.T) {
-	s := measuring(t, keyCluster, keySecret)
+	s, on := measuring(t, keyCluster, keySecret)
+	if !on {
+		return
+	}
 	count := &counted{}
 	admin := sql.OpenDB(dataapi.NewConnector(s.dataAPI("postgres")))
 	t.Cleanup(func() { _ = admin.Close() })
@@ -133,6 +140,16 @@ func TestSandboxDataAPICallsPerRun(t *testing.T) {
 	}
 	t.Logf("A9 real-AWS Data API: %d calls and %d billed parts for the store of one run of %d steps",
 		count.calls.Load(), count.parts.Load(), runSteps)
+}
+
+// pause waits, and ends the test when its context does.
+func pause(t *testing.T, how time.Duration) {
+	t.Helper()
+	select {
+	case <-t.Context().Done():
+		t.Fatal("the test ended while it waited")
+	case <-time.After(how):
+	}
 }
 
 // wave sends copies calls at once, so each needs a copy of its own, and gives how long each took.
@@ -165,7 +182,10 @@ const (
 // A1 over many samples: after one call that prepares the new version, a wave of calls at once meets no free copy, so
 // each starts one, and the waves after it find those copies warm.
 func TestSandboxColdAndWarmPercentiles(t *testing.T) {
-	s := measuring(t, deploying()...)
+	s, on := measuring(t, deploying()...)
+	if !on {
+		return
+	}
 	made, environment := s.deployed(t)
 	first := wave(t, made, environment, 1)
 	cold := wave(t, made, environment, waveCopies)
@@ -180,7 +200,10 @@ func TestSandboxColdAndWarmPercentiles(t *testing.T) {
 // A3 under load: provisioned copies are kept ready, then as many calls as copies and three times as many come at once.
 func TestSandboxWarmCopiesUnderLoad(t *testing.T) {
 	const ready = 5
-	s := measuring(t, deploying()...)
+	s, on := measuring(t, deploying()...)
+	if !on {
+		return
+	}
 	made, environment := s.deployed(t)
 	started := time.Now()
 	if err := made.ApplyScaling(t.Context(), environment, drivers.Scaling{Lanes: 4 * ready, Reserved: ready}); err != nil {
@@ -191,7 +214,7 @@ func TestSandboxWarmCopiesUnderLoad(t *testing.T) {
 		if time.Since(started) > 10*time.Minute {
 			t.Fatalf("the provisioned copies are %q after ten minutes", status)
 		}
-		time.Sleep(5 * time.Second)
+		pause(t, 5*time.Second)
 		var got struct{ Status string }
 		if err := s.client("lambda").REST(t.Context(), http.MethodGet, path, url.Values{"Qualifier": {"live"}}, nil,
 			&got); err != nil {
@@ -213,7 +236,10 @@ type kept struct {
 // A5: how long after its due time an object goes. Each run writes one object that lives a day and a note that stays,
 // then looks at the objects of the last ten days, so the number needs a run on each of several days.
 func TestSandboxObjectExpiry(t *testing.T) {
-	s := measuring(t)
+	s, on := measuring(t)
+	if !on {
+		return
+	}
 	client := s.client(s3.Service)
 	name := "baori-sandbox-lifecycle-" + s.account
 	rule := []s3.Rule{{ID: "sandbox-timing", Prefix: "timing/", ExpireDays: 1}}
@@ -256,7 +282,10 @@ const (
 // A7 for a repeating schedule, due at each even minute: how late each start of the function is after its due time, read
 // from the START lines of its log group, as nothing else calls it.
 func TestSandboxCronLateness(t *testing.T) {
-	s := measuring(t, deploying()...)
+	s, on := measuring(t, deploying()...)
+	if !on {
+		return
+	}
 	made, environment := s.deployed(t)
 	first := time.Now().Add(cronEvery).UTC().Truncate(cronEvery)
 	if err := made.Schedule(t.Context(), environment, drivers.Wake{
@@ -264,7 +293,7 @@ func TestSandboxCronLateness(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(time.Until(first.Add(cronTimes * cronEvery)))
+	pause(t, time.Until(first.Add(cronTimes*cronEvery)))
 	var read struct {
 		Events []struct {
 			Timestamp int64 `json:"timestamp"`

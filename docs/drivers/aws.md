@@ -878,10 +878,11 @@ AWS: not yet, no sandbox account has run it since the bootstrap could stream.
 
 ### Measures over many samples
 
-These measures are in `runtime/internal/drivers/aws/sandbox/measure_test.go`, under the `awssandbox` tag. With no sandbox
-account each one skips by its name; with an account every other setting is required. No number from them is known, so
-none is given here. How they are counted is tested without AWS: a percentile is the nearest rank, so it is always a time
-that was measured, and a schedule's lateness takes the first start after each due time, not a delivery tried again.
+These measures are in `runtime/internal/drivers/aws/sandbox/measure_test.go`, under the `awssandbox` tag. With no
+sandbox account each one says by its name that it is off and measures nothing; with an account every other setting is
+required. No number from them is known, so none is given here. How they are counted is tested without AWS: a
+percentile is the nearest rank, so it is always a time that was measured, and a schedule's lateness takes the first
+start after each due time, not a delivery tried again.
 
 | Measure                                                                                                                   | Sandbox test                        | State              |
 | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------ |
