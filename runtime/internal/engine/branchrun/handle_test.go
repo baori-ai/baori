@@ -171,16 +171,22 @@ func TestABranchThatEndedWhileItsLeaseWasTakenIsNotDriven(t *testing.T) {
 }
 
 func TestAJoinThatCannotReadOrClaimTheGroupReportsIt(t *testing.T) {
-	cases := map[string]*endingStore{
-		"a group read that failed": {fail: errFailing},
-		"a claim that failed":      {group: store.StepResult{Status: store.StepRunning}, claims: errFailing},
+	cases := map[string]struct {
+		ending *endingStore
+		nexts  int
+	}{
+		"a group read that failed": {&endingStore{fail: errFailing}, 1},
+		"a claim that failed": {&endingStore{
+			group: store.StepResult{Status: store.StepRunning}, claims: errFailing,
+		}, 0},
 	}
-	for name, ending := range cases {
+	for name, tc := range cases {
+		ending := tc.ending
 		r := newRun(&invoker{}, read("b0"), read("b1"))
 		ending.Store = r.arms.Store
 		ending.running.Store(2)
 		r.arms.Store = ending
-		if err := handle(t, r, 0); !errors.Is(err, errFailing) || r.nexts != 0 {
+		if err := handle(t, r, 0); !errors.Is(err, errFailing) || r.nexts != tc.nexts {
 			t.Errorf("%s gave %v and armed %d continue wakes", name, err, r.nexts)
 		}
 	}

@@ -52,6 +52,12 @@ func (b branching) Away() flow {
 	return flow{kind: flowPause, status: store.RunRunning, message: branchrun.AwayMarker}
 }
 
+// Unread leaves the group to the next invocation, which reads the ends of its branches again.
+func (b branching) Unread(ctx context.Context, err error) flow {
+	b.r.e.failedLater(b.r.run.ID, siblingsUnread, err)
+	return b.r.boundary(ctx, b.a).Ended(splitForTime())
+}
+
 func (b branching) Settle(ctx context.Context, i int, outcome flow, work *listening.Siblings) flow {
 	return b.r.untilSiblingsEnd(ctx, b.child(i), outcome, work)
 }
@@ -129,12 +135,41 @@ func (r *runner) parallelFrame(a at) frame {
 func (r *runner) boundary(ctx context.Context, a at) *groupsplit.Boundary[flow] {
 	options := groupsplit.Options[flow]{
 		End: r.e.options.InvocationEnd, Now: r.e.options.Clock.Now, Arm: r.continueNext, Top: r.top, Path: a.path,
-		Split: flow{kind: flowPause, status: store.RunRunning, message: groupsplit.Marker},
+		Split: splitForTime(),
 	}
 	if w := branchrun.WatchOf(ctx); w != nil {
-		options.Stopped, options.Stop = w.Ended, flow{kind: flowFail, cutOff: true, message: branchrun.StoppedBySibling}
+		options.Stop = flow{kind: flowFail, cutOff: true, message: branchrun.StoppedBySibling}
+		options.Stopped = func() (bool, error) { return r.siblingsRead(w.Ended()) }
 	}
 	return groupsplit.New(options)
+}
+
+// splitForTime pauses the run to go on in the next invocation.
+func splitForTime() flow {
+	return flow{kind: flowPause, status: store.RunRunning, message: groupsplit.Marker}
+}
+
+// siblingsUnread is what is logged when a group goes on in the next invocation, as it cannot tell yet what its branches
+// did.
+const siblingsUnread = "a parallel group goes on later, as the ends of its branches cannot be read"
+
+// siblingsRead passes on whether a sibling ended the group, logging a read that failed.
+func (r *runner) siblingsRead(ended bool, err error) (bool, error) {
+	r.e.failedLater(r.run.ID, siblingsUnread, err)
+	return ended, err
+}
+
+// siblingStop is what a branch gives at a child boundary once a sibling ended its group, or while that cannot be read;
+// nothing when it goes on.
+func (r *runner) siblingStop(ctx context.Context) flow {
+	ended, err := r.siblingsRead(branchrun.Stopped(ctx))
+	switch {
+	case ended:
+		return flow{kind: flowFail, cutOff: true, message: branchrun.StoppedBySibling}
+	case err != nil:
+		return splitForTime()
+	}
+	return flow{}
 }
 
 // restoreSteps puts back the keys the children of a failed group left, at any depth, from their saved results.

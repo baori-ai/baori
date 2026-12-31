@@ -29,7 +29,7 @@ type Driven interface {
 // invocation, open loading the run the wake names. It refuses a wake naming a run or group this workspace does not run
 // away. A branch with a saved end, or one another invocation holds the lease of, as a duplicate async delivery finds
 // it, changes nothing. A branch that ends joins the group: the last to end arms the continue wake. A branch that split
-// for time is started again.
+// for time is started again. One whose end cannot be read is not driven: its check wakes it again.
 func Handle[R Driven](ctx context.Context, name string, open func(runID string) (R, error)) error {
 	r, g, index, err := branchOf(name, open)
 	if err != nil || stepplan.Final(r.Record().Status) {
@@ -38,16 +38,19 @@ func Handle[R Driven](ctx context.Context, name string, open func(runID string) 
 	path := plan.Join(g.path, g.step.Steps[index].ID)
 	key := wakes.BranchKey{Run: r.Record().ID, Group: g.path, Branch: index}
 	arms := r.Arms()
-	if Ended(r, path) || arms.inParent(key) {
+	if ended, err := Ended(r, path); ended || err != nil {
+		return arms.later(ctx, key, err)
+	}
+	if arms.inParent(key) {
 		return nil
 	}
 	driving, release, taken := arms.take(ctx, name)
 	if !taken {
 		return nil
 	}
-	if Ended(r, path) {
+	if ended, err := Ended(r, path); ended || err != nil {
 		release()
-		return nil
+		return arms.later(ctx, key, err)
 	}
 	arms.check(ctx, key)
 	defer r.Drop(ctx)
@@ -63,7 +66,11 @@ func driven(ctx context.Context, r Driven, g group, focused *Focus) error {
 	if err := r.Failed(); err != nil {
 		return err
 	}
-	if Ended(r, plan.Join(g.path, g.step.Steps[focused.Index].ID)) {
+	ended, err := Ended(r, plan.Join(g.path, g.step.Steps[focused.Index].ID))
+	if err != nil {
+		return err
+	}
+	if ended {
 		return join(r, g)
 	}
 	if focused.Reached && focused.Again {
@@ -95,16 +102,21 @@ func branchOf[R Driven](name string, open func(runID string) (R, error)) (R, gro
 }
 
 // join runs, under the run's lock, once a branch in its own invocation ended: when the group has not ended and every
-// away branch has a saved end, the one claim of the group that wins arms exactly one continue wake.
+// away branch has a saved end, the one claim of the group that wins arms exactly one continue wake. When that
+// cannot be read this may be the last branch, so the run is woken all the same and its group reads the ends again.
 func join(r Driven, g group) error {
 	defer r.Lock()()
 	arms := r.Arms()
 	saved, err := arms.Store.Step(r.Record().ID, g.path)
-	if err != nil {
-		return err
+	ended := false
+	if err == nil && saved.Status == store.StepRunning {
+		ended, err = awayEnded(r, g)
 	}
-	if saved.Status != store.StepRunning || !awayEnded(r, g) {
-		return nil
+	if err != nil {
+		r.Next()
+	}
+	if !ended {
+		return err
 	}
 	won, err := arms.Store.ClaimUnique(claimJoined, []string{r.Record().ID, g.path}, "join_"+arms.IDs.Hex(8))
 	if err != nil || !won {

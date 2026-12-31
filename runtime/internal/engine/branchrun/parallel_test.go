@@ -8,6 +8,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/wakes/wakestest"
 )
 
@@ -62,11 +63,51 @@ func TestAGroupWhoseAwayBranchEndedMeanwhileSettlesItAndJoins(t *testing.T) {
 	}
 }
 
+// sentAway sends the branches of a group away and gives which went.
+func sentAway(t *testing.T, g *fakeGroup) []bool {
+	t.Helper()
+	away, err := branchrun.SendAway(context.Background(), g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return away
+}
+
+// unread is a store that cannot read the saved end of a step once so many reads were answered.
+type unread struct {
+	branchrun.Store
+	answered int
+}
+
+func (s *unread) Step(runID, path string) (store.StepResult, error) {
+	if s.answered--; s.answered < 0 {
+		return store.StepResult{}, errFailing
+	}
+	return s.Store.Step(runID, path)
+}
+
+// A group that cannot read whether its branches ended runs none of them here and waits to read them again: as it is
+// entered, and as its own branches ended.
+//
+// @obligation AC-31
+func TestAC31AGroupThatCannotReadTheEndsOfItsBranchesWaits(t *testing.T) {
+	for name, answered := range map[string]int{"as it is entered": 0, "as its own branches ended": 2} {
+		seam := &invoker{}
+		r := newRun(seam, read("b0"), read("b1"))
+		r.arms.Store = &unread{Store: r.arms.Store, answered: answered}
+		g := groupOf(r)
+		got := branchrun.Parallel[string](context.Background(), g)
+		if got != outUnread || seam.count() != answered || g.contextOf(0) != nil {
+			t.Errorf("%s the group gave %q and started %d branches", name, got, seam.count())
+		}
+	}
+}
+
 func TestAGroupEnteredAgainSendsNoBranchWithASavedEnd(t *testing.T) {
 	seam := &invoker{}
 	r := newRun(seam, read("b0"), read("b1"))
 	r.save("both.b0", events.StatusDone)
-	away := branchrun.SendAway(context.Background(), groupOf(r))
+	away := sentAway(t, groupOf(r))
 	if away[0] || !away[1] || seam.count() != 1 {
 		t.Errorf("away %v with %d wakes started", away, seam.count())
 	}
@@ -74,13 +115,13 @@ func TestAGroupEnteredAgainSendsNoBranchWithASavedEnd(t *testing.T) {
 
 func TestABranchWhoseWakeCannotStartIsKeptHereAndItsCheckCancelled(t *testing.T) {
 	r := newRun(&invoker{refuse: true}, read("b0"), read("b1"))
-	if away := branchrun.SendAway(context.Background(), groupOf(r)); away[0] {
+	if away := sentAway(t, groupOf(r)); away[0] {
 		t.Error("a branch whose wake failed is away")
 	}
 	if got := r.arms.Wakes.(*wakestest.Recorder).Of(wakestest.VerbCancel); len(got) != 2 {
 		t.Errorf("cancelled %d checks, want one for each branch", len(got))
 	}
-	if again := branchrun.SendAway(context.Background(), groupOf(r)); again[0] {
+	if again := sentAway(t, groupOf(r)); again[0] {
 		t.Error("a branch kept here went away when the group was entered again")
 	}
 }
@@ -90,7 +131,7 @@ func TestABranchWhoseCheckReadItFirstStaysAway(t *testing.T) {
 	if _, err := r.arms.Store.ClaimUnique("branch:parent", []string{runA, both, "0"}, outAway); err != nil {
 		t.Fatal(err)
 	}
-	if away := branchrun.SendAway(context.Background(), groupOf(r)); !away[0] {
+	if away := sentAway(t, groupOf(r)); !away[0] {
 		t.Error("a branch its check drives was kept here")
 	}
 	if !strings.Contains(r.logs.String(), "stays away") {
@@ -108,7 +149,7 @@ func (failingStore) ClaimUnique(string, []string, string) (bool, error) {
 func TestABranchThatCannotBeClaimedRunsHere(t *testing.T) {
 	r := newRun(&invoker{}, read("b0"), read("b1"))
 	r.arms.Store = failingStore{r.arms.Store}
-	if away := branchrun.SendAway(context.Background(), groupOf(r)); away[0] {
+	if away := sentAway(t, groupOf(r)); away[0] {
 		t.Error("a branch that could not be claimed is away")
 	}
 }
@@ -116,13 +157,13 @@ func TestABranchThatCannotBeClaimedRunsHere(t *testing.T) {
 func TestABranchCheckThatCannotBeArmedIsLoggedAndWithNoSchedulerNothingIsArmed(t *testing.T) {
 	r := newRun(&invoker{}, read("b0"), read("b1"))
 	r.arms.Wakes.(*wakestest.Recorder).FailWith(func(wakestest.Call) error { return errFailing })
-	branchrun.SendAway(context.Background(), groupOf(r))
+	sentAway(t, groupOf(r))
 	if !strings.Contains(r.logs.String(), "could not be armed") {
 		t.Errorf("the failed check was not logged: %s", r.logs.String())
 	}
 	bare := newRun(&invoker{}, read("b0"), read("b1"))
 	bare.arms.Wakes = nil
-	if away := branchrun.SendAway(context.Background(), groupOf(bare)); !away[0] {
+	if away := sentAway(t, groupOf(bare)); !away[0] {
 		t.Error("a branch with no scheduler did not go away")
 	}
 }
@@ -130,7 +171,7 @@ func TestABranchCheckThatCannotBeArmedIsLoggedAndWithNoSchedulerNothingIsArmed(t
 func TestARunIDThatCannotNameAWakeKeepsItsBranchesHere(t *testing.T) {
 	r := newRun(&invoker{}, read("b0"), read("b1"))
 	r.run.ID = "not a run id!"
-	if away := branchrun.SendAway(context.Background(), groupOf(r)); away[0] {
+	if away := sentAway(t, groupOf(r)); away[0] {
 		t.Error("a branch whose wake has no name is away")
 	}
 }

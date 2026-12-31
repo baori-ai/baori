@@ -88,6 +88,14 @@ func (a Arms) check(ctx context.Context, key wakes.BranchKey) {
 	}
 }
 
+// later leaves a branch whose end could not be read to its check, armed again; with no failure there is nothing to do.
+func (a Arms) later(ctx context.Context, key wakes.BranchKey, unread error) error {
+	if unread != nil {
+		a.check(ctx, key)
+	}
+	return unread
+}
+
 // invoke starts one branch's wake through the invocation seam.
 func (a Arms) invoke(ctx context.Context, key wakes.BranchKey) error {
 	wake, err := wakes.ForBranch(key, a.Clock.Now())

@@ -9,7 +9,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
 	"github.com/baori-ai/baori/runtime/internal/engine/heldctx"
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
@@ -180,8 +179,8 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 		if i > 0 && f.prefix == "" && r.handsOver() {
 			return r.continueNext()
 		}
-		if branchrun.Stopped(ctx) {
-			return flow{kind: flowFail, cutOff: true, message: branchrun.StoppedBySibling}
+		if stop := r.siblingStop(ctx); stop.kind != flowNext {
+			return stop
 		}
 		s := &steps[i]
 		outcome := r.runStep(ctx, at{step: s, path: plan.Join(f.prefix, s.ID), key: s.ID, frame: f})

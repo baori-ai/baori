@@ -1,6 +1,7 @@
 package groupsplit_test
 
 import (
+	"errors"
 	"strings"
 	"sync"
 	"testing"
@@ -118,12 +119,26 @@ func TestAC28FirstKeepsTheFirstEndingOfChildrenRunningAtOnce(t *testing.T) {
 	}
 }
 
+// A child boundary that cannot tell whether a sibling ended the group starts no child and splits, so the next
+// invocation asks again.
+//
+// @obligation AC-31
+func TestAC31AChildBoundaryThatCannotReadItsSiblingsStartsNoChild(t *testing.T) {
+	b := groupsplit.New(groupsplit.Options[string]{
+		Now: now, Split: split, Stop: failed, Stopped: func() (bool, error) { return false, errors.New("the store is down") },
+	})
+	ran := false
+	if got := groupsplit.Run(b, func() string { ran = true; return "" }); got != split || ran {
+		t.Errorf("a boundary that cannot read gave %q and ran its child %t", got, ran)
+	}
+}
+
 // AC-14 (SV-23): a child boundary whose sibling branch ended the group does not start the child and gives the stop
 // outcome, before any time check.
 func TestAC14AChildBoundaryStopsWhenASiblingBranchEndedTheGroup(t *testing.T) {
 	ended := false
 	b := groupsplit.New(groupsplit.Options[string]{
-		Now: now, Split: split, Stop: failed, Stopped: func() bool { return ended },
+		Now: now, Split: split, Stop: failed, Stopped: func() (bool, error) { return ended, nil },
 	})
 	ran := []string{}
 	run := func(one []string) string {

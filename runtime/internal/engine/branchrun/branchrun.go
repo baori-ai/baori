@@ -126,27 +126,35 @@ func awayable(r Run, g group, i int) bool {
 }
 
 // Ended tells whether a step has a saved end, reading the store again for one this drive has not seen end, as a
-// branch in its own invocation saves it there.
-func Ended(r Run, path string) bool {
+// branch in its own invocation saves it there. An end that cannot be read is an error and never read as none, as the
+// branch may have ended.
+func Ended(r Run, path string) (bool, error) {
 	if res, ok := r.Result(path); ok && res.Status != store.StepRunning {
-		return true
+		return true, nil
 	}
 	res, err := r.Arms().Store.Step(r.Record().ID, path)
-	if err != nil || res.Status == store.StepRunning {
-		return false
+	if errors.Is(err, store.ErrNotFound) || (err == nil && res.Status == store.StepRunning) {
+		return false, nil
+	}
+	if err != nil {
+		return false, unreadEnd(path, err)
 	}
 	r.Keep(path, res)
-	return true
+	return true, nil
 }
 
-// awayEnded tells whether every branch of the group that runs in its own invocation has a saved end.
-func awayEnded(r Run, g group) bool {
+// awayEnded tells whether every branch of the group that runs in its own invocation has a saved end, with an error when
+// one cannot be read.
+func awayEnded(r Run, g group) (bool, error) {
 	for i := range g.step.Steps {
-		if awayable(r, g, i) && !Ended(r, plan.Join(g.path, g.step.Steps[i].ID)) {
-			return false
+		if !awayable(r, g, i) {
+			continue
+		}
+		if ended, err := Ended(r, plan.Join(g.path, g.step.Steps[i].ID)); !ended {
+			return false, err
 		}
 	}
-	return true
+	return true, nil
 }
 
 // awayGroup finds the entered parallel group whose path key is given and whose branches may run away.

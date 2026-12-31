@@ -5570,3 +5570,9 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Cost, us and customers:_ none.
   - _Ease of use:_ one line at build with the sentence to use. The weak side: the author has to put it there.
   - _Security, us and customers:_ no text is changed on a guess, and nobody is left to believe that baori told the person.
+- **A branch does nothing more while the ends of its siblings cannot be read (builder).** A failed read was taken as "not ended", so a step could start after its group had ended, or run twice, and the last branch could end without waking the run. Now it is told apart from "no saved end": the branch stops as at a time split, and its check or a continue wake asks again.
+  - _Scalability:_ one read more at most for each branch, only after a failure.
+  - _Maintenance:_ the same way out as a group that splits for time, so there is no second kind of pause.
+  - _Cost, us and customers:_ none; an invocation may end early and start again once the store answers.
+  - _Ease of use:_ the run goes on by itself. The weak side: a store that stays down makes the run wait for its check.
+  - _Security, us and customers:_ no step of a stopped group starts because of a passing fault.

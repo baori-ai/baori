@@ -24,7 +24,8 @@ const Marker = "a group split for time: " + split.ReasonTimeLow
 
 // Options is what one group's boundaries need: the invocation end and clock, the split outcome a child that does not
 // start gives, how the continue wake is armed, and the plan and path of the group. Stopped, when set, says before each
-// child whether a sibling branch ended the group, and a child it stops gives Stop.
+// child whether a sibling branch ended the group, and a child it stops gives Stop. When it cannot say, the child does
+// not start and gives Split, so the next invocation asks again.
 type Options[F comparable] struct {
 	End     time.Time
 	Now     func() time.Time
@@ -32,7 +33,7 @@ type Options[F comparable] struct {
 	Arm     func() F
 	Top     *plan.Plan
 	Path    string
-	Stopped func() bool
+	Stopped func() (bool, error)
 	Stop    F
 }
 
@@ -57,12 +58,17 @@ func (b *Boundary[F]) Due() bool {
 }
 
 // Run starts one child through child, or gives the stop outcome when a sibling branch ended the group, or the split
-// outcome when the child is due not to start.
+// outcome when the child is due not to start or the end of a sibling cannot be read.
 func Run[F comparable](b *Boundary[F], child func() F) F {
-	if b.options.Stopped != nil && b.options.Stopped() {
+	var ended bool
+	var unread error
+	if b.options.Stopped != nil {
+		ended, unread = b.options.Stopped()
+	}
+	if ended {
 		return b.options.Stop
 	}
-	if b.Due() {
+	if unread != nil || b.Due() {
 		return b.options.Split
 	}
 	return child()

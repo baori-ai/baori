@@ -79,26 +79,26 @@ func TestAStepIsEndedOnceItsEndIsSavedHereOrInTheStore(t *testing.T) {
 	r := newRun(&invoker{}, read("b0"), read("b1"))
 	r.saved["both.b0"] = store.StepResult{Status: events.StatusDone}
 	r.save("both.b1", events.StatusDone)
-	if !branchrun.Ended(r, "both.b0") || !branchrun.Ended(r, "both.b1") {
+	if !said(t)(branchrun.Ended(r, "both.b0")) || !said(t)(branchrun.Ended(r, "both.b1")) {
 		t.Error("a saved end was not found")
 	}
 	if _, kept := r.Result("both.b1"); !kept {
 		t.Error("the end read from the store was not kept")
 	}
 	r.save("both.b2", store.StepRunning)
-	if branchrun.Ended(r, "both.b2") || branchrun.Ended(r, "both.none") {
+	if said(t)(branchrun.Ended(r, "both.b2")) || said(t)(branchrun.Ended(r, "both.none")) {
 		t.Error("a step with no end is ended")
 	}
 }
 
 func TestAWatchStopsOnceASiblingEndedTheGroupAndRaisesItsFence(t *testing.T) {
-	if branchrun.Stopped(context.Background()) || branchrun.WatchOf(context.Background()) != nil {
+	if said(t)(branchrun.Stopped(context.Background())) || branchrun.WatchOf(context.Background()) != nil {
 		t.Fatal("a context with no watch is stopped")
 	}
 	r := newRun(&invoker{}, read("b0"), read("b1"))
 	g := groupOf(r)
 	g.child = func(ctx context.Context, _ int) string {
-		if branchrun.Stopped(ctx) {
+		if said(t)(branchrun.Stopped(ctx)) {
 			return "cut"
 		}
 		r.save("both.b1", events.StatusStopped)
@@ -107,7 +107,7 @@ func TestAWatchStopsOnceASiblingEndedTheGroupAndRaisesItsFence(t *testing.T) {
 	focused := &branchrun.Focus{Group: both, Index: 0}
 	branchrun.Parallel[string](branchrun.Focused(context.Background(), focused), g)
 	watched := g.contextOf(0)
-	if !branchrun.Stopped(watched) || g.fence.RaisedBy() != "b1" {
+	if !said(t)(branchrun.Stopped(watched)) || g.fence.RaisedBy() != "b1" {
 		t.Errorf("the watch did not stop on the stopped sibling; fence raised by %q", g.fence.RaisedBy())
 	}
 }
@@ -117,7 +117,19 @@ func TestAWatchOverSiblingsStillRunningDoesNotStop(t *testing.T) {
 	g := groupOf(r)
 	focused := &branchrun.Focus{Group: both, Index: 1}
 	branchrun.Parallel[string](branchrun.Focused(context.Background(), focused), g)
-	if branchrun.Stopped(g.contextOf(1)) || g.fence.RaisedBy() != "" {
+	if said(t)(branchrun.Stopped(g.contextOf(1))) || g.fence.RaisedBy() != "" {
 		t.Error("a watch over running siblings stopped")
+	}
+}
+
+// said gives an answer whose read must not have failed.
+func said(t *testing.T) func(bool, error) bool {
+	t.Helper()
+	return func(ended bool, err error) bool {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ended
 	}
 }
