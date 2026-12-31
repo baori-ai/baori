@@ -23,7 +23,14 @@ import {
   written,
 } from './events/step-events.js'
 import { controlApplied } from './controls/control-applied.js'
-import { answered as budgetAnswered, answerOf, finishOf, parkOf, stopAfter } from './budget/park.js'
+import {
+  answered as budgetAnswered,
+  answerOf,
+  finishOf,
+  parkOf,
+  stopAfter,
+  stopWaits,
+} from './budget/park.js'
 import { memoryLine, searched, synced } from './notebook/reduce-memory.js'
 import { firstLine, type RunState } from './run-state.js'
 import { attemptEnded, modelMode, textArrived } from './stream/text.js'
@@ -37,7 +44,9 @@ const parked = (run: RunState, value: Value): RunState => {
   if (value.reason === 'budget')
     return { ...run, status: 'waiting', sentence: firstLine(said ?? ''), budget: parkOf(value) }
   const held =
-    value.reason === 'version-unavailable' ? run : written(run, { ...value, outcome: 'unknown' })
+    value.reason === 'version-unavailable'
+      ? run
+      : stopWaits(written(run, { ...value, outcome: 'unknown' }), true)
   return { ...held, status: 'parked', sentence: firstLine(said ?? stated(value)) }
 }
 

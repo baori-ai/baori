@@ -3,6 +3,7 @@ package engine_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync/atomic"
 	"testing"
 
@@ -192,7 +193,7 @@ func (b *bench) openBeside() string {
 }
 
 // A person who stops a run at its budget does not leave a sent write behind: the run waits for the word on the write
-// and then ends as stopped.
+// and then ends as stopped. The park is told after the stop, which is how the view knows that the stop waits.
 //
 // @obligation AC-31 AC-20
 func TestAC31ARunStoppedAtItsBudgetFirstAsksForItsOpenWrite(t *testing.T) {
@@ -203,6 +204,14 @@ func TestAC31ARunStoppedAtItsBudgetFirstAsksForItsOpenWrite(t *testing.T) {
 			t.Fatal(err)
 		}
 		expect(t, "status", b.status(runID), store.RunParked)
+		told := b.events(runID)
+		named := func(name string) func(events.Event) bool {
+			return func(event events.Event) bool { return event.Name == name }
+		}
+		asked := slices.IndexFunc(told, named(events.NameBudgetStopped))
+		if asked < 0 || !slices.ContainsFunc(told[asked:], named(events.NameRunParked)) {
+			t.Errorf("the park on the open write is not told after the stop: %v", told)
+		}
 		b.settledAsDone(runID)
 		expect(t, "status", b.status(runID), store.RunStopped)
 		expect(t, "sends", b.sends(refundPath), 0)

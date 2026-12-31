@@ -1,5 +1,6 @@
 import type { Event } from '@baori/contract'
 
+import { stopWaits } from './budget/park.js'
 import { customHandlers } from './custom-events.js'
 import { folding } from './fold/fold.js'
 import { isLiveOnly } from './stream/text.js'
@@ -60,7 +61,7 @@ const handlers: HandlerTable = {
     ...(event.disclosure === undefined ? {} : { disclosure: event.disclosure }),
   }),
   RUN_FINISHED: (run, event) => ({
-    ...run,
+    ...stopWaits(run, false),
     status: outcomeStatus(event.outcome),
     finishedAt: event.timestamp,
     ...('result' in event ? { output: event.result, hasOutput: true } : {}),

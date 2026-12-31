@@ -140,6 +140,41 @@ const endedAt = (seq: number) =>
     reason: 'sara let step type finish at the budget, so the run stopped after it',
   })
 
+const stoppedAt = (seq: number) =>
+  custom(seq, 'budget.stopped', { step: stepRef('type', 'ai'), by: 'omar', reason: 'stopped' })
+const shown = (budget: ReturnType<typeof reduceAll>['budget']): string =>
+  budget === undefined
+    ? ''
+    : render(BudgetCard, { park: budget, live: true, onRaise: noop, onFinish: noop, onStop: noop })
+
+void test('AC-31: a stop that waits for the word on a sent write says so until the run has stopped', () => {
+  const waiting = [
+    started,
+    parkedAt(2),
+    stoppedAt(3),
+    custom(4, 'run.parked', { step, reason: 'unknown-write', sentence: 'no answer came back' }),
+  ]
+  const ended = [...waiting, made(5, { type: 'RUN_FINISHED', outcome: 'stopped' })]
+  const words =
+    'Omar asked to stop the run at its run budget. It stops once a person says what became of the write that was sent.'
+  const cardOf = (events: Parameters<typeof reduceAll>[0]): string =>
+    shown(reduceAll(events).budget)
+  assert.equal(reduceAll(waiting).status, 'parked')
+  assert.ok(cardOf(waiting).includes(`data-landed="stopping">${words}<`), cardOf(waiting))
+  assert.match(cardOf(ended), /data-landed="stopped">Omar stopped the run at its run budget\.</)
+  for (const events of [waiting, ended]) {
+    const { beats } = buildStory(refundPlan(), events, { pace: PACES.normal, reduced: false })
+    const answer = beats.find(({ kind }) => kind === 'raised')
+    assert.equal(answer?.caption, words)
+    assert.deepEqual(
+      answer.stamps.map(({ text }) => text),
+      ['stop asked by Omar'],
+    )
+  }
+  const other = custom(4, 'run.parked', { step, reason: 'version-unavailable', sentence: 'gone' })
+  assert.match(cardOf([started, parkedAt(2), stoppedAt(3), other]), /data-landed="stopped"/)
+})
+
 void test('AC-68: the story beat, the receipt and the card say who let the step finish', () => {
   const events = [
     started,
@@ -160,16 +195,6 @@ void test('AC-68: the story beat, the receipt and the card say who let the step 
   assert.equal(row?.text, 'one step let finish · Sara; stopped after that step')
   const allowed = reduceAll([started, parkedAt(2), allowedAt(3)])
   assert.equal(allowed.status, 'running')
-  const shown = (budget: typeof allowed.budget): string =>
-    budget === undefined
-      ? ''
-      : render(BudgetCard, {
-          park: budget,
-          live: true,
-          onRaise: noop,
-          onFinish: noop,
-          onStop: noop,
-        })
   assert.match(shown(allowed.budget), /role="status" data-landed="finishing">Sara let this step/)
   assert.match(shown(reduceAll(events).budget), /data-landed="stopped">Sara let only that step/)
 })

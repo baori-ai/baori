@@ -78,7 +78,7 @@ With `park`, a call refused at the budget parks the run: steps already under way
 
 - `{"raise": 5, "by": "sara"}` raises the limit, which must be above the spend so far and at most `park.most`; `budget.raised` records who, and the old and new limit, and the run resumes the step it parked on.
 - `{"finish": true, "by": "sara"}` lets only the parked step finish, with `budget.finish_allowed`, and then ends the run: it completes when that step was the last one, and otherwise stops, with `budget.stopped` naming who. The spend stays at or under `park.most` for the run and for the month, and no limit on record changes. It is refused (400) and the run stays parked when the step could cost more than is left under `park.most`. In a loop only the parked item's step runs.
-- `{"stop": true, "by": "sara"}` ends the run as stopped, with `budget.stopped` naming who.
+- `{"stop": true, "by": "sara"}` ends the run as stopped, with `budget.stopped` naming who. When a write of the run was sent with no answer, the run parks after that event and ends as stopped once a person has settled the write.
 
 In a loop the estimate is what each finished item cost so far, times the items left, rounded up to the cent, with the number of items it rests on. Outside a loop it is the worst case of the step that did not fit. It is the word `unknown`, never zero, when the source gives no total, no item has finished or a cost is not known.
 

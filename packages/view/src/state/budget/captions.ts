@@ -24,23 +24,28 @@ const answerIn = (event: Event, before: BudgetAnswer | undefined): BudgetAnswer 
   return stopped === undefined ? undefined : stopAfter(before, answerOf(stopped, true))
 }
 
+const parksOnWrite = (event: Event): boolean =>
+  customOf(event, 'run.parked')?.reason === 'unknown-write'
+
 const answersFrom = (events: readonly Event[]): readonly (BudgetAnswer | undefined)[] => {
   let last: BudgetAnswer | undefined
-  return events.map((event) => {
+  return events.map((event, at) => {
     const found = answerIn(event, last)
     last = found ?? last
-    return found
+    return found?.stopped === true && events.slice(at + 1).some(parksOnWrite)
+      ? { ...found, waits: true }
+      : found
   })
 }
 
-/** The answers a person gave in a beat: each raise, each step let finish, and a stop that names who stopped the run. */
-export const budgetAnswers = (context: CaptionContext, beat: Beat): readonly BudgetAnswer[] => {
-  const earlier = eventsOf(context, { ...beat, from: 0 })
-  const own = eventsOf(context, beat).length
-  return answersFrom(earlier)
-    .slice(earlier.length - own)
+/**
+ * The answers a person gave in a beat: each raise, each step let finish, and a stop that names who stopped the run. A
+ * stop waits when the run parks on a sent write after it, which the events after the beat say.
+ */
+export const budgetAnswers = (context: CaptionContext, beat: Beat): readonly BudgetAnswer[] =>
+  answersFrom(context.events)
+    .slice(beat.from, beat.to)
     .filter((answer) => answer !== undefined)
-}
 
 const parkIn = (context: CaptionContext, beat: Beat) => {
   const value = eventsOf(context, { ...beat, from: 0 })
@@ -68,6 +73,7 @@ export const budgetStamp = (answer: BudgetAnswer, currency: string | undefined):
   const who = personName(answer.by)
   if (answer.finish === 'allowed') return `one step let finish · ${who}`
   if (answer.finish === 'ended') return 'stopped after that step'
+  if (answer.waits === true) return `stop asked by ${who}`
   if (answer.stopped) return `stopped by ${who}`
   return `limit raised to ${moneyWords(answer.new, currency)} · ${who}`
 }

@@ -7,6 +7,8 @@ import { estimateWords } from './estimate.js'
 export interface BudgetAnswer {
   readonly by: string
   readonly stopped: boolean
+  /** True while the stop waits for a person's word on a write that was sent with no answer. */
+  readonly waits?: boolean
   /** Set when the person let the parked step finish: allowed until the run stopped after that step, then ended. */
   readonly finish?: 'allowed' | 'ended'
   readonly old?: number
@@ -102,6 +104,12 @@ export const answered = (run: RunState, answer: BudgetAnswer | undefined): RunSt
     ? run
     : { ...run, budget: { ...run.budget, answer } }
 
+/** The run with its stop waiting for the word on a sent write, or waiting no longer; any other run as it was. */
+export const stopWaits = (run: RunState, waits: boolean): RunState => {
+  const answer = run.budget?.answer
+  return answer?.stopped === true ? answered(run, { ...answer, waits }) : run
+}
+
 /** An amount of the budget's own field: money in its currency, or a number of tokens. */
 export const amountWords = (park: BudgetPark, amount: number | undefined): string =>
   park.field === 'money'
@@ -120,6 +128,8 @@ export const landedWords = (park: BudgetPark, answer: BudgetAnswer): string => {
   if (answer.finish === 'allowed') return `${who} let this step finish. The run ends after it.`
   if (answer.finish === 'ended')
     return `${who} let only that step finish, so the run stopped after it.`
+  if (answer.waits === true)
+    return `${who} asked to stop the run at its ${park.envelope} budget. It stops once a person says what became of the write that was sent.`
   if (answer.stopped) return `${who} stopped the run at its ${park.envelope} budget.`
   return `${who} raised the ${park.envelope} ${park.field} limit from ${amountWords(park, answer.old)} to ${amountWords(park, answer.new)}. The run goes on.`
 }
