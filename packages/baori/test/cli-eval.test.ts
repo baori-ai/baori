@@ -107,6 +107,18 @@ void test('AC-129: a score the gate refused for its cost never becomes the one t
   assert.equal(same.baseline, undefined)
 })
 
+void test('AC-129: a score with an unknown cost in between does not hide a rise', () => {
+  const first = scored(9, 0.05, 'sha256:first')
+  const unknown = { ...scored(9, 0, 'sha256:unknown'), cost: null }
+  const between = keptAfter('refund', unknown, { measured: first })
+  assert.equal(judged('refund', between, level).state, 'passed')
+  const dear = keptAfter('refund', scored(9, 0.5, 'sha256:dear'), between)
+  assert.deepEqual(dear.baseline, first)
+  assert.equal(judged('refund', dear, level).state, 'blocked')
+  const never = keptAfter('refund', scored(9, 0.5, 'sha256:dear'), { measured: unknown })
+  assert.deepEqual(never.baseline, unknown)
+})
+
 void test('AC-129: the level is the declared number, else the one of the risk', () => {
   const of = (risk: 'low' | 'medium' | 'high') => levelOf({ risk }).number
   assert.deepEqual([of('low'), of('medium'), of('high')], [0.8, 0.9, 0.95])

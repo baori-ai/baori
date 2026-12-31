@@ -139,11 +139,17 @@ export function judged(agent: string, kept: Kept, level: Level): EvalVerdict {
   }
 }
 
-/** The measurement to keep: the one before becomes the baseline only when its cost did not block it. */
+/**
+ * The measurement to keep: the one before becomes the baseline only when its cost did not block it, and one with an
+ * unknown cost only when none before it had a known one, so a rise is held against the last cost anybody knew.
+ */
 export function keptAfter(agent: string, measured: Score, before: Kept | undefined): Kept {
   if (before === undefined) return { measured }
+  const forgets = before.measured.cost === null && (before.baseline?.cost ?? null) !== null
   const taken =
-    before.measured.digest !== measured.digest && costProblem(agent, before) === undefined
+    !forgets &&
+    before.measured.digest !== measured.digest &&
+    costProblem(agent, before) === undefined
   const baseline = taken ? before.measured : before.baseline
   return { measured, ...(baseline === undefined ? {} : { baseline }) }
 }
