@@ -2,6 +2,7 @@ package branchrun_test
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -146,11 +147,63 @@ func (failingStore) ClaimUnique(string, []string, string) (bool, error) {
 	return false, errFailing
 }
 
-func TestABranchThatCannotBeClaimedRunsHere(t *testing.T) {
+func TestAGroupWaitsWhileAClaimOfItsBranchesCannotBeRead(t *testing.T) {
 	r := newRun(&invoker{}, read("b0"), read("b1"))
 	r.arms.Store = failingStore{r.arms.Store}
-	if away := sentAway(t, groupOf(r)); away[0] {
-		t.Error("a branch that could not be claimed is away")
+	g := groupOf(r)
+	if got := branchrun.Parallel[string](context.Background(), g); got != outUnread || g.contextOf(0) != nil {
+		t.Errorf("the group gave %q and ran its branch here: %v", got, g.contextOf(0) != nil)
+	}
+}
+
+// deafStore fails each claim of the names it holds.
+type deafStore struct {
+	branchrun.Store
+	names []string
+}
+
+func (s deafStore) ClaimUnique(tool string, key []string, holder string) (bool, error) {
+	if slices.Contains(s.names, tool) {
+		return false, errFailing
+	}
+	return s.Store.ClaimUnique(tool, key, holder)
+}
+
+// A group entered again never says who runs a branch from a claim it could not read.
+//
+// @obligation AC-31
+func TestAC31AGroupEnteredAgainWaitsWhileItCannotReadWhoRunsABranch(t *testing.T) {
+	for _, claim := range []string{"branch:armed", "branch:parent", "branch:started"} {
+		seam := &invoker{}
+		r := newRun(seam, read("b0"), read("b1"))
+		sentAway(t, groupOf(r))
+		r.arms.Store = deafStore{r.arms.Store, []string{claim}}
+		g := groupOf(r)
+		if got := branchrun.Parallel[string](context.Background(), g); got != outUnread || g.contextOf(0) != nil {
+			t.Errorf("with %s unread the group gave %q and ran its branch: %v", claim, got, g.contextOf(0) != nil)
+		}
+		if seam.count() != 2 {
+			t.Errorf("with %s unread %d wakes were started, want the first two", claim, seam.count())
+		}
+	}
+}
+
+// A guard that dies between claiming a branch and starting its wake leaves a branch nobody runs: the group entered
+// again starts it. Until that branch ends each later entry does so again, which its lease and its saved end make
+// harmless; a branch whose start was marked is never started again.
+//
+// @obligation AC-31
+func TestAC31ABranchClaimedAndNeverStartedIsStartedByTheGroupThatComesBack(t *testing.T) {
+	seam := &invoker{}
+	r := newRun(seam, read("b0"), read("b1"))
+	if _, err := r.arms.Store.ClaimUnique("branch:armed", []string{runA, both, "0"}, "arm_dead"); err != nil {
+		t.Fatal(err)
+	}
+	if away := sentAway(t, groupOf(r)); !away[0] || seam.count() != 2 {
+		t.Errorf("away %v with %d wakes started", away, seam.count())
+	}
+	if away := sentAway(t, groupOf(r)); !away[0] || !away[1] || seam.count() != 3 {
+		t.Errorf("away %v with %d wakes in all, want only the late one started again", away, seam.count())
 	}
 }
 

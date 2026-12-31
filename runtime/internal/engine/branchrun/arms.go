@@ -2,6 +2,8 @@ package branchrun
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 	"strconv"
 	"time"
@@ -36,19 +38,44 @@ func claimKey(key wakes.BranchKey) []string {
 	return []string{key.Run, key.Group, strconv.Itoa(key.Branch)}
 }
 
-// arm claims a branch's arming once, arms its keyed check and starts its wake; a branch armed before is away unless it
-// was kept in the group's own invocation, as one whose wake could not be started is.
-func (a Arms) arm(ctx context.Context, key wakes.BranchKey, holder string) bool {
+// arm claims a branch's arming once, arms its keyed check and starts its wake, and says whether the branch is away. One
+// armed before is away unless it was kept in the group's own invocation, as one whose wake could not be started is; its
+// wake is started again when the invocation that armed it never got to that. A claim that cannot be read is an error:
+// the branch may be away, so it runs nowhere here.
+func (a Arms) arm(ctx context.Context, key wakes.BranchKey, holder string) (bool, error) {
 	first, err := a.Store.ClaimUnique(claimArmed, claimKey(key), holder)
 	if err != nil {
-		a.warn(key, "a branch could not be claimed, so it runs in this invocation", err)
-		return false
+		return false, unreadClaim(key, err)
 	}
-	if !first {
-		return !a.inParent(key)
+	if first {
+		return a.start(ctx, key), nil
 	}
+	kept, err := a.inParent(key)
+	if err != nil || kept {
+		return false, err
+	}
+	never, err := a.Store.ClaimUnique(claimStarted, claimKey(key), holderAgain)
+	if err != nil {
+		return false, unreadClaim(key, err)
+	}
+	return !never || a.start(ctx, key), nil
+}
+
+// start arms the branch's check, starts its wake and marks that done, and says whether the branch is away. A wake
+// started twice does no harm, as one invocation at a time holds the branch's lease, so a mark that could not be made
+// only starts it again.
+func (a Arms) start(ctx context.Context, key wakes.BranchKey) bool {
 	a.check(ctx, key)
-	return a.invoke(ctx, key) == nil || !a.keepInParent(ctx, key)
+	if a.invoke(ctx, key) != nil {
+		return !a.keepInParent(ctx, key)
+	}
+	_, _ = a.Store.ClaimUnique(claimStarted, claimKey(key), holderStarted)
+	return true
+}
+
+// unreadClaim says that a claim of a branch could not be read.
+func unreadClaim(key wakes.BranchKey, err error) error {
+	return fmt.Errorf("reading the claim of branch %d of group %s: %w", key.Branch, key.Group, err)
 }
 
 // keepInParent marks a branch whose wake could not be started as one the group's own invocation runs, so a group
@@ -66,11 +93,14 @@ func (a Arms) keepInParent(ctx context.Context, key wakes.BranchKey) bool {
 	return true
 }
 
-// inParent tells whether a branch was marked as one the group's own invocation runs. A store that cannot answer
-// leaves it away, where its keyed check drives it.
-func (a Arms) inParent(key wakes.BranchKey) bool {
+// inParent tells whether a branch was marked as one the group's own invocation runs, with an error when that cannot be
+// read, as then nobody knows who runs it.
+func (a Arms) inParent(key wakes.BranchKey) (bool, error) {
 	away, err := a.Store.ClaimUnique(claimInParent, claimKey(key), holderAway)
-	return err == nil && !away
+	if err != nil {
+		return false, unreadClaim(key, err)
+	}
+	return !away, nil
 }
 
 // check arms the branch's keyed check CheckAfter from now through the wake scheduler, by the branch wake's own name,
@@ -88,7 +118,7 @@ func (a Arms) check(ctx context.Context, key wakes.BranchKey) {
 	}
 }
 
-// later leaves a branch whose end could not be read to its check, armed again; with no failure there is nothing to do.
+// later leaves a branch that could not be read to its check, armed again; with no failure there is nothing to do.
 func (a Arms) later(ctx context.Context, key wakes.BranchKey, unread error) error {
 	if unread != nil {
 		a.check(ctx, key)
@@ -113,36 +143,62 @@ func (a Arms) warn(key wakes.BranchKey, message string, err error) {
 		slog.Int("branch", key.Branch), slog.Any("error", err))
 }
 
+// errLeaseLost is why a branch's drive was cancelled: its lease may be another invocation's now.
+var errLeaseLost = errors.New("the branch's lease was lost to another invocation")
+
+// Lost tells whether the drive of a context lost its branch's lease. What the cancel then did to a step is no end of
+// that step, so nothing of it is saved: the invocation that holds the lease runs it.
+func Lost(ctx context.Context) bool {
+	return errors.Is(context.Cause(ctx), errLeaseLost)
+}
+
 // take takes the branch's lease, renewed while it drives, and gives the drive's context, cancelled once the lease is
-// lost, and what lets it go. False when another invocation holds it.
-func (a Arms) take(ctx context.Context, name string) (context.Context, func(), bool) {
+// lost, and what lets it go. False when another invocation holds it, and an error when nobody can say.
+func (a Arms) take(ctx context.Context, name string) (context.Context, func(), bool, error) {
 	holder := "branch_" + a.IDs.Hex(8)
-	if !a.lease(name, holder) {
-		return nil, nil, false
+	until, taken, err := a.lease(name, holder)
+	if err != nil || !taken {
+		return nil, nil, false, err
 	}
-	driving, lose := context.WithCancel(ctx)
+	driving, lose := context.WithCancelCause(ctx)
 	renewing, stop := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		for a.Clock.Sleep(renewing, runlock.Renew) == nil {
-			if !a.lease(name, holder) {
-				lose()
-				return
-			}
+		if a.renew(renewing, name, holder, until) {
+			lose(errLeaseLost)
 		}
 	}()
 	return driving, func() {
 		stop()
 		<-done
-		lose()
+		lose(nil)
 		_, _ = a.Store.FreeLease(Lease, name, holder)
-	}, true
+	}, true, nil
 }
 
-func (a Arms) lease(name, holder string) bool {
+// renew keeps the lease until its context ends, and says whether it was lost instead: another invocation took it, or
+// the store could not be reached until the last term was about to end.
+func (a Arms) renew(ctx context.Context, name, holder string, until time.Time) bool {
+	for a.Clock.Sleep(ctx, runlock.Renew) == nil {
+		next, taken, err := a.lease(name, holder)
+		switch {
+		case taken:
+			until = next
+		case err == nil || !a.Clock.Now().Add(runlock.Renew).Before(until):
+			return true
+		}
+	}
+	return false
+}
+
+// lease takes or renews the lease for a term, and gives when that term ends.
+func (a Arms) lease(name, holder string) (time.Time, bool, error) {
 	now := a.Clock.Now()
 	lease := store.Lease{Scope: Lease, Key: name, Holder: holder, Until: now.Add(runlock.Term)}
 	_, taken, err := a.Store.TakeLease(lease, now)
-	return err == nil && taken
+	if err != nil {
+		return lease.Until, false, fmt.Errorf("taking the lease of branch wake %s: %w", name, err)
+	}
+	return lease.Until, taken, nil
 }

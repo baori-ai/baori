@@ -8,6 +8,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/disclosure"
 	"github.com/baori-ai/baori/runtime/internal/engine/approved"
+	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
@@ -193,8 +194,12 @@ func (r *runner) writing(path string, input any) disclosure.Writing {
 	}
 }
 
-// conclude records what a step ended with and works out what it means for the steps after it.
+// conclude records what a step ended with and works out what it means for the steps after it. A branch that lost its
+// lease records nothing more: the invocation that holds the lease does.
 func (r *runner) conclude(ctx context.Context, a at, res store.StepResult) flow {
+	if branchrun.Lost(ctx) {
+		return splitForTime()
+	}
 	final := res
 	final.SpanID, final.Started, final.Input = a.span, a.started, a.input
 	final.Untrusted = res.Untrusted || a.step.Untrusted || a.frame.scope.ReadsUntrusted(a.reads)

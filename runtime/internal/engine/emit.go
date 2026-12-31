@@ -368,7 +368,7 @@ func (e *Engine) ArmWaitDeadlines() error {
 
 // siblingsUnread is what is logged when a group goes on in the next invocation, as it cannot tell yet what its branches
 // did.
-const siblingsUnread = "a parallel group goes on later, as the ends of its branches cannot be read"
+const siblingsUnread = "a parallel group goes on later, as the ends or claims of its branches cannot be read"
 
 // siblingsRead passes on whether a sibling ended the group, logging a read that failed.
 func (r *runner) siblingsRead(ended bool, err error) (bool, error) {

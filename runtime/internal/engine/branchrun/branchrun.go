@@ -41,10 +41,17 @@ const AwayMarker = "a parallel group waits for the branches that run in their ow
 const StoppedBySibling = "a sibling branch ended the parallel group, so this branch stopped at its next child step"
 
 // The claims of a group whose branches run in their own invocations, under the store's once-only claim: each branch
-// is armed once per run, group and branch, and the group joins once.
+// is armed once per run, group and branch, its wake is marked started, and the group joins once.
 const (
-	claimArmed  = "branch:armed"
-	claimJoined = "branch:joined"
+	claimArmed   = "branch:armed"
+	claimStarted = "branch:started"
+	claimJoined  = "branch:joined"
+)
+
+// The holders of claimStarted: the invocation that started the wake, and a group entered again that found no such mark.
+const (
+	holderStarted = "started"
+	holderAgain   = "again"
 )
 
 // claimInParent marks a branch whose wake could not be started, so it runs in the group's own invocation: its holder is

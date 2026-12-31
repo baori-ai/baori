@@ -29,7 +29,7 @@ type Driven interface {
 // invocation, open loading the run the wake names. It refuses a wake naming a run or group this workspace does not run
 // away. A branch with a saved end, or one another invocation holds the lease of, as a duplicate async delivery finds
 // it, changes nothing. A branch that ends joins the group: the last to end arms the continue wake. A branch that split
-// for time is started again. One whose end cannot be read is not driven: its check wakes it again.
+// for time is started again. One whose end, place or lease cannot be read is not driven: its check wakes it again.
 func Handle[R Driven](ctx context.Context, name string, open func(runID string) (R, error)) error {
 	r, g, index, err := branchOf(name, open)
 	if err != nil || stepplan.Final(r.Record().Status) {
@@ -41,12 +41,12 @@ func Handle[R Driven](ctx context.Context, name string, open func(runID string) 
 	if ended, err := Ended(r, path); ended || err != nil {
 		return arms.later(ctx, key, err)
 	}
-	if arms.inParent(key) {
-		return nil
+	if kept, err := arms.inParent(key); kept || err != nil {
+		return arms.later(ctx, key, err)
 	}
-	driving, release, taken := arms.take(ctx, name)
+	driving, release, taken, err := arms.take(ctx, name)
 	if !taken {
-		return nil
+		return arms.later(ctx, key, err)
 	}
 	if ended, err := Ended(r, path); ended || err != nil {
 		release()
@@ -102,8 +102,8 @@ func branchOf[R Driven](name string, open func(runID string) (R, error)) (R, gro
 }
 
 // join runs, under the run's lock, once a branch in its own invocation ended: when the group has not ended and every
-// away branch has a saved end, the one claim of the group that wins arms exactly one continue wake. When that
-// cannot be read this may be the last branch, so the run is woken all the same and its group reads the ends again.
+// away branch has a saved end, the one claim of the group that wins arms exactly one continue wake. When an end
+// or the claim cannot be read this may be the last branch, so the run is woken all the same and its group reads again.
 func join(r Driven, g group) error {
 	defer r.Lock()()
 	arms := r.Arms()
@@ -119,9 +119,8 @@ func join(r Driven, g group) error {
 		return err
 	}
 	won, err := arms.Store.ClaimUnique(claimJoined, []string{r.Record().ID, g.path}, "join_"+arms.IDs.Hex(8))
-	if err != nil || !won {
-		return err
+	if won || err != nil {
+		r.Next()
 	}
-	r.Next()
-	return nil
+	return err
 }
