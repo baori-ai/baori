@@ -10,6 +10,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/models"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/spend"
 	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 	"github.com/baori-ai/baori/runtime/internal/worker/workertest"
 )
@@ -286,5 +287,33 @@ func TestAC31ARefusedStartLeavesNoRunToStartLater(t *testing.T) {
 		e.Close()
 		b.comesBack(nil).Close()
 		expect(t, "sends", b.sends(refundPath), 0)
+	})
+}
+
+// monthAway is a spend record that cannot be read.
+type monthAway struct{ store.Spend }
+
+func (monthAway) Month(string, string) (store.MonthTotal, error) {
+	return store.MonthTotal{}, errBroken
+}
+
+// A month limit that stops a run before it gets back to its sent write does not end the run around it.
+//
+// @obligation AC-31 AC-13
+func TestAC31AMonthLimitDoesNotEndARunWithAnOpenWrite(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		b.stub.On(refundPath, outputs(map[string]any{"id": refundMade}))
+		dying := b.process(&lostAnswer{dyingStore{Store: b.store}}, nil)
+		plan := decodePlan(t, monthPlan(`{"money":{"amount":3,"currency":"EUR"}}`, plainWrite, afterStep))
+		runID, err := dying.Start(engine.StartRequest{Plan: plan, Input: map[string]any{}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		dying.Wait()
+		dying.Close()
+		expectOpen(b, runID, store.OpSent)
+		b.useSpend(&scripted{}, monthAway{spend.NewMemory()})
+		b.sweepOnce(b.engine)
+		expectSentOnceAndParked(b, runID, refundPath)
 	})
 }
