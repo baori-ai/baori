@@ -204,3 +204,26 @@ type Image struct {
 type ImageReporter interface {
 	Images(ctx context.Context, environment EnvironmentRef, approved []string) ([]Image, error)
 }
+
+// Restorer is a driver whose Deploy may be held back by the releases that hold waiting runs. Restore deploys a kept
+// image again as Deploy does, and is never held back by them: a way back must stay open whatever waits.
+type Restorer interface {
+	Restore(ctx context.Context, environment EnvironmentRef, image ImageRef) (Release, error)
+}
+
+// Restore deploys a kept image again for a rollback, past the limit of older releases where the driver has one.
+func Restore(ctx context.Context, driver Driver, environment EnvironmentRef, image ImageRef) (Release, error) {
+	if restorer, ok := driver.(Restorer); ok {
+		return restorer.Restore(ctx, environment, image)
+	}
+	return driver.Deploy(ctx, environment, image)
+}
+
+// GoingBack is a driver whose every deploy is a rollback, as Restore does it.
+func GoingBack(driver Driver) Driver { return goingBack{driver} }
+
+type goingBack struct{ Driver }
+
+func (b goingBack) Deploy(ctx context.Context, environment EnvironmentRef, image ImageRef) (Release, error) {
+	return Restore(ctx, b.Driver, environment, image)
+}

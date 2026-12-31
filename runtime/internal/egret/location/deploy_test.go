@@ -300,3 +300,37 @@ func TestAC72AnUploadGoesLiveOnlyAtTheLocationItWasSignedFor(t *testing.T) {
 		t.Fatalf("AC-72 Driver.Deploy ran %v, want once %v", r.deploy.deployed(), want)
 	}
 }
+
+// fullDriver is a driver whose Deploy is held back by the releases that hold waiting runs once so many deploys ran.
+type fullDriver struct {
+	*deployDriver
+	after int
+}
+
+func (d fullDriver) Deploy(ctx context.Context, ref drivers.EnvironmentRef, img drivers.ImageRef,
+) (drivers.Release, error) {
+	if len(d.deployed()) >= d.after {
+		return drivers.Release{}, &drivers.PinLimitError{Releases: 6, Allowed: 5}
+	}
+	return d.deployDriver.Deploy(ctx, ref, img)
+}
+
+func (d fullDriver) Restore(ctx context.Context, ref drivers.EnvironmentRef, img drivers.ImageRef,
+) (drivers.Release, error) {
+	return d.deployDriver.Deploy(ctx, ref, img)
+}
+
+// @obligation AC-103
+// AC-103: the gate goes back to the last live release after a failed deploy however many older releases hold waiting
+// runs.
+func TestAC103TheGatesWayBackIsNotHeldBackByWaitingRuns(t *testing.T) {
+	full := fullDriver{after: 2}
+	r := newDeployRig(t, func(context.Context, Place) (drivers.Driver, error) { return full, nil })
+	full.deployDriver = r.deploy
+	r.send(t, stagingPath, r.upload(t, 1, 1)).is(t, http.StatusCreated, "")
+	r.deploy.fail[image(2)] = true
+	r.send(t, stagingPath, r.upload(t, 2, 2)).is(t, http.StatusBadGateway, chain.CodeLocationDriverFailed)
+	if want := []string{image(1), image(2), image(1)}; !slices.Equal(r.deploy.deployed(), want) {
+		t.Fatalf("AC-103 the driver deployed %v, want the way back to the first %v", r.deploy.deployed(), want)
+	}
+}

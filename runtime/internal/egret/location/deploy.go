@@ -328,7 +328,7 @@ func (g gateRunner) deploy(ctx context.Context, c *deployCall, up seams.DesiredU
 	if !ok {
 		return failed(chain.CodeLocationDriverFailed)
 	}
-	h.exec.bind(ctx, driver, attachment.Ref())
+	h.exec.bind(ctx, drivers.GoingBack(driver), attachment.Ref())
 	back, kept := h.runner.Rerun(ctx, environment, last.Release)
 	if (h.exec.unbind() != "" || !kept || back.Stage != seams.StageLive) && h.o.Releases != nil {
 		h.o.Releases.RefusedRelease(environment, last.Release, chain.CodeLocationDriverFailed)

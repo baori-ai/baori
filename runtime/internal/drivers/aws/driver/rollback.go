@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambda"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/pins"
@@ -95,7 +96,7 @@ func (d *Driver) InstallConnector(
 	if err != nil {
 		return drivers.Release{}, fmt.Errorf("%w: reading the connector's release: %w", ErrConnector, err)
 	}
-	release, err := d.install(ctx, environment, image, pins.None)
+	release, err := d.install(ctx, environment, image, noneWaiting)
 	if err == nil {
 		return release, nil
 	}
@@ -138,3 +139,6 @@ func (d *Driver) restore(ctx context.Context, environment drivers.EnvironmentRef
 	}
 	return fmt.Errorf("no version holds the earlier connector %s", previous)
 }
+
+// noneWaiting is what an install asks of waiting runs where none can be, as the connector holds none.
+func noneWaiting() (contract.PinnedRuns, error) { return pins.None(), nil }

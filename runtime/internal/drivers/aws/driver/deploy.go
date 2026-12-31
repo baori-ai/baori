@@ -32,9 +32,26 @@ func (d *Driver) functions(n names) lambda.Client {
 func (d *Driver) Deploy(
 	ctx context.Context, environment drivers.EnvironmentRef, image drivers.ImageRef,
 ) (drivers.Release, error) {
-	release, err := d.install(ctx, environment, image, func() contract.PinnedRuns {
-		return d.waiting(ctx, environment)
+	return d.released(ctx, environment, image, func() (contract.PinnedRuns, error) {
+		held := d.waiting(ctx, environment)
+		return held, pins.Room(held, image.Digest)
 	})
+}
+
+// Restore deploys a kept image again whose version AWS no longer holds, as Deploy does. The releases that hold waiting
+// runs never hold it back, as it is a rollback.
+func (d *Driver) Restore(
+	ctx context.Context, environment drivers.EnvironmentRef, image drivers.ImageRef,
+) (drivers.Release, error) {
+	return d.released(ctx, environment, image, func() (contract.PinnedRuns, error) {
+		return d.waiting(ctx, environment), nil
+	})
+}
+
+func (d *Driver) released(ctx context.Context, environment drivers.EnvironmentRef, image drivers.ImageRef,
+	waiting func() (contract.PinnedRuns, error),
+) (drivers.Release, error) {
+	release, err := d.install(ctx, environment, image, waiting)
 	if err == nil {
 		d.firstCall(ctx, environment)
 	}
@@ -52,7 +69,10 @@ func (d *Driver) waiting(ctx context.Context, environment drivers.EnvironmentRef
 	return held
 }
 
-var _ drivers.RoomChecker = (*Driver)(nil)
+var (
+	_ drivers.RoomChecker = (*Driver)(nil)
+	_ drivers.Restorer    = (*Driver)(nil)
+)
 
 // DeployRoom refuses a release of the digest as Deploy would, before an image is pushed or anything is attached. It
 // reads and changes nothing. An environment it cannot find is left to the deploy itself, which says why.
@@ -80,9 +100,10 @@ func (d *Driver) firstCall(ctx context.Context, environment drivers.EnvironmentR
 	}
 }
 
-// install is Deploy with the waiting runs read by the caller, once the image and the environment are checked.
-func (d *Driver) install(
-	ctx context.Context, environment drivers.EnvironmentRef, image drivers.ImageRef, waiting func() contract.PinnedRuns,
+// install is Deploy with the waiting runs read, and the release refused for them, by the caller, once the image and the
+// environment are checked.
+func (d *Driver) install(ctx context.Context, environment drivers.EnvironmentRef, image drivers.ImageRef,
+	waiting func() (contract.PinnedRuns, error),
 ) (drivers.Release, error) {
 	if err := imagesig.CheckImage(d.cfg.Key, image.Repository, image.Digest, image.Payload, image.Signature); err != nil {
 		return drivers.Release{}, err
@@ -92,8 +113,8 @@ func (d *Driver) install(
 	if err != nil {
 		return drivers.Release{}, err
 	}
-	held := waiting()
-	if err := pins.Room(held, image.Digest); err != nil {
+	held, err := waiting()
+	if err != nil {
 		return drivers.Release{}, err
 	}
 	functions := d.functions(n)

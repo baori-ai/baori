@@ -620,7 +620,7 @@ One operation runs at a time in an environment, for at most 60 seconds. An emerg
 
 ## How many older releases may wait
 
-At most 5 releases beside the live one may have runs that are not finished. A deploy that would make a sixth is refused with `gate-pin-limit` before anything changes, and says how many releases, how many runs and since when. The count needs a read of the environment and one question to its guard, so the refusal comes after a cloud read and before the first change. `baori deploy` asks before it pushes the image, makes the location or attaches the environment, and again right before it installs. A rollback and an emergency stop are never held back.
+At most 5 releases beside the live one may have runs that are not finished. A deploy that would make a sixth is refused with `gate-pin-limit` before anything changes, and says how many releases, how many runs and since when. The count needs a read of the environment and one question to its guard, so the refusal comes after a cloud read and before the first change. `baori deploy` asks before it pushes the image, makes the location or attaches the environment, and again right before it installs. A rollback and an emergency stop are never held back: also not a rollback to a release whose version AWS no longer holds, which deploys its kept image again, nor the way back a location gate takes after a failed deploy.
 
 A person can answer for one release at a location gate, with a signed `pinned_runs.choose`:
 

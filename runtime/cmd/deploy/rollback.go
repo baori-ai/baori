@@ -40,7 +40,8 @@ type keeper interface {
 // rollbackKept redeploys a kept release with no build, push or sign. The release record is untrusted: every release
 // in it is checked again with the customer's key from --image-key, never the record's own, and Baori's release key,
 // before any cloud call. The driver points the environment back at the version that holds the digest; a driver that
-// no longer holds it gets the kept image, by digest, through Deploy. A rerun ends on the same image.
+// no longer holds it gets the kept image, by digest, deployed again, however many older releases hold waiting runs. A
+// rerun ends on the same image.
 func rollbackKept(ctx context.Context, target Target, o Options) (Result, error) {
 	if err := cloudOnly(o.Flags); err != nil {
 		return Result{}, err
@@ -70,7 +71,7 @@ func redeploy(ctx context.Context, driver drivers.Driver, environment drivers.En
 			return release, err
 		}
 	}
-	return driver.Deploy(ctx, environment, image)
+	return drivers.Restore(ctx, driver, environment, image)
 }
 
 // kept is a verified kept release and the customer key its image is deployed under.

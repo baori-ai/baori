@@ -83,6 +83,13 @@ func (r limitRig) unblocked(t *testing.T) {
 	if _, err := r.d.RollbackTo(t.Context(), r.ref, drivertest.Digest(1)); err != nil {
 		t.Errorf("AC-103 the rollback gave %v", err)
 	}
+	image := r.harness.trusted.Image(t, "registry.example/acme/agent", drivertest.Digest(99))
+	if got, err := drivers.Restore(t.Context(), r.d, r.ref, image); err != nil || got.Digest != image.Digest {
+		t.Errorf("AC-103 the rollback to an image AWS no longer holds gave %v, %v", got.Digest, err)
+	}
+	if _, err := r.d.RollbackTo(t.Context(), r.ref, drivertest.Digest(1)); err != nil {
+		t.Errorf("AC-103 the rollback after it gave %v", err)
+	}
 	if _, err := r.d.RaiseStop(t.Context(), r.ref, person()); err != nil {
 		t.Errorf("AC-103 the stop gave %v", err)
 	}
