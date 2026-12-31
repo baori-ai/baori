@@ -374,7 +374,8 @@
     "other": 1,
     "seconds": {
       "github.com/baori-ai/baori/runtime/cmd/bootstrap": 5,
-      "github.com/baori-ai/baori/runtime/cmd/deploy": 180,
+      "github.com/baori-ai/baori/runtime/cmd/deploy#1/2": 370,
+      "github.com/baori-ai/baori/runtime/cmd/deploy#2/2": 190,
       "github.com/baori-ai/baori/runtime/cmd/guard#1/2": 252,
       "github.com/baori-ai/baori/runtime/cmd/guard#2/2": 252,
       "github.com/baori-ai/baori/runtime/cmd/guard/memoryerase": 3,

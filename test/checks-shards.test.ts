@@ -25,6 +25,15 @@ const { shardOf, sliceOf, weightsOf } = (await import(
   sliceOf: (items: readonly string[], shard: Shard | undefined, weights?: Weights) => string[]
   weightsOf: (check: string) => Weights
 }
+const { PARTS, restItems } = (await import(
+  new URL('../scripts/dockerproofs-rounds.mjs', import.meta.url).href
+)) as {
+  PARTS: Record<string, number>
+  restItems: (packages: readonly string[]) => string[]
+}
+/** What a runner needs before its first proof: the images, the services and the compile of the tests. */
+const SET_UP_SECONDS = 240
+
 void test('a shard is i/n, unset means the whole check, and a bad value is refused with the form', () => {
   assert.equal(shardOf({}), undefined)
   assert.equal(shardOf({ BAORI_SHARD: '' }), undefined)
@@ -84,6 +93,20 @@ void test('AC-144: a measured item is a file or a package that still exists, so 
       const folder = name.replace(/^github\.com\/baori-ai\/baori\//u, '').replace(/#.*$/u, '')
       assert.ok(existsSync(join(root, folder)), `${check}: ${name}`)
     }
+})
+
+void test('AC-144: a Docker proof package dealt in parts has a measured weight for each part and none for the whole, and no slice is planned over its share of eight minutes', () => {
+  const weights = weightsOf('dockerproofs')
+  const dealt = restItems(Object.keys(PARTS))
+  assert.ok(dealt.length > Object.keys(PARTS).length)
+  for (const part of dealt) assert.ok((weights.seconds[part] ?? 0) > weights.other, part)
+  for (const whole of Object.keys(PARTS)) assert.equal(weights.seconds[whole], undefined, whole)
+  assert.ok('github.com/baori-ai/baori/runtime/cmd/deploy' in PARTS)
+  for (const value of numbered(6)) {
+    const slice = sliceOf(Object.keys(weights.seconds), shardOf({ BAORI_SHARD: value }), weights)
+    const busy = slice.reduce((sum, item) => sum + (weights.seconds[item] ?? weights.other), 0) / 2
+    assert.ok(busy + SET_UP_SECONDS <= 480, `${value}: ${String(busy)}`)
+  }
 })
 
 void test('the framework, view, tooling, go-race and Docker proof jobs run in shards that cover them whole, each step naming its shard', () => {
