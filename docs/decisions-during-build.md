@@ -5747,9 +5747,9 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Cost, us and customers:_ none.
   - _Ease of use:_ no step before the build.
   - _Security, us and customers:_ no leftover of an earlier version, and nothing that skipped the script's check for live keys, gets into a plugin.
-- **Spike S14 says what it read when a sandbox is not gVisor (builder, on the chief's ruling).** The first run on x86_64 ended with "landed on runc", with no more than that. The rule stays: only gVisor's own boot lines count, and all else fails closed. The failure now gives the runtime the engine used, both kernels, how the check ended and all it printed, and the record says `runc` only when the sandbox ran on the engine's own kernel, and `unknown` otherwise.
+- **Spike S14 says what it read when a sandbox is not gVisor (builder, on the chief's ruling).** The first run on x86_64 ended with "landed on runc", with no more than that. A sandbox now counts as gVisor only when its kernel release was read and is not the engine's own, as the builder's own guard asks, and its release, version or boot lines name gVisor in any case; before, the word in the boot lines was enough. All else fails closed. Every run, a pass too, logs the runtime the engine used, both kernels, how the check ended and all it printed, and the record says `runc` only when the sandbox ran on the engine's own kernel, and `unknown` otherwise.
   - _Scalability:_ none.
   - _Maintenance:_ one run settles the cause.
   - _Cost, us and customers:_ none.
   - _Ease of use:_ none.
-  - _Security, us and customers:_ nothing passes that did not pass before.
+  - _Security, us and customers:_ the engine's own kernel never passes, whatever its text says. A sandbox that names gVisor only in its release or version passes now, on a kernel of its own.

@@ -14,7 +14,9 @@ import { recorded, recordOf, verdict, versionCommand } from './spike-s14/run.mjs
 // and runs TestSpikeS14 (tags dockerproofs and s14): the malicious postinstall tries to read a planted secret and a
 // BAORI_* value, reach a host other than the registry, write outside /build and exhaust memory. The result JSON
 // records pass or fail with the runtime's name, version and platform, the kernel, the architecture, the Docker
-// version and the machine. A run that lands on runc, or an engine without runsc, records fail-closed, never pass.
+// version and the machine. A run that lands on runc, or an engine without runsc, records fail-closed, never pass. It
+// landed on gVisor only when the sandbox's kernel is not the engine's own and that kernel's release, version or boot
+// lines name gVisor; the test logs what it read on every run.
 // Options: --machine <name> (baori-s14), --out <file> (spike-s14/result.json); a unix:// DOCKER_HOST is used as is.
 // With --here it uses the Docker engine of this machine and reads runsc on it, with no ssh, as the builder-sandbox job
 // of checks.yml does. That record goes to spike-s14/result-<arch>.json and names the run that made it, so it never
