@@ -53,19 +53,17 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
         run: |
+          if [[ "$TAG" =~ ^v0\.1\.[01]$ ]]; then
+            echo "The release $TAG has no runtime packages, so there is no list to put on it."
+            exit 0
+          fi
           version="${TAG#v}"
           cd "$(mktemp -d)"
           for platform in darwin-arm64 darwin-x64 linux-arm64 linux-x64; do
             package="runtime-$platform"
             curl -fsSL --retry 5 --retry-all-errors -o "$package.tgz" "https://registry.npmjs.org/@baori/$package/-/$package-$version.tgz"
             for program in guard deploy; do
-              if tar -tzf "$package.tgz" "package/$program.cdx.json" >/dev/null 2>&1; then
-                tar -xzOf "$package.tgz" "package/$program.cdx.json" > "$program-$platform.cdx.json"
-              else
-                echo "@baori/$package $version was made before the lists were, so the release gets none for its $program."
-              fi
+              tar -xzOf "$package.tgz" "package/$program.cdx.json" > "$program-$platform.cdx.json"
             done
           done
-          for list in *.cdx.json; do
-            if [ -e "$list" ]; then gh release upload "$TAG" "$list" --clobber; fi
-          done
+          gh release upload "$TAG" ./*.cdx.json --clobber

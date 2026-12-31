@@ -131,34 +131,33 @@ const fakes = {
 while [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift ;; https:*) url="$1" ;; esac; shift; done
 echo "$url" >> "$KEPT/asked.txt"
 mkdir -p package
-[ "$OLD" = yes ] || echo "list of $url" > package/guard.cdx.json
-[ "$OLD" = yes ] || echo "list of $url" > package/deploy.cdx.json
+[ "$BARE" = yes ] || echo "list of $url" > package/guard.cdx.json
+[ "$BARE" = yes ] || echo "list of $url" > package/deploy.cdx.json
 echo '{}' > package/package.json
 tar -czf "$out" package
 rm -r package
 `,
   gh: `#!/bin/bash
-echo "$*" >> "$KEPT/sent.txt"
-[ -s "$4" ] || exit 1
+printf "%s\\n" "$@" >> "$KEPT/sent.txt"
 `,
 }
 
-void test('AC-148: the release of a tag gets every list from the packages npm serves, and an older one gets none', () => {
+void test('AC-148: the release of a tag gets every list from the packages npm serves, and v0.1.1 has none', () => {
   const flow = parse(
     readFileSync(join(repoRoot, '.github/workflows/release-notes.yml'), 'utf8'),
   ) as Workflow
   const run = String(flow.jobs.notes?.steps.at(-1)?.run)
-  const released = (old: string): { kept: string; status: number | null } => {
+  const released = (tag: string, bare = 'no'): { kept: string; status: number | null } => {
     const kept = folder('release')
     for (const [name, text] of Object.entries(fakes)) {
       writeFileSync(join(kept, name), text)
       chmodSync(join(kept, name), 0o755)
     }
-    const env = { PATH: `${kept}:/usr/bin:/bin`, KEPT: kept, OLD: old, TAG: 'v1.2.0', TMPDIR: kept }
+    const env = { PATH: `${kept}:/usr/bin:/bin`, KEPT: kept, BARE: bare, TAG: tag, TMPDIR: kept }
     const { status } = spawnSync('bash', ['-eo', 'pipefail', '-c', run], { env })
     return { kept, status }
   }
-  const { kept, status } = released('no')
+  const { kept, status } = released('v1.2.0')
   assert.equal(status, 0)
   assert.deepEqual(
     readFileSync(join(kept, 'asked.txt'), 'utf8').trim().split('\n'),
@@ -166,15 +165,17 @@ void test('AC-148: the release of a tag gets every list from the packages npm se
       (one) => `https://registry.npmjs.org/@baori/runtime-${one}/-/runtime-${one}-1.2.0.tgz`,
     ),
   )
+  const lists = PLATFORMS.flatMap((one) =>
+    ['deploy', 'guard'].map((program) => `./${program}-${one}.cdx.json`),
+  )
   assert.deepEqual(
     readFileSync(join(kept, 'sent.txt'), 'utf8').trim().split('\n').sort(),
-    PLATFORMS.flatMap((one) =>
-      ['deploy', 'guard'].map(
-        (program) => `release upload v1.2.0 ${program}-${one}.cdx.json --clobber`,
-      ),
-    ).sort(),
+    ['release', 'upload', 'v1.2.0', ...lists, '--clobber'].sort(),
   )
-  const older = released('yes')
+  const older = released('v0.1.1')
   assert.equal(older.status, 0)
-  assert.equal(existsSync(join(older.kept, 'sent.txt')), false)
+  assert.equal(existsSync(join(older.kept, 'asked.txt')), false)
+  const bare = released('v1.2.0', 'yes')
+  assert.notEqual(bare.status, 0)
+  assert.equal(existsSync(join(bare.kept, 'sent.txt')), false)
 })
