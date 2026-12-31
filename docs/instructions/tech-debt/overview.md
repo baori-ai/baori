@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01MB4WM9XP5SXQ4QQTD5MZA2QZ](TD-01MB4WM9XP5SXQ4QQTD5MZA2QZ.md) (gap, high): No deploy sets live mode, so a deployed runtime image serves on fakes
 - [TD-01MB4TNHX1TE1NYNVZD7TV963C](TD-01MB4TNHX1TE1NYNVZD7TV963C.md) (gap, medium): The runtime image holds a shell
 - [TD-01MB4TNGQH7JYA6AYFK2CW6XRE](TD-01MB4TNGQH7JYA6AYFK2CW6XRE.md) (gap, medium): A person can confirm a wider policy without opening the change
 - [TD-01MB4TNFJGFVV9BS8T2K483M65](TD-01MB4TNFJGFVV9BS8T2K483M65.md) (gap, medium): No git hook stops a real case from being committed with git add -f
@@ -155,11 +156,11 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 152 open, 172 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 153 open, 172 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
-| high     | 1    |
+| high     | 2    |
 | medium   | 24   |
 | low      | 127  |
 
