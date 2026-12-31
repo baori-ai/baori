@@ -54,6 +54,7 @@ export const NeedsAnswer = ({ need, needs, model }: NeedsAnswerProps): ReactElem
           <ApprovalPart panel={panel} />
           <ParkedPart panel={panel} />
           <BudgetPart panel={panel} />
+          {need.kind === 'version' ? <p data-need-why="yes">{model.state.run.sentence}</p> : null}
         </div>
       ) : (
         <p className="needs-loading" role="status">

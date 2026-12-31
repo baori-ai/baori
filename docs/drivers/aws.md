@@ -601,7 +601,7 @@ A run that waits, for an approval, an answer, a budget or a time, goes on with t
 The limits:
 
 - The hand-over happens only when the run's store schema version is the one the store has now.
-- When it is not, when the version is gone, or when a person pulled the release, the run stays parked with the reason `version-unavailable` and a sentence. No other version takes it over. A person can cancel it.
+- When it is not, when the version is gone, or when a person pulled the release, the run stays parked with the reason `version-unavailable` and a sentence. No other version takes it over. The console lists it under Needs you. A person can cancel it.
 - Under a control that holds or cancels waiting runs, no version is invoked: the run is held or cancelled as any other.
 - A run with no recorded version goes on on the live one.
 - The older version reads its own settings and its own image, but the same run database, secrets and connections as the live one.

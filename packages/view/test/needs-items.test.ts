@@ -135,6 +135,18 @@ void test('AC-5 FR-3: a run parked at its budget is listed, and an approval with
   )
 })
 
+void test('AC-5: a run whose version is gone is listed with what a person can do, and needs no card to load', () => {
+  const gone = { reason: 'version-unavailable', state: 'parked' }
+  const items = needsItems([], [], [run('r1', gone), run('r2', { ...gone, state: 'stopped' })])
+  assert.deepEqual(
+    items.map((need) => [need.kind, need.runId, need.title, need.eyebrow]),
+    [['version', 'r1', 'A run can no longer go on', 'Support agent · Version gone']],
+  )
+  assert.equal(boundTo(items[0], { runId: 'r1', run: emptyRun, approvals: [], parked: [] }), true)
+  assert.match(YES_WORDS.version, /Start the work again/)
+  assert.match(YES_WORDS.version, /cancel/)
+})
+
 void test('AC-5: the outcome after an answer says what the person said and what happens now, per kind', () => {
   assert.match(
     outcomeOf('budget', undefined),
