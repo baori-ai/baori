@@ -12,11 +12,12 @@ import (
 const (
 	shop    = "shop"
 	plainID = "plain"
+	hereID  = "here"
 )
 
 // @obligation AC-42 AC-43
 func TestTheApplicationJoinsTheDigestAsItsOwnPartAtTheSameLength(t *testing.T) {
-	here := drivers.LocationRef{ID: "here"}
+	here := drivers.LocationRef{ID: hereID}
 	id := func(application, name string) string {
 		return drivercommon.EnvironmentID(here, drivers.Environment{
 			Company: company, Name: name, Application: application,
@@ -114,7 +115,7 @@ func TestSettleSaysWhoseAnEnvironmentIsBeforeAnyWrite(t *testing.T) {
 }
 
 func TestSettlingWithNamesGivesTheNamesOfTheSettledIDAndPassesAFailureOn(t *testing.T) {
-	here := drivers.LocationRef{ID: "here"}
+	here := drivers.LocationRef{ID: hereID}
 	environment := drivers.Environment{Company: company, Name: "production", Application: shop}
 	broken := errors.New("no name fits")
 	naming := drivercommon.Naming[string]{

@@ -75,7 +75,7 @@ func TestAnEnvironmentIsNamedFromItsCompanyNameAndADigestAndOnlyThoseIdsAreTaken
 		t.Errorf("the slug is %q", got)
 	}
 	environment := drivers.Environment{Company: company, Name: "Prod"}
-	id := drivercommon.EnvironmentID(drivers.LocationRef{ID: "here"}, environment, 12)
+	id := drivercommon.EnvironmentID(drivers.LocationRef{ID: hereID}, environment, 12)
 	if !strings.HasPrefix(id, "baori-acme-prod-") || len(id) != len("baori-acme-prod-")+8 {
 		t.Errorf("the id is %q", id)
 	}

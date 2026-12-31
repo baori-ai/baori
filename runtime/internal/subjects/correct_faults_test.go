@@ -135,13 +135,13 @@ func TestACorrectionOfTextThatChangedMeanwhileIsRefusedWithTheTextOfNow(t *testi
 	if err := json.Unmarshal(answer.Body.Bytes(), &said); err != nil {
 		t.Fatal(err)
 	}
-	if answer.Code != http.StatusConflict || said["current"] != oldAddress {
+	if answer.Code != http.StatusConflict || said["current"] != ann {
 		t.Fatalf("a changed record answered %d %v", answer.Code, said)
 	}
 	if k.memoryHolds(t, newAddress) {
 		t.Fatal("a refused correction was written")
 	}
-	if answer = correctOn(t, k.service, body+`,"expected":"`+oldAddress+`"}`); answer.Code != http.StatusOK {
+	if answer = correctOn(t, k.service, body+`,"expected":"`+ann+`"}`); answer.Code != http.StatusOK {
 		t.Fatalf("a correction of the text of now answered %d %s", answer.Code, answer.Body)
 	}
 	if !k.memoryHolds(t, newAddress) {
