@@ -112,6 +112,8 @@ type Engine struct {
 	started time.Time
 	// others drives the runs another part of the guard owns, such as knowledge syncs; nil hands none off.
 	others atomic.Pointer[Others]
+	// foreign says which runs another version of the guard started; nil says none.
+	foreign atomic.Pointer[func(store.Run) bool]
 	// stopping is set once Close began: a run cut off by it writes nothing more and resumes at the next start.
 	stopping atomic.Bool
 	// resumedAt is when the expiry sweep last looked for running runs whose lease lapsed, in Unix nanoseconds.
@@ -131,14 +133,19 @@ func (e *Engine) open(runID string) (acting, error) {
 	return acting{r}, err
 }
 
-// handedOff gives a run another part of the guard owns to it, and says whether it did.
+// handedOff gives a run another part of the guard owns to it, and says whether it did. A run that cannot be read may be
+// another part's, so it counts as handed off: a later sweep finds it.
 func (e *Engine) handedOff(ctx context.Context, runID string) bool {
 	others := e.others.Load()
 	if others == nil {
 		return false
 	}
 	run, _, err := e.options.Store.LoadRun(runID)
-	return err == nil && !finalStatus(run.Status) && (*others)(ctx, run)
+	if err != nil {
+		e.failedLater(runID, "a run could not be read, so nobody goes on with it before the next sweep", err)
+		return true
+	}
+	return !finalStatus(run.Status) && (*others)(ctx, run)
 }
 
 // New returns an engine with the narrower default for every option left empty.
@@ -354,10 +361,11 @@ func (e *Engine) Act(runID string, verdict seams.Verdict) error {
 }
 
 // ResumeLapsed resumes every running run no guard process drives, from its record, gives every waiting run its kept
-// ticket answers again, and finishes what a control left, such as runs queued for later with no control in force.
+// ticket answers again, goes on with each waiting run whose approval is answered, and finishes what a control left,
+// such as runs queued for later with no control in force.
 // Guard start, serve and wake all call it.
 func (e *Engine) ResumeLapsed() error {
-	return errors.Join(e.Effects().Sweep(), e.answering().Resume())
+	return errors.Join(e.Effects().Sweep(), e.answering().Resume(), e.resumeAnswered())
 }
 
 // Effects brings waiting, parked, queued and held runs in line with the control in force, and releases or cancels held

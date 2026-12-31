@@ -40,6 +40,10 @@ type Store interface {
 	CreateApproval(Approval) error
 	AnswerApproval(id string, a Answer) (Approval, error)
 	PendingApprovals() ([]Approval, error)
+	// AnsweredApprovals lists a page of the approvals that are no longer pending of waiting runs whose run lease lapsed
+	// by now or that hold none, in the order they were created, after the position given, at most limit. It gives the
+	// position of the last one listed.
+	AnsweredApprovals(now time.Time, after int64, limit int) ([]Approval, int64, error)
 	// Approval reads one approval whatever its status.
 	Approval(id string) (Approval, error)
 	ExpireApproval(id string, at time.Time) (Approval, bool, error)

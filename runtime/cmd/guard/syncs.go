@@ -189,6 +189,7 @@ func handing(s serving, e *engine.Engine, service *syncs.Service) *syncs.Service
 			versions.Next = service.Owns
 		}
 		e.HandOff(versions.Owns)
+		e.KeepTo(versions.Elsewhere)
 	}
 	return service
 }

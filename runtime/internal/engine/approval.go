@@ -148,7 +148,7 @@ func (e *Engine) armApproval(approval store.Approval) {
 func (e *Engine) settler() expiry.Settler {
 	return expiry.Settler{
 		Store: e.options.Store, Board: &e.board, Runs: e.runs, Clock: e.options.Clock, Logger: e.options.Logger,
-		Write: e.writeHanded, Resume: e.resume, Spawn: e.spawn, Lapsed: e.answering().ResumeRunning, Pace: e.resumedAt,
+		Write: e.writeHanded, Resume: e.resume, Spawn: e.spawn, Lapsed: e.resumeLapsed, Pace: e.resumedAt,
 	}
 }
 

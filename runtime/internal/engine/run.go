@@ -132,7 +132,7 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 		return
 	}
 	defer r.contexts.Drop(ctx, r.held())
-	if finalStatus(r.run.Status) {
+	if finalStatus(r.run.Status) || e.anothers(r.run) {
 		return
 	}
 	r.setStatus(store.RunRunning)

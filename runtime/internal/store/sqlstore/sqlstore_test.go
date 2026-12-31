@@ -76,6 +76,7 @@ func TestEveryCallOnAClosedStoreFailsWithAnError(t *testing.T) {
 	_, calls["answer"] = s.AnswerApproval("a", store.Answer{})
 	_, calls["read"] = s.Approval("a")
 	_, calls["pending"] = s.PendingApprovals()
+	_, _, calls["answered"] = s.AnsweredApprovals(time.Now(), 0, 1)
 	_, _, calls["expire"] = s.ExpireApproval("a", at)
 	_, _, calls["nudge"] = s.NudgeApproval("a", at)
 	_, calls["outboxes"] = s.Outbox()

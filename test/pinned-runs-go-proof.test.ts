@@ -5,6 +5,7 @@ import { goProof } from './go-proofs/runner.js'
 
 const resume = (name: string): string => `cmd/guard/keyedwire/${name}`
 const driver = (name: string): string => `internal/drivers/aws/driver/${name}`
+const engine = (name: string): string => `internal/engine/${name}`
 const gate = (name: string): string => `internal/egret/location/${name}`
 
 void test(
@@ -58,6 +59,11 @@ void test(
     resume('TestAC105ARunWithNoRecordedVersionGoesOnLive'),
     resume('TestAC105AHandOverWaitsForTheRunAndLeavesOneThatEnded'),
     'cmd/guard/TestAC105AGuardOnLambdaHandsARunOfAnotherVersionToIt',
+    resume('TestAC105OneFailedReadOrWriteNeitherLosesARunNorLetsAnotherVersionFinishIt'),
+    resume('TestAC105OneFailedReadOrWriteLeavesARunOfItsOwnVersionToTheNextSweep'),
+    engine('TestAC105AnAnswerTheRunNeverHeardOfIsWrittenOnceByTheNextSweepAndNotUnderAPause'),
+    engine('TestAC105ADeadlineTheRunNeverHeardOfStopsItAtTheNextSweep'),
+    engine('TestAC105TheEngineItselfRefusesToDriveARunOfAnotherVersion'),
   ),
 )
 

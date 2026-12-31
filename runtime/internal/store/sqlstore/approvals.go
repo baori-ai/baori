@@ -2,6 +2,7 @@ package sqlstore
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -96,6 +97,28 @@ func (s *Store) PendingApprovals() ([]store.Approval, error) {
 		pending = append(pending, store.CloneApproval(held))
 	}
 	return pending, rows.Err()
+}
+
+// AnsweredApprovals lists a page of the approvals no longer pending of waiting runs that hold no live lease.
+func (s *Store) AnsweredApprovals(now time.Time, after int64, limit int) ([]store.Approval, int64, error) {
+	rows, err := s.db.QueryContext(s.ctx(), s.q(`SELECT a.ord, a.doc FROM approvals a JOIN runs r ON r.id = a.run_id
+		LEFT JOIN leases l ON l.scope = ? AND l.lkey = r.id WHERE r.status = ? AND a.status <> ? AND a.ord > ?
+		AND (l.until_at IS NULL OR l.until_at <= ?) ORDER BY a.ord LIMIT ?`), store.LeaseRun, store.RunWaiting,
+		store.ApprovalPending, after, nanos(now), limit)
+	if err != nil {
+		return nil, after, fmt.Errorf("listing the answered approvals: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	answered := []store.Approval{}
+	for rows.Next() {
+		var doc string
+		var held store.Approval
+		if err := errors.Join(rows.Scan(&after, &doc), decode(doc, &held)); err != nil {
+			return nil, after, fmt.Errorf("reading an answered approval: %w", err)
+		}
+		answered = append(answered, store.CloneApproval(held))
+	}
+	return answered, after, rows.Err()
 }
 
 // ExpireApproval moves a pending approval to expired once its deadline has come, and tells whether this call did it.

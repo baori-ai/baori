@@ -3,6 +3,7 @@
 package claims
 
 import (
+	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -35,6 +36,7 @@ func On(t suite.T, h Harness) {
 	t.Run("AC-121 a second ticket answer keeps the first", func(t suite.T) { firstAnswer(t, h) })
 	t.Run("FR-27 FR-28 lapsed runs and undelivered answers are listed by lease and delivery", func(t suite.T) {
 		resumePages(t, h)
+		answeredPages(t, h)
 	})
 	t.Run("AC-24 a step holds at most its cap of distinct early answers and a repeat is not counted", func(t suite.T) {
 		heldCap(t, h)
@@ -139,6 +141,45 @@ func listedAnswers(t suite.T, one, two store.Store, first store.TicketAnswer) {
 	}
 	if none, _ := one.TicketAnswers(runTwo); len(none) != 0 {
 		t.Errorf("another run has answers: %+v", none)
+	}
+}
+
+// answeredPages proves the approvals no longer pending of waiting runs are listed a page at a time, and none of a run
+// that is leased, or that waits for nothing any more.
+func answeredPages(t suite.T, h Harness) {
+	one, two := pair(t, h)
+	const free = "run_3"
+	for id, status := range map[string]string{
+		runOne: store.RunWaiting, runTwo: store.RunCompleted, free: store.RunWaiting,
+	} {
+		if err := one.CreateRun(store.Run{ID: id, Status: status}); err != nil {
+			t.Fatalf("creating a run: %v", err)
+		}
+	}
+	take(t, one, "a", start().Add(time.Minute), start())
+	for id, run := range map[string]string{"ap_1": runOne, "ap_2": runTwo, "ap_3": free, "ap_4": free, "ap_5": free} {
+		err := one.CreateApproval(store.Approval{ID: id, RunID: run, Path: verifyPath, Status: store.ApprovalPending})
+		if id != "ap_5" {
+			_, _, closing := one.CloseApproval(id)
+			err = errors.Join(err, closing)
+		}
+		if err != nil {
+			t.Fatalf("making approval %s: %v", id, err)
+		}
+	}
+	found := []string{}
+	for after := int64(0); len(found) < 5; {
+		page, last, err := two.AnsweredApprovals(start(), after, 1)
+		if err != nil {
+			t.Fatalf("listing the answered approvals: %v", err)
+		}
+		if len(page) == 0 {
+			break
+		}
+		found, after = append(found, page[0].ID), last
+	}
+	if slices.Sort(found); !slices.Equal(found, []string{"ap_3", "ap_4"}) {
+		t.Errorf("the answered approvals of waiting runs are %v", found)
 	}
 }
 

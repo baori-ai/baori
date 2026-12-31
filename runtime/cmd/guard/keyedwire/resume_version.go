@@ -74,7 +74,7 @@ func (v Versions) Owns(ctx context.Context, run store.Run) bool {
 	if v.Next != nil && v.Next(ctx, run) {
 		return true
 	}
-	if !v.elsewhere(run) {
+	if !v.Elsewhere(run) {
 		return false
 	}
 	if run.Status == store.RunParked && run.Reason == events.ParkVersionUnavailable {
@@ -87,7 +87,8 @@ func (v Versions) Owns(ctx context.Context, run store.Run) bool {
 	return true
 }
 
-func (v Versions) elsewhere(run store.Run) bool {
+// Elsewhere says whether another version of the function started a run.
+func (v Versions) Elsewhere(run store.Run) bool {
 	own := v.Own.FunctionVersion
 	return own != "" && run.FunctionVersion != "" && run.FunctionVersion != own
 }
@@ -108,12 +109,12 @@ func (v Versions) give(ctx context.Context, run store.Run) error {
 // hand marks the run running under its lease and starts its version, which leaves a hand-over that failed to the next
 // sweep. A run no version may go on with is parked.
 func (v Versions) hand(ctx context.Context, run store.Run) error {
-	holder := handedPrefix + run.FunctionVersion
-	if !v.claim(ctx, run.ID, holder) {
+	id, holder := run.ID, handedPrefix+run.FunctionVersion
+	if !v.claim(ctx, id, holder) {
 		return nil
 	}
-	free := func() { _, _ = v.Runs.FreeLease(store.LeaseRun, run.ID, holder) }
-	run, _, err := v.Runs.LoadRun(run.ID)
+	free := func() { _, _ = v.Runs.FreeLease(store.LeaseRun, id, holder) }
+	run, _, err := v.Runs.LoadRun(id)
 	if err != nil || stepplan.Final(run.Status) {
 		free()
 		return err

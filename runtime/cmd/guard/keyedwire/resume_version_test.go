@@ -115,6 +115,7 @@ func (o *town) publish(number, digest string, schema int) version {
 		Pulled: func(_ context.Context, digest string) (bool, error) { return o.pulled[digest], o.unread },
 	}
 	e.HandOff(hands.Owns)
+	e.KeepTo(hands.Elsewhere)
 	return version{e: e, worker: worker, controls: service, hands: hands}
 }
 

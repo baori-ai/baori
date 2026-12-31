@@ -205,7 +205,8 @@ func (e *Engine) keepsDisclosure(approvalID string, given store.Answer) error {
 	return e.teller().Dropped(r.top, approval, given.Change)
 }
 
-// recordAnswer records the answer on its run and resumes the run when the answer completed the approval.
+// recordAnswer records the answer on its run and resumes the run when the answer completed the approval. One its step
+// holds already is not told again.
 func (e *Engine) recordAnswer(approval store.Approval) error {
 	resume := func(failed error) {
 		if failed == nil && approval.Status != store.ApprovalPending && !e.control.Keeps() {
@@ -213,6 +214,9 @@ func (e *Engine) recordAnswer(approval store.Approval) error {
 		}
 	}
 	return e.atApproval(approval, func(r *runner, a at, saved store.StepResult) {
+		if saved.Answered != nil {
+			return
+		}
 		r.custom(a, events.NameApprovalAnswered, answering.Value(approval))
 		if len(approval.Reopened) > 0 {
 			r.tellChannels(a, r.outboxOnly(a.step.Via), "A value changed, approve again: "+approvalText(a))
