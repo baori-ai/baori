@@ -1,20 +1,17 @@
 name: plugin-publish
 
-# After a finished npm release of main: builds the plugin of both hosts from that commit and the pinned Paqad, validates
-# them and pushes each to its own repository as "baori v<version>" with its tag, never by force. The push is off until
-# the repository variable BAORI_PLUGIN_PUBLISH is exactly on, and its token sits in the protected environment
-# plugin-release. The Homebrew formula and Baori's entry in the marketplace follow in jobs of their own, each with its
-# own variable, token and environment. By hand it runs dry unless told otherwise: a dry run needs no secret and changes nothing.
+# Builds the plugin of both hosts from the tag of a release and the pinned Paqad, validates them and pushes each to its
+# own repository as "baori v<version>" with its tag, never by force. The push is off until the repository variable
+# BAORI_PLUGIN_PUBLISH is exactly on, and its token sits in the protected environment plugin-release. The Homebrew
+# formula and Baori's entry in the marketplace follow in jobs of their own, each with its own variable, token and
+# environment.
+# It is started on the release tag itself, by plugin-after-release after a finished npm release or by hand:
+#   gh workflow run plugin-publish.yml --repo baori-ai/baori --ref v<version>
+# So the code it runs is the code of its own ref, no input names another one, and its caches are those of the tag and
+# never those of main. By hand it runs dry unless told otherwise: a dry run needs no secret and changes nothing.
 on:
-  workflow_run:
-    workflows: [npm-release]
-    types: [completed]
   workflow_dispatch:
     inputs:
-      version:
-        description: The released version, such as v0.1.2
-        required: true
-        type: string
       dry_run:
         description: Only say what would change
         required: false
@@ -34,11 +31,11 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERSION: ${{ inputs.version || github.event.workflow_run.head_branch }}
+  VERSION: ${{ github.ref_name }}
 
 jobs:
   switches:
-    if: github.repository == 'baori-ai/baori' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    if: github.repository == 'baori-ai/baori'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -54,17 +51,19 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 25
-      - name: The tag is a release of main, and every later job runs its commit
+          package-manager-cache: false
+      - name: This run is on a release tag of main, and every later job checks that it has its commit
         id: release
         run: |
           form='^v[0-9]+\.[0-9]+\.[0-9]+$'
-          if [[ ! "$VERSION" =~ $form ]]; then
-            echo "::error::\"$VERSION\" is not of the form v<major>.<minor>.<patch>."
+          if [ "$GITHUB_REF_TYPE" != tag ] || [[ ! "$VERSION" =~ $form ]]; then
+            echo "::error::This run is on \"$VERSION\", which is no release tag. Start it with: gh workflow run plugin-publish.yml --repo baori-ai/baori --ref v<version>"
             exit 1
           fi
-          if ! commit="$(git rev-parse --verify --quiet "refs/tags/$VERSION^{commit}")" ||
+          commit="$(git rev-parse --verify HEAD)"
+          if [ "$(git rev-parse --verify --quiet "refs/tags/$VERSION^{commit}")" != "$commit" ] ||
             ! git merge-base --is-ancestor "$commit" origin/main; then
-            echo "::error::$VERSION is not a tag on main."
+            echo "::error::$VERSION is not a tag on main, or it moved after this run started."
             exit 1
           fi
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
@@ -84,11 +83,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.switches.outputs.commit }}
           persist-credentials: false
+      - name: The checked-out commit is the one switches verified
+        env:
+          COMMIT: ${{ needs.switches.outputs.commit }}
+        run: |
+          if [ "$(git rev-parse --verify HEAD)" != "$COMMIT" ]; then
+            echo "::error::The checked-out commit is not the release that was verified."
+            exit 1
+          fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 25
+          package-manager-cache: false
       - name: The commit is at the released version
         run: test "v$(node -p "require('./packages/baori/package.json').version")" = "$VERSION"
       - name: Install with no install scripts
@@ -121,11 +128,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.switches.outputs.commit }}
           persist-credentials: false
+      - name: The checked-out commit is the one switches verified
+        env:
+          COMMIT: ${{ needs.switches.outputs.commit }}
+        run: |
+          if [ "$(git rev-parse --verify HEAD)" != "$COMMIT" ]; then
+            echo "::error::The checked-out commit is not the release that was verified."
+            exit 1
+          fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 25
+          package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: plugins
@@ -150,11 +165,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.switches.outputs.commit }}
           persist-credentials: false
+      - name: The checked-out commit is the one switches verified
+        env:
+          COMMIT: ${{ needs.switches.outputs.commit }}
+        run: |
+          if [ "$(git rev-parse --verify HEAD)" != "$COMMIT" ]; then
+            echo "::error::The checked-out commit is not the release that was verified."
+            exit 1
+          fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 25
+          package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: plugins
@@ -179,11 +202,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.switches.outputs.commit }}
           persist-credentials: false
+      - name: The checked-out commit is the one switches verified
+        env:
+          COMMIT: ${{ needs.switches.outputs.commit }}
+        run: |
+          if [ "$(git rev-parse --verify HEAD)" != "$COMMIT" ]; then
+            echo "::error::The checked-out commit is not the release that was verified."
+            exit 1
+          fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 25
+          package-manager-cache: false
       - name: Push the formula of the released tarball
         env:
           BAORI_HOMEBREW_TOKEN: ${{ secrets.BAORI_HOMEBREW_TOKEN }}
@@ -199,11 +230,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.switches.outputs.commit }}
           persist-credentials: false
+      - name: The checked-out commit is the one switches verified
+        env:
+          COMMIT: ${{ needs.switches.outputs.commit }}
+        run: |
+          if [ "$(git rev-parse --verify HEAD)" != "$COMMIT" ]; then
+            echo "::error::The checked-out commit is not the release that was verified."
+            exit 1
+          fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 25
+          package-manager-cache: false
       - name: Point Baori's own entry at the release
         env:
           BAORI_MARKETPLACE_TOKEN: ${{ secrets.BAORI_MARKETPLACE_TOKEN }}

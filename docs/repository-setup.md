@@ -61,7 +61,7 @@ The `presence-helpers` workflow builds and tests both helpers on every change an
 
 ## Plugins, Homebrew and the marketplace: the owner's steps
 
-`plugin-publish` runs after each finished npm release. Each of its three writing jobs is off, and green, until its repository variable is exactly `on`. A job that is on without its token is red and names the secret.
+After each finished npm release `plugin-after-release` starts `plugin-publish` on the tag of that release. Each of its three writing jobs is off, and green, until its repository variable is exactly `on`. A job that is on without its token is red and names the secret.
 
 | Job           | Variable                    | Environment and secret                           | The token may write to                                            |
 | ------------- | --------------------------- | ------------------------------------------------ | ----------------------------------------------------------------- |
@@ -69,9 +69,10 @@ The `presence-helpers` workflow builds and tests both helpers on every change an
 | `homebrew`    | `BAORI_HOMEBREW_PUBLISH`    | `homebrew-release`, `BAORI_HOMEBREW_TOKEN`       | `Eliyce/homebrew-tap`                                             |
 | `marketplace` | `BAORI_MARKETPLACE_PUBLISH` | `marketplace-release`, `BAORI_MARKETPLACE_TOKEN` | `Eliyce/plugins`                                                  |
 
-- [ ] The three environments, each with a required reviewer and `main` as its only branch. Each secret is a fine-grained token with contents write on the repositories of its row and nothing else.
+- [ ] The three environments, each with a required reviewer and, under "Deployment branches and tags", one rule and no other: the tag `v*`. The workflow runs on the release tag, so a rule for `main` would hold every job back. Do [step 4 of the public install](#the-public-install-the-owners-steps) first: it lets only you make such a tag. Each secret is a fine-grained token with contents write on the repositories of its row and nothing else.
 - [ ] Add Baori's entry once, by hand, to `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json` in `Eliyce/plugins`. A release only moves that entry and touches no other.
-- [ ] Run `plugin-publish` by hand with the version of a release. It runs dry, needs no secret and says what each job would change.
+- [ ] Run it by hand on the tag of a release: `gh workflow run plugin-publish.yml --repo baori-ai/baori --ref v0.2.0`. It runs dry, needs no secret and says what each job would change. A run on a branch is refused.
+- [ ] To push a release again after a red job, or one that went out before its variable was `on`: `gh workflow run plugin-publish.yml --repo baori-ai/baori --ref v0.2.0 -f dry_run=false`.
 - [ ] Set the variables: the plugins and the formula once a release installs from npm, the marketplace on launch day.
 - [ ] Install the Codex plugin once in Codex itself. Its files follow the shape of Paqad's published plugin; no Codex has loaded Baori's yet.
 

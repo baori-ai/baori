@@ -5726,3 +5726,30 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Cost, us and customers:_ none.
   - _Ease of use:_ people meet one next release, not two.
   - _Security, us and customers:_ none.
+
+### What the first code scan of the pull request asked for (change 01MB37BD0HW1KNX762YG2NNEKX)
+
+- **The plugins are published by a run on the release tag, never by a run on `main` (builder, on the chief's ruling).** `plugin-publish` has one trigger, a start by hand, and no input for a version: `gh workflow run plugin-publish.yml --ref v<version>`. After a finished npm release the new `plugin-after-release` gives that same command for the tag of the release. Before, both ways ran in the context of `main` and checked out a commit an input or an event named, so code of another ref could have written a cache that later runs of `main` read. Now each job checks out the ref of its own run, the first job refuses a ref that is no `v<major>.<minor>.<patch>` tag on `main`, each later one refuses another commit than the first verified, and no step writes a cache.
+  - _Scalability:_ the same for every release; a run holds nothing that the next one needs.
+  - _Maintenance:_ one more workflow of one step. Two other ways were left out: calling the workflow from `npm-release` would hold that release open for three more approvals and make it red for a plugin fault, and a job in `npm-release` that starts it would give the most sensitive workflow one more right.
+  - _Cost, us and customers:_ a runner for a few seconds after each release.
+  - _Ease of use:_ one command, with the tag once. A run on `main` is refused with the command to use. The weak side: a fix of the workflow or its scripts reaches a release only through a new tag, as the tag runs its own copy.
+  - _Security, us and customers:_ a cache made on a tag is read by that tag alone. The three environments let only the tags `v*` deploy, which only the owner can make once the tag ruleset is there, so neither a branch nor `main` itself reaches a publishing token. The job that starts the run may start workflows and nothing else, and runs no code of the release.
+- **A slice of a suite and the judge of its floor run with no shell (builder, on the chief's ruling).** `scripts/coverage/suite.mjs` reads the words of the package's test script, puts the file names in the place of its patterns and starts each program with a list of arguments. A script that uses more of a shell than single quotes and `&&` is refused by name. Handing the names to `sh -c` as `"$@"` is as safe, but keeps a shell where none is needed.
+  - _Scalability:_ none.
+  - _Maintenance:_ the package's script stays the one place for the flags and the floor; a script that needs a shell has to be split first.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ none.
+  - _Security, us and customers:_ no file name of a pull request can run as a command.
+- **The plugin build makes the shipped examples itself (builder, on the chief's ruling).** They are made at pack time and git does not hold them, so a fresh clone had none and the build was refused, while a clone that had packed before gave the plugin whatever that pack left. The build now makes them from `examples/` into the plugin.
+  - _Scalability:_ none.
+  - _Maintenance:_ the one script that ships them at a pack is used here too.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ no step before the build.
+  - _Security, us and customers:_ no leftover of an earlier version, and nothing that skipped the script's check for live keys, gets into a plugin.
+- **Spike S14 says what it read when a sandbox is not gVisor (builder, on the chief's ruling).** The first run on x86_64 ended with "landed on runc", with no more than that. The rule stays: only gVisor's own boot lines count, and all else fails closed. The failure now gives the runtime the engine used, both kernels, how the check ended and all it printed, and the record says `runc` only when the sandbox ran on the engine's own kernel, and `unknown` otherwise.
+  - _Scalability:_ none.
+  - _Maintenance:_ one run settles the cause.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ none.
+  - _Security, us and customers:_ nothing passes that did not pass before.

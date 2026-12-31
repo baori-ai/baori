@@ -26,6 +26,9 @@ runCommand((args) => {
     const problem = syncProblem({ remote: remoteOf(repository), version })
     return problem === undefined ? [] : [`${repository}: ${problem}`]
   })
-  if (problems.length > 0) throw new PublishRefusal(`${problems.join('; ')}. Run plugin-publish.`)
+  if (problems.length > 0)
+    throw new PublishRefusal(
+      `${problems.join('; ')}. Run: gh workflow run plugin-publish.yml --repo baori-ai/baori --ref v${version} -f dry_run=false`,
+    )
   return `Both plugin repositories are at v${version}.`
 })
