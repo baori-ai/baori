@@ -33,7 +33,7 @@ func refusedGateKeys(t *testing.T, reason string, env func(string) string, pinne
 	policy ...contract.TrustPolicyKeysItem,
 ) {
 	t.Helper()
-	_, err := GateKeys(env, pinned, policy)
+	_, err := GateKeys(env, pinned, contract.TrustPolicy{Keys: policy})
 	if err == nil || !strings.Contains(err.Error(), GateKeysSetting) || !strings.Contains(err.Error(), reason) {
 		t.Errorf("got %v, want a refusal of %s for %q", err, GateKeysSetting, reason)
 	}
@@ -41,11 +41,12 @@ func refusedGateKeys(t *testing.T, reason string, env func(string) string, pinne
 
 func TestOneOrTwoGateKeysArePinnedAndNoneTrustsNobody(t *testing.T) {
 	one, two := newKey(t), newKey(t)
-	none, err := GateKeys(envFrom(nil), egret.Pinned{}, nil)
+	none, err := GateKeys(envFrom(nil), egret.Pinned{}, contract.TrustPolicy{})
 	if err != nil || none.Holds(one.Public()) {
 		t.Fatalf("no setting pinned a key (%v)", err)
 	}
-	both, err := GateKeys(gateEnv(t, gateRecord(t, "a", one), gateRecord(t, "b", two)), egret.Pinned{}, nil)
+	pair := gateEnv(t, gateRecord(t, "a", one), gateRecord(t, "b", two))
+	both, err := GateKeys(pair, egret.Pinned{}, contract.TrustPolicy{})
 	if err != nil || !both.Holds(one.Public()) || !both.Holds(two.Public()) || both.Holds(newKey(t).Public()) {
 		t.Fatalf("two keys were not pinned (%v)", err)
 	}
@@ -107,7 +108,7 @@ func TestAC76AKeyEgretSignsItsDocumentsWithIsNoGateKeyWhicheverWayItIsPinned(t *
 	if !found {
 		t.Fatal("the published records hold no P-256 key, so nothing was compared")
 	}
-	if _, err := GateKeys(gateEnv(t, gateRecord(t, "a", newKey(t))), locked, nil); err != nil {
+	if _, err := GateKeys(gateEnv(t, gateRecord(t, "a", newKey(t))), locked, contract.TrustPolicy{}); err != nil {
 		t.Fatalf("a key of its own beside the published records was refused: %v", err)
 	}
 }

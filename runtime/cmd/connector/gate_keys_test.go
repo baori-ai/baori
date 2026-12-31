@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/cmd/connector/egretpins"
+	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
@@ -160,5 +161,59 @@ func TestAC77EgretsGateKeyOpensTheOperationsRouteAndNoOther(t *testing.T) {
 		len(r.cloud.seen("AssumeRole")) != 1 {
 		t.Fatalf("the operations route answered a stranger %s and the gate key %s after %v", stranger.body, ours.body,
 			r.cloud.seen(""))
+	}
+}
+
+// A trust policy a person signed later may list the gate key as a stored CI key of staging. The gate key still deploys
+// nothing, on the server or at the gate, while a CI key of its own passes the signer check of both, and the next start
+// is refused.
+//
+// @obligation AC-77
+func TestAC77AGateKeyThePolicyListsAsACIKeyDeploysNothingAndStopsTheNextStart(t *testing.T) {
+	r, gateKey, ci := newKeyRig(t), newSigningKey(t), newSigningKey(t)
+	base, err := r.restarted(t, published(t, gateKey))
+	if err != nil {
+		t.Fatal(err)
+	}
+	trust := policyWith(2, r.first.Digest, r.one, r.two)
+	trust.CIIdentities = []contract.TrustPolicyCIIdentitiesItem{storedCIKey(gateKey), storedCIKey(ci)}
+	policy := signed(t, trust, r.one, r.two)
+	accepted := sendTo(t, base, http.MethodPut, "/_baori/v1/policies/"+policy.Digest,
+		map[string]string{typeHeader: dsse.BundleMediaType}, policy.Bundle)
+	if accepted.status != http.StatusOK && accepted.status != http.StatusCreated {
+		t.Fatalf("the policy with two CI keys answered %d %s", accepted.status, accepted.body)
+	}
+	for _, path := range []string{"/_baori/v1/environments/" + stagingEnv + "/desired", deployPath} {
+		for n, signer := range []signingKey{gateKey, ci} {
+			doc := desiredDoc(policy, r.server, int64(n+1), releaseOne)
+			doc["trust_policy"] = map[string]any{fieldDigest: policy.Digest, docSequence: 2}
+			if path == deployPath {
+				doc["location"] = placeName
+			}
+			got := sendTo(t, base, http.MethodPut, path, map[string]string{typeHeader: desiredType},
+				desiredUpload(t, signer, doc))
+			if refused := n == 0; (got.code == chain.CodeSignerNotTrusted) != refused {
+				t.Errorf("AC-77 %s, signed by the gate key: %v, answered %d %s", path, refused, got.status, got.body)
+			}
+		}
+	}
+	if _, err := r.restarted(t, published(t, gateKey)); err == nil ||
+		!strings.Contains(err.Error(), egretpins.GateKeysSetting) {
+		t.Fatalf("AC-76 the next start gave %v, want a refusal that names the setting", err)
+	}
+}
+
+// storedCIKey is the CI identity of staging that signs with a key.
+func storedCIKey(key signingKey) contract.TrustPolicyCIIdentitiesItem {
+	id, public := contract.Digest(key.id), key.spki
+	return contract.TrustPolicyCIIdentitiesItem{
+		Provider: "circleci", Issuer: "https://oidc.circleci.com/org/0b8f2d6a-1c3e-4f5a-9b7c-2d4e6f8a0b1c",
+		Signing: "key", KeyID: &id, PublicKey: &public, Scope: []string{chain.ScopeTest}, Label: "CircleCI, main",
+		AddedAt: "2026-11-27T08:00:00Z", Claims: map[string]json.RawMessage{
+			"oidc.circleci.com/project-id":             json.RawMessage(`"6c1a2b3d-4e5f-4a7b-8c9d-0e1f2a3b4c5d"`),
+			"oidc.circleci.com/pipeline-definition-id": json.RawMessage(`"9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a"`),
+			"oidc.circleci.com/checkout-source":        json.RawMessage(`"github.com/acme/shop"`),
+			"oidc.circleci.com/checkout-ref":           json.RawMessage(`"refs/heads/main"`),
+		},
 	}
 }

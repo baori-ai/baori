@@ -258,6 +258,21 @@ func TestAC82ASettingSignedBeforeTheLastOneIsOldAndARaiseNeverIs(t *testing.T) {
 	r.called(t, "stay_awake baori-env-staging", callRaise, callRaise, "release baori-env-staging")
 }
 
+// The guard knows of a stop the gate never saw, such as one raised at the console: it is told when the release was
+// signed, and a release it calls older than the stop is answered as out of date.
+//
+// @obligation AC-82
+func TestAC82AReleaseTheGuardCallsOlderThanItsStopIsOutOfDate(t *testing.T) {
+	r := newOpsRig(t)
+	r.cloud.old = true
+	release, signed := r.ask(OpStopRelease), r.now
+	r.now = r.now.Add(10 * time.Second)
+	r.send(t, person, release).is(t, http.StatusConflict, chain.CodeGateRequestOld)
+	if !r.cloud.issued.Equal(signed.Truncate(time.Second)) {
+		t.Fatalf("AC-82 the driver was told the release was signed at %s, want %s", r.cloud.issued, signed)
+	}
+}
+
 // brokenAudit is an audit file that cannot be written.
 type brokenAudit struct{}
 

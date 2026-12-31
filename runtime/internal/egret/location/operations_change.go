@@ -102,6 +102,8 @@ func operationCode(err error) string {
 	switch {
 	case errors.Is(err, errNotForgotten), errors.Is(err, errNotKept):
 		return chain.CodeStateNotWritable
+	case errors.Is(err, drivers.ErrOldRelease):
+		return chain.CodeGateRequestOld
 	case errors.Is(err, drivers.ErrShorter):
 		return chain.CodeGateCallerNotAllowed
 	case errors.As(err, new(*drivers.PinLimitError)):

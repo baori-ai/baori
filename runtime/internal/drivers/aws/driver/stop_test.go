@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/controls"
 	"github.com/baori-ai/baori/runtime/internal/controls/capacity"
@@ -209,7 +210,7 @@ func TestAC88TheCapFollowsTheRunningRunsAndComesBackOnRelease(t *testing.T) {
 func TestAC89OnlyAPersonOrTheConsoleReleasesAndTheCapComesBackFirst(t *testing.T) {
 	r := newStopRig(t, 40)
 	r.raise(t)
-	egret := drivers.Asked{Kind: gateevent.SignerEgret, Key: "E-1", At: noon()}
+	egret := drivers.Asked{Kind: gateevent.SignerEgret, Key: "E-1", At: noon(), Issued: time.Now()}
 	if _, err := r.driver.ReleaseStop(t.Context(), r.ref, egret); err == nil {
 		t.Fatal("AC-89 Egret released the stop")
 	}
@@ -258,5 +259,28 @@ func TestAC89AReleaseWhoseFlagStaysNamesTheFlagAndAFunctionThatFailsIsAnError(t 
 	r.fake.invoked = func([]byte) (int, any) { return http.StatusOK, map[string]any{} }
 	if got := r.raise(t); got.Flag != drivers.HalfFailed {
 		t.Fatalf("an answer to nothing was read as %+v", got)
+	}
+}
+
+// The gate does not know of a stop raised at the console, so the guard refuses a release signed before it, and the
+// driver says so and leaves the cap and the flag.
+//
+// @obligation AC-82
+func TestAC82AReleaseSignedBeforeAStopOfTheConsoleIsOldAndMovesNothing(t *testing.T) {
+	r := newStopRig(t, 40)
+	r.raise(t)
+	older := person()
+	r.release(t)
+	if status, said := r.ask(t, http.MethodPost, "/emergencyStop"); status != http.StatusOK {
+		t.Fatalf("the console's stop answered %d %v", status, said)
+	}
+	older.Issued = older.Issued.Add(-2 * time.Second)
+	lanes := r.lanes()
+	if _, err := r.driver.ReleaseStop(t.Context(), r.ref, older); !errors.Is(err, drivers.ErrOldRelease) ||
+		r.inForce(t).Action != store.ControlEmergencyStop || r.lanes() != lanes {
+		t.Fatalf("AC-82 the older release gave %v and left %s with the cap %d", err, r.inForce(t).Action, r.lanes())
+	}
+	if got := r.release(t); !got.Whole() {
+		t.Fatalf("AC-82 a release signed after the stop answered %+v", got)
 	}
 }

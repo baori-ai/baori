@@ -40,6 +40,9 @@ type cloud struct {
 	pins  contract.PinnedRuns
 	// lacks is a right the cloud refuses the setting of the sleep for.
 	lacks string
+	// issued is when the release the driver was asked for was signed, and old refuses it as older than the stop.
+	issued time.Time
+	old    bool
 	// waiting is what a removal is refused with.
 	waiting error
 	// unnamed is why the kept parts cannot be named.
@@ -121,9 +124,12 @@ func (d *cloud) RaiseStop(ctx context.Context, ref drivers.EnvironmentRef, _ dri
 	return drivers.StopHalves{Flag: drivers.FlagRaised, Capacity: drivers.CapacityLowered}, d.did(ctx, "raise", ref)
 }
 
-func (d *cloud) ReleaseStop(ctx context.Context, ref drivers.EnvironmentRef, _ drivers.Asked) (
+func (d *cloud) ReleaseStop(ctx context.Context, ref drivers.EnvironmentRef, asked drivers.Asked) (
 	drivers.StopHalves, error,
 ) {
+	if d.issued = asked.Issued; d.old {
+		return drivers.StopHalves{}, drivers.ErrOldRelease
+	}
 	return drivers.StopHalves{Flag: drivers.FlagCleared, Capacity: drivers.CapacityRestored}, d.did(ctx, "release", ref)
 }
 

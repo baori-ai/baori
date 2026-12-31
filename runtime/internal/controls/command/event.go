@@ -28,7 +28,8 @@ type Runs interface {
 }
 
 // Event does what one control event of the location gate asks, on the guard's own store. An emergency stop already in
-// force stays as it is and no second one is recorded; a release with none in force changes nothing.
+// force stays as it is and no second one is recorded; a release with none in force changes nothing, nor does one
+// signed before the stop in force began, wherever that stop was raised.
 func Event(service *controls.Service, runs Runs, event gateevent.Event) (gateevent.Answer, error) {
 	held, err := service.State()
 	if err != nil {
@@ -39,11 +40,24 @@ func Event(service *controls.Service, runs Runs, event gateevent.Event) (gateeve
 	case gateevent.RaiseStop:
 		return raise(service, runs, event, answer)
 	case gateevent.ReleaseStop:
+		if answer.Old = signedBefore(event, held); answer.Old {
+			return answer, nil
+		}
 		return release(service, event, answer)
 	case gateevent.ReadPins:
 		answer.Pins, err = Pins(runs)
 	}
 	return answer, err
+}
+
+// signedBefore says whether a release was signed before the stop in force began. A request is signed to the second, so
+// one of the same second counts as after it. A release that does not say when it was signed counts as before it.
+func signedBefore(event gateevent.Event, held store.ControlState) bool {
+	if held.Action != store.ControlEmergencyStop {
+		return false
+	}
+	issued, err := time.Parse(time.RFC3339, event.Issued)
+	return err != nil || issued.Before(held.At.Truncate(time.Second))
 }
 
 func raise(service *controls.Service, runs Runs, event gateevent.Event, answer gateevent.Answer) (

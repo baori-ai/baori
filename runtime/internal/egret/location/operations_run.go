@@ -68,7 +68,9 @@ type work struct {
 
 // who is who asked, and when.
 func (w work) who() drivers.Asked {
-	return drivers.Asked{Kind: string(w.asked.who.kind), Key: w.asked.who.key, Person: w.asked.person(), At: w.now}
+	return drivers.Asked{
+		Kind: string(w.asked.who.kind), Key: w.asked.who.key, Person: w.asked.person(), At: w.now, Issued: w.asked.issued,
+	}
 }
 
 // handlers is what does each operation of the closed list. A handler whose driver has no lever for it answers

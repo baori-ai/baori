@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/folderwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/pinwire"
@@ -136,7 +137,7 @@ func (r *stopRig) refuse(operation string, times int) {
 }
 
 func person() drivers.Asked {
-	return drivers.Asked{Kind: "person", Key: "K-1", Person: "sara", At: noon()}
+	return drivers.Asked{Kind: "person", Key: "K-1", Person: "sara", At: noon(), Issued: time.Now()}
 }
 
 func (r *stopRig) raise(t *testing.T) drivers.StopHalves {

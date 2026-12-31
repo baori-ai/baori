@@ -45,13 +45,17 @@ type DatabaseWaker interface {
 }
 
 // Asked is who asked for a stop or its release, and when: the kind and id of the key, never the key, and the person
-// it belongs to when there is one.
+// it belongs to when there is one. Issued is when that person signed the request, zero when nobody signed one.
 type Asked struct {
 	Kind   string
 	Key    string
 	Person string
 	At     time.Time
+	Issued time.Time
 }
+
+// ErrOldRelease refuses a release that was signed before the emergency stop in force began.
+var ErrOldRelease = errors.New("drivers: the release was signed before the emergency stop in force began")
 
 // StopHalves is each half of an emergency stop, or of its release, by itself, so a half that failed is never called
 // stopped. Already says it was so before.
@@ -65,7 +69,7 @@ type StopHalves struct {
 func (h StopHalves) Whole() bool { return h.Flag != HalfFailed && h.Capacity != HalfFailed }
 
 // Stopper is a driver that raises an emergency stop, the flag first and then the cap, and releases one, the cap first
-// and then the flag. It gives an error only when neither half was done.
+// and then the flag. It gives an error only when neither half was done, ErrOldRelease among them.
 type Stopper interface {
 	RaiseStop(ctx context.Context, environment EnvironmentRef, asked Asked) (StopHalves, error)
 	ReleaseStop(ctx context.Context, environment EnvironmentRef, asked Asked) (StopHalves, error)

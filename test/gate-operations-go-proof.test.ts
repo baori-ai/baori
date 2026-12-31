@@ -33,6 +33,7 @@ void test(
   'AC-77: the gate key opens the operations route and no other signed route',
   goProof(
     connector('TestAC77EgretsGateKeyOpensTheOperationsRouteAndNoOther'),
+    connector('TestAC77AGateKeyThePolicyListsAsACIKeyDeploysNothingAndStopsTheNextStart'),
     gate('TestAC77TheGateKeyOpensNoOtherRouteOfTheGate'),
   ),
 )
@@ -63,7 +64,12 @@ void test(
 
 void test(
   'AC-82: a setting signed before the last one is out of date, and a raise never is',
-  goProof(gate('TestAC82ASettingSignedBeforeTheLastOneIsOldAndARaiseNeverIs')),
+  goProof(
+    gate('TestAC82ASettingSignedBeforeTheLastOneIsOldAndARaiseNeverIs'),
+    gate('TestAC82AReleaseTheGuardCallsOlderThanItsStopIsOutOfDate'),
+    'internal/controls/command/TestAC82AReleaseSignedBeforeTheStopInForceBeganReleasesNothing',
+    'internal/drivers/aws/driver/TestAC82AReleaseSignedBeforeAStopOfTheConsoleIsOldAndMovesNothing',
+  ),
 )
 
 void test(

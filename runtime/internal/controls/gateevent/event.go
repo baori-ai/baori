@@ -72,6 +72,8 @@ type Event struct {
 	Signer  string `json:"signer"`
 	Who     string `json:"who"`
 	At      string `json:"at"`
+	// Issued is when the person signed the release of an emergency stop, for ReleaseStop alone.
+	Issued string `json:"issued_at,omitempty"`
 	// Earlier is the cap on running copies before the stop, -1 for none; nil when the driver could not read it.
 	Earlier *int `json:"earlier_cap,omitempty"`
 	// Capped says the driver has lowered or put back the cap itself.
@@ -126,12 +128,23 @@ func (e Event) fits() error {
 		return fmt.Errorf("%w: only a person chooses for waiting runs", ErrRefused)
 	case e.Control == PullRelease && !person:
 		return fmt.Errorf("%w: only a person pulls a release", ErrRefused)
+	case !e.issuedFits():
+		return fmt.Errorf("%w: a release says when it was signed, and nothing else does", ErrRefused)
 	case !e.choiceFits():
 		return fmt.Errorf("%w: it does not say what to do with which release", ErrRefused)
 	case !e.daysFit():
 		return fmt.Errorf("%w: run folders are kept 14 to 30 days", ErrRefused)
 	}
 	return nil
+}
+
+// issuedFits says whether the event names when it was signed as it should: a release does, and no other control.
+func (e Event) issuedFits() bool {
+	if e.Control != ReleaseStop {
+		return e.Issued == ""
+	}
+	_, err := time.Parse(time.RFC3339, e.Issued)
+	return err == nil
 }
 
 func (e Event) choiceFits() bool {
@@ -156,9 +169,11 @@ func (e Event) daysFit() bool {
 // after a raise, how the cap stands and what it was before the stop, and what waiting runs need after a read, as
 // pinned-runs.json.
 type Answer struct {
-	Control  string          `json:"control"`
-	InForce  string          `json:"in_force"`
-	Already  bool            `json:"already,omitempty"`
+	Control string `json:"control"`
+	InForce string `json:"in_force"`
+	Already bool   `json:"already,omitempty"`
+	// Old says nothing was done, as the release was signed before the stop in force began.
+	Old      bool            `json:"signed_before,omitempty"`
 	Running  int             `json:"running"`
 	Capacity string          `json:"capacity,omitempty"`
 	Earlier  *int            `json:"earlier_cap,omitempty"`

@@ -170,17 +170,7 @@ func TestAC90ADesiredStateAStoredCIKeySignedPassesTheSignersOnTheServedRoute(t *
 	var ci signingKey
 	r := newUnblockRig(t, func(trust *contract.TrustPolicy, key signingKey) {
 		ci = key
-		id, public := contract.Digest(key.id), key.spki
-		trust.CIIdentities = []contract.TrustPolicyCIIdentitiesItem{{
-			Provider: "circleci", Issuer: "https://oidc.circleci.com/org/0b8f2d6a-1c3e-4f5a-9b7c-2d4e6f8a0b1c",
-			Signing: "key", KeyID: &id, PublicKey: &public, Scope: []string{chain.ScopeTest}, Label: "CircleCI, main",
-			AddedAt: "2026-11-27T08:00:00Z", Claims: map[string]json.RawMessage{
-				"oidc.circleci.com/project-id":             json.RawMessage(`"6c1a2b3d-4e5f-4a7b-8c9d-0e1f2a3b4c5d"`),
-				"oidc.circleci.com/pipeline-definition-id": json.RawMessage(`"9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a"`),
-				"oidc.circleci.com/checkout-source":        json.RawMessage(`"github.com/acme/shop"`),
-				"oidc.circleci.com/checkout-ref":           json.RawMessage(`"refs/heads/main"`),
-			},
-		}}
+		trust.CIIdentities = []contract.TrustPolicyCIIdentitiesItem{storedCIKey(key)}
 	})
 	path := "/_baori/v1/environments/" + stagingEnv + "/desired"
 	stranger := r.call(t, http.MethodPut, path, desiredType, desiredOf(t, newSigningKey(t), r.first, r.server, 1))

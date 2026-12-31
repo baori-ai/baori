@@ -270,7 +270,7 @@ func (w wiring) mountLocations(mux *http.ServeMux, on public, signers roadseams.
 }
 
 // gateKeysOf pins the keys Egret signs gate requests with. A key that is also one of Egret's document keys, rotated
-// ones among them, or of the trust policy in force, stops the connector.
+// ones among them, or one the trust policy in force lists for a person or for CI, stops the connector.
 func (w wiring) gateKeysOf(s egret.Settings, pinned egret.Pinned, parts chainParts) (location.GateKeys, error) {
 	state, err := s.Store.Load()
 	if err != nil {
@@ -280,7 +280,7 @@ func (w wiring) gateKeysOf(s egret.Settings, pinned egret.Pinned, parts chainPar
 	if err != nil {
 		return location.GateKeys{}, err
 	}
-	return egretpins.GateKeys(s.Env, pinned.WithRotations(state.Rotations), current.Policy.Keys)
+	return egretpins.GateKeys(s.Env, pinned.WithRotations(state.Rotations), current.Policy)
 }
 
 // locationOptions are what the four routes of the location gate share.
@@ -313,7 +313,7 @@ func (w wiring) deployOptions(on public, signers roadseams.PolicySigners, o loca
 		Options: o, Pipeline: pipe, Releases: r.releases, NoImageKey: r.noImageKey,
 		Road: func(runner roadseams.DesiredRunner, check roadseams.DesiredCheck) http.Handler {
 			return road.NewDesiredHandler(road.DesiredOptions{
-				Policies: p.policies, Signers: policyapi.WithCIKeys(p.policies, signers), Runner: runner,
+				Policies: p.policies, Signers: r.gateKeys.NowhereElse(policyapi.WithCIKeys(p.policies, signers)), Runner: runner,
 				Check: check, Sequences: &road.Sequences{Dir: dir}, Progress: &road.Progress{}, Pulled: r.pulled,
 				Server: serverIDOf(s.Store), Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
 				Walls: &gate.Walls{Now: w.clock.Now}, Keyless: road.Keyless(on.pipe, w.clock.Now),

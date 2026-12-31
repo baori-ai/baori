@@ -13,6 +13,7 @@ import (
 func TestAnEventReadsBackAsItWasMadeAndAnyOtherIsRefused(t *testing.T) {
 	at := time.Date(2026, 12, 30, 10, 0, 0, 0, time.FixedZone("CET", 3600))
 	made := gateevent.New(gateevent.ReleaseStop, gateevent.SignerPerson, "P-1", at)
+	made.Issued = "2026-12-30T08:59:00Z"
 	raw, err := json.Marshal(made)
 	if err != nil {
 		t.Fatal(err)
@@ -29,6 +30,8 @@ func TestAnEventReadsBackAsItWasMadeAndAnyOtherIsRefused(t *testing.T) {
 		"a long name":       {`P-1`, strings.Repeat("x", 201)},
 		"days of a release": {`"P-1"`, `"P-1","run_folder_days":20`},
 		"no time":           {`2026-12-30T09:00:00Z`, `today`},
+		"no signing time":   {`,"issued_at":"2026-12-30T08:59:00Z"`, ``},
+		"a raise with one":  {gateevent.ReleaseStop, gateevent.RaiseStop},
 		"more after it":     {`Z"}`, `Z"} {}`},
 		"cut short":         {`Z"}`, `Z"`},
 	} {

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob"
@@ -29,9 +30,10 @@ type gateKeyRecord struct {
 }
 
 // GateKeys pins the keys Egret signs gate requests with. With none set Egret may ask the gate nothing. A key is used
-// for the gate alone, so one that is also a key Egret signs its documents with, or a key of the trust policy in force,
-// stops the start, as does a third key or one that does not read. Every refusal names the setting and never a key.
-func GateKeys(env func(string) string, pinned egret.Pinned, policy []contract.TrustPolicyKeysItem) (
+// for the gate alone, so one that is also a key Egret signs its documents with, or a key the trust policy in force
+// lists for a person or for CI, stops the start, as does a third key or one that does not read. Every refusal names
+// the setting and never a key.
+func GateKeys(env func(string) string, pinned egret.Pinned, policy contract.TrustPolicy) (
 	location.GateKeys, error,
 ) {
 	published := egret.Secret(env, GateKeysSetting)
@@ -48,13 +50,24 @@ func GateKeys(env func(string) string, pinned egret.Pinned, policy []contract.Tr
 				"a key of its own; copy it from Egret again", GateKeysSetting)
 		}
 	}
-	for _, entry := range policy {
+	for _, entry := range listed(policy) {
 		if public, err := location.PolicyKey(entry); err == nil && keys.Holds(public) {
 			return location.GateKeys{}, fmt.Errorf("%s names a key the trust policy also lists. The gate needs a key of "+
 				"its own; copy it from Egret again", GateKeysSetting)
 		}
 	}
 	return keys, nil
+}
+
+// listed are the keys a trust policy lists: those of its people, and those its CI identities sign with.
+func listed(policy contract.TrustPolicy) []contract.TrustPolicyKeysItem {
+	keys := slices.Clone(policy.Keys)
+	for _, identity := range policy.CIIdentities {
+		if identity.PublicKey != nil {
+			keys = append(keys, contract.TrustPolicyKeysItem{PublicKey: *identity.PublicKey})
+		}
+	}
+	return keys
 }
 
 func gateKeysOf(published string) (location.GateKeys, error) {

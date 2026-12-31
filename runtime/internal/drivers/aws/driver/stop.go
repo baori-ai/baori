@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/controls/capacity"
@@ -48,7 +49,11 @@ func (s stopping) send(ctx context.Context, control string, earlier *int, capped
 }
 
 func (s stopping) event(control string) gateevent.Event {
-	return gateevent.New(control, s.asked.Kind, cmp.Or(s.asked.Person, s.asked.Key, s.asked.Kind), s.asked.At)
+	event := gateevent.New(control, s.asked.Kind, cmp.Or(s.asked.Person, s.asked.Key, s.asked.Kind), s.asked.At)
+	if control == gateevent.ReleaseStop {
+		event.Issued = s.asked.Issued.UTC().Format(time.RFC3339)
+	}
+	return event
 }
 
 func (s stopping) tell(ctx context.Context, event gateevent.Event) (gateevent.Answer, error) {
@@ -194,7 +199,7 @@ func (s stopping) lower(ctx context.Context, earlier *int, answer gateevent.Answ
 
 // ReleaseStop puts the cap back and then clears the flag, through the environment's own guard. A cap the guard could
 // not put back is put back with the driver's own rights; when that fails too the stop stays in force, and the answer
-// names the half that failed.
+// names the half that failed. A release signed before the stop in force began is ErrOldRelease and moves nothing.
 func (d *Driver) ReleaseStop(
 	ctx context.Context, environment drivers.EnvironmentRef, asked drivers.Asked,
 ) (drivers.StopHalves, error) {
@@ -206,6 +211,9 @@ func (d *Driver) ReleaseStop(
 	answer, err := s.send(ctx, gateevent.ReleaseStop, noted, false)
 	if err != nil {
 		return drivers.StopHalves{}, err
+	}
+	if answer.Old {
+		return drivers.StopHalves{}, drivers.ErrOldRelease
 	}
 	halves := drivers.StopHalves{Flag: flagOf(answer), Capacity: drivers.CapacityRestored, Already: answer.Already}
 	if answer.Capacity != gateevent.CapacityRestored {

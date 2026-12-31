@@ -82,7 +82,11 @@ func (g *guardControl) inForce(t *testing.T) string {
 
 func controlEvent(t *testing.T, control, signer string) string {
 	t.Helper()
-	raw, err := json.Marshal(gateevent.New(control, signer, "the key abc", wakeSlot()))
+	event := gateevent.New(control, signer, "the key abc", wakeSlot())
+	if control == gateevent.ReleaseStop {
+		event.Issued = event.At
+	}
+	raw, err := json.Marshal(event)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -50,7 +50,13 @@ func eventOn(t *testing.T, held downStore, control, signer string) (gateevent.An
 	if err != nil {
 		t.Fatal(err)
 	}
-	return command.Event(service, held, gateevent.New(control, signer, "P-1", fixedClock{}.Now()))
+	return command.Event(service, held, signedNow(gateevent.New(control, signer, "P-1", fixedClock{}.Now())))
+}
+
+// signedNow is the event of a request signed when it was asked.
+func signedNow(event gateevent.Event) gateevent.Event {
+	event.Issued = event.At
+	return event
 }
 
 func seeded(t *testing.T, runs int) *memory.Store {
@@ -166,11 +172,39 @@ func TestTheAnswerSaysHowTheCapStandsAndWhatItWas(t *testing.T) {
 		{gateevent.ReleaseStop, gateevent.CapacityRestored, store.ControlNone, false, false},
 	} {
 		lanes.stays = c.stays
-		event := gateevent.New(c.control, gateevent.SignerPerson, "sara", fixedClock{}.Now())
+		event := signedNow(gateevent.New(c.control, gateevent.SignerPerson, "sara", fixedClock{}.Now()))
 		event.Earlier, event.Capped = &earlier, c.capped
 		got, err := command.Event(service, held, event)
 		if err != nil || got.Capacity != c.capacity || got.InForce != c.inForce || got.Earlier == nil || *got.Earlier != 40 {
 			t.Errorf("%s answered %+v %v, want the capacity %s under %s", c.control, got, err, c.capacity, c.inForce)
 		}
+	}
+}
+
+// The gate cannot know of a stop raised at the console, so the guard itself compares the time a release was signed with
+// the time the stop in force began. A release it refuses moves no cap.
+//
+// @obligation AC-82
+func TestAC82AReleaseSignedBeforeTheStopInForceBeganReleasesNothing(t *testing.T) {
+	held, lanes := memory.New(), &note{stays: true, state: capacity.Lowered}
+	service, err := controls.New(held, fixedClock{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	console := controls.Request{Action: store.ControlEmergencyStop, Who: "sara", Revision: -1}
+	if _, err := service.Apply(console); err != nil {
+		t.Fatal(err)
+	}
+	service.Cap(lanes)
+	event := gateevent.New(gateevent.ReleaseStop, gateevent.SignerPerson, "P-1", fixedClock{}.Now())
+	event.Issued = fixedClock{}.Now().Add(-time.Second).UTC().Format(time.RFC3339)
+	got, err := command.Event(service, held, event)
+	want := gateevent.Answer{Control: gateevent.ReleaseStop, InForce: store.ControlEmergencyStop, Old: true}
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("AC-82 an older release answered %+v, %v, want %+v", got, err, want)
+	}
+	lanes.stays = false
+	if got, err := command.Event(service, held, signedNow(event)); err != nil || got.InForce != store.ControlNone {
+		t.Fatalf("AC-82 a release signed after the stop answered %+v, %v", got, err)
 	}
 }

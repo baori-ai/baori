@@ -102,7 +102,7 @@ func TestAC86TheRuntimeImageRaisesAndReleasesAStopAndWakesItsDatabase(t *testing
 	}
 	p.rests(t, made, environment)
 	db := p.db(t, p.database)
-	asked := drivers.Asked{Kind: "person", Key: "K-1", Person: "sara", At: time.Now()}
+	asked := drivers.Asked{Kind: "person", Key: "K-1", Person: "sara", At: time.Now(), Issued: time.Now()}
 	for _, again := range []bool{false, true} {
 		halves, err := made.RaiseStop(t.Context(), environment, asked)
 		if err != nil || !halves.Whole() || halves.Already != again {
