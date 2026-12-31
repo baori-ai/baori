@@ -247,3 +247,69 @@ void test('AC-111: the journeys and the module pages exist, link to files that e
     /\.\.\/\.\.\/learning\/index\/summary\.md/u,
   )
 })
+
+/** Every row of a journey's table names a guard that exists. */
+function guardedRows(part: string, name: string): void {
+  const rows = part.split('\n').filter((line) => /^\| (?!-|When|Step)/u.test(line))
+  assert.ok(rows.length >= 4, `${name} has few rows`)
+  for (const row of rows) {
+    const paths = [...row.matchAll(/`((?:runtime|packages|test)\/[^`]+)`/gu)]
+    assert.ok(paths.length > 0, `no guard in ${row.slice(0, 120)}`)
+    for (const [, path = ''] of paths) assert.ok(existsSync(join(root, path)), path)
+  }
+}
+
+/** The three journeys of the launch development work, each with words its steps and its refusals must hold. */
+const launchJourneys = {
+  'emergency-stop-and-undo': {
+    steps: [/flag is written first/u, /10 copies plus 8/u, /earlier cap comes back first/u],
+    refusals: [/not a stop: press again/u, /Egret can stop and never restart/u],
+  },
+  'key-enrolment-and-signing': {
+    steps: [/baori key:presence/u, /--presence-key/u, /shows what is signed/u],
+    refusals: [/changed by others/u, /cancels, or 60 seconds/u, /key is in software/u],
+  },
+  'budget-answer': {
+    steps: [/Raise the limit, Finish this step, and Stop/u, /ends the run as stopped/u],
+    refusals: [/worst case of the step does not fit/u, /the run moved on/u],
+  },
+} as const
+
+// @obligation AC-151
+void test('AC-151: every new Today line of the launch development names a test that exists', () => {
+  const start = '- **Today (change 01MB37BD0HW1KNX762YG2NNEKX, 31 December 2026):**'
+  const lines = read(remaining)
+    .split('\n')
+    .filter((line) => line.startsWith(start))
+  assert.equal(lines.length, 10)
+  const known = goTestNames()
+  for (const line of lines) {
+    const names = [...line.matchAll(/`(Test[A-Za-z0-9]+)`/gu)].map((match) => match[1] ?? '')
+    assert.ok(names.length > 0, `no test is named in ${line.slice(0, 160)}`)
+    for (const name of names) assert.ok(known.has(name), `${name} is no Go test`)
+    for (const [, id = ''] of line.matchAll(/(TD-[0-9A-Z]{26})/gu))
+      assert.equal(status(debtOf(id)), 'open', id)
+  }
+})
+
+// @obligation AC-151
+void test('AC-151: the store schema version of the remaining build is still 14, as the runtime has it', () => {
+  assert.match(read(remaining), /schema version 14, migrations forward on start/u)
+  assert.doesNotMatch(read(remaining), /schema version 1[5-9]/u)
+  assert.match(
+    read('runtime/internal/store/postgres/ddl.go'),
+    /learntable\.Version14Steps\("BIGINT"\),\n\t\}\n\}/u,
+  )
+})
+
+// @obligation AC-151
+void test('AC-151: the three journeys hold their steps and refusals, each guarded by a file that exists', () => {
+  for (const [name, { steps, refusals }] of Object.entries(launchJourneys)) {
+    const text = read(`docs/site-map/journeys/${name}.md`)
+    assert.ok(!text.includes(emDash), `${name} holds an em dash`)
+    const [told = '', refused = ''] = text.split('\n## Refusals\n')
+    for (const step of steps) assert.match(told, step, name)
+    for (const refusal of refusals) assert.match(refused, refusal, name)
+    for (const part of [told, refused]) guardedRows(part, name)
+  }
+})
