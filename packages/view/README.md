@@ -6,7 +6,7 @@ It holds the view, a Vite, React and TypeScript single-page app built to `static
 
 ## Install
 
-The view comes with `npm install baori`, which depends on it. Each Baori release from 0.1.2 on publishes it to npm, at the version of that release. Inside this repository, installing at the root links it into every workspace:
+The view comes with `npm install baori`, which depends on it. Each Baori release from 0.2.0 on publishes it to npm, at the version of that release. Inside this repository, installing at the root links it into every workspace:
 
 ```sh
 npm install

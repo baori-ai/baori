@@ -1,5 +1,5 @@
 // Keeps every package README true for the released version: a published package is never called private, no README
-// names a version after the released line or a retired model, and none says a connector plays on fakes only when the
+// names a version after the released line, one that was never released or a retired model, and none says a connector plays on fakes only when the
 // guard calls it live. The README make:connector writes is held to the same rules.
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -31,6 +31,9 @@ const manifestOf = (folder: string): Manifest =>
 
 /** The version every package of a release carries, which is the version npm shows. */
 const RELEASED = manifestOf('baori').version
+
+/** The version the changelog says was prepared and never released. */
+const NEVER_RELEASED = /(?<![\d.])0\.1\.2(?![\d.]*\d)/u
 
 /** The model ids the packages' own pages record as retired by their vendor. */
 const RETIRED_MODELS = ['mistral-small-2506', 'mistral-medium-2505', 'mistral-large-2411']
@@ -84,6 +87,7 @@ function problems({ file, text, name, liveTools }: Readme): string[] {
     found.push(`${file} never says how to install ${name}`)
   for (const version of versionsIn(text).filter((one) => after(one, RELEASED)))
     found.push(`${file} names version ${version}, after the released ${RELEASED}`)
+  if (NEVER_RELEASED.test(text)) found.push(`${file} names 0.1.2, which was never released`)
   for (const model of retiredIn(text)) found.push(`${file} names the retired model ${model}`)
   if (liveTools && /plays? on fakes only|Real calls [^.]*come in the next change/iu.test(text))
     found.push(`${file} says fakes only, and the guard calls it live`)
@@ -104,6 +108,7 @@ void test('AC-3: a false README fails by file name, once for each false line', (
     'It is a workspace of this repository and private for now.',
     'npm install',
     'Since 9.9 it does more.',
+    'From 0.1.2 on, npm has it.',
     "cheap: [{ model: 'compatible:mistral-small-2506' }]",
     'For now its tools play on fakes only.',
   ].join('\n')
@@ -113,7 +118,7 @@ void test('AC-3: a false README fails by file name, once for each false line', (
     name: '@baori/connector-acme',
     liveTools: true,
   })
-  assert.equal(found.length, 5, found.join('\n'))
+  assert.equal(found.length, 6, found.join('\n'))
   for (const one of found) assert.ok(one.startsWith(file), one)
 })
 
