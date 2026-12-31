@@ -43,8 +43,9 @@ The first release with a public install that works.
 - A clean-machine check installs and walks the packed release on Linux and macOS before it is published, and again from npm after it.
 - An environment now carries the name of the project that made it, and `baori deploy` refuses the environment of another project or application before it writes anything. `--application <name>` gives one application of a company its own environment.
 - A location gate gives each location an environment of its own, and answers the secrets path that environment really uses. It checks each image with `BAORI_IMAGE_KEY`: with no key it refuses every deploy as `gate-image-key-missing`, and stop and wake still work.
-- `baori deploy --estimate` reads your access and creates nothing.
-- A write that was done before a crash is never sent again: the run that comes back takes the kept answer. A write whose answer was lost is asked about once through the `reconcile` of its tool, where one is written, and waits for a person otherwise.
+- `baori deploy --estimate` reads your access and creates nothing. On AWS its basis says that `--lanes` adds no cost.
+- A write that was done before a crash is never sent again: the run that comes back takes the kept answer. A write whose answer was lost is asked about once through the `reconcile` of its tool, where one is written, and waits for a person otherwise. While the guard cannot read which writes are still open, the run sends nothing and stays running until it can.
+- A run the guard cannot read, such as one of a newer release after a rollback, does not stop the guard from starting. The log names the run.
 - A run that reached its budget can be finished as well as raised or stopped: the parked step runs and the run then ends, never above the most its author allowed. The card and the event say what the rest would cost, or why nobody knows. Every parked run now carries a reason code beside its sentence.
 - A loop asks again before every page how many items run at once. It halves after a 429 or when the run database is short of connections, and grows back with each clean page. The runtime image sets the pace, the checkpoint and the length of a slice in one file.
 - A run history shows one UTC time for each run and who started it. A run is found by its agent as soon as it exists, and every run list answers in UTC.

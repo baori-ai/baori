@@ -5523,3 +5523,15 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Cost, us and customers:_ none.
   - _Ease of use:_ the weak side: a case can lose a value a person has to write again.
   - _Security, us and customers:_ personal data does not reach a file that is committed.
+- **One run never stops a start, and a list that cannot be read does (builder).** A run that cannot be read or written is logged with its run id and left to the next sweep. A list of runs that fails ends the start, as the list of running runs already did.
+  - _Scalability:_ one broken run costs one log line, whatever the number of runs.
+  - _Maintenance:_ every step of a start treats a fault the same way.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the guard starts after a rollback, and the log names the run to look at.
+  - _Security, us and customers:_ a control still reaches every run it can read; a person who applies one is still told of each run it could not reach.
+- **A run whose unsettled writes cannot be read does nothing until they can (builder).** The list is read once, before the first step of a drive. The run stays running and a later sweep tries again.
+  - _Scalability:_ one read for each drive in place of one for each write.
+  - _Maintenance:_ one place that fails closed, before any step has begun, so no half finished group has to be undone.
+  - _Cost, us and customers:_ none; a drive with no write reads the list too.
+  - _Ease of use:_ the run goes on by itself once the run database answers.
+  - _Security, us and customers:_ no payment or message goes out twice because of a passing fault.
