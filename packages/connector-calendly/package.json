@@ -233,7 +233,8 @@
           "reason": "personal",
           "resource": "personal",
           "uuid": "internal"
-        }
+        },
+        "maySay": "reason"
       },
       "create-scheduling-link": {
         "operation": "create-scheduling-link",

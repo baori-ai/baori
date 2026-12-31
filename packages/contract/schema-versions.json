@@ -61,7 +61,7 @@
   },
   "connector.json": {
     "version": "1.0.0",
-    "sha256": "070384511280311a2e3382d8d563516537431b84eeef797c94669cbbbbf9d789",
+    "sha256": "223f42158def1162dfc2cfea215280264cffa4cff4184f73d527bcabc940a541",
     "mark": "published"
   },
   "controls.json": {
@@ -356,7 +356,7 @@
   },
   "tools.json": {
     "version": "1.0.0",
-    "sha256": "cceeebd8bca65d14790e2e7a9df4d5360780c23f619c70fb5660fcaa232467a9",
+    "sha256": "0b52e1fa9f37f701bcec887b5f99eb3be0696f79d2d16d28501a0c48a5865bdb",
     "mark": "internal"
   },
   "trust-policy.json": {

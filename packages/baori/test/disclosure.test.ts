@@ -13,6 +13,17 @@ import { connectionsFile, within } from './config-support.js'
 
 const packages = fileURLToPath(new URL('../../', import.meta.url))
 
+/** The declared tools of every connector package, by the name of its folder. */
+const shipped = (): [string, ConnectorMetadata['tools']][] =>
+  readdirSync(packages)
+    .filter((name) => name.startsWith('connector-'))
+    .sort()
+    .map((name) => {
+      const file = join(packages, name, 'package.json')
+      const { baori } = JSON.parse(readFileSync(file, 'utf8')) as { baori: ConnectorMetadata }
+      return [name, baori.tools]
+    })
+
 const own = [
   `import { z } from 'zod'`,
   `import { Tool } from 'BAORI'`,
@@ -68,6 +79,7 @@ const tools = {
     'chat/send': sending({ addresses: { to: 'to' }, says: { field: 'text' } }),
     'chat/send-template': sending({ addresses: { to: 'to' } }),
     'chat/mark-read': sending({}),
+    'chat/cancel': sending({ maySay: 'text' }),
   },
 } as unknown as ConnectorTools
 
@@ -168,27 +180,36 @@ void test('AC-134: the build names each write step whose message it cannot tell,
   assert.deepEqual(known.notices, [])
   const hidden = await built({
     compliance: '{ interactsWithPeople: true }',
-    steps: `.step(tool('chat/send-template'))${mapped}.step(WriteBack)${mapped}`,
+    steps: `.step(tool('chat/send-template'))${mapped}.step(tool('chat/cancel'))${mapped}.step(WriteBack)${mapped}`,
   })
   assert.deepEqual(hidden.notices, [
-    `desk: baori cannot tell which input of sendTemplate, writeBack is a message, so it adds nothing there. If it writes to a person, start its first message with "${SENTENCE}"`,
+    `desk: baori cannot tell which input of sendTemplate, cancel, writeBack is a message, so it adds nothing there. If it writes to a person, start its first message with "${SENTENCE}"`,
   ])
 })
 
 void test('AC-134: every shipped write that addresses people says where its words are, but for invites and approved templates', () => {
-  const unsaid = readdirSync(packages)
-    .filter((name) => name.startsWith('connector-'))
-    .flatMap((name) => {
-      const file = join(packages, name, 'package.json')
-      const { baori } = JSON.parse(readFileSync(file, 'utf8')) as { baori: ConnectorMetadata }
-      return Object.entries(baori.tools)
-        .filter(([, { addresses, says }]) => Object.keys(addresses ?? {}).length > 0 && !says)
-        .map(([tool]) => `${name}/${tool}`)
-    })
+  const unsaid = shipped().flatMap(([name, tools]) =>
+    Object.entries(tools)
+      .filter(([, { addresses, says }]) => Object.keys(addresses ?? {}).length > 0 && !says)
+      .map(([tool]) => `${name}/${tool}`),
+  )
   assert.deepEqual(unsaid.sort(), [
     'connector-google-workspace/create-event',
     'connector-microsoft-365/create-event',
     'connector-whatsapp/send-template',
+  ])
+})
+
+void test('AC-134: a shipped write whose words may reach a person says so, with a field its operation takes', () => {
+  const unsure = shipped().flatMap(([name, tools]) =>
+    Object.entries(tools)
+      .filter(([, { maySay }]) => maySay !== undefined)
+      .map(([tool, { maySay, says }]) => [`${name}/${tool}`, maySay, says]),
+  )
+  assert.deepEqual(unsure, [
+    ['connector-calendly/cancel-scheduled-event', 'reason', undefined],
+    ['connector-github/create-issue', 'body', undefined],
+    ['connector-mollie/create-refund', 'description', undefined],
   ])
 })
 

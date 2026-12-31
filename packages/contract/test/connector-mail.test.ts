@@ -41,4 +41,8 @@ void test('AC-132: a message may name the switch that sends it to a person, by o
   assert.equal(withWhen({ field: 'comment.public' }), false)
   assert.equal(withWhen({ field: 'comment.', equals: true }), false)
   assert.equal(withWhen({ field: 'public', equals: 1 }), false)
+  const maySay = (field: unknown): boolean =>
+    checkConnector({ ...example, tools: { 'send-message': { ...tool, maySay: field } } }).ok
+  assert.equal(maySay('message.reason'), true)
+  assert.equal(maySay('message.'), false)
 })

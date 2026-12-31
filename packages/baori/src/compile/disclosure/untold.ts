@@ -14,9 +14,10 @@ function toolSteps(value: unknown): Fields[] {
   return fields.kind === 'tool' ? [fields, ...inside] : inside
 }
 
-/** A package says who each write addresses and where its words are; another source says neither. */
-const hidden = ({ source, says, addresses }: ConnectorTool): boolean =>
-  says === undefined && (source !== 'package' || Object.keys(addresses ?? {}).length > 0)
+/** A package says who each write addresses, where its words are and which may reach a person; another source says none. */
+const hidden = ({ source, says, maySay, addresses }: ConnectorTool): boolean =>
+  says === undefined &&
+  (source !== 'package' || maySay !== undefined || Object.keys(addresses ?? {}).length > 0)
 
 function cannotTell({ tool, access }: Fields): boolean {
   const name = String(tool)

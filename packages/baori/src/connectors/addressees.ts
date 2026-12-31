@@ -10,6 +10,8 @@ export interface Addressees {
   readonly sender?: Sender
   /** Where a message holds its words, how they are marked up and what names its conversation. */
   readonly says?: Says
+  /** An input whose words may reach a person, where the vendor's description does not show that they do. */
+  readonly maySay?: string
 }
 
 /**
@@ -44,8 +46,8 @@ export function addresseesOf(declared: Declared): Addressees {
 }
 
 /** Where a message of one package tool holds its words, read by the build and the guard. */
-export function saysOf(declared: Declared): Pick<Addressees, 'says'> {
-  return declared.says === undefined ? {} : { says: declared.says }
+export function saysOf({ says, maySay }: Declared): Pick<Addressees, 'says' | 'maySay'> {
+  return { ...(says !== undefined && { says }), ...(maySay !== undefined && { maySay }) }
 }
 
 /** All a package tool declares of the people it writes to: who they are and where its words are. */
@@ -91,7 +93,12 @@ const saysPaths = (says: Says | undefined): string[] =>
       )
 
 /** The dotted paths an addressee declaration names: each addressee field, a sender field and those of a message. */
-export function declaredPaths({ addresses, sender, says }: Addressees): string[] {
+export function declaredPaths({ addresses, sender, says, maySay }: Addressees): string[] {
   const field = sender !== undefined && 'field' in sender ? [sender.field] : []
-  return [...Object.keys(addresses ?? {}), ...field, ...saysPaths(says)]
+  return [
+    ...Object.keys(addresses ?? {}),
+    ...field,
+    ...saysPaths(says),
+    ...(maySay === undefined ? [] : [maySay]),
+  ]
 }

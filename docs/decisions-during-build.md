@@ -5564,3 +5564,9 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Cost, us and customers:_ no approval is spent on a message that cannot be sent.
   - _Ease of use:_ the reader sees what to shorten. The weak side: an agent that writes up to the limit has to leave room for the sentence.
   - _Security, us and customers:_ a person is always told, and nothing is sent that nobody approved.
+- **A write whose words may reach a person is named, not changed (builder).** The descriptions in the repository say what a write does and not who reads the reason of a cancelled Calendly event, the text of a GitHub issue or the text of a Mollie refund. Those three declare `maySay`, and none of them got `says`.
+  - _Scalability:_ one optional field for each such write.
+  - _Maintenance:_ the declaration rests on the vendor's description that ships with the package, so it can be checked.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ one line at build with the sentence to use. The weak side: the author has to put it there.
+  - _Security, us and customers:_ no text is changed on a guess, and nobody is left to believe that baori told the person.

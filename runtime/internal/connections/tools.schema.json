@@ -190,6 +190,9 @@
         },
         "says": {
           "$ref": "#/$defs/says"
+        },
+        "maySay": {
+          "$ref": "#/$defs/maySay"
         }
       }
     },
@@ -451,6 +454,12 @@
         "json"
       ],
       "description": "The type of a statement parameter or column: text, integer, bigint, numeric, boolean, date, timestamptz, uuid and jsonb for Postgres; text, integer, bigint, decimal, double, boolean, date, datetime, bit, binary and json for MySQL."
+    },
+    "maySay": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+      "maxLength": 200,
+      "description": "The input field whose words may reach a person, by its dotted path, where the vendor's description does not show that they do. The guard adds nothing there, and the build names the write with the sentence to put in it. A write that has says needs none."
     },
     "says": {
       "type": "object",

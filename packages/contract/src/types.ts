@@ -2193,6 +2193,10 @@ export type SqlType =
   | 'bit'
   | 'binary'
   | 'json'
+/**
+ * The input field whose words may reach a person, by its dotted path, where the vendor's description does not show that they do. The guard adds nothing there, and the build names the write with the sentence to put in it. A write that has says needs none.
+ */
+export type MaySay = string
 
 /**
  * Every connector tool of the project, compiled by the build from the pinned tool lists of mcp connections, the API descriptions of openapi connections and the connector packages. The compiler, the worker, baori doctor and the guard read this document. It never holds a key, a token or a value read through env().
@@ -2278,6 +2282,7 @@ export interface ConnectorTool {
     size?: string
   }
   says?: Says
+  maySay?: MaySay
 }
 /**
  * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
@@ -2778,7 +2783,7 @@ export type WebhookRegistration1 = {
  */
 export type FieldName = string
 /**
- * Where the From of a write that addresses people comes from, shown on its approval card: a setting of the compiled connection by dotted path, such as mail.from, an input field by dotted path, or the account signed in to the connection.
+ * The input field whose words may reach a person, by its dotted path, where the vendor's description does not show that they do. The guard adds nothing there, and the build names the write with the sentence to put in it. A write that has says needs none.
  */
 export interface DocumentHome {
   /**
@@ -3164,6 +3169,7 @@ export interface PackageTool {
   query?: boolean
   addresses?: Addresses
   says?: Says
+  maySay?: MaySay
   sender?: Sender
   compose?: Compose
   message?: Message
