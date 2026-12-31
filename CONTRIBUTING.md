@@ -83,5 +83,8 @@ in it:
 docker buildx build --build-context extra-ca=$HOME/proxy-ca --build-arg EXTRA_CA_FILE=proxy-ca.pem -f docker/runtime/Dockerfile .
 ```
 
+The same variable gives the file to the container of the clean-machine check, mounted read-only, so npm can fetch the
+public packages: `BAORI_DOCKER_EXTRA_CA=$HOME/proxy-ca/proxy-ca.pem node scripts/checks.mjs --only clean-machine`.
+
 For `go` on the host, point it at the CA with `SSL_CERT_FILE=$HOME/proxy-ca/proxy-ca.pem`, or set `GOPROXY` to a module
 proxy the network allows. Never commit the corporate CA or a Dockerfile that names it.
