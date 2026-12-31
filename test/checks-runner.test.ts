@@ -83,6 +83,7 @@ void test('AC-26: shared files run every area, a docs change runs only the check
   assert.equal(areasOf(['package-lock.json']).size, 6)
   assert.equal(areasOf([]).size, 6)
   assert.deepEqual([...areasOf(['docs/progress.md'])], ['all'])
+  assert.deepEqual([...areasOf(['docs/drivers/aws.md'])], ['all', 'go'], 'a Go test reads it')
   assert.deepEqual([...areasOf(['runtime/cmd/guard/main.go'])].sort(), [
     'all',
     'docker',

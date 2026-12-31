@@ -45,9 +45,10 @@ func TestAC10AwspolicyPrintsTheBoundaryFilledWithTheAccount(t *testing.T) {
 
 // @obligation AC-30
 // TestAC30TheGuidePrintsTheBoundaryPolicyThisCommandGives holds the policy a person copies from the AWS guide to the
-// output of --boundary, statement for statement.
+// output of --boundary, statement for statement. It opens the guide through a link inside this module, as Go's test
+// cache follows no file outside it and would answer for a changed guide with the old result.
 func TestAC30TheGuidePrintsTheBoundaryPolicyThisCommandGives(t *testing.T) {
-	guide, err := os.ReadFile("../../../docs/drivers/aws.md")
+	guide, err := os.ReadFile("testdata/aws-guide.md")
 	if err != nil {
 		t.Fatal(err)
 	}
