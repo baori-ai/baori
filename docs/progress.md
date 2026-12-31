@@ -664,7 +664,7 @@ Change 01MB37BD0HW1KNX762YG2NNEKX. The rulings and their reasons are in `decisio
 
 ### Parts E and F: helpers, plugins and the package doors
 
-- [x] The macOS and Linux presence helpers, enrolment and their checks with software keys (S45 to S48). On GitHub the Linux helper passed on x64 and arm64 (run 53001631365). Not proved: the macOS job on GitHub, Touch ID, the Secure Enclave, a real hardware key, a pinentry window, a Developer ID signature, notarisation.
+- [x] The macOS and Linux presence helpers, enrolment and their checks with software keys (S45 to S48). On GitHub the Linux helper passed on x64 and arm64 and the macOS helper on a macOS runner, with software keys (run 53012254954). Not proved: Touch ID, the Secure Enclave, a real hardware key, a pinentry window, a Developer ID signature, notarisation.
 - [x] Both plugins are checked in CI, and the publish, sync and Homebrew jobs are built and off (S49 to S51). Not proved: Codex loading the plugin, `brew install`, any push to a real repository.
 - [x] The requirement gaps: `make` commands, eval commands, the AI sentence, a branch or tag that names its environment (S52 to S56).
 
@@ -679,7 +679,7 @@ Change 01MB37BD0HW1KNX762YG2NNEKX. The rulings and their reasons are in `decisio
 - [x] B4, O4 and O5 say what is true (S01, S02).
 - [x] The medium debts of the list are ruled, with the compose proof of agent calls, a repeated write after a crash and a lost answer (S20, S21). Proved on the file store, Postgres and the Data API stand-in.
 - [x] The product faults the outside-in test found (S03 to S19).
-- [ ] Every CI job within 8 minutes: the long suites are cut into slices (S59, S60). In checks run 53001631313 of 31 December 2026 every job passed, but three tooling jobs (8.6 to 10.3 minutes) and four of the Docker proofs (8.6 to 9.2) took longer. The slices are now dealt by the seconds of that run with the set-up of each job counted: tooling 13, the Docker proofs 11 and the connector, framework 4, go-race 3, view 2, each planned at 6.8 minutes or less. Open until a run shows it.
+- [ ] Every CI job within 8 minutes: the long suites are cut into slices (S59, S60). In checks run 53001631313 of 31 December 2026 every job passed, but three tooling jobs (8.6 to 10.3 minutes) and four of the Docker proofs (8.6 to 9.2) took longer. The slices are now dealt by the seconds of that run with the set-up of each job counted: tooling 13, the Docker proofs 11 and the connector, framework 4, go-race 3, view 2, each planned at 6.8 minutes or less. In checks run 53012255017 every job passed and 50 of 53 ended within 8 minutes; tooling 4/13 (10.3), tooling 3/13 (9.5) and the Docker proofs 11/11 (8.3) did not. Each slice compiled the Go code of the change again. The job `go-build` now compiles it once, and tooling and the Docker proofs have 10 slices each, planned at 6.5 minutes or less. Open until a run shows it.
 - [x] A list of the parts of each shipped program on the GitHub release (S62). Not proved: a real release upload.
 - [ ] S2, the five template runs: the runner is built (S64), the runs are not made.
 - [ ] The dependency pull requests 153 and 154: the owner merges or closes them.
@@ -699,16 +699,16 @@ Change 01MB37BD0HW1KNX762YG2NNEKX. The rulings and their reasons are in `decisio
 
 The Docker proofs were run again on 31 December 2026 with a new runtime image: every package, in the slices CI uses, with no failure. That covers the connector, all of `runtime/cmd/deploy`, the tables a guard makes at first use and the list of answered approvals, both on Postgres and on the Data API stand-in, a write done before a crash on Postgres, and a schedule a deploy arms with no call of the agent.
 
-Two runs on GitHub, both on `a1936a7e`, proved more on 31 December 2026:
+Three runs on GitHub proved more on 31 December 2026, the first two on `a1936a7e` and the last on `658e4bb3`:
 
 - [x] The builder inside a gVisor sandbox on x86_64: job `builder-sandbox` of checks run 53001631313.
 - [x] The packed release on a clean machine: install, build, `dev` and a run on fakes on Linux x64, Linux arm64 and macOS (the `clean-machine` jobs of the same run). Not from npm.
 - [x] Every Go package under the race detector, beside a real Postgres and MySQL and at the 95 percent floor: the `go-race` jobs of the same run.
 - [x] The Linux presence helper on x64 and arm64, with SoftHSM and no hardware key: presence-helpers run 53001631365.
+- [x] The checks of the macOS presence helper with software keys: job `mac` of presence-helpers run 53012254954.
 
 What is left:
 
-- [ ] The macOS job of the `presence-helpers` workflow, which has not run to its end: GitHub had no macOS runner for it.
 - [ ] The rights of an environment's role on its key folder, on a real AWS account. The emulator checks no rights.
 
 What needs a person, an account or hardware stands as "Not proved" or unticked in the parts above, and in the owner's table below.
@@ -729,7 +729,7 @@ What needs a person, an account or hardware stands as "Not proved" or unticked i
 
 | Step                                      | What it needs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Merge this change                         | Before the tag `v0.2.0`, or that release goes out without it. The pull request, one code-owner review and its first CI run: `builder-sandbox` passed in run 53001631313; read that the macOS job of `presence-helpers` passes too and that every job ends within 8 minutes                                                                                                                                                                                                                   |
+| Merge this change                         | Before the tag `v0.2.0`, or that release goes out without it. The pull request, one code-owner review and its first CI run: `builder-sandbox` passed in run 53001631313; the macOS job of `presence-helpers` passed in run 53012254954; read that every job ends within 8 minutes                                                                                                                                                                                                            |
 | The public install, 0.2.0                 | The npm account, seven package names, the release tag and one approval: [the steps](repository-setup.md#the-public-install-the-owners-steps)                                                                                                                                                                                                                                                                                                                                                 |
 | The front door                            | Repository settings on GitHub: [the steps](repository-setup.md#the-front-door-the-owners-steps)                                                                                                                                                                                                                                                                                                                                                                                              |
 | The presence helpers                      | An Apple Developer ID, a Mac with Touch ID, a hardware key, a Linux machine of each processor, the environment `presence-release` and two public files: `helpers/presence/release-team` and `helpers/presence/release-signers`. Neither is there yet, so nothing can be published: [the steps](repository-setup.md#presence-helpers-the-owners-steps)                                                                                                                                        |
