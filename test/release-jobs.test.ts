@@ -215,9 +215,32 @@ void test('AC-77: the after-release check follows a good release or a person, on
   assert.deepEqual(flow.permissions, { contents: 'read' })
   for (const job of Object.values(flow.jobs)) {
     assert.deepEqual(job.permissions, { contents: 'read' })
-    assert.match(job.if ?? '', /workflow_run\.conclusion == 'success'/)
+    assert.equal(
+      job.if,
+      "github.repository == 'baori-ai/baori' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository))",
+    )
     assert.doesNotMatch(commands(job), /\$\{\{/, 'a tag name must reach the shell through env')
   }
+})
+
+void test('AC-123: a workflow that follows another run follows only a push to this repository, so no pull request starts it', () => {
+  const following = readdirSync(join(root, FOLDER)).filter(
+    (file) => 'workflow_run' in Object(workflow(file).on),
+  )
+  assert.deepEqual(following.sort(), [
+    'after-release.yml',
+    'plugin-after-release.yml',
+    'release-notes.yml',
+  ])
+  for (const file of following)
+    for (const [name, job] of Object.entries(workflow(file).jobs)) {
+      const asks = job.if ?? ''
+      assert.ok(asks.includes("workflow_run.event == 'push' &&"), `${file} ${name}`)
+      assert.ok(
+        asks.includes('workflow_run.head_repository.full_name == github.repository'),
+        `${file} ${name}`,
+      )
+    }
 })
 
 type Permissions = string | Readonly<Record<string, string>> | undefined

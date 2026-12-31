@@ -142,7 +142,7 @@ void test('AC-123: after a finished npm release a job with no checkout starts it
   const start = jobOf(afterRelease, 'start')
   assert.equal(
     start.if,
-    "github.repository == 'baori-ai/baori' && github.event.workflow_run.conclusion == 'success'",
+    "github.repository == 'baori-ai/baori' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository",
   )
   assert.deepEqual(start.permissions, { actions: 'write' })
   assert.equal(start.steps.length, 1)

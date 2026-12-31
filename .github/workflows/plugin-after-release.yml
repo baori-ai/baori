@@ -2,7 +2,7 @@ name: plugin-after-release
 
 # After a finished npm release: starts plugin-publish on the tag of that release, and does nothing else. A run that
 # another workflow sets off belongs to main, so nothing of the release is checked out, installed or built here. It may
-# start a workflow and no more; plugin-publish itself checks the tag, and its switches say which jobs are on.
+# start a workflow and no more, and only after a push to this repository, never after a pull request; plugin-publish itself checks the tag, and its switches say which jobs are on.
 on:
   workflow_run:
     workflows: [npm-release]
@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   start:
-    if: github.repository == 'baori-ai/baori' && github.event.workflow_run.conclusion == 'success'
+    if: github.repository == 'baori-ai/baori' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

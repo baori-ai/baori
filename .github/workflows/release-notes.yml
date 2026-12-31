@@ -1,7 +1,7 @@
 name: release-notes
 
 # Writes the GitHub release of a v<version> tag, with notes GitHub generates from the pull requests merged since the
-# v<version> tag before it. It runs when npm-release ended well, or by hand with a tag. It may only write releases: no
+# v<version> tag before it. It runs when npm-release ended well on a push to this repository, or by hand with a tag. It may only write releases: no
 # checkout, no action, no stored token. A release that exists already is left as it is, and a failure here never changes
 # what npm holds. Then it puts the list of what is compiled into each shipped program (CycloneDX) on that release, read from
 # the runtime packages npm serves to everybody, so it needs no further right.
@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: The release tag, such as v0.1.2
+        description: The release tag, such as v0.2.0
         required: true
         type: string
 
@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   notes:
-    if: github.repository == 'baori-ai/baori' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    if: github.repository == 'baori-ai/baori' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

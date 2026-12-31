@@ -61,7 +61,7 @@ The `presence-helpers` workflow builds and tests both helpers on every change an
 
 ## Plugins, Homebrew and the marketplace: the owner's steps
 
-After each finished npm release `plugin-after-release` starts `plugin-publish` on the tag of that release. Each of its three writing jobs is off, and green, until its repository variable is exactly `on`. A job that is on without its token is red and names the secret.
+After each finished npm release `plugin-after-release` starts `plugin-publish` on the tag of that release. It follows only a push to this repository, so no pull request can start it; `after-release` and `release-notes` follow the same rule. Each of its three writing jobs is off, and green, until its repository variable is exactly `on`. A job that is on without its token is red and names the secret.
 
 | Job           | Variable                    | Environment and secret                           | The token may write to                                            |
 | ------------- | --------------------------- | ------------------------------------------------ | ----------------------------------------------------------------- |

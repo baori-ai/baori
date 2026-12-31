@@ -273,7 +273,7 @@ void test('AC-14: the release notes come from a workflow of their own, after npm
   const job = jobOf(notes, 'notes')
   assert.equal(
     job.if,
-    `${MAIN_REPOSITORY} && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')`,
+    `${MAIN_REPOSITORY} && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository))`,
   )
   assert.deepEqual(
     job.permissions,
