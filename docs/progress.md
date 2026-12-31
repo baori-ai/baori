@@ -678,7 +678,7 @@ Change 01MB37BD0HW1KNX762YG2NNEKX. The rulings and their reasons are in `decisio
 - [x] B4, O4 and O5 say what is true (S01, S02).
 - [x] The medium debts of the list are ruled, with the compose proof of agent calls, a repeated write after a crash and a lost answer (S20, S21). Proved on the file store, Postgres and the Data API stand-in.
 - [x] The product faults the outside-in test found (S03 to S19).
-- [ ] Every CI job within 8 minutes: the long suites are cut into slices (S59, S60). Seen on this machine only; the owner reads the first run on GitHub. On 31 December 2026 the proofs of `cmd/deploy` took 795 seconds here, as one of them waits up to eleven minutes for the AWS emulator to fire a schedule.
+- [ ] Every CI job within 8 minutes: the long suites are cut into slices (S59, S60). Seen on this machine only; the owner reads the first run on GitHub. On 31 December 2026 each slice of the Docker proofs ran here in 168 to 322 seconds and the connector in 121, with the images already built, so a runner on GitHub needs longer. `cmd/deploy` is dealt to two runners now, and its longest proof waits two minutes for the AWS emulator to fire a schedule and not five.
 - [x] A list of the parts of each shipped program on the GitHub release (S62). Not proved: a real release upload.
 - [ ] S2, the five template runs: the runner is built (S64), the runs are not made.
 - [ ] The dependency pull requests 153 and 154: the owner merges or closes them.
@@ -696,14 +696,11 @@ Change 01MB37BD0HW1KNX762YG2NNEKX. The rulings and their reasons are in `decisio
 
 ### Proofs still owed
 
-These Docker proofs were not run on the last code of this change, as Docker's disk on the build machine had become read-only. Nothing above counts as proved by them until they pass, and the runtime image has to be built again first, as its bootstrap changed after the proofs above ran.
+The Docker proofs were run again on 31 December 2026 with a new runtime image: every package, in the slices CI uses, with no failure. That covers the connector, all of `runtime/cmd/deploy`, the tables a guard makes at first use and the list of answered approvals, both on Postgres and on the Data API stand-in, a write done before a crash on Postgres, and a schedule a deploy arms with no call of the agent. What is left:
 
-- [ ] The `dockerproofs-connector` slice.
-- [ ] The proofs of `runtime/cmd/deploy`, all of them within 480 seconds. The gate, removal and pinned runs proofs named above passed on an earlier commit.
-- [ ] A schedule that starts by itself after a deploy on the AWS emulator, with no call of the agent.
-- [ ] The shared check of the tables a guard makes at first use (`operatortables`), on Postgres and on the Data API.
-- [ ] The new list of answered approvals, on Postgres and on the Data API.
+- [ ] The builder inside a gVisor sandbox. This Mac has no `runsc`, so only its refusal without one was proved here; the `builder-sandbox` job of CI runs it.
 - [ ] The `presence-helpers` workflow, which has not run on GitHub yet.
+- [ ] The rights of an environment's role on its key folder, on a real AWS account. The emulator checks no rights.
 
 ### Known gaps
 

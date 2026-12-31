@@ -179,16 +179,15 @@ prefix: it returns names and tags, never values. The role cannot put, update or 
   change `BAORI_KEYS_PATH` on a function that has served, nor `BAORI_ENVIRONMENT` on one that has no `BAORI_KEYS_PATH`.
 - **A second older environment is refused.** Environments without the setting share `baori/keys/` in one account and
   region. The first one works; the guard of the next does not start. `baori deploy` then says that the function answered
-  with an error, and the log group `/aws/lambda/<environment id>` says `start-up refused: an environment memory key differs
-from the stored key of the same id: key s1:env-live in the store is not the key in the environment`. It never served, so
-  it stored nothing: add `BAORI_KEYS_PATH` with the value `baori/keys/<environment id>` to its function, as
+  with an error, and the log group `/aws/lambda/<environment id>` holds a line with `start-up refused` and
+  `key s1:env-live in the store is not the key in the environment`. It never served, so it stored nothing: add `BAORI_KEYS_PATH` with the value `baori/keys/<environment id>` to its function, as
   [live mode](#live-mode) says a variable is added, and deploy a new image.
 - **An older function on the environment's own role.** Before this, that role had no right to any key folder, so its guard
   is refused by AWS when it opens the key store. It has no keys either: add `BAORI_KEYS_PATH` in the same way. The next
   deploy gives the role its rights.
 - **An older function on the shared runtime role** keeps its keys and its rights. That role still reaches all of
-  `baori/keys/`. Do not remove one whose data you still want to read: attached
-  again it gets a new folder, and what keys of the old folder sealed cannot be read there. Moving such an environment to
+  `baori/keys/`. Do not remove one whose data you still want to read:
+  attached again it gets a new folder, and what keys of the old folder sealed cannot be read there. Moving such an environment to
   its own folder is not built (TD-01MB5GRN58GBEB5GATPQ85ZC6K).
 - **A removal deletes no key.** `Remove` and the gate's `running.remove` keep the folder, as they keep the memory key, and
   no role of Baori's function may delete it. Delete the secrets yourself once the run database is gone for good.
