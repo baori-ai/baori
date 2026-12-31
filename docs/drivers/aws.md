@@ -305,7 +305,9 @@ and since when. Nothing forces it: let the runs finish, or end each one in the c
 `.baori/releases/aws-<name>.json`, goes too.
 
 A location gate removes an environment with `running.remove`. Egret's key may remove any environment but production; a
-present person's key removes production. The answer names what stays: the run database, the bucket, the secrets path, the
+present person's key removes production. An environment attached by a gate from before it noted production counts as
+production, whatever its name, until a present person signs one attach that says it is not; an attach another key signs
+never lowers that mark, and is `location-needs-person` when the environment is production. The answer names what stays: the run database, the bucket, the secrets path, the
 queue and its dead-letter queue, the log group, the images, and the desk table and memory key that exist. Removal then
 drops the gate's own record of the environment, so its name can be attached again. The runs in the kept database are then
 read by the environment attached under that name.

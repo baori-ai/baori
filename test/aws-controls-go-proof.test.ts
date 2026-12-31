@@ -93,6 +93,14 @@ void test(
 )
 
 void test(
+  'AC-96: an environment nobody said is a test one counts as production until a present person says so',
+  goProof(
+    'internal/egret/location/TestAC96AnEnvironmentNobodySaidIsATestOneIsTakenForProduction',
+    'internal/egret/location/TestAC96OnlyAPresentPersonSaysAnEnvironmentIsNoLongerProduction',
+  ),
+)
+
+void test(
   'AC-97: baori deploy --remove on AWS works by the same rules and attaches nothing',
   goProof(
     'cmd/deploy/TestAC97OnAWSARemovalWaitsForRunsTakesBothPartsAndAttachesNothing',

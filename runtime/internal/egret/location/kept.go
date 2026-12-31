@@ -28,9 +28,14 @@ type Attachment struct {
 	Location string `json:"location,omitempty"`
 	// Environment is the environment's name. One kept before this field was added has none.
 	Environment string `json:"environment,omitempty"`
-	// Production says the attach request called the environment production. One kept before this field was added is
-	// production by its name alone.
-	Production bool `json:"production,omitempty"`
+	// Production is what the attach request called the environment. One kept before this field was added has none, and
+	// neither has one a present person never spoke for since.
+	Production *bool `json:"production,omitempty"`
+}
+
+// production says whether the environment is, or may be, production: one nobody said is a test environment counts.
+func (a Attachment) production() bool {
+	return a.Environment == Production || a.Production == nil || *a.Production
 }
 
 // Ref is the environment reference Driver.Deploy is called on.

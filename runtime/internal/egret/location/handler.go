@@ -108,6 +108,8 @@ type call struct {
 	environment  string
 	environments []string
 	signed       signed
+	// production is the mark an attach keeps of the environment, nil when nobody knows.
+	production *bool
 }
 
 // ServeHTTP checks, in this order: the path, the media type (wrong-media-type), the signed bundle (bad-bundle,
@@ -182,7 +184,29 @@ func (h handler) matches(c *call) string {
 	if !inWindow(doc, h.o.Now()) {
 		return chain.CodeLocationRequestExpired
 	}
-	return allowed(c.signed.by, covered)
+	if code := allowed(c.signed.by, covered); code != "" || !h.attach || h.o.Attached == nil {
+		return code
+	}
+	return h.marked(c, covered[0])
+}
+
+// marked works out what the gate keeps of whether the environment is production. A request raises that mark; only one
+// signed by a present person lowers it, and an attach that would lower it is refused before the cloud is asked
+// anything. A mark nobody made stays unknown until such a person makes it.
+func (h handler) marked(c *call, asked contract.LocationRequestLocationEnvironmentDef) string {
+	was, held, err := h.o.Attached.Of(c.location, asked.Name)
+	if err != nil {
+		return chain.CodeStateNotWritable
+	}
+	production := isProduction(asked)
+	c.production = &production
+	if !held || production || signedWith(c.signed.by, true) {
+		return ""
+	}
+	if c.production = was.Production; was.Production != nil && *was.Production {
+		return chain.CodeLocationNeedsPerson
+	}
+	return ""
 }
 
 // take marks the request used for this call: location-request-replayed when it was used already.
@@ -243,7 +267,7 @@ func (h handler) attachTo(ctx context.Context, driver drivers.Driver, place driv
 	if h.o.Attached != nil && h.o.Attached.Mark(doc.Location, environment.Name,
 		Attachment{
 			Account: doc.Account, Region: doc.Region, LocationID: attached.Location.ID, EnvironmentID: attached.ID,
-			Production: isProduction(asked),
+			Production: c.production,
 		}) != nil {
 		return nil, chain.CodeStateNotWritable
 	}

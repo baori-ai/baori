@@ -200,5 +200,6 @@ func (h *operations) permitted(c *asked) string {
 			return chain.CodeStateNotWritable
 		}
 	}
-	return c.who.mayAsk(c.operation, c.environment, c.environment == Production || c.attachment.Production)
+	production := c.environment == Production || (c.attached && c.attachment.production())
+	return c.who.mayAsk(c.operation, c.environment, production)
 }

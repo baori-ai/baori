@@ -178,6 +178,7 @@ func (r *opsRig) attach(t *testing.T, location, environment, id string) {
 	t.Helper()
 	if err := (&AttachedFiles{Dir: r.dir}).Mark(location, environment, Attachment{
 		Account: "123456789012", Region: roleRegion, LocationID: "123456789012:" + roleRegion, EnvironmentID: id,
+		Production: new(environment == Production),
 	}); err != nil {
 		t.Fatal(err)
 	}
