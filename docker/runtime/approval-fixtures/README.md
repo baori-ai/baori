@@ -23,17 +23,42 @@ environment.
 
 ## Run it
 
-Mount the files over the image's own and start it as a server:
+A refund is started with a key, so write a keys file that knows the hash of one test key first. Then mount the files over
+the image's own and start it as a server:
 
 ```sh
+node -p "JSON.stringify({ keys: [{ name: 'tomas', hash: crypto.hash('sha256', 'a-test-key'), permissions: ['operator'] }] })" > /tmp/keys.json
 cd docker/runtime/approval-fixtures
-docker run --rm --entrypoint /var/task/bootstrap \
+docker run --rm --name refund-desk --entrypoint /var/task/bootstrap \
   -v "$PWD/worker.mjs:/var/task/worker.mjs:ro" \
   -v "$PWD/plans:/var/task/plans:ro" \
   -v "$PWD/entries.json:/var/task/entries.json:ro" \
   -v /tmp/approvers.json:/fixture/approvers.json:ro \
-  baori-runtime serve --approvers /fixture/approvers.json
+  -v /tmp/keys.json:/fixture/keys.json:ro \
+  baori-runtime serve --approvers /fixture/approvers.json --keys /fixture/keys.json
 ```
+
+In a second terminal, start a refund of 140 as Tomas and approve it as Sara for 120. An answer with a typed name counts
+on the guard's own machine only, so the calls run inside the container:
+
+```sh
+docker exec refund-desk /var/task/node --input-type=module -e '
+const ask = async (method, route, body) =>
+  (await fetch("http://127.0.0.1:4317" + route, {
+    method, body: JSON.stringify(body),
+    headers: { authorization: "Bearer a-test-key", "content-type": "application/json" },
+  })).json()
+const { runId } = await ask("POST", "/api/runs", { agent: "refund", input: { orderId: "A1", amount: 140 } })
+await new Promise((done) => setTimeout(done, 1000))
+const { approvals } = await ask("GET", "/api/approvals")
+const change = { decision: "approved", revision: 1, by: "sara", change: { amount: 120 } }
+console.log(await ask("POST", "/api/approvals/" + approvals[0].id, change))
+await new Promise((done) => setTimeout(done, 1000))
+console.log(JSON.stringify((await ask("GET", "/api/runs/" + runId)).steps))
+'
+```
+
+The last line shows the refund step with 120.
 
 ## What to expect
 

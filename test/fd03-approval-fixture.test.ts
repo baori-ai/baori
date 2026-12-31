@@ -152,3 +152,11 @@ void test('AC-70: the fixture is proved on the real image by three Docker proofs
   const names = (await listed()).split('\n').filter((line) => line.startsWith('Test'))
   assert.deepEqual(names.sort(), [...DOCKER_PROOFS].sort())
 })
+
+void test('AC-70: the readme starts the image with a keys file, since a refund is started with a key', () => {
+  const readme = readFileSync(join(root, 'docker/runtime/approval-fixtures/README.md'), 'utf8')
+  assert.match(readme, /-v \/tmp\/keys\.json:\/fixture\/keys\.json:ro/u)
+  assert.match(readme, /baori-runtime serve --approvers \S+ --keys \/fixture\/keys\.json/u)
+  assert.match(readme, /"Bearer a-test-key"/u)
+  assert.match(readme, /crypto\.hash\('sha256', 'a-test-key'\)/u)
+})
