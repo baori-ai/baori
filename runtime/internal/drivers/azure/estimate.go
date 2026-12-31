@@ -37,6 +37,7 @@ const (
 	basisNotIncludedLine   = "data transfer, Log Analytics and any extra database storage are not included"
 	basisFreeGrantLine     = "the monthly free grant of 180000 vCPU-seconds, 360000 GiB-seconds and 2 million requests"
 	basisStandingLineStart = "standing cost: "
+	basisLanesLine         = "lanes cap how many copies run at once and add no cost"
 )
 
 // StandingMonthly is what the customer pays every month while the environment exists, with nothing running: the
@@ -73,6 +74,7 @@ func (d *Driver) EstimateCost(
 			basisStandingLineStart + "a Burstable B1ms database server, " + strconv.Itoa(serverStorage) +
 				" GB of storage and a Basic registry",
 			strconv.Itoa(scaling.Reserved) + " warm replicas of " + strconv.Itoa(memory) + " MB all month",
+			basisLanesLine,
 			strconv.Itoa(assumedRequestsMonth) + " requests a month of " + strconv.Itoa(assumedSecondsRequest) +
 				" seconds each, and the due job every minute",
 			basisFreeGrantLine, basisNotIncludedLine,

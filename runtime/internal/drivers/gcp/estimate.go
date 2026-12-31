@@ -66,6 +66,7 @@ func (d *Driver) EstimateCost(
 		Basis: []string{
 			"Google Cloud list prices for us-central1 read on " + pricesDate + ", before any free tier",
 			strconv.Itoa(scaling.Reserved) + " warm Cloud Run copies of 1 vCPU and " + strconv.Itoa(memory) + " MB all month",
+			"lanes cap how many copies run at once and add no cost",
 			strconv.Itoa(assumedRequests) + " requests a month of " + strconv.Itoa(assumedSeconds) + " seconds each",
 			"Cloud SQL db-f1-micro with " + strconv.Itoa(sqlDiskGiB) + " GiB of SSD running all month",
 			"the minute tick: " + strconv.Itoa(tickRuns) + " Cloud Run job runs of " + strconv.Itoa(tickSeconds) + " seconds",

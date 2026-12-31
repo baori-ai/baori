@@ -159,7 +159,8 @@ baori deploy --target server --to <runtime address> [--presence-key <file>]
 - `--to` is the runtime's address. It is required unless `--estimate` is given.
 - `--estimate` prints the cost and changes nothing: it checks the access, and creates, attaches and installs nothing. On
   every target `--lanes`, `--reserved` and `--memory-mb` say the size to price; unnamed, it is 1 lane, 0 reserved and
-  1024 MB. On AWS lanes only cap how many calls run at once, so they add no cost, and the basis says so.
+  1024 MB. On AWS lanes only cap how many calls run at once, and on
+  Azure and Google Cloud how many copies, so they add no cost there, and the basis says so.
 - `--presence-key` is the presence public key file (PEM or DER), which `baori key:presence` writes. It is needed only
   when no trust policy is held in `.baori/trust` yet. Deploy asks the presence helper where that key sits and records it
   in the policy as `secure-enclave` or `hardware-key`; a key in software is refused.
