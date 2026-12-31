@@ -116,6 +116,12 @@ void test('AC-130: an unknown, an unfinished, an erased and an already captured 
       assert.equal(readFileSync(file, 'utf8'), before)
       assert.deepEqual(readdirSync(join(root, `evals/${AGENT}`)), ['run-kept.yaml'])
     })
+    const alone = keep(root)
+    assert.equal(await main(['eval:capture', 'R1', '--url', 'http://127.0.0.1:1'], alone), 1)
+    assert.match(
+      alone.errors.join('\n'),
+      /nothing answers at http:\/\/127\.0\.0\.1:1, so no case was written.*Start that guard/u,
+    )
     for (const args of [['a b'], [], ['a', '--url', 'x'], ['a', '--nope'], ['a', 'b']]) {
       const io = keep(root)
       assert.equal(await main(['eval:capture', ...args], io), 1)

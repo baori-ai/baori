@@ -54,7 +54,12 @@ export function captureFlagsOf(args: readonly string[]): CaptureFlags {
 }
 
 async function runOf({ run, url, key }: CaptureFlags): Promise<RunAnswer> {
-  const answer = await fetch(new URL(`/api/runs/${run}`, url), { headers: guardHeaders(key) })
+  const answer = await fetch(new URL(`/api/runs/${run}`, url), {
+    headers: guardHeaders(key),
+  }).catch(() => {
+    const next = 'Start that guard, or pass the address of the one that keeps the run to --url.'
+    throw captureRefused(run, `could not be read, as nothing answers at ${url}`, next)
+  })
   if (answer.ok) return (await answer.json()) as RunAnswer
   if (answer.status === 404)
     throw captureRefused(run, 'is not known to this guard', 'Check the id and --url.')
