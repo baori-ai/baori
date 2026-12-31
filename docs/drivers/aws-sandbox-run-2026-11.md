@@ -263,3 +263,18 @@ again connected at once.
 
 The environment the CLI deploy made (`baori-zzcli-production-*`) was removed by hand, and the 11 tables the front desk
 suite could not drop were deleted by hand as administrator.
+
+## Still to run: the measures over many samples
+
+The runs above are single samples, or a few. These measures are built and wait for the owner's run in a sandbox account,
+with `node scripts/aws-sandbox.mjs setup` run again first, as the harness-only policy grew. This page gets their numbers
+from that run and from nowhere else.
+
+| Measure                                                                                                                   | Sandbox test                        | State              |
+| ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------ |
+| The largest statement parameter the Data API takes and the largest answer it gives                                        | `TestSandboxDataAPILimits`          | Built, not run yet |
+| How often the store of one run calls the Data API, and in how many billed parts, to be priced with the account's own bill | `TestSandboxDataAPICallsPerRun`     | Built, not run yet |
+| Cold and warm start as p50 and p95 over many samples                                                                      | `TestSandboxColdAndWarmPercentiles` | Built, not run yet |
+| Provisioned copies: how long until they are ready, and calls at once within and past their number                         | `TestSandboxWarmCopiesUnderLoad`    | Built, not run yet |
+| How long after its due time an object goes, which needs a run on each of several days                                     | `TestSandboxObjectExpiry`           | Built, not run yet |
+| How late a repeating schedule starts the function, as p50 and p95                                                         | `TestSandboxCronLateness`           | Built, not run yet |

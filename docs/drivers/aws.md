@@ -876,6 +876,26 @@ plan whose run waits (for an approval, say) and a keys file. Set `BAORI_AWS_SAND
 input as JSON, and run it with `go test -tags awssandbox -timeout 30m -run TestSandboxStreamingCeiling`. Measured on
 AWS: not yet, no sandbox account has run it since the bootstrap could stream.
 
+### Measures over many samples
+
+These measures are in `runtime/internal/drivers/aws/sandbox/measure_test.go`, under the `awssandbox` tag. With no sandbox
+account each one skips by its name; with an account every other setting is required. No number from them is known, so
+none is given here. How they are counted is tested without AWS: a percentile is the nearest rank, so it is always a time
+that was measured, and a schedule's lateness takes the first start after each due time, not a delivery tried again.
+
+| Measure                                                                                                                   | Sandbox test                        | State              |
+| ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------ |
+| The largest statement parameter the Data API takes and the largest answer it gives                                        | `TestSandboxDataAPILimits`          | Built, not run yet |
+| How often the store of one run calls the Data API, and in how many billed parts, to be priced with the account's own bill | `TestSandboxDataAPICallsPerRun`     | Built, not run yet |
+| Cold and warm start as p50 and p95 over many samples                                                                      | `TestSandboxColdAndWarmPercentiles` | Built, not run yet |
+| Provisioned copies: how long until they are ready, and calls at once within and past their number                         | `TestSandboxWarmCopiesUnderLoad`    | Built, not run yet |
+| How long after its due time an object goes, which needs a run on each of several days                                     | `TestSandboxObjectExpiry`           | Built, not run yet |
+| How late a repeating schedule starts the function, as p50 and p95                                                         | `TestSandboxCronLateness`           | Built, not run yet |
+
+`.github/workflows/aws-sandbox-nightly.yml` runs them in a step of their own when a person starts it. They need the rights
+the harness-only policy gained for them: reading the starts from the function's logs, reading the state of the
+provisioned copies, and the objects of the lifecycle bucket. The customer's policy did not change.
+
 ### Measuring A4
 
 A4 is measured by `TestSandboxWebSocketLimits`, under the `awssandbox` tag alone. It deploys an environment with the
