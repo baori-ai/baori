@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
@@ -13,26 +14,37 @@ interface Shard {
   total: number
 }
 interface Weights {
+  setUp: number
+  lanes: number
+  alone?: string[]
+  longestFirst?: boolean
   other: number
   seconds: Record<string, number>
 }
 const numbered = (total: number): string[] =>
   Array.from({ length: total }, (_, at) => `${String(at + 1)}/${String(total)}`)
-const { shardOf, sliceOf, weightsOf } = (await import(
+const { plannedSeconds, shardOf, sliceOf, weightsOf } = (await import(
   new URL('../scripts/checks/shard.mjs', import.meta.url).href
 )) as {
+  plannedSeconds: (items: readonly string[], weights: Weights) => number
   shardOf: (env: Record<string, string>) => Shard | undefined
   sliceOf: (items: readonly string[], shard: Shard | undefined, weights?: Weights) => string[]
   weightsOf: (check: string) => Weights
 }
-const { PARTS, restItems } = (await import(
+const { packagesBut, PARTS, restItems } = (await import(
   new URL('../scripts/dockerproofs-rounds.mjs', import.meta.url).href
 )) as {
+  packagesBut: (options: { cwd: string }) => string[]
   PARTS: Record<string, number>
   restItems: (packages: readonly string[]) => string[]
 }
-/** What a runner needs before its first proof: the images, the services and the compile of the tests. */
-const SET_UP_SECONDS = 240
+/** How many slices CI deals each check to. */
+const SLICES = { tooling: 13, framework: 4, view: 2, 'go-race': 3, dockerproofs: 11 } as const
+/**
+ * The most a job is planned to take, its set-up included, so a slow runner still ends within eight minutes. The longest
+ * is one file, brand-change-acceptance.test.ts, which cannot be dealt further and has its runner to itself.
+ */
+const PLANNED_SECONDS = 405
 
 void test('a shard is i/n, unset means the whole check, and a bad value is refused with the form', () => {
   assert.equal(shardOf({}), undefined)
@@ -61,13 +73,7 @@ void test('the slices of a list hold every item exactly once, and no shard means
 })
 
 void test('AC-144: every sharded round deals each item to exactly one slice, one with no weight included, and no shard gives the whole list', () => {
-  for (const [check, total] of [
-    ['tooling', 10],
-    ['framework', 3],
-    ['view', 2],
-    ['go-race', 2],
-    ['dockerproofs', 6],
-  ] as const) {
+  for (const [check, total] of Object.entries(SLICES)) {
     const weights = weightsOf(check)
     const items = [...Object.keys(weights.seconds), 'one/never/measured', 'another/never/measured']
     const slices = numbered(total).map((value) =>
@@ -75,9 +81,7 @@ void test('AC-144: every sharded round deals each item to exactly one slice, one
     )
     assert.deepEqual(slices.flat().sort(), [...items].sort(), check)
     assert.deepEqual(sliceOf(items, shardOf({}), weights), items, check)
-    const loads = slices.map((slice) =>
-      slice.reduce((sum, item) => sum + (weights.seconds[item] ?? weights.other), 0),
-    )
+    const loads = slices.map((slice) => plannedSeconds(slice, weights))
     const longest = Math.max(...Object.values(weights.seconds))
     assert.ok(Math.max(...loads) - Math.min(...loads) <= longest, `${check}: ${loads.join(' ')}`)
   }
@@ -95,33 +99,75 @@ void test('AC-144: a measured item is a file or a package that still exists, so 
     }
 })
 
-void test('AC-144: a Docker proof package dealt in parts has a measured weight for each part and none for the whole, and no slice is planned over its share of eight minutes', () => {
+void test('AC-144: a Docker proof package dealt in parts has a measured weight for each part and none for the whole', () => {
   const weights = weightsOf('dockerproofs')
   const dealt = restItems(Object.keys(PARTS))
   assert.ok(dealt.length > Object.keys(PARTS).length)
   for (const part of dealt) assert.ok((weights.seconds[part] ?? 0) > weights.other, part)
   for (const whole of Object.keys(PARTS)) assert.equal(weights.seconds[whole], undefined, whole)
   assert.ok('github.com/baori-ai/baori/runtime/cmd/deploy' in PARTS)
-  for (const value of numbered(6)) {
-    const slice = sliceOf(Object.keys(weights.seconds), shardOf({ BAORI_SHARD: value }), weights)
-    const busy = slice.reduce((sum, item) => sum + (weights.seconds[item] ?? weights.other), 0) / 2
-    assert.ok(busy + SET_UP_SECONDS <= 480, `${value}: ${String(busy)}`)
+})
+
+const goPackages = (tags: readonly string[]): string[] =>
+  execFileSync('go', ['list', ...tags, './...'], { cwd: join(root, 'runtime'), encoding: 'utf8' })
+    .split('\n')
+    .filter((line) => line !== '')
+
+const testsIn = (folder: string): string[] =>
+  readdirSync(join(root, folder))
+    .filter((name) => /\.test\.tsx?$/u.test(name) && !name.includes('-firefox.test.'))
+    .map((name) => `test/${name}`)
+
+void test('AC-144: every job of a sharded check is planned under its share of eight minutes, with its set-up and all it really runs', () => {
+  const items: Record<keyof typeof SLICES, string[]> = {
+    tooling: testsIn('test'),
+    framework: testsIn('packages/baori/test'),
+    view: testsIn('packages/view/test'),
+    'go-race': goPackages([]),
+    dockerproofs: restItems(packagesBut({ cwd: join(root, 'runtime') })),
+  }
+  for (const [check, total] of Object.entries(SLICES)) {
+    const weights = weightsOf(check)
+    for (const value of numbered(total)) {
+      const slice = sliceOf(
+        items[check as keyof typeof SLICES],
+        shardOf({ BAORI_SHARD: value }),
+        weights,
+      )
+      const planned = weights.setUp + plannedSeconds(slice, weights)
+      assert.ok(planned <= PLANNED_SECONDS, `${check} ${value}: ${String(planned)} seconds`)
+    }
   }
 })
 
+void test('AC-144: a plan counts lanes, a long item that starts late and the items that run alone', () => {
+  const weights = { setUp: 0, lanes: 2, other: 1, seconds: { a: 4, b: 4, c: 10, 'd#1/2': 5 } }
+  assert.equal(plannedSeconds(['a', 'b', 'c'], weights), 14)
+  assert.equal(plannedSeconds(['a', 'b', 'c'], { ...weights, longestFirst: true }), 10)
+  assert.equal(plannedSeconds(['a', 'b', 'c', 'd#1/2'], weights), 19, 'a part runs alone')
+  assert.equal(plannedSeconds(['a', 'b', 'c'], { ...weights, alone: ['a'] }), 14)
+  assert.deepEqual(
+    sliceOf(['a', 'b', 'c'], { index: 1, total: 1 }, { ...weights, longestFirst: true }),
+    ['c', 'a', 'b'],
+    'a Go run gets its longest package first',
+  )
+  const alone = /const ALONE = \[([^\]]*)\]/u.exec(read('scripts/test-tooling.mjs'))?.[1] ?? ''
+  assert.deepEqual(
+    [...alone.matchAll(/'([^']+)'/gu)].map(([, file]) => file),
+    weightsOf('tooling').alone,
+    'the plan knows the files the tooling runner runs alone',
+  )
+})
+
 void test('the framework, view, tooling, go-race and Docker proof jobs run in shards that cover them whole, each step naming its shard', () => {
-  for (const [job, shards] of [
-    ['tooling', numbered(10)],
-    ['framework', numbered(3)],
-    ['view', numbered(2)],
-    ['go-race', numbered(2)],
-  ] as const) {
-    assert.deepEqual(matrixValues(ciJob(job), 'shard'), shards, job)
+  const { dockerproofs, ...others } = SLICES
+  for (const [job, total] of Object.entries(others)) {
+    assert.deepEqual(matrixValues(ciJob(job), 'shard'), numbered(total), job)
     assert.equal(ciJob(job).strategy?.['fail-fast'], true, job)
     const step = ciJob(job).steps.find((one) => one.run?.startsWith(RUN_CHECKS) === true)
     assert.equal(step?.env?.BAORI_SHARD, '${{ matrix.shard }}', job)
   }
-  assert.deepEqual(matrixValues(ciJob('dockerproofs'), 'shard'), [...numbered(6), ''])
+  assert.deepEqual(matrixValues(ciJob('dockerproofs'), 'shard'), [...numbered(dockerproofs), ''])
 })
 
 void test('AC-145: one job judges the floor of a sharded suite on as many slices as its matrix holds', () => {

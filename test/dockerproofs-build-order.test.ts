@@ -81,7 +81,10 @@ void test('AC-15: CI runs each round of the Docker proofs on a runner of its own
   const job = ciJob('dockerproofs')
   assert.equal(job.strategy?.['fail-fast'], true)
   assert.deepEqual(matrixValues(job, 'round'), ['rest', 'connector'])
-  assert.deepEqual(matrixValues(job, 'shard'), ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6', ''])
+  assert.deepEqual(matrixValues(job, 'shard'), [
+    ...Array.from({ length: 11 }, (_, at) => `${String(at + 1)}/11`),
+    '',
+  ])
   assert.equal(proofsStep()['timeout-minutes'], 50)
   assert.equal(proofsStep().env?.BAORI_DOCKERPROOFS_TIMEOUT, '40m')
   for (const round of ['rest', 'connector'])

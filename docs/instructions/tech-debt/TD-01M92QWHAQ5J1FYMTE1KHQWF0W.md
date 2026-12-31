@@ -35,6 +35,6 @@ Merge the raw V8 coverage of the shards (`NODE_V8_COVERAGE`, keyed by script and
 
 ## Built on 31 December 2026, to be closed by a CI run
 
-The framework suite runs in 3 shards and the view suite in 2, dealt by the seconds each file took in CI (`scripts/checks/weights.json`). A shard judges no floor: it hands its raw V8 coverage on, and `scripts/coverage-merge.mjs` gives the files of all shards to Node's own coverage report, once, with the flags of the package's own test script. Nothing is counted by code of ours, so a merged run gives Node's numbers; `test/coverage-merge.test.ts` holds that. No file left the floor.
+The framework suite runs in 4 shards and the view suite in 2, dealt by the seconds each file took in CI (`scripts/checks/weights.json`). A shard judges no floor: it hands its raw V8 coverage on, and `scripts/coverage-merge.mjs` gives the files of all shards to Node's own coverage report, once, with the flags of the package's own test script. Nothing is counted by code of ours, so a merged run gives Node's numbers; `test/coverage-merge.test.ts` holds that. No file left the floor.
 
 This item stays open until one full CI run that reused no result shows each job of the checks workflow inside 8 minutes, setup included.

@@ -127,7 +127,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        shard: [1/10, 2/10, 3/10, 4/10, 5/10, 6/10, 7/10, 8/10, 9/10, 10/10]
+        shard: [1/13, 2/13, 3/13, 4/13, 5/13, 6/13, 7/13, 8/13, 9/13, 10/13, 11/13, 12/13, 13/13]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -210,7 +210,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        shard: [1/3, 2/3, 3/3]
+        shard: [1/4, 2/4, 3/4, 4/4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -270,7 +270,7 @@ jobs:
           path: dist/coverage
           merge-multiple: true
       - name: Judge the 95 percent floor once, on all shards, with Node's own counting
-        run: node scripts/coverage-merge.mjs framework --slices 3
+        run: node scripts/coverage-merge.mjs framework --slices 4
 
   view:
     needs: [scope, fast]
@@ -363,7 +363,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        shard: [1/2, 2/2]
+        shard: [1/3, 2/3, 3/3]
     services:
       postgres:
         image: mirror.gcr.io/pgvector/pgvector:pg17
@@ -449,17 +449,27 @@ jobs:
       matrix:
         include:
           - round: rest
-            shard: 1/6
+            shard: 1/11
           - round: rest
-            shard: 2/6
+            shard: 2/11
           - round: rest
-            shard: 3/6
+            shard: 3/11
           - round: rest
-            shard: 4/6
+            shard: 4/11
           - round: rest
-            shard: 5/6
+            shard: 5/11
           - round: rest
-            shard: 6/6
+            shard: 6/11
+          - round: rest
+            shard: 7/11
+          - round: rest
+            shard: 8/11
+          - round: rest
+            shard: 9/11
+          - round: rest
+            shard: 10/11
+          - round: rest
+            shard: 11/11
           - round: connector
             shard: ''
     steps:

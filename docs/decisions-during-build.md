@@ -5759,3 +5759,9 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Cost, us and customers:_ none.
   - _Ease of use:_ a release is no longer refused while there is room for it.
   - _Security, us and customers:_ a burst cannot fill the queue past its limit.
+- **A CI job is planned by the time it really ends, with its set-up (builder, on the owner's rule of eight minutes).** Checks run 53001631313 left seven jobs over eight minutes. The slices were dealt by a sum of seconds measured on another day, which hid three things: the set-up of a job, a long file that starts last, and the build of a Go package. `scripts/checks/weights.json` now holds the seconds of that run with the set-up and the number of items a job runs side by side, and `scripts/checks/shard.mjs` deals each item to the slice that ends soonest with it. A Go run starts its longest package first. Tooling has 13 slices, the Docker proofs 11, framework 4, go-race 3 and view 2; `cmd/guard` is dealt in three parts. One file, `brand-change-acceptance.test.ts`, holds its slice at 6.7 minutes: its titles must stay in it, and it has a runner to itself.
+  - _Scalability:_ a suite that grows gets one more slice in its matrix, and a test says when the plan passes its share.
+  - _Maintenance:_ one plan for every sliced check, held by `test/checks-shards.test.ts`. The seconds go stale and are read again from a run when a job gets slow.
+  - _Cost, us and customers:_ ten more runners for each full run, which cost nothing on a public repository. Nothing for customers.
+  - _Ease of use:_ a pull request learns its result sooner. A run on a laptop, without `BAORI_SHARD`, is as it was.
+  - _Security, us and customers:_ none; no test and no floor was left out.

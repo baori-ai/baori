@@ -43,12 +43,12 @@ function chosenRun({ goTest, flags, jobs, options, env, list }) {
 }
 
 /**
- * The packages dealt in parts, and in how many. A part runs with no other package beside it, so weights.json gives it
- * twice its share of the package's seconds: elsewhere two packages run at once.
+ * The packages dealt in parts, and in how many. A part runs with no other package beside it, and the build
+ * of the package is in its seconds in weights.json.
  */
 export const PARTS = {
   'github.com/baori-ai/baori/runtime/cmd/deploy': 2,
-  'github.com/baori-ai/baori/runtime/cmd/guard': 2,
+  'github.com/baori-ai/baori/runtime/cmd/guard': 3,
 }
 
 /** What the rest round deals: each package once, and one longer than a runner's share as its parts. */
