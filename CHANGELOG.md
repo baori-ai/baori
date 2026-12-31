@@ -41,6 +41,34 @@ The first release with a public install that works.
 - A step that fails with `.orHandOver('finance')` on its line now tells that team, once, also after a resume. With `.orStop(reason)` the run's outcome holds the reason, as `reason` on `RUN_FINISHED`.
 - `baori build` refuses a project whose git tracks a real case under `.baori/cases/`, as a release does, and names the file and the fix. The lead follow-up example has a second agent, `lead-list`, that shows a loop over a list.
 - A clean-machine check installs and walks the packed release on Linux and macOS before it is published, and again from npm after it.
+- An environment now carries the name of the project that made it, and `baori deploy` refuses the environment of another project or application before it writes anything. `--application <name>` gives one application of a company its own environment.
+- A location gate gives each location an environment of its own, and answers the secrets path that environment really uses. It checks each image with `BAORI_IMAGE_KEY`: with no key it refuses every deploy as `gate-image-key-missing`, and stop and wake still work.
+- `baori deploy --estimate` reads your access and creates nothing.
+- A write that was done before a crash is never sent again: the run that comes back takes the kept answer. A write whose answer was lost is asked about once through the `reconcile` of its tool, where one is written, and waits for a person otherwise.
+- A run that reached its budget can be finished as well as raised or stopped: the parked step runs and the run then ends, never above the most its author allowed. The card and the event say what the rest would cost, or why nobody knows. Every parked run now carries a reason code beside its sentence.
+- A loop asks again before every page how many items run at once. It halves after a 429 or when the run database is short of connections, and grows back with each clean page. The runtime image sets the pace, the checkpoint and the length of a slice in one file.
+- A run history shows one UTC time for each run and who started it. A run is found by its agent as soon as it exists, and every run list answers in UTC.
+- An MCP task names the times of its run and ends one hour after the run started, whatever the client asks for. The run stays readable.
+- `baori story` and the console refuse to make a story of a run that called a real model.
+- Presenter mode takes the sidebar away, also from the Tab key, and works when full screen is refused.
+- `baori dev` builds again when you save `baori.config.ts` or a file in `config/` or `entries/`, and starts the guard again on fakes when it has to. Under `--live` it asks you to start it again. The band says Working while dev runs, and the approver it names in its example is one the guard accepts.
+- `baori build` refuses a model address the guard would refuse at its start.
+- `baori build` says in one line that `compliance.markOutput` does nothing yet.
+- `baori create` works from inside a project's `agents/` folder, and a build always names the examples there are.
+- `baori release` works with a test key the trust policy does not list yet, and `--ci` asks for `BAORI_RELEASE_LOCK_KEYS` only on the roads that write locks.
+- `baori doctor` gives each connector its own help for a test key and says when the account has the wrong shape. A 403 of a vendor that names a missing scope or right is said with that name.
+- An erase names the signed release bundle when it alone still holds the person's case.
+- A knowledge sync reports a page as deleted only when the set held it.
+
+### When you upgrade
+
+Do these once. Each is needed only where it says.
+
+- **An environment deployed before this version**, on any target: its next `baori deploy` is refused as `deploy-environment-unclaimed`. If it is yours, run the same command once with `--claim-environment`. Its id, runs and secrets stay.
+- **An existing AWS install:** grant the policies again, from `go run ./cmd/awspolicy` as [docs/drivers/aws.md](docs/drivers/aws.md#emergency-stop) says: the scoped policy and the permissions boundary. Until then a deploy names the rights it lacks, an emergency stop cannot lower the capacity from the function, and setting how the run database rests is refused.
+- **A location gate that attached environments before this version:** a present person sends `egret_access.restore` once. Until then every operation of Egret's key is refused there, the emergency stop included. A person's own stop works. Attach each environment again too, so its runs are told when a release is pulled.
+- **A location gate on AWS:** set `BAORI_IMAGE_KEY`, or every deploy at the gate is refused.
+- **A project whose step names a skill:** the file `app/<module>/skills/<name>/SKILL.md` must exist, or the build stops and names it.
 
 ## 0.1.1, 17 December 2026
 
