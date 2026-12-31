@@ -124,8 +124,9 @@ func allowed(ctx context.Context, target Target, o Options) (drivers.Driver, err
 	return driver, nil
 }
 
+// reach attaches the environment once the access, its owner and what ready asks allow it; ready is nil for no question.
 func reach(ctx context.Context, target Target, o Options, name string,
-	settings map[string]string,
+	settings map[string]string, ready func(drivers.Driver) error,
 ) (drivers.Driver, drivers.EnvironmentRef, error) {
 	driver, err := allowed(ctx, target, o)
 	if err != nil {
@@ -133,6 +134,11 @@ func reach(ctx context.Context, target Target, o Options, name string,
 	}
 	if err := checkOwner(ctx, driver, o.Flags, name); err != nil {
 		return nil, drivers.EnvironmentRef{}, err
+	}
+	if ready != nil {
+		if err := ready(driver); err != nil {
+			return nil, drivers.EnvironmentRef{}, err
+		}
 	}
 	location, err := driver.CreateLocation(ctx, locationOf(o.Flags))
 	if err != nil {
@@ -188,7 +194,13 @@ type connectorInstaller interface {
 
 func installOne(ctx context.Context, target Target, o Options, one installation, connector bool,
 ) (drivers.Release, error) {
-	driver, environment, err := reach(ctx, target, o, one.environment, settingsOf(o.Flags))
+	driver, environment, err := reach(ctx, target, o, one.environment, settingsOf(o.Flags),
+		func(driver drivers.Driver) error {
+			if connector {
+				return nil
+			}
+			return roomFor(ctx, driver, o.Flags, one.image.Digest)
+		})
 	if err != nil {
 		return drivers.Release{}, err
 	}
@@ -196,15 +208,33 @@ func installOne(ctx context.Context, target Target, o Options, one installation,
 		return installer.InstallConnector(ctx, environment, one.image)
 	}
 	release, err := driver.Deploy(ctx, environment, one.image)
+	if err != nil {
+		return drivers.Release{}, limitRefusal(err)
+	}
+	return release, nil
+}
+
+// roomFor asks a driver that limits its older releases whether the environment may take one more, before the first
+// change: a push, a location or an attach.
+func roomFor(ctx context.Context, driver drivers.Driver, f Flags, digest string) error {
+	checker, ok := driver.(drivers.RoomChecker)
+	if !ok {
+		return nil
+	}
+	if err := checker.DeployRoom(ctx, locationOf(f), environmentOf(f, f.Environment), digest); err != nil {
+		return limitRefusal(err)
+	}
+	return nil
+}
+
+// limitRefusal is the refusal of a deploy that failed, with what to do when too many older releases have waiting runs.
+func limitRefusal(err error) error {
 	if errors.As(err, new(*drivers.PinLimitError)) {
-		return drivers.Release{}, refuse(StepDeploy, chain.CodeGatePinLimit, "Nothing was deployed. Let the runs of one "+
+		return refuse(StepDeploy, chain.CodeGatePinLimit, "Nothing was deployed. Let the runs of one "+
 			"older release finish, or end them in the console, then run the command again. A location gate can also "+
 			"keep or cancel them with pinned_runs.choose.", err)
 	}
-	if err != nil {
-		return drivers.Release{}, refuse(StepDeploy, CodeFailed, rerun, err)
-	}
-	return release, nil
+	return refuse(StepDeploy, CodeFailed, rerun, err)
 }
 
 // connectorRefusal names the connector step that failed after the runtime came up, and a retry that installs only
@@ -281,7 +311,7 @@ func remove(ctx context.Context, target Target, o Options) (Result, error) {
 // removeKnown removes an environment of a target that keeps its own record of it.
 func removeKnown(ctx context.Context, target Target, o Options, result *Result) error {
 	for _, name := range []string{o.Flags.Environment, o.Flags.Environment + connectorSuffix} {
-		driver, environment, err := reach(ctx, target, o, name, nil)
+		driver, environment, err := reach(ctx, target, o, name, nil, nil)
 		if err != nil {
 			return err
 		}

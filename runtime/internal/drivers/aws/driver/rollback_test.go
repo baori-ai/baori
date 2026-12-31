@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
@@ -19,6 +20,7 @@ func asked(t *testing.T, r *stopRig, h *harness) *driver.Driver {
 	t.Helper()
 	made, err := driver.New(driver.Config{
 		Env: env(r.fake.url), Credentials: drivers.Credentials{Source: source}, Key: h.trusted.Public(),
+		HTTP: &http.Client{Transport: h.recorder, Timeout: time.Minute},
 	})
 	if err != nil {
 		t.Fatal(err)

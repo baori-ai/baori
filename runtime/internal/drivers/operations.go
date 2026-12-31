@@ -100,6 +100,12 @@ func (e *PinLimitError) Error() string {
 		"since %s", e.Releases, e.Allowed, e.Runs, e.Oldest)
 }
 
+// RoomChecker is a driver that says before anything is changed whether an environment may take a release more. It gives
+// a PinLimitError when it may not. An environment that is not there, or whose guard gives no answer, has room.
+type RoomChecker interface {
+	DeployRoom(ctx context.Context, at Location, environment Environment, digest string) error
+}
+
 // PinChoice is what a person says of the waiting runs of one release: they stay, or Cancel ends them.
 type PinChoice struct {
 	Release string

@@ -29,8 +29,10 @@ const (
 	localAgent    = "acme/agent:local"
 	registryPass  = "synthetic-registry-password"
 	pushedDigestN = 7
-	base1         = "sha256:base-1"
-	base2         = "sha256:base-2"
+	// pushedBefore is the digest the local engine knows the agent image by in the customer repository.
+	pushedBefore = 8
+	base1        = "sha256:base-1"
+	base2        = "sha256:base-2"
 )
 
 // dockerAPI is an httptest Docker Engine API on a unix socket: it serves image inspect from its layer table, and
@@ -54,7 +56,12 @@ func (d *dockerAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, `{"message":"no such image"}`, http.StatusNotFound)
 			return
 		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"RootFS": map[string]any{"Layers": layers}})
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"RootFS": map[string]any{"Layers": layers},
+			"RepoDigests": []string{
+				"other.example/agent@" + drivertest.Digest(9), customerRepo + "@" + drivertest.Digest(pushedBefore),
+			},
+		})
 	case strings.HasSuffix(path, "/tag"):
 		d.calls = append(d.calls, "tag "+r.URL.Query().Get("repo")+":"+r.URL.Query().Get("tag"))
 	case strings.HasSuffix(path, "/push"):

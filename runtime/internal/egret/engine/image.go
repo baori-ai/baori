@@ -216,6 +216,23 @@ func (c *Client) Layers(ctx context.Context, image string) ([]string, error) {
 	return inspect.RootFS.Layers, nil
 }
 
+// PushedAs gives the digest a local image has in a repository it was pushed to or pulled from, empty when it was not,
+// as the engine's image inspect names it in RepoDigests.
+func (c *Client) PushedAs(ctx context.Context, image, repository string) (string, error) {
+	var inspect struct {
+		RepoDigests []string `json:"RepoDigests"`
+	}
+	if err := c.exchange(ctx, http.MethodGet, "/images/"+escapeRepository(image)+"/json", nil, &inspect); err != nil {
+		return "", err
+	}
+	for _, one := range inspect.RepoDigests {
+		if digest, found := strings.CutPrefix(one, repository+"@"); found {
+			return digest, nil
+		}
+	}
+	return "", nil
+}
+
 // splitRef splits repository[:tag] at the colon after the last slash, so a registry port stays in the repository.
 func splitRef(ref string) (string, string) {
 	slash := strings.LastIndex(ref, "/")

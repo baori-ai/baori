@@ -33,17 +33,36 @@ func (d *Driver) Deploy(
 	ctx context.Context, environment drivers.EnvironmentRef, image drivers.ImageRef,
 ) (drivers.Release, error) {
 	release, err := d.install(ctx, environment, image, func() contract.PinnedRuns {
-		held, err := d.cfg.Pinned(ctx, environment)
-		if err != nil {
-			d.cfg.Log.Warn("the waiting runs could not be read before the deploy, so the releases they need are not listed",
-				slog.String("environment", environment.ID), slog.String("error", err.Error()))
-		}
-		return held
+		return d.waiting(ctx, environment)
 	})
 	if err == nil {
 		d.firstCall(ctx, environment)
 	}
 	return release, err
+}
+
+// waiting is what the runs that are not finished need. A guard that does not say never stops a deploy, as the deploy
+// may be its repair, so that is told in the log.
+func (d *Driver) waiting(ctx context.Context, environment drivers.EnvironmentRef) contract.PinnedRuns {
+	held, err := d.cfg.Pinned(ctx, environment)
+	if err != nil {
+		d.cfg.Log.Warn("the waiting runs could not be read before the deploy, so the releases they need are not listed",
+			slog.String("environment", environment.ID), slog.String("error", err.Error()))
+	}
+	return held
+}
+
+var _ drivers.RoomChecker = (*Driver)(nil)
+
+// DeployRoom refuses a release of the digest as Deploy would, before an image is pushed or anything is attached. It
+// reads and changes nothing. An environment it cannot find is left to the deploy itself, which says why.
+func (d *Driver) DeployRoom(ctx context.Context, at drivers.Location, environment drivers.Environment, digest string,
+) error {
+	found, there, err := d.FindEnvironment(ctx, at, environment)
+	if err != nil || !there {
+		return nil //nolint:nilerr // the deploy reads the same environment and gives this error itself
+	}
+	return pins.Room(d.waiting(ctx, found), digest)
 }
 
 // firstCall makes the first call of the version now live, so its guard starts and arms its schedules and its daily

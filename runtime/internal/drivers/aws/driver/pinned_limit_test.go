@@ -33,6 +33,7 @@ func (r limitRig) keep(t *testing.T, n int) (drivers.PinsChosen, error) {
 func (r limitRig) deploys(t *testing.T, n int) *drivers.PinLimitError {
 	t.Helper()
 	before := len(r.fake.functions[r.ref.ID].versions)
+	_, changes := r.harness.recorder.count(sent.change)
 	image := r.harness.trusted.Image(t, "registry.example/acme/agent", drivertest.Digest(n))
 	_, err := r.d.Deploy(t.Context(), r.ref, image)
 	var limit *drivers.PinLimitError
@@ -40,12 +41,40 @@ func (r limitRig) deploys(t *testing.T, n int) *drivers.PinLimitError {
 		if len(r.fake.functions[r.ref.ID].versions) != before {
 			t.Error("AC-103 a refused deploy published a version")
 		}
+		if all, now := r.harness.recorder.count(sent.change); now != changes {
+			t.Errorf("AC-103 a refused deploy changed something: %v", all[changes:])
+		}
 		return limit
 	}
 	if err != nil {
 		t.Fatal(err)
 	}
 	return nil
+}
+
+// asksForRoom proves what the laptop asks before it pushes or attaches anything: a sixth older release is refused, one
+// of the six themselves is not, and an environment that is not there or whose guard gives no answer has room.
+func (r limitRig) asksForRoom(t *testing.T) {
+	t.Helper()
+	at := drivers.Location{Account: account, Region: region}
+	here := drivers.Environment{Name: envName, Company: company}
+	_, changes := r.harness.recorder.count(sent.change)
+	var limit *drivers.PinLimitError
+	if err := r.d.DeployRoom(t.Context(), at, here, drivertest.Digest(3)); !errors.As(err, &limit) || limit.Releases != 6 {
+		t.Errorf("AC-103 the room for a new release gave %v", err)
+	}
+	if err := r.d.DeployRoom(t.Context(), at, here, drivertest.Digest(106)); err != nil {
+		t.Errorf("AC-103 the room for a release that has waiting runs itself gave %v", err)
+	}
+	if err := r.d.DeployRoom(t.Context(), at, drivers.Environment{Name: "new", Company: company}, ""); err != nil {
+		t.Errorf("AC-103 the room of an environment that is not there gave %v", err)
+	}
+	if err := r.d.DeployRoom(t.Context(), drivers.Location{}, here, ""); err != nil {
+		t.Errorf("AC-103 pins that cannot be read gave %v", err)
+	}
+	if all, now := r.harness.recorder.count(sent.change); now != changes {
+		t.Errorf("AC-103 asking for room changed something: %v", all[changes:])
+	}
 }
 
 // unblocked proves that a rollback and an emergency stop pass whatever waits.
@@ -72,6 +101,7 @@ func TestAC103ASixthOlderReleaseNeedsASignedKeepAndAnEleventhIsRefusedEvenSo(t *
 	}
 	r.unblocked(t)
 	r.older(t, 6, 6)
+	r.asksForRoom(t)
 	limit := r.deploys(t, 3)
 	if limit == nil || limit.Releases != 6 || limit.Allowed != 5 || limit.Runs != 6 || limit.Oldest == "" {
 		t.Fatalf("AC-103 with 6 older releases the deploy gave %+v", limit)

@@ -50,7 +50,7 @@ func rollbackKept(ctx context.Context, target Target, o Options) (Result, error)
 		return Result{}, err
 	}
 	o.Image, o.Key = chosen.Image, chosen.key
-	driver, environment, err := reach(ctx, target, o, o.Flags.Environment, settingsOf(o.Flags))
+	driver, environment, err := reach(ctx, target, o, o.Flags.Environment, settingsOf(o.Flags), nil)
 	if err != nil {
 		return Result{}, err
 	}

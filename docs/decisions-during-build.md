@@ -5552,3 +5552,9 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Cost, us and customers:_ none; no model is asked for a case that cannot run.
   - _Ease of use:_ the weak side: a frozen case whose attacks only ever met the schema now shows them as passed through, and needs an agent that refuses them itself. The end-to-end suite had such an agent, and its fixture was changed.
   - _Security, us and customers:_ a gate score never comes from an agent that did not run.
+- **The limit of older releases is checked before the first change.** The criterion says "before any cloud call"; that is read as "nothing is changed", as the count of waiting runs needs a read. The laptop deploy asks before it pushes, makes a location or attaches, and the driver asks again before it installs. Pins that cannot be read never block a deploy, as ruled before.
+  - _Scalability:_ one or two short reads more for each deploy, whatever the number of runs.
+  - _Maintenance:_ one question of the driver, that other clouds can answer later.
+  - _Cost, us and customers:_ the guard is asked up to three times in one deploy, which costs less than a cent; no image is stored for a deploy that is refused.
+  - _Ease of use:_ a refusal says "Nothing was deployed" and that is true. The weak side: an image the local engine never pushed counts as a new release.
+  - _Security, us and customers:_ no function, role or image is left behind by a refused deploy.

@@ -93,10 +93,10 @@ func TestAC97OnAWSARemovalWaitsForRunsTakesBothPartsAndAttachesNothing(t *testin
 		t.Fatalf("AC-97 a removal of nothing gave %d %+v", code, result)
 	}
 	fake.there = []string{stagingName, "staging-connector"}
-	fake.waiting = &drivers.RunsWaitingError{Runs: 3, Oldest: "2026-12-28T08:15:00Z"}
+	fake.waiting = &drivers.RunsWaitingError{Runs: 3, Oldest: waitingSince}
 	result, code, _ := b.run(t, remove)
 	if code != exitRefused || result.Code != "gate-runs-waiting" || !strings.Contains(result.Message, "3 not finished") ||
-		!strings.Contains(result.Message, "2026-12-28T08:15:00Z") || !strings.Contains(result.Recover, "no way to force") {
+		!strings.Contains(result.Message, waitingSince) || !strings.Contains(result.Recover, "no way to force") {
 		t.Fatalf("AC-97 a removal under waiting runs gave %d %+v", code, result)
 	}
 	fake.waiting = nil
@@ -140,3 +140,6 @@ func TestAC108TheImageReportNamesWhatNeedsEachImageAndChangesNothing(t *testing.
 
 // stagingName is the environment the removals and the image report name.
 const stagingName = "staging"
+
+// waitingSince is when the oldest waiting run of these tests started.
+const waitingSince = "2026-12-28T08:15:00Z"

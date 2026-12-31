@@ -137,3 +137,17 @@ func TestAC39LayersGivesRootFSLayers(t *testing.T) {
 		t.Fatalf("call = %s", fake.paths[0])
 	}
 }
+
+// @obligation AC-103
+func TestAC103PushedAsGivesTheDigestAnImageHasInOneRepositoryOnly(t *testing.T) {
+	client, _ := pushClient(t, `{"RepoDigests":["other.example/agent@sha256:aa","`+agentRepo+`@sha256:bb"]}`)
+	for repository, want := range map[string]string{agentRepo: "sha256:bb", "other.example": ""} {
+		if got, err := client.PushedAs(context.Background(), agentRepo+":v1", repository); err != nil || got != want {
+			t.Errorf("AC-103 in %s the image is %q, %v, want %q", repository, got, err, want)
+		}
+	}
+	silent, _ := pushClient(t, "no json")
+	if got, err := silent.PushedAs(context.Background(), agentRepo+":v1", agentRepo); err == nil || got != "" {
+		t.Errorf("AC-103 an engine that does not answer gave %q, %v", got, err)
+	}
+}

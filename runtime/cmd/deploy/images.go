@@ -114,10 +114,16 @@ func pushAgent(ctx context.Context, target Target, o Options, runtime drivers.Im
 	if err != nil {
 		return Result{}, refuse(StepPush, CodeBadFlag, nameRepo(o.Flags.Target), err)
 	}
-	if err := granted(ctx, target, o, repository); err != nil {
+	driver, err := granted(ctx, target, o, repository)
+	if err != nil {
 		return Result{}, err
 	}
-	pushed, err := agentimage.Push(ctx, localEngine(env), refOf(runtime), o.Flags.Push, repository,
+	engine := localEngine(env)
+	digest, _ := engine.PushedAs(ctx, o.Flags.Push, repository)
+	if err := roomFor(ctx, driver, o.Flags, digest); err != nil {
+		return Result{}, err
+	}
+	pushed, err := agentimage.Push(ctx, engine, refOf(runtime), o.Flags.Push, repository,
 		loginOf(target, o, repository))
 	switch {
 	case errors.Is(err, agentimage.ErrNotFrom) || errors.Is(err, agentimage.ErrNoRuntimeLayers):
@@ -167,25 +173,25 @@ func agentInstall(f Flags, env func(string) string, runtime drivers.ImageRef) (i
 
 // granted runs the target's access check before any build or push and refuses while a right is missing, naming
 // each one and printing the scoped policy that grants them. With every right it checks whose the environment is, so an
-// image is never built or pushed for an environment the deploy would be refused.
-func granted(ctx context.Context, target Target, o Options, repository string) error {
+// image is never built or pushed for an environment the deploy would be refused. It gives the driver it asked.
+func granted(ctx context.Context, target Target, o Options, repository string) (drivers.Driver, error) {
 	driver, err := target(o)
 	if err != nil {
-		return refuse(StepReach, CodeAccess, rerun, err)
+		return nil, refuse(StepReach, CodeAccess, rerun, err)
 	}
 	access, err := driver.VerifyAccess(ctx, drivers.Credentials{Source: o.Flags.Credentials})
 	if err != nil {
-		return refuse(StepReach, CodeAccess, rerun, err)
+		return nil, refuse(StepReach, CodeAccess, rerun, err)
 	}
 	if len(access.Missing) == 0 {
-		return checkOwner(ctx, driver, o.Flags, o.Flags.Environment)
+		return driver, checkOwner(ctx, driver, o.Flags, o.Flags.Environment)
 	}
 	recovery := "Grant the missing rights named in docs/drivers/" + o.Flags.Target + ".md, then run deploy again."
 	if policy := agentimage.GrantPolicy(o.Flags.Account, repository); policy != "" {
 		recovery = "Grant the missing rights with this scoped policy, putting your deployer's role in place of " +
 			agentimage.DeployerPlaceholder + ", then run deploy again: " + policy
 	}
-	return refuse(StepReach, CodeAccess, recovery,
+	return nil, refuse(StepReach, CodeAccess, recovery,
 		fmt.Errorf("the deploy credentials are missing %s", strings.Join(access.Missing, ", ")))
 }
 
@@ -194,7 +200,7 @@ func granted(ctx context.Context, target Target, o Options, repository string) e
 func printPin(ctx context.Context, target Target, o Options, runtime drivers.ImageRef) (Result, error) {
 	if key := baseKeyOf(o.Flags.Target); key != "" {
 		repository, _, _ := agentimage.Repository(envOf(o)(key))
-		if err := granted(ctx, target, o, repository); err != nil {
+		if _, err := granted(ctx, target, o, repository); err != nil {
 			return Result{}, err
 		}
 	}
