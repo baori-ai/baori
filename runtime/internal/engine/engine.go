@@ -365,7 +365,7 @@ func (e *Engine) Act(runID string, verdict seams.Verdict) error {
 // such as runs queued for later with no control in force.
 // Guard start, serve and wake all call it.
 func (e *Engine) ResumeLapsed() error {
-	return errors.Join(e.Effects().Sweep(), e.answering().Resume(), e.resumeAnswered())
+	return errors.Join(e.Effects().Sweep(), e.answering().Resume(), e.unheard().Pass())
 }
 
 // Effects brings waiting, parked, queued and held runs in line with the control in force, and releases or cancels held
