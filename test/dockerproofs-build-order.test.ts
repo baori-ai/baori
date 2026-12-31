@@ -82,7 +82,7 @@ void test('AC-15: CI runs each round of the Docker proofs on a runner of its own
   assert.equal(job.strategy?.['fail-fast'], true)
   assert.deepEqual(matrixValues(job, 'round'), ['rest', 'connector'])
   assert.deepEqual(matrixValues(job, 'shard'), [
-    ...Array.from({ length: 11 }, (_, at) => `${String(at + 1)}/11`),
+    ...Array.from({ length: 10 }, (_, at) => `${String(at + 1)}/10`),
     '',
   ])
   assert.equal(proofsStep()['timeout-minutes'], 50)

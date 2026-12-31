@@ -147,7 +147,7 @@ void test('AC-144: the rest round deals a long package in parts that hold each o
   const named = parts.flatMap((args) =>
     (args[args.indexOf('-run') + 1] ?? '').replace(/^\^\(|\)\$$/gu, '').split('|'),
   )
-  assert.equal(parts.length, 3)
+  assert.equal(parts.length, 2)
   assert.deepEqual(named.sort(), [...tests].sort())
   const whole = seen.filter((args) => !args.includes('-run')).flatMap((args) => args.slice(-1))
   assert.deepEqual(whole, ['github.com/baori-ai/baori/runtime/cmd/awspolicy'])

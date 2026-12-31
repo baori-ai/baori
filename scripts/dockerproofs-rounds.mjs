@@ -48,7 +48,7 @@ function chosenRun({ goTest, flags, jobs, options, env, list }) {
  */
 export const PARTS = {
   'github.com/baori-ai/baori/runtime/cmd/deploy': 2,
-  'github.com/baori-ai/baori/runtime/cmd/guard': 3,
+  'github.com/baori-ai/baori/runtime/cmd/guard': 2,
 }
 
 /** What the rest round deals: each package once, and one longer than a runner's share as its parts. */
@@ -59,14 +59,20 @@ export const restItems = (packages) =>
     ),
   )
 
-/** The go test arguments of one part: the package's own tests by name, each in exactly one part. */
+/**
+ * The go test arguments of one part: the package's own tests by name, each in exactly one part. The few tests that hold
+ * most of a package's seconds are weighed, so two of them are never dealt to one part.
+ */
 export const partArgs = (item, { flags, options, list = spawnSync }) => {
   const [name, part] = item.split('#')
   const tags = ['-race', '-tags', 'dockerproofs']
   const listed = list('go', ['test', ...tags, '-list', '.', name], { ...options, encoding: 'utf8' })
   if (listed.status !== 0) throw new Error(`go test -list failed: ${listed.stderr}`)
   const tests = listed.stdout.split('\n').filter((line) => /^(?:Test|Example|Fuzz)/u.test(line))
-  const chosen = sliceOf(tests, shardOf({ BAORI_SHARD: part }))
+  const chosen = sliceOf(tests, shardOf({ BAORI_SHARD: part }), {
+    ...{ lanes: 1, other: 1 },
+    seconds: weightsOf('dockerproofs').longTests,
+  })
   return [...flags, '-run', `^(${chosen.join('|')})$`, name]
 }
 

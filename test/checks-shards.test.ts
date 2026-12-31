@@ -20,6 +20,7 @@ interface Weights {
   longestFirst?: boolean
   other: number
   seconds: Record<string, number>
+  longTests?: Record<string, number>
 }
 const numbered = (total: number): string[] =>
   Array.from({ length: total }, (_, at) => `${String(at + 1)}/${String(total)}`)
@@ -31,20 +32,21 @@ const { plannedSeconds, shardOf, sliceOf, weightsOf } = (await import(
   sliceOf: (items: readonly string[], shard: Shard | undefined, weights?: Weights) => string[]
   weightsOf: (check: string) => Weights
 }
-const { packagesBut, PARTS, restItems } = (await import(
+const { packagesBut, partArgs, PARTS, restItems } = (await import(
   new URL('../scripts/dockerproofs-rounds.mjs', import.meta.url).href
 )) as {
   packagesBut: (options: { cwd: string }) => string[]
+  partArgs: (
+    item: string,
+    given: { flags: string[]; options: object; list: () => { status: number; stdout: string } },
+  ) => string[]
   PARTS: Record<string, number>
   restItems: (packages: readonly string[]) => string[]
 }
 /** How many slices CI deals each check to. */
-const SLICES = { tooling: 13, framework: 4, view: 2, 'go-race': 3, dockerproofs: 11 } as const
-/**
- * The most a job is planned to take, its set-up included, so a slow runner still ends within eight minutes. The longest
- * is one file, brand-change-acceptance.test.ts, which cannot be dealt further and has its runner to itself.
- */
-const PLANNED_SECONDS = 405
+const SLICES = { tooling: 10, framework: 4, view: 2, 'go-race': 3, dockerproofs: 10 } as const
+/** The most a job is planned to take, its set-up included, so a slow runner still ends within eight minutes. */
+const PLANNED_SECONDS = 390
 
 void test('a shard is i/n, unset means the whole check, and a bad value is refused with the form', () => {
   assert.equal(shardOf({}), undefined)
@@ -108,6 +110,27 @@ void test('AC-144: a Docker proof package dealt in parts has a measured weight f
   assert.ok('github.com/baori-ai/baori/runtime/cmd/deploy' in PARTS)
 })
 
+void test('AC-144: the longest Docker proofs of a package dealt in parts are in different parts, and each is still a Go test', () => {
+  const long = Object.keys(weightsOf('dockerproofs').longTests ?? {})
+  assert.ok(long.length > 0)
+  for (const [name, total] of Object.entries(PARTS)) {
+    const folder = join(root, name.replace('github.com/baori-ai/baori/', ''))
+    const sources = readdirSync(folder)
+      .filter((file) => file.endsWith('_test.go'))
+      .map((file) => readFileSync(join(folder, file), 'utf8'))
+      .join('\n')
+    const its = long.filter((one) => sources.includes(`func ${one}(`))
+    assert.equal(its.length, total, `${name} has one long test for each part`)
+    const list = () => ({ status: 0, stdout: [...its, 'TestY', 'TestX'].join('\n') })
+    const runs = numbered(total).map(
+      (part) => partArgs(`${name}#${part}`, { flags: [], options: {}, list })[1] ?? '',
+    )
+    for (const run of runs) assert.equal(its.filter((one) => run.includes(one)).length, 1, run)
+    for (const one of ['TestX', 'TestY'])
+      assert.equal(runs.filter((run) => run.includes(one)).length, 1, one)
+  }
+})
+
 const goPackages = (tags: readonly string[]): string[] =>
   execFileSync('go', ['list', ...tags, './...'], { cwd: join(root, 'runtime'), encoding: 'utf8' })
     .split('\n')
@@ -168,6 +191,57 @@ void test('the framework, view, tooling, go-race and Docker proof jobs run in sh
     assert.equal(step?.env?.BAORI_SHARD, '${{ matrix.shard }}', job)
   }
   assert.deepEqual(matrixValues(ciJob('dockerproofs'), 'shard'), [...numbered(dockerproofs), ''])
+})
+
+void test('AC-144: one job compiles the Go code of the change, and each slice that runs it takes that code before its checks', () => {
+  const build = ciJob('go-build')
+  assert.equal(
+    build.needs,
+    'scope',
+    'it runs beside static and fast, so nothing waits for it alone',
+  )
+  assert.equal(build.permissions, undefined, 'it holds the read right of the workflow only')
+  const compiled = build.steps.find((step) => step.run?.includes('go list -export') === true)?.run
+  for (const how of ['', ' -race', ' -race -tags dockerproofs'])
+    assert.ok(compiled?.includes(`go list -export -deps -test${how} ./...`) === true, how)
+  const handed = build.steps.at(-1)
+  assert.match(
+    handed?.uses ?? '',
+    /^actions\/upload-artifact@/u,
+    'the cache of the repository is full',
+  )
+  for (const name of ['tooling', 'dockerproofs']) {
+    const job = ciJob(name)
+    assert.deepEqual(job.needs, ['scope', 'fast', 'go-build'], name)
+    const taken = job.steps.findIndex((step) => step.with?.name === handed?.with?.name)
+    const unpacked = job.steps.findIndex((step) => step.run?.includes('go-build.tar.zst') === true)
+    const checks = job.steps.findIndex((step) => step.run?.startsWith(RUN_CHECKS) === true)
+    assert.ok(taken !== -1 && taken < unpacked && unpacked < checks, name)
+  }
+  assert.equal(
+    build.if,
+    ciJob('tooling').if,
+    'a slice waits for it, so it is skipped with them only',
+  )
+  assert.ok([ciJob('gate').needs].flat().includes('go-build'))
+})
+
+void test('AC-144: the tooling suites print the seconds of each file, from which the plan is read', async () => {
+  const { default: fileSeconds } = (await import(
+    new URL('../scripts/checks/file-seconds.mjs', import.meta.url).href
+  )) as { default: (source: Iterable<unknown>) => AsyncIterable<string> }
+  const lines: string[] = []
+  const events = [
+    { type: 'test:pass', data: { file: join(root, 'test/a.test.ts') } },
+    {
+      type: 'test:summary',
+      data: { file: join(process.cwd(), 'test/a.test.ts'), duration_ms: 1_200 },
+    },
+    { type: 'test:summary', data: { duration_ms: 9_000 } },
+  ]
+  for await (const line of fileSeconds(events)) lines.push(line)
+  assert.deepEqual(lines, ['[seconds] 2 test/a.test.ts\n'])
+  assert.match(read('scripts/test-tooling.mjs'), /checks\/file-seconds\.mjs/u)
 })
 
 void test('AC-145: one job judges the floor of a sharded suite on as many slices as its matrix holds', () => {

@@ -183,7 +183,7 @@ void test('AC-63: the release gate runs as parallel slices of about ten minutes,
   assert.equal(shards('framework')?.length, 4)
   assert.equal(shards('tooling')?.length, 8)
   assert.equal(shards('go')?.length, 2)
-  assert.equal(jobOf(workflow(CI), 'tooling').strategy?.matrix?.shard?.length, 13)
+  assert.equal(jobOf(workflow(CI), 'tooling').strategy?.matrix?.shard?.length, 10)
 })
 
 // @obligation AC-57

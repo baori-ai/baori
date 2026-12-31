@@ -115,8 +115,46 @@ jobs:
         timeout-minutes: 15
         run: node scripts/checks.mjs --stage fast --base "$BASE"
 
+  # The compiled Go code of this very tree, once, for the slices of tooling and the Docker proofs: setup-go's cache holds
+  # the modules and what an older tree compiled, so each slice would compile the change again. It runs beside static and
+  # fast, and travels as an artifact of this run and not in the cache, whose 10 GB the repository already fills.
+  go-build:
+    needs: scope
+    if: needs.scope.outputs.tooling == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
+      - name: Compile every package and its tests, plain, with -race and with the Docker proofs
+        working-directory: runtime
+        run: |
+          kept() { (cd "$(go env GOCACHE)" && find . -type f | sort); }
+          mkdir -p "$(go env GOCACHE)"
+          kept > "$RUNNER_TEMP/before"
+          go list -export -deps -test ./... > /dev/null
+          go list -export -deps -test -race ./... > /dev/null
+          go list -export -deps -test -race -tags dockerproofs ./... > /dev/null
+          kept | comm -13 "$RUNNER_TEMP/before" - > "$RUNNER_TEMP/new"
+          tar --zstd -C "$(go env GOCACHE)" -cf "$RUNNER_TEMP/go-build.tar.zst" -T "$RUNNER_TEMP/new"
+          ls -l "$RUNNER_TEMP/go-build.tar.zst"
+      - name: Hand on what setup-go's cache did not hold
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-build
+          path: ${{ runner.temp }}/go-build.tar.zst
+          compression-level: 0
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 1
+
   tooling:
-    needs: [scope, fast]
+    needs: [scope, fast, go-build]
     if: needs.scope.outputs.tooling == 'true'
     name: tooling (${{ matrix.shard }})
     runs-on: ubuntu-latest
@@ -127,7 +165,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        shard: [1/13, 2/13, 3/13, 4/13, 5/13, 6/13, 7/13, 8/13, 9/13, 10/13, 11/13, 12/13, 13/13]
+        shard: [1/10, 2/10, 3/10, 4/10, 5/10, 6/10, 7/10, 8/10, 9/10, 10/10]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -141,6 +179,15 @@ jobs:
         with:
           go-version-file: runtime/go.mod
           cache-dependency-path: runtime/go.sum
+      - name: The compiled Go code of this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-build
+          path: ${{ runner.temp }}
+      - name: Put it in the Go build cache
+        run: |
+          mkdir -p "$(go env GOCACHE)"
+          tar --zstd -C "$(go env GOCACHE)" -xf "$RUNNER_TEMP/go-build.tar.zst"
       - name: Install with no install scripts
         run: npm ci --ignore-scripts
       - name: Build the contract, the framework and the view
@@ -436,7 +483,7 @@ jobs:
         run: node scripts/checks.mjs --only listing --all
 
   dockerproofs:
-    needs: [scope, fast]
+    needs: [scope, fast, go-build]
     if: needs.scope.outputs.dockerproofs_rest == 'true'
     name: dockerproofs (${{ matrix.round }} ${{ matrix.shard }})
     runs-on: ubuntu-latest
@@ -449,27 +496,25 @@ jobs:
       matrix:
         include:
           - round: rest
-            shard: 1/11
+            shard: 1/10
           - round: rest
-            shard: 2/11
+            shard: 2/10
           - round: rest
-            shard: 3/11
+            shard: 3/10
           - round: rest
-            shard: 4/11
+            shard: 4/10
           - round: rest
-            shard: 5/11
+            shard: 5/10
           - round: rest
-            shard: 6/11
+            shard: 6/10
           - round: rest
-            shard: 7/11
+            shard: 7/10
           - round: rest
-            shard: 8/11
+            shard: 8/10
           - round: rest
-            shard: 9/11
+            shard: 9/10
           - round: rest
-            shard: 10/11
-          - round: rest
-            shard: 11/11
+            shard: 10/10
           - round: connector
             shard: ''
     steps:
@@ -485,6 +530,15 @@ jobs:
         with:
           go-version-file: runtime/go.mod
           cache-dependency-path: runtime/go.sum
+      - name: The compiled Go code of this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-build
+          path: ${{ runner.temp }}
+      - name: Put it in the Go build cache
+        run: |
+          mkdir -p "$(go env GOCACHE)"
+          tar --zstd -C "$(go env GOCACHE)" -xf "$RUNNER_TEMP/go-build.tar.zst"
       - name: Install with no install scripts
         run: npm ci --ignore-scripts
       - name: Install cosign for the image signing proof
@@ -757,6 +811,7 @@ jobs:
         scope,
         static,
         fast,
+        go-build,
         tooling,
         plugins,
         framework,
