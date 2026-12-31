@@ -237,7 +237,8 @@ type Due struct {
 }
 
 // Dues gives the pending approvals the expiry sweep acts on: none of a held run, whose deadlines wait for its release,
-// and no reminder or escalation of a run that ended. A run that cannot be read is acted on as today.
+// and no reminder or escalation of a run that ended. An approval of a run that is gone is acted on as today. One of a
+// run that cannot be read is left to the next sweep, as the run may be held.
 func Dues(s interface {
 	LoadRun(runID string) (store.Run, []store.StepResult, error)
 }, pending []store.Approval, now time.Time,
@@ -246,8 +247,9 @@ func Dues(s interface {
 	for _, approval := range pending {
 		run, _, err := s.LoadRun(approval.RunID)
 		switch {
-		case err != nil:
+		case errors.Is(err, store.ErrNotFound):
 			found = append(found, Due{ID: approval.ID, NudgeAt: now})
+		case err != nil:
 		case run.Status == store.RunHeld:
 		case stepplan.Final(run.Status):
 			found = append(found, Due{ID: approval.ID})

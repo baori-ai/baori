@@ -197,8 +197,23 @@ func TestAC29AControlOverManyRunsReachesEveryPage(t *testing.T) {
 	}
 }
 
-// AC-13: the expiry sweep reminds of an approval of a run it cannot read as today, and of none of a run that ended.
-func TestAC13TheSweepActsOnAnUnreadRunAsTodayAndRemindsOfNoEndedRun(t *testing.T) {
+// unreadRuns is a store that cannot read a run.
+type unreadRuns struct{ *memory.Store }
+
+func (unreadRuns) LoadRun(string) (store.Run, []store.StepResult, error) {
+	return store.Run{}, nil, errBroken
+}
+
+// AC-13: an approval of a run that cannot be read does not expire: the run may be held, and its deadlines wait then.
+func TestAC13TheSweepLeavesAnApprovalOfAnUnreadRunAlone(t *testing.T) {
+	pending := []store.Approval{{ID: firstApproval, RunID: heldRun}}
+	if dues := control.Dues(unreadRuns{memory.New()}, pending, noon()); len(dues) != 0 {
+		t.Errorf("the dues are %+v", dues)
+	}
+}
+
+// AC-13: the expiry sweep reminds of an approval of a run that is gone as today, and of none of a run that ended.
+func TestAC13TheSweepActsOnAGoneRunAsTodayAndRemindsOfNoEndedRun(t *testing.T) {
 	s := memory.New()
 	_ = s.CreateRun(store.Run{ID: heldRun, Status: store.RunStopped})
 	pending := []store.Approval{{ID: firstApproval, RunID: heldRun}, {ID: secondApproval, RunID: "run_gone"}}
