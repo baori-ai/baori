@@ -59,10 +59,8 @@ jobs:
           node-version: 25
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: helpers/presence/linux/go.mod
-          cache-dependency-path: |
-            helpers/presence/linux/go.sum
-            runtime/go.sum
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
       - name: Install with no install scripts
         run: npm ci --ignore-scripts
       - name: Build the contract and the signer
@@ -101,9 +99,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: helpers/presence/linux/go.mod
-          cache-dependency-path: |
-            helpers/presence/linux/go.sum
-            runtime/go.sum
+          cache-dependency-path: helpers/presence/linux/go.sum
       - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: v2.15.0
