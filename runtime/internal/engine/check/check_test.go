@@ -7,9 +7,14 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
-const totalKey = "total"
+const (
+	totalKey  = "total"
+	skippedID = "small"
+	askedID   = "large"
+)
 
 func of(op string, value any) *plan.Check {
 	return &plan.Check{Read: totalKey, Op: op, Value: value}
@@ -157,5 +162,24 @@ func TestSkipCrossedNamesTheApprovalTheFieldAndTheLine(t *testing.T) {
 	}
 	if err := check.SkipCrossed("ask", of(">", 100), map[string]any{"b": 3.0}); err != nil {
 		t.Fatalf("an input under the line got %v", err)
+	}
+}
+
+func TestSkipsCrossedHoldsAnInputToEachSkippedApprovalOnly(t *testing.T) {
+	top := &plan.Plan{Steps: []plan.Step{
+		{ID: skippedID, Kind: plan.KindApproval, Condition: &plan.Condition{Check: of(">", 100)}},
+		{ID: askedID, Kind: plan.KindApproval, Condition: &plan.Condition{Check: of(">", 100)}},
+	}}
+	saved := map[string]store.StepResult{skippedID: {Binding: &store.Binding{Skipped: true}}, askedID: {}}
+	result := func(path string) (store.StepResult, bool) { res, ran := saved[path]; return res, ran }
+	over := map[string]any{"b": 300.0}
+	if err := check.SkipsCrossed(top, []string{askedID, skippedID}, result, over); err == nil {
+		t.Error("an input over the line of a skipped approval passed")
+	}
+	if err := check.SkipsCrossed(top, []string{askedID}, result, over); err != nil {
+		t.Errorf("an approval that was not skipped gave %v", err)
+	}
+	if err := check.SkipsCrossed(top, []string{skippedID}, result, map[string]any{"b": 3.0}); err != nil {
+		t.Errorf("an input under the line gave %v", err)
 	}
 }

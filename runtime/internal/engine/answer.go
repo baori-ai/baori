@@ -2,6 +2,7 @@ package engine
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -285,16 +286,20 @@ func (e *Engine) settleLocked(runID string, settlement Settlement) (store.Operat
 	}
 	op, outcome := ops[at], answering.Outcome(settlement.Happened)
 	output, err := answering.Saved(r.stepOutput(op.Path), settlement.Happened, settlement.By, settlement.Output)
-	if err == nil {
-		err = replay.Settle(e.options.Store, op, settlement.Happened, output)
-	}
 	if err != nil {
 		return store.Operation{}, fmt.Errorf("settling the write of run %s: %w", runID, err)
 	}
 	r.finishSettled(op, outcome, settlement, output)
-	return op, r.failed()
+	if err := r.failed(); err != nil {
+		return store.Operation{}, fmt.Errorf("settling the write of run %s: %w", runID, err)
+	}
+	e.failedLater(runID, "a write a person settled still counts as unknown in its own record",
+		replay.Settle(e.options.Store, op, settlement.Happened, output))
+	return op, nil
 }
 
+// finishSettled saves a person's word as the step's end, then sets the run going. The word on the operation comes after
+// both, so a guard that dies in between leaves a run a person can still settle, or one that goes on by itself.
 func (r *runner) finishSettled(op store.Operation, outcome string, settlement Settlement, output any) {
 	saved, _ := r.result(op.Path)
 	a := r.atPath(op.Path, saved)
@@ -306,7 +311,9 @@ func (r *runner) finishSettled(op store.Operation, outcome string, settlement Se
 		},
 	})
 	r.complete(a, answering.Ended(saved, settlement.Happened, settlement.By, output))
-	r.setStatus(store.RunRunning)
+	if r.failed() == nil {
+		r.setStatus(store.RunRunning)
+	}
 }
 
 // stepOutput is the output schema of the step at a path of the run.
@@ -345,29 +352,21 @@ func (a acting) Ref(path string) *events.StepRef {
 	return &events.StepRef{ID: path, Path: path}
 }
 
-// Tell records an event under a step, or under the run for an empty path.
-func (a acting) Tell(path string, event events.Event) {
-	if path == "" {
-		a.r.append(event, a.r.rootTrace())
+// StopAt ends the run as stopped at a step, or parks it when a write of it was sent with no answer: once a person has
+// settled that write, the run ends as stopped at the step. With the list of those writes unread nothing changes.
+func (a acting) StopAt(path, sentence string) {
+	if err := a.r.readUnsettled(); err != nil {
+		a.r.fail(err)
 		return
 	}
-	saved, _ := a.r.result(path)
-	a.r.emit(a.r.atPath(path, saved), event)
-}
-
-// StopAt ends the run as stopped at a step.
-func (a acting) StopAt(path, sentence string) {
 	saved, _ := a.r.result(path)
 	at := a.r.atPath(path, saved)
 	a.r.complete(at, store.StepResult{Status: events.StatusStopped, Attempt: 1, Error: sentence})
 	a.r.run.Reason, a.r.run.ParkedAt = "", time.Time{}
-	a.r.endWithOutcome(flow{kind: flowStop, stoppedBy: ref(at), message: sentence}, nil)
-}
-
-// Keep holds a step result read again from the store, as a branch in its own invocation saved it there.
-func (a acting) Keep(path string, res store.StepResult) {
-	a.r.mu.Lock()
-	defer a.r.mu.Unlock()
-	a.r.saved[path] = res
-	a.r.count(path, res)
+	stopped := flow{kind: flowStop, stoppedBy: ref(at), message: sentence}
+	if ended := a.r.unlessOpen(context.Background(), "", stopped); isPaused(ended) {
+		a.r.setStatus(ended.status)
+		return
+	}
+	a.r.endWithOutcome(stopped, nil)
 }

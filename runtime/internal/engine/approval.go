@@ -135,8 +135,6 @@ func (r *runner) bound(a at, saved store.StepResult, answer boundAnswer) store.S
 	return res
 }
 
-const keyExpiresAt = "expiresAt"
-
 func approvalText(a at) string { return approved.Text(a.step, a.path) }
 
 func deadlineWords(approval store.Approval) string { return approved.DeadlineWords(approval) }

@@ -374,3 +374,10 @@ func failureFlow(err error) flow {
 func splitForTime() flow {
 	return flow{kind: flowPause, status: store.RunRunning, message: groupsplit.Marker}
 }
+
+func (r *runner) count(path string, res store.StepResult) {
+	if !r.ledger.Count(path, res.Cost) {
+		r.e.options.Logger.Warn("a cost in another currency is left out of the run total",
+			slog.String("runId", r.run.ID), slog.String("stepId", path))
+	}
+}

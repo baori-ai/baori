@@ -272,6 +272,7 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 		Disclosure: run.Disclosure,
 	}, r.rootTrace())
 	if err := r.failed(); err != nil {
+		r.setStatus(store.RunFailed)
 		return "", err
 	}
 	if !queued {

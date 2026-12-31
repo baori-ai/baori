@@ -33,6 +33,8 @@ type Store interface {
 	Events(runID string, from int) ([]Event, error)
 	CreateOperation(Operation) error
 	UpdateOperation(id string, outcome Outcome) error
+	// Operation reads one operation whatever its status, with the answer it kept; a missing one is not found.
+	Operation(id string) (Operation, error)
 	Unresolved(runID string) ([]Operation, error)
 	// Unanswered lists a run's operations that are done with no kept answer: rows an older guard wrote, or erased ones.
 	Unanswered(runID string) ([]Operation, error)

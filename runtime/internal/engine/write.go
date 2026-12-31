@@ -1,13 +1,13 @@
 package engine
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
-	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/engine/replay"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 
@@ -55,37 +55,6 @@ func (r *runner) runWrite(ctx context.Context, a at) store.StepResult {
 	}
 }
 
-// operationFor gives the id an approval already bound for a write path, or else the action id of the run and the path,
-// so a run that comes back after a crash meets its own operation and never sends it twice.
-func (r *runner) operationFor(path string) string {
-	for _, approval := range r.approvalsOf(path) {
-		return approval.Binding.OperationID
-	}
-	return loop.ActionID(r.run.ID, path)
-}
-
-// readUnsettled reads, before a drive starts any step, the writes an earlier drive sent and got no answer for. Without
-// that list no write can tell whether it went out already, so a drive that cannot read it runs nothing.
-func (r *runner) readUnsettled() error {
-	found, err := r.e.options.Store.Unresolved(r.run.ID)
-	if err != nil {
-		return fmt.Errorf("reading the unsettled writes of run %s: %w", r.run.ID, err)
-	}
-	r.unsettled = found
-	return nil
-}
-
-// unsettledUnread says that a drive may not start, as its unsettled writes cannot be read. The run stays running, for
-// the next sweep or its continue wake to drive again.
-func (r *runner) unsettledUnread() bool {
-	err := r.readUnsettled()
-	if err != nil {
-		r.e.failedLater(r.run.ID, "a run is not driven before its unsettled writes can be read", err)
-		r.continueNext()
-	}
-	return err != nil
-}
-
 // sentBefore finds the operation of this write that an earlier drive of the run sent and got no answer for, and takes
 // over its id, as replay.Prior says. The write is unknown from here on, so whatever refuses it parks the run for a
 // person and never ends it as if nothing was sent.
@@ -116,6 +85,37 @@ func (w *writer) again(ctx context.Context, attempt int) (store.StepResult, bool
 		return store.StepResult{}, false
 	}
 	return w.resolve(ctx, attempt), true
+}
+
+// leftOpen settles what a step that may not run left behind. A write an earlier drive sent is not a failure, a skip or
+// a refusal, whatever stops it this time: its kept answer comes back, its tool's own record says it was done, or a
+// person says so. Nothing is sent, and no fallback runs in its place. Any other step ends as res says.
+func (r *runner) leftOpen(ctx context.Context, a at, res store.StepResult) store.StepResult {
+	if a.step.Kind != plan.KindTool || a.step.Access != plan.AccessWrite || a.expired != nil {
+		return res
+	}
+	w := &writer{r: r, a: a, operation: r.operationOf(a)}
+	if prior := w.sentBefore(); prior != nil {
+		w.update(store.OpUnknown)
+		return w.resolve(ctx, prior.Attempt)
+	}
+	op, err := r.e.options.Store.Operation(w.operation)
+	if err == nil && op.Status == store.OpDone {
+		w.kept, w.digest = &op, op.Digest
+		again := func(ctx context.Context, _ at) store.StepResult {
+			kept, _ := w.again(ctx, op.Attempt)
+			return kept
+		}
+		if a.step.Slow {
+			return r.runSlowTool(ctx, a, again)
+		}
+		return again(ctx, a)
+	}
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		r.fail(fmt.Errorf("reading whether step %s was done before: %w", a.path, err))
+		return store.StepResult{Status: store.StepRefused, Attempt: 1, Error: res.Error, NoFallback: true}
+	}
+	return res
 }
 
 // authorise does everything that must hold before a request may leave: the input is the approved one, no sibling has
@@ -162,7 +162,8 @@ func (w *writer) remap(ctx context.Context, attempt int) (store.StepResult, bool
 }
 
 func (w *writer) record(attempt int) string {
-	key, sentence, err := w.uniqueKey()
+	key, sentence, err := stepplan.UniqueKey(
+		w.a.step, w.a.path, w.a.frame.scope.Lookup, w.r.e.options.Mode == ModeFakes)
 	if err != nil {
 		return err.Error()
 	}
@@ -193,10 +194,6 @@ func (w *writer) record(attempt int) string {
 	return ""
 }
 
-func (w *writer) uniqueKey() (key []string, sentence string, err error) {
-	return stepplan.UniqueKey(w.a.step, w.a.path, w.a.frame.scope.Lookup, w.r.e.options.Mode == ModeFakes)
-}
-
 // refuse says why an attempt may not leave. After an attempt with no answer the refusal settles nothing, so the run
 // parks for a person; the retry's own record may have moved the operation on, so it is put back as unknown first.
 func (w *writer) refuse(ctx context.Context, name, sentence string, attempt int) store.StepResult {
@@ -208,7 +205,8 @@ func (w *writer) refuse(ctx context.Context, name, sentence string, attempt int)
 	return store.StepResult{Status: store.StepRefused, Attempt: attempt, Error: sentence, NoFallback: true}
 }
 
-// send marks the operation sent and emits write.sent, both before the request leaves.
+// send marks the operation sent and emits write.sent, both before the request leaves. A write whose record cannot be
+// written does not leave: after a crash nobody could tell that it did.
 func (w *writer) send(ctx context.Context, attempt int) (wire.ExecuteResponse, error) {
 	call := stepplan.ToolCallID(w.a.path, attempt)
 	w.r.emitToolCall(w.a, call)
@@ -220,6 +218,9 @@ func (w *writer) send(ctx context.Context, attempt int) (wire.ExecuteResponse, e
 	w.r.custom(w.a, events.NameWriteSent, map[string]any{
 		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest, keyOutcome: store.OpSent, keyAttempt: attempt,
 	})
+	if err := w.r.failed(); err != nil {
+		return wire.ExecuteResponse{}, fmt.Errorf("%w: %w", replay.ErrUnsent, err)
+	}
 	bounded, cancel := stepplan.WithTimeout(ctx, w.a.step)
 	defer cancel()
 	answer, err := w.r.execute(bounded, w.a, try{attempt: attempt, operation: w.operation})
@@ -271,7 +272,11 @@ func (w *writer) reconciled(outcome, by string, attempt int) {
 // afterError sorts a failed attempt. No answer means the write may have reached the provider, so it is never a failure
 // and only a same-id retry or a person can resolve it. An answer that says it failed may be retried under the same id.
 func (w *writer) afterError(ctx context.Context, attempt int, err error) (store.StepResult, bool) {
-	err = stepplan.StatedInLive(w.r.e.options.Mode == ModeLive, err)
+	if errors.Is(err, replay.ErrUnsent) && w.unknown {
+		w.update(store.OpUnknown)
+		return w.resolve(ctx, attempt), false
+	}
+	err = stepplan.StatedInLive(w.r.e.options.Mode == ModeLive && !errors.Is(err, replay.ErrUnsent), err)
 	if errors.Is(err, wire.ErrNoAnswer) {
 		w.unknown = true
 		w.update(store.OpUnknown)
@@ -309,27 +314,16 @@ func (w *writer) resolve(ctx context.Context, attempt int) store.StepResult {
 		w.reconciled(store.OpDone, "reconcile", attempt)
 		return w.under(res)
 	case w.kept != nil:
-		return w.parkUnanswered()
+		return w.park(replay.NotKept(*w.kept))
 	default:
-		return w.park(attempt)
+		return w.park(replay.Unanswered(w.a.step, attempt))
 	}
 }
 
-func (w *writer) park(attempt int) store.StepResult {
-	sentence, res := replay.Unanswered(w.a.step, attempt)
+func (w *writer) park(sentence string, res store.StepResult) store.StepResult {
 	w.r.custom(w.a, events.NameRunParked, map[string]any{
-		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.sent, keyReason: events.ParkUnknownWrite,
-		keySentence: sentence,
-	})
-	return res
-}
-
-// parkUnanswered parks a write that is done and kept no answer, as replay.NotKept says.
-func (w *writer) parkUnanswered() store.StepResult {
-	sentence, res := replay.NotKept(*w.kept)
-	w.r.custom(w.a, events.NameRunParked, map[string]any{
-		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: w.digest, keyReason: events.ParkUnknownWrite,
-		keySentence: sentence,
+		keyStep: ref(w.a), keyOperation: w.operation, keyDigest: cmp.Or(w.sent, w.digest),
+		keyReason: events.ParkUnknownWrite, keySentence: sentence,
 	})
 	return res
 }

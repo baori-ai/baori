@@ -10,7 +10,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
 	"github.com/baori-ai/baori/runtime/internal/engine/callback"
-	"github.com/baori-ai/baori/runtime/internal/engine/check"
+
 	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
@@ -18,6 +18,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/keptline"
 	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
 	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
+	"github.com/baori-ai/baori/runtime/internal/engine/replay"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
@@ -232,35 +233,6 @@ func (r *runner) runNotify(ctx context.Context, a at) store.StepResult {
 	return res
 }
 
-// heldToTheLineOfASkip holds a read fallback's whole input to the line of each upper check that cleared a skip of the
-// write it falls back from. Nobody answered that skip, so a field of the fallback's own has only the line to answer
-// to. A fallback under an approval a person answered is left to what the person approved.
-func (w *writer) heldToTheLineOfASkip(origin string) error {
-	for _, path := range w.r.approvalsBinding(origin) {
-		approval, _ := w.r.result(path)
-		judged := check.SkippedCheck(w.r.stepAt(path))
-		if approval.Binding == nil || !approval.Binding.Skipped || judged == nil {
-			continue
-		}
-		if err := check.SkipCrossed(path, judged, w.a.input); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// readHeldToASkip holds a read step under a write's path to the line of a skip of that write, as a write fallback is
-// held. A fallback under an approval a person answered is left to what the person approved.
-func (r *runner) readHeldToASkip(ctx context.Context, a at) (store.StepResult, bool) {
-	w := &writer{r: r, a: a}
-	for origin := parentPath(a.path); origin != ""; origin = parentPath(origin) {
-		if err := w.heldToTheLineOfASkip(origin); err != nil {
-			return w.refuse(ctx, events.NameApprovalRefused, err.Error(), 1), true
-		}
-	}
-	return store.StepResult{}, false
-}
-
 // shownInput is the input of a step as an event may carry it, with no value a connector tool marks secret.
 func (r *runner) shownInput(a at) any {
 	return grant.ShownInput(r.e.options.Tools, a.step, a.input)
@@ -320,10 +292,12 @@ func failureOf(err error, attempt int) store.StepResult { return grant.Failure(e
 // runSlowTool runs a slow tool as any tool, its call carrying a ticket open until the step's deadline; a body that
 // parked leaves the step waiting on that ticket (D-01M7Q8MN8KGC4SSQXW7TCZ3NQG). A write settles its operation when the
 // job started, so a resumed run never starts it again (D-01M7Q9FB73RMCTPKHSGCHXTHJ1).
-func (r *runner) runSlowTool(ctx context.Context, a at) store.StepResult {
+func (r *runner) runSlowTool(
+	ctx context.Context, a at, run func(context.Context, at) store.StepResult,
+) store.StepResult {
 	now := r.e.options.Clock.Now()
 	ticketed, call := slowtool.WithTicket(ctx, r.e.options.Tickets, r.run.ID, a.path, now, a.step.Deadline.Value)
-	return checkback.Mark(call.Park(r.runTool(ticketed, a)), r.owner(), a.step.CheckBack.Value, now)
+	return checkback.Mark(call.Park(run(ticketed, a)), r.owner(), a.step.CheckBack.Value, now)
 }
 
 // runModel hands an AI step to its model attempts, with the plan around it and the run as their host.
@@ -356,4 +330,27 @@ func (r *runner) besideInParallel(one, other string) bool {
 // on that sub-agent's own grants.
 func (r *runner) planAround(path string) *plan.Plan {
 	return planpath.Around(r.top, path)
+}
+
+// unlessOpen keeps a group, or the run for an empty path, from ending while a write under it was sent with no answer:
+// one this drive went past, as a sibling or an earlier step ended the group first, is settled or parks here. The run
+// then waits for a person, and nothing that follows the ending runs, such as a fallback that pays again.
+func (r *runner) unlessOpen(ctx context.Context, group string, outcome flow) flow {
+	if outcome.kind == flowPause || branchrun.Lost(ctx) || r.failed() != nil {
+		return outcome
+	}
+	for _, op := range replay.Open(r.unsettled, r.result, group) {
+		started := store.StepResult{SpanID: r.e.options.IDs.Hex(stepplan.SpanSize), Started: r.e.options.Clock.Now()}
+		a := r.atPath(op.Path, started)
+		r.emitStarted(a, op.Attempt)
+		res := r.leftOpen(ctx, a, started)
+		res.SpanID, res.Started, res.Untrusted = started.SpanID, started.Started, true
+		r.complete(a, res)
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if !replay.Waits(r.saved, group) {
+		return outcome
+	}
+	return flow{kind: flowPause, status: store.RunParked}
 }

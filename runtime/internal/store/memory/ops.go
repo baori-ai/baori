@@ -44,6 +44,19 @@ func (m *Store) UpdateOperation(id string, outcome store.Outcome) error {
 	return op.Take(outcome)
 }
 
+// Operation reads one operation whatever its status, with the answer it kept.
+func (m *Store) Operation(id string) (store.Operation, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	op, ok := m.ops[id]
+	if !ok {
+		return store.Operation{}, fmt.Errorf("operation %s: %w", id, store.ErrNotFound)
+	}
+	copied := *op
+	copied.Key = slices.Clone(op.Key)
+	return copied, nil
+}
+
 // Unresolved lists a run's operations that were sent and have no recorded answer.
 func (m *Store) Unresolved(runID string) ([]store.Operation, error) {
 	return m.opsWhere(runID, func(op *store.Operation) bool {

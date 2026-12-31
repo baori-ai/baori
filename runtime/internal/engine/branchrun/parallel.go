@@ -117,8 +117,8 @@ func (in branchIn[F]) run(i int) F {
 }
 
 // SendAway arms a branch wake for each awayable branch without a saved end, once per run, group and branch, and says
-// which branches are away. A branch whose wake could not be started runs here. One whose end or claim cannot be read may
-// have ended or be away, so that is an error and no branch runs here.
+// which branches are away. A branch whose wake could not be started runs here. One whose end or claim cannot be read
+// may have ended or be away, so that is an error and no branch runs here.
 func SendAway(ctx context.Context, h Entered) ([]bool, error) {
 	g := groupOf(h)
 	away := make([]bool, len(g.step.Steps))

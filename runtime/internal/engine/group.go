@@ -162,7 +162,8 @@ func (r *runner) runAgent(ctx context.Context, a at) flow {
 	}
 	child := r.newScope(a.input, untrusted)
 	f, boundary := frame{scope: child, prefix: a.path, parent: a.span, fence: a.frame.fence}, r.boundary(ctx, a)
-	outcome := groupsplit.Steps(boundary, a.step.Plan.Steps, func(one []plan.Step) flow { return r.runSteps(ctx, f, one) })
+	outcome := r.unlessOpen(ctx, a.path, groupsplit.Steps(
+		boundary, a.step.Plan.Steps, func(one []plan.Step) flow { return r.runSteps(ctx, f, one) }))
 	if outcome.kind == flowPause {
 		return boundary.Ended(outcome)
 	}
@@ -201,10 +202,10 @@ func (w slowWorker) Execute(ctx context.Context, req wire.ExecuteRequest) (wire.
 func (r *runner) runGrantedTool(ctx context.Context, a at) store.StepResult {
 	if err := r.toolRefusal(a); err != nil {
 		r.call(a).Refused(err)
-		return failureOf(err, 0)
+		return r.leftOpen(ctx, a, failureOf(err, 0))
 	}
 	if a.step.Slow {
-		return r.runSlowTool(ctx, a)
+		return r.runSlowTool(ctx, a, r.runTool)
 	}
 	return r.runTool(ctx, a)
 }
@@ -331,7 +332,7 @@ func (r *runner) runGroup(ctx context.Context, a at, entry kind) flow {
 	if !proceed {
 		return r.conclude(ctx, current, early)
 	}
-	outcome := entry.group(r, ctx, current)
+	outcome := r.unlessOpen(ctx, a.path, entry.group(r, ctx, current))
 	if outcome.kind == flowPause || outcome.code == codeStore {
 		return outcome
 	}

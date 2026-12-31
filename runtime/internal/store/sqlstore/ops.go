@@ -75,6 +75,20 @@ func (s *Store) UpdateOperation(id string, outcome store.Outcome) error {
 	})
 }
 
+// Operation reads one operation whatever its status, with the answer it kept.
+func (s *Store) Operation(id string) (store.Operation, error) {
+	var op store.Operation
+	var doc string
+	err := s.db.QueryRowContext(s.ctx(), s.q(`SELECT doc FROM operations WHERE id = ?`), id).Scan(&doc)
+	if errors.Is(err, sql.ErrNoRows) {
+		return op, fmt.Errorf("operation %s: %w", id, store.ErrNotFound)
+	}
+	if err != nil {
+		return op, fmt.Errorf("reading operation %s: %w", id, err)
+	}
+	return op, decode(doc, &op)
+}
+
 // Unresolved lists a run's operations that were sent and have no recorded answer.
 func (s *Store) Unresolved(runID string) ([]store.Operation, error) {
 	return s.operationsWhere(runID, `status IN (?, ?)`, store.OpSent, store.OpUnknown)

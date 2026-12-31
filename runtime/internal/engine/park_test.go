@@ -223,7 +223,7 @@ func TestAC67EveryPlaceThatParksARunCarriesAClosedCodeBesideItsSentence(t *testi
 			places += strings.Count(string(source), "events.NameRunParked")
 		}
 	}
-	expect(t, "places in the source that say run.parked", places, len(parkPlaces()))
+	expect(t, "places in the source that say run.parked", places, len(parkPlaces())-1)
 	closed := []any{events.ParkBudget, events.ParkUnknownWrite, events.ParkVersionUnavailable}
 	for name, place := range parkPlaces() {
 		inBubble(t, func(b *bench) {

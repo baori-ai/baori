@@ -10,6 +10,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/engine/approved"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
+	"github.com/baori-ai/baori/runtime/internal/engine/loop"
 	"github.com/baori-ai/baori/runtime/internal/engine/restore"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -23,9 +24,6 @@ const noBindsSentence = "this approval binds no write, so a skip would hold noth
 // liveSentence is why a false is not trusted in live mode: a guard reading data cannot tell a true value from a false
 // one, so where real money moves a person is always asked (D-01M6ZF33EQJEYSTNWR43H4FD3N).
 const liveSentence = "the guard is live, so a false on the condition does not skip asking a person"
-
-// wasSkipped says an approval left nobody answering, by its own false or a false on a group around it.
-const wasSkipped = "was skipped"
 
 func hasFailed(status string) bool {
 	return status == events.StatusFailed || status == store.StepRefused
@@ -155,7 +153,7 @@ func (w *writer) heldToTheLinesAround() error {
 
 func (w *writer) heldToTheLineAt(path string, s *plan.Step, earlier bool) error {
 	beside := w.r.besideInParallel(path, w.a.path)
-	words := w.r.nobodyAnswered(path, earlier, beside)
+	words := approved.NobodyAnswered(w.r.result, path, earlier, beside)
 	if words == "" {
 		return nil
 	}
@@ -169,45 +167,18 @@ func (w *writer) heldToTheLineAt(path string, s *plan.Step, earlier bool) error 
 		return fmt.Errorf("the approval at %s %s, and this write runs beside it with no approval of its own",
 			path, words)
 	}
-	if words == wasSkipped {
+	if words == approved.WasSkipped {
 		return fmt.Errorf("the approval at %s %s, and nobody answered for this write, which no approval binds",
 			path, words)
 	}
 	return nil
 }
 
-// nobodyAnswered says how an approval leaves a write with no person's answer behind it, or nothing when it does not.
-func (r *runner) nobodyAnswered(path string, earlier, beside bool) string {
-	approval, _ := r.result(path)
-	if r.leftBySkip(path, approval, earlier, beside) {
-		return wasSkipped
-	}
-	if approval.Status == events.StatusFailed && earlier {
-		return "failed, so no person's answer stands"
-	}
-	if approval.Status != events.StatusDone && beside {
-		return "has no answer from a person yet"
-	}
-	return ""
-}
-
-// leftBySkip tells whether a skip, by the approval's own false or by a group's, leaves a write after it or beside it
-// with nobody answering.
-func (r *runner) leftBySkip(path string, approval store.StepResult, earlier, beside bool) bool {
-	if approval.Binding != nil && approval.Binding.Skipped && (earlier || beside) {
-		return true
-	}
-	return earlier && r.skippedByAGroup(path)
-}
-
-// skippedByAGroup tells whether a false on a group around an approval skipped it, so it never ran and holds nothing.
-func (r *runner) skippedByAGroup(path string) bool {
-	for group := parentPath(path); group != ""; group = parentPath(group) {
-		if res, ran := r.result(group); ran && res.Status == events.StatusSkipped {
-			return true
-		}
-	}
-	return false
+// heldToTheLineOfASkip holds a read fallback's whole input to the line of each upper check that cleared a skip of the
+// write it falls back from. Nobody answered that skip, so a field of the fallback's own has only the line to answer
+// to. A fallback under an approval a person answered is left to what the person approved.
+func (w *writer) heldToTheLineOfASkip(origin string) error {
+	return check.SkipsCrossed(w.r.top, w.r.approvalsBinding(origin), w.r.result, w.a.input)
 }
 
 // refusedAfterASkip refuses a write fallback of a write whose approvals were skipped, whatever its fields: nobody
@@ -321,27 +292,72 @@ func (r *runner) newApproval(a at, shown map[string]any, binding *store.Binding)
 }
 
 func (r *runner) requestedValue(a at, approval store.Approval, failed []store.FailedStep) map[string]any {
-	value := map[string]any{
-		keyApproval: approval.ID, keyStep: ref(a), "approvers": approval.Approvers, "count": approval.Count,
-		"via": a.step.Via, "policyVersion": r.top.Agent + "@" + r.top.Version,
-	}
-	bound := r.stepAt(approval.Binds)
-	labelled := r.e.options.Tools.Labelled(bound, approved.ShowsWithReasons(approval, failed), approval.Proposed)
-	if approval.Shows != nil || len(labelled) > 0 {
-		value["shows"] = labelled
-	}
-	if len(approval.CanChange) > 0 {
-		value["canChange"] = approval.CanChange
-	}
-	if !a.step.Within.IsZero() {
-		value["within"] = a.step.Within.Value.Milliseconds()
-		value[keyExpiresAt] = approval.ExpiresAt.UnixMilli()
-	}
+	request := approved.Request{Approval: approval, Step: a.step, Ref: ref(a), Policy: r.top.Agent + "@" + r.top.Version}
 	if approval.Binds != "" {
-		maps.Copy(value, map[string]any{
-			"binds": r.boundRef(approval.Binds), keyOperation: approval.OperationID,
-			keyDigest: approval.Digest, "proposed": approval.Proposed,
-		})
+		request.Bound = r.boundRef(approval.Binds)
 	}
-	return value
+	shown := approved.ShowsWithReasons(approval, failed)
+	request.Shows = r.e.options.Tools.Labelled(r.stepAt(approval.Binds), shown, approval.Proposed)
+	return approved.Requested(request)
+}
+
+// operationFor gives the id an approval already bound for a write path, or else the action id of the run and the path,
+// so a run that comes back after a crash meets its own operation and never sends it twice.
+func (r *runner) operationFor(path string) string {
+	for _, approval := range r.approvalsOf(path) {
+		return approval.Binding.OperationID
+	}
+	return loop.ActionID(r.run.ID, path)
+}
+
+// readUnsettled reads, before a drive starts any step, the writes an earlier drive sent and got no answer for. Without
+// that list no write can tell whether it went out already, so a drive that cannot read it runs nothing.
+func (r *runner) readUnsettled() error {
+	found, err := r.e.options.Store.Unresolved(r.run.ID)
+	if err != nil {
+		return fmt.Errorf("reading the unsettled writes of run %s: %w", r.run.ID, err)
+	}
+	r.unsettled = found
+	return nil
+}
+
+// unsettledUnread says that a drive may not start, as its unsettled writes cannot be read. The run stays running, for
+// the next sweep or its continue wake to drive again.
+func (r *runner) unsettledUnread() bool {
+	err := r.readUnsettled()
+	if err != nil {
+		r.e.failedLater(r.run.ID, "a run is not driven before its unsettled writes can be read", err)
+		r.continueNext()
+	}
+	return err != nil
+}
+
+// readHeldToASkip holds a read step under a write's path to the line of a skip of that write, as a write fallback is
+// held. A fallback under an approval a person answered is left to what the person approved.
+func (r *runner) readHeldToASkip(ctx context.Context, a at) (store.StepResult, bool) {
+	w := &writer{r: r, a: a}
+	for origin := parentPath(a.path); origin != ""; origin = parentPath(origin) {
+		if err := w.heldToTheLineOfASkip(origin); err != nil {
+			return w.refuse(ctx, events.NameApprovalRefused, err.Error(), 1), true
+		}
+	}
+	return store.StepResult{}, false
+}
+
+// Keep holds a step result read again from the store, as a branch in its own invocation saved it there.
+func (a acting) Keep(path string, res store.StepResult) {
+	a.r.mu.Lock()
+	defer a.r.mu.Unlock()
+	a.r.saved[path] = res
+	a.r.count(path, res)
+}
+
+// Tell records an event under a step, or under the run for an empty path.
+func (a acting) Tell(path string, event events.Event) {
+	if path == "" {
+		a.r.append(event, a.r.rootTrace())
+		return
+	}
+	saved, _ := a.r.result(path)
+	a.r.emit(a.r.atPath(path, saved), event)
 }

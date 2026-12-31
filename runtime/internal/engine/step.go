@@ -96,11 +96,12 @@ func (r *runner) replayChildren(ctx context.Context, a at, saved store.StepResul
 func (r *runner) runLeaf(ctx context.Context, a at, entry kind) flow {
 	current := a
 	early, proceed := r.begin(ctx, &current, entry)
-	if !proceed {
-		return r.conclude(ctx, current, early)
+	if proceed {
+		early, proceed = r.limitReached(current)
+		proceed = !proceed
 	}
-	if refused, stop := r.limitReached(current); stop {
-		return r.conclude(ctx, current, refused)
+	if !proceed {
+		return r.conclude(ctx, current, r.leftOpen(ctx, current, early))
 	}
 	return r.conclude(ctx, current, entry.leaf(r, ctx, current))
 }

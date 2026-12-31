@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
+	"github.com/baori-ai/baori/runtime/internal/engine/replay"
 	"github.com/baori-ai/baori/runtime/internal/engine/runend"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
@@ -141,16 +142,17 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 		return
 	}
 	r.stretch = r.e.options.Clock.Now()
-	r.atBudget().Rerun()
+	r.atBudget().Rerun(r.saved)
 	if sentence := r.monthRefused(); sentence != "" {
-		r.finish(ctx, nil, r.endFinishing(ctx, flow{kind: flowFail, code: codeBudget, message: sentence}))
+		refused := r.unlessOpen(ctx, "", flow{kind: flowFail, code: codeBudget, message: sentence})
+		r.finish(ctx, nil, r.endFinishing(ctx, refused))
 		return
 	}
 	sc, final := r.runTop(ctx)
 	if r.heldBack(final) {
 		sc, final = r.runTop(ctx)
 	}
-	r.finish(ctx, sc, r.endFinishing(ctx, final))
+	r.finish(ctx, sc, r.endFinishing(ctx, r.unlessOpen(ctx, "", final)))
 }
 
 // runTop drives the plan's steps on a fresh context, which the saved results fill again.
@@ -205,6 +207,10 @@ func (r *runner) finish(ctx context.Context, sc *scope.Scope, final flow) {
 		}
 		r.setStatus(final.status)
 		r.armWaits()
+		return
+	}
+	if r.failed() != nil && replay.Leaves(r.e.options.Store, r.top, r.run.ID, r.e.failedLater) {
+		r.continueNext()
 		return
 	}
 	var result any
@@ -344,12 +350,5 @@ func (r *runner) saveNow(path string, res store.StepResult) {
 	}
 	if !strings.Contains(path, "/") {
 		r.indexMoved()
-	}
-}
-
-func (r *runner) count(path string, res store.StepResult) {
-	if !r.ledger.Count(path, res.Cost) {
-		r.e.options.Logger.Warn("a cost in another currency is left out of the run total",
-			slog.String("runId", r.run.ID), slog.String("stepId", path))
 	}
 }

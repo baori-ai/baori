@@ -188,7 +188,7 @@ func TestAFinishKeptBeforeTheGuardDiedSetsTheStepToRunAgain(t *testing.T) {
 	if !errors.Is(err, errDown) || len(h.told) > 0 {
 		t.Fatalf("a status that could not be written gave %v, told %v", err, h.told)
 	}
-	run.Rerun()
+	run.Rerun(h.saved)
 	if h.saved[ask].Status != store.StepRunning {
 		t.Fatalf("the step is %+v", h.saved[ask])
 	}
@@ -218,10 +218,22 @@ func TestARunEndsAfterTheOneStepAPersonLetFinish(t *testing.T) {
 
 func TestARunNobodyLetFinishRunsEveryStepAndRerunsNone(t *testing.T) {
 	h, run := parkedAt(ledger.EnvelopeRun, 1)
-	run.Rerun()
+	run.Rerun(h.saved)
 	held := run.HeldBack() || run.Pending(ask) || run.Say(finishing.Seen{Path: next}) != finishing.Goes
 	if held || h.saved[ask].Parked == "" {
 		t.Errorf("the run is held with no finish: %+v", h.saved[ask])
+	}
+}
+
+// A hold took the run off its park, or the guard died after it saved a raise: the parked step asks its budget again.
+//
+// @obligation AC-31
+func TestAC31AStepLeftParkedByARunThatGoesOnRunsAgain(t *testing.T) {
+	h, run := parkedAt(ledger.EnvelopeRun, 1)
+	h.run.Reason = ""
+	run.Rerun(h.saved)
+	if res := h.saved[ask]; res.Status != store.StepRunning || !res.Resumed || res.Cost.Money.Amount != 1 {
+		t.Errorf("the parked step is %+v", res)
 	}
 }
 

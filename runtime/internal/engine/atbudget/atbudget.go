@@ -6,6 +6,7 @@ package atbudget
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/finishing"
@@ -90,7 +91,8 @@ func (r Run) StopIfDue(saved map[string]store.StepResult) error {
 }
 
 // raise checks a new limit against the spend so far and the park setting's most, records it with budget.raised and
-// sets the parked step to run again.
+// sets the parked step to run again. The new limit and the running status are saved in one write before the step is, so
+// a guard that dies in between leaves a run whose next drive sets the step to run again.
 func (r Run) raise(path string, step store.StepResult, answer ledger.Answer) error {
 	budget, record := r.Top().Budget, r.Record()
 	limit := budget.Run
@@ -109,8 +111,10 @@ func (r Run) raise(path string, step store.StepResult, answer ledger.Answer) err
 		keyStep: r.Ref(path), keyBy: answer.By, keyEnvelope: step.Parked, keyField: field, "old": old, "new": answer.Raise,
 	})
 	record.Raised = ledger.Keep(record.Raised, step.Parked, raised)
-	r.again(path)
 	r.goesOn()
+	if r.Failed() == nil {
+		r.again(path)
+	}
 	return nil
 }
 
@@ -177,10 +181,20 @@ func (r Run) spentOf(envelope string) (*events.Cost, error) {
 	return total.Cost, nil
 }
 
-// Rerun sets the step a person let finish to run again when the guard died before it did.
-func (r Run) Rerun() {
-	if finish := r.Record().Finish; finish != nil && r.parked().Parked != "" {
-		r.again(finish.Step)
+// Rerun sets a step parked at the budget to run again when the run is not parked there any more: the guard died before
+// it did so, after a person raised the budget or let the step finish, or a hold took the run off its park. A step whose
+// budget is still reached parks again.
+func (r Run) Rerun(saved map[string]store.StepResult) {
+	if finish := r.Record().Finish; finish != nil {
+		if r.parked().Parked != "" {
+			r.again(finish.Step)
+		}
+		return
+	}
+	for path := range maps.Clone(saved) {
+		if saved[path].Parked != "" && saved[path].Status == events.StatusWaiting && r.Record().Reason != store.ReasonBudget {
+			r.again(path)
+		}
 	}
 }
 
