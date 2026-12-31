@@ -112,3 +112,29 @@ func TestSettleSaysWhoseAnEnvironmentIsBeforeAnyWrite(t *testing.T) {
 		t.Error("AC-44 the tags that say whose an environment is are the owner and the project alone")
 	}
 }
+
+func TestSettlingWithNamesGivesTheNamesOfTheSettledIDAndPassesAFailureOn(t *testing.T) {
+	here := drivers.LocationRef{ID: "here"}
+	environment := drivers.Environment{Company: company, Name: "production", Application: shop}
+	broken := errors.New("no name fits")
+	naming := drivercommon.Naming[string]{
+		ID: func(at drivers.LocationRef, one drivers.Environment) string {
+			return drivercommon.EnvironmentID(at, one, 12)
+		},
+		Names: func(ref drivers.EnvironmentRef) (string, error) { return "names of " + ref.ID, nil },
+	}
+	settled, names, err := drivercommon.SettleNamed(nil, here, environment, naming)
+	if err != nil || names != "names of "+settled.ID || settled.ID != naming.ID(here, environment) {
+		t.Errorf("settling gave %+v, %q, %v", settled, names, err)
+	}
+	taken := []drivers.Item{{Kind: "network", Tags: map[string]string{
+		drivercommon.TagEnvironment: settled.ID, drivercommon.TagOwner: "another", drivercommon.TagProject: "another",
+	}}}
+	if _, names, err := drivercommon.SettleNamed(taken, here, environment, naming); err == nil || names != "" {
+		t.Errorf("an environment of another application gave %q, %v", names, err)
+	}
+	naming.Names = func(drivers.EnvironmentRef) (string, error) { return "", broken }
+	if _, _, err := drivercommon.SettleNamed(nil, here, environment, naming); !errors.Is(err, broken) {
+		t.Errorf("a name that does not fit gave %v", err)
+	}
+}

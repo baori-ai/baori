@@ -126,3 +126,25 @@ func TestACorrectionWithNoSealerWritesThePlainRecord(t *testing.T) {
 		t.Fatalf("records %s", k.subjectRecords(t, c42))
 	}
 }
+
+func TestACorrectionOfTextThatChangedMeanwhileIsRefusedWithTheTextOfNow(t *testing.T) {
+	k := keptAbout(t)
+	body := strings.TrimSuffix(correctBody(emailField, newAddress), "}")
+	answer := correctOn(t, k.service, body+`,"expected":"what.i.saw@example.com"}`)
+	var said map[string]any
+	if err := json.Unmarshal(answer.Body.Bytes(), &said); err != nil {
+		t.Fatal(err)
+	}
+	if answer.Code != http.StatusConflict || said["current"] != oldAddress {
+		t.Fatalf("a changed record answered %d %v", answer.Code, said)
+	}
+	if k.memoryHolds(t, newAddress) {
+		t.Fatal("a refused correction was written")
+	}
+	if answer = correctOn(t, k.service, body+`,"expected":"`+oldAddress+`"}`); answer.Code != http.StatusOK {
+		t.Fatalf("a correction of the text of now answered %d %s", answer.Code, answer.Body)
+	}
+	if !k.memoryHolds(t, newAddress) {
+		t.Fatal("the correction was not written")
+	}
+}
