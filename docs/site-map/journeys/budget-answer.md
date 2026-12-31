@@ -21,4 +21,4 @@ Actor: a person at the console whose name the guard takes for this agent.
 | the most is spent already                              | Finish is off and says why; the other two stay | `packages/view/test/budget-park.test.ts`      |
 | the run moved on meanwhile                             | the guard's refusal stands on the open card    | `packages/view/test/budget-card.test.ts`      |
 
-A run parked for another reason shows no Finish. An answer never starts a second run and never changes the limits on record, but for a raise.
+A run parked for another reason shows no Finish. A run that also has a sent write with no answer does not end at the stop: it waits under Needs you until a person says whether the write happened, and then ends as stopped (`runtime/internal/engine/open_write_early_test.go`). An answer never starts a second run and never changes the limits on record, but for a raise.
