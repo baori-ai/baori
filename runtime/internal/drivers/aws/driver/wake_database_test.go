@@ -127,6 +127,7 @@ func TestAC94TwentyWakesAndOneMoreSendOneStatementAndEachIsAnsweredWithinFiveSec
 	s.clock.Set(start.Add(62 * time.Second))
 	later := s.wake(t, 1)
 	s.clock.sleeping(t, 1+1)
+	eventually(t, "the second statement", func() bool { return s.sent.Load() == 2 })
 	s.clock.Set(start.Add(2 * time.Minute))
 	if got, sent := <-later, s.sent.Load(); got.err != nil || sent != 2 {
 		t.Fatalf("AC-94 a wake after the minute answered %+v after %d statements", got, sent)
@@ -142,6 +143,7 @@ func TestAC94AWakeThatFailsAtOnceIsAnErrorAndTheNextOneIsSent(t *testing.T) {
 	s.fails.Store(false)
 	from, answers := s.clock.Now(), s.wake(t, 1)
 	s.clock.sleeping(t, 1+1)
+	eventually(t, "the second statement", func() bool { return s.sent.Load() == 2 })
 	s.clock.Set(from.Add(resumesAfter + time.Second))
 	if got, sent := <-answers, s.sent.Load(); got.err != nil || sent != 2 {
 		t.Fatalf("AC-94 the next wake answered %+v after %d statements", got, sent)
@@ -172,6 +174,7 @@ func TestAC93WithTheRightMissingSetSleepAloneFailsAndNamesIt(t *testing.T) {
 	}
 	from, answers := s.clock.Now(), s.wake(t, 1)
 	s.clock.sleeping(t, 1+1)
+	eventually(t, "the second statement", func() bool { return s.sent.Load() == 2 })
 	s.clock.Set(from.Add(resumesAfter + time.Second))
 	if got := <-answers; got.err != nil {
 		t.Errorf("AC-93 without the right a wake gave %+v", got)
