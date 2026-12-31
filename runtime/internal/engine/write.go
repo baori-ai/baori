@@ -64,14 +64,21 @@ func (r *runner) operationFor(path string) string {
 	return loop.ActionID(r.run.ID, path)
 }
 
-// sentBefore finds the operation of this write that an earlier drive of the run sent and got no answer for, read
-// before this attempt records itself over it, and takes over its id, as replay.Prior says.
-func (w *writer) sentBefore() *store.Operation {
-	found, err := w.r.e.options.Store.Unresolved(w.r.run.ID)
+// readUnsettled reads, before a drive starts any step, the writes an earlier drive sent and got no answer for. Without
+// that list no write can tell whether it went out already, so a drive that cannot read it runs nothing.
+func (r *runner) readUnsettled() error {
+	found, err := r.e.options.Store.Unresolved(r.run.ID)
 	if err != nil {
-		return nil
+		return fmt.Errorf("reading the unsettled writes of run %s: %w", r.run.ID, err)
 	}
-	prior := replay.Prior(found, w.operation, w.a.path)
+	r.unsettled = found
+	return nil
+}
+
+// sentBefore finds the operation of this write that an earlier drive of the run sent and got no answer for, and takes
+// over its id, as replay.Prior says.
+func (w *writer) sentBefore() *store.Operation {
+	prior := replay.Prior(w.r.unsettled, w.operation, w.a.path)
 	if prior != nil {
 		w.operation = prior.ID
 	}

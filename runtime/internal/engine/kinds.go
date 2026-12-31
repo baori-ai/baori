@@ -276,6 +276,10 @@ func (e *Engine) HandleBranch(ctx context.Context, name string) error {
 func (a acting) Drive(ctx context.Context, group string) {
 	head, _, _ := strings.Cut(group, ".")
 	r := a.r
+	if err := r.readUnsettled(); err != nil {
+		r.fail(err)
+		return
+	}
 	top := frame{scope: r.newScope(r.run.Input, r.top.UntrustedInput(r.run.Input)), parent: r.run.RootSpan}
 	for i := range r.top.Steps {
 		s := &r.top.Steps[i]

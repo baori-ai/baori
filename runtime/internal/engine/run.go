@@ -84,6 +84,8 @@ type runner struct {
 	hidden *hidden.Set
 	// holds keeps, by loop path, the done inner results each running loop writes with its next checkpoint.
 	holds map[string][]heldStep
+	// unsettled is the writes earlier drives sent with no answer, as readUnsettled read them before this drive.
+	unsettled []store.Operation
 	// contexts is what the worker holds of this drive's loop contexts (FR-18).
 	contexts heldctx.Contexts
 }
@@ -136,6 +138,11 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 		return
 	}
 	r.setStatus(store.RunRunning)
+	if err := r.readUnsettled(); err != nil {
+		e.failedLater(runID, "a run is not driven before its unsettled writes can be read, the next sweep tries again", err)
+		r.continueNext()
+		return
+	}
 	r.stretch = r.e.options.Clock.Now()
 	r.atBudget().Rerun()
 	if sentence := r.monthRefused(); sentence != "" {
