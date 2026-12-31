@@ -113,7 +113,7 @@ func TestAC95ARemovalWaitsForARunThatTheVersionItStartedOnEnds(t *testing.T) {
 	environment := p.deploy(t, digest, p.cooling(t, base, "first"))
 	first := p.liveDigest(t, environment.ID)
 	p.invoke(t, environment.ID, json.RawMessage(lambdart.PingEvent))
-	name := wakes.RouteName(entries.Route{Kind: entries.KindSchedule, Address: wakeAddress, Agent: "nudged"})
+	name := wakes.RouteName(entries.Route{Kind: entries.KindSchedule, Address: p.address(), Agent: "nudged"})
 	p.invoke(t, environment.ID, eventOf(t, name, time.Now().UTC().Truncate(wakeCadence)))
 	made, err := awsdriver.ForDeploy(func(key string) string { return p.b.env[key] }, p.b.trusted.Public(), wakeSource)
 	if err != nil {

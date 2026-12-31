@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -42,7 +43,6 @@ const (
 	wakeAccount     = "000000000000"
 	wakeRegion      = "us-east-1"
 	wakeCadence     = 5 * time.Minute
-	wakeAddress     = "every 5 minutes UTC"
 	wakeSource      = "env:CUSTOMER_"
 	wakeEnvironment = "production"
 )
@@ -74,6 +74,18 @@ type wakeProof struct {
 	b                                                   *bench
 	env                                                 map[string]string
 	emulator, registry, database, suffix, company, desk string
+	// every is the cadence of the agent's schedule in minutes, 0 for wakeCadence.
+	every int
+}
+
+// address is the schedule route's address in the plan the proof builds.
+func (p *wakeProof) address() string { return "every " + strconv.Itoa(p.minutes()) + " minutes UTC" }
+
+func (p *wakeProof) minutes() int {
+	if p.every == 0 {
+		return int(wakeCadence / time.Minute)
+	}
+	return p.every
 }
 
 func needWakeProof(t *testing.T) *wakeProof {
@@ -143,8 +155,8 @@ func (p *wakeProof) pinRuntime(t *testing.T) (string, string) {
 	return runtime, digest
 }
 
-// buildAgent writes the compiled project (one agent whose approval step holds its run, a schedule route every five
-// minutes and the Data API store on the proof's own database) and builds the agent image FROM the pinned runtime
+// buildAgent writes the compiled project (one agent whose approval step holds its run, a schedule route at the
+// proof's cadence and the Data API store on the proof's own database) and builds the agent image FROM the pinned runtime
 // digest, as baori build --image writes its Dockerfile. The ENV and hop lines are test wiring: the guard's one AWS
 // endpoint is a loopback hop to the compose router (see hopSource), with synthetic local keys. The files are
 // world-readable, as a customer's build context is, since COPY keeps their mode and the guard runs as USER 2000.
@@ -154,9 +166,9 @@ func (p *wakeProof) buildAgent(t *testing.T, from string) string {
 	for name, text := range map[string]string{
 		"plans/nudged.json": `{"plan":1,"agent":"nudged","version":"1.0.0","steps":[{"id":"ask","kind":"approval",` +
 			`"approvers":["lead"],"via":{"email":true},"within":"3h"}]}`,
-		"entries.json": `{"entries":1,"routes":[{"kind":"schedule","address":"` + wakeAddress + `","agent":"nudged",` +
+		"entries.json": `{"entries":1,"routes":[{"kind":"schedule","address":"` + p.address() + `","agent":"nudged",` +
 			`"file":"entries/agents.ts","auth":{"kind":"api-key"},"public":false,` +
-			`"schedule":{"cadence":"everyMinutes","every":5,"zone":"UTC"}}]}`,
+			`"schedule":{"cadence":"everyMinutes","every":` + strconv.Itoa(p.minutes()) + `,"zone":"UTC"}}]}`,
 		"tools.json": `{"format":1,"tools":{}}`, "store.json": `{"store":1,"connection":"runs"}`,
 		"connections.json": `{"format":1,"connections":{"runs":{"driver":"dataapi","settings":{"region":"us-east-1",` +
 			`"resourceArn":"arn:aws:rds:us-east-1:000000000000:cluster:baori","secretArn":"arn:aws:secretsmanager:` +
@@ -303,17 +315,18 @@ func (p *wakeProof) invoke(t *testing.T, function string, event json.RawMessage)
 // none comes within two cadences. Only the second is emulated, with the pinned scheduler event, since floci delivers
 // each firing once. On AWS the run record is in the Data API database and the claim on the environment's DynamoDB
 // front desk, not in the store's repeats table (see held). The schedule is armed after the deploy with no call of the
-// agent.
+// agent. It runs every two minutes, so the proof waits two minutes at most for a firing and not five.
 //
 // @obligation AC-11 LW-04
 func TestAC11AScheduledWakeOnTheAgentImageIsHandledOnceOnTheDataAPIStore(t *testing.T) {
 	p := needWakeProof(t)
+	p.every = 2
 	p.boundary(t)
 	p.registryLogin(t)
 	runtime, digest := p.pinRuntime(t)
 	environment := p.deploy(t, digest, p.buildAgent(t, runtime+"@"+digest))
 	p.desk = environment.ID + "-desk"
-	name := wakes.RouteName(entries.Route{Kind: entries.KindSchedule, Address: wakeAddress, Agent: "nudged"})
+	name := wakes.RouteName(entries.Route{Kind: entries.KindSchedule, Address: p.address(), Agent: "nudged"})
 	p.armed(t, environment.ID, name)
 	pinged := p.invoke(t, environment.ID, json.RawMessage(lambdart.PingEvent))
 	t.Logf("AC-11 the ping answered %s", pinged)
@@ -335,7 +348,7 @@ func TestAC11AScheduledWakeOnTheAgentImageIsHandledOnceOnTheDataAPIStore(t *test
 func (p *wakeProof) fired(t *testing.T, db *sql.DB, name string) time.Time {
 	t.Helper()
 	var at time.Time
-	fired := until(t, 2*wakeCadence+time.Minute, func() bool {
+	fired := until(t, 2*time.Duration(p.minutes())*time.Minute+time.Minute, func() bool {
 		claims, runs := p.held(t, db)
 		_, when, _ := strings.Cut(strings.Join(claims, ""), name+"@")
 		parsed, err := time.Parse(time.RFC3339, when)
