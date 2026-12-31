@@ -23,7 +23,7 @@ The types `Plan`, `Step`, `AgentManifest` and `Event` are generated from the sch
 
 ## Behaviour
 
-- The `check*` functions never throw on bad input; they return every problem at once (Ajv `allErrors`). `checkValue`, which checks runtime data, stops at the first problem and returns one.
+- The `check*` functions never throw on bad input; they return every problem at once (Ajv `allErrors`). `checkValue`, which checks runtime data, stops at the first problem and returns one. `everyProblem(schema)` compiles a JSON Schema once and gives a function that returns every problem of a value, for a person who corrects them all at once; a schema that does not compile throws.
 - `walkPlan` descends into the `steps` of `parallel`, `sequence` and `each`, into a sub-agent's `plan`, and into `orUse`. A child's path is its parent's path, a dot, and its `id`.
 - Breaking change (3 November 2026): `walkPlan` took `prefix` and `depth` as positional parameters; they are now fields of `options`.
 
