@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
@@ -53,6 +53,24 @@ void test('AC-97: baori deploy --remove takes the environment away, lists what s
     )
     assert.equal(await deployCommand(deployFlagsOf(staging), p.io, { runDeploy: go.run }), 0)
     assert.ok(!existsSync(join(p.io.cwd, '.baori', 'trust')))
+  } finally {
+    p.drop()
+  }
+})
+
+// @obligation AC-97
+void test('AC-97: a removal from the laptop leaves the record a location gate keeps, also when the gate runs in the same project', async () => {
+  const p = project()
+  try {
+    const folder = join(p.io.cwd, '.baori', 'connector', 'location-attached')
+    const kept = join(folder, 'a'.repeat(64))
+    mkdirSync(folder, { recursive: true })
+    writeFileSync(kept, '{"environment_id":"baori-acme-staging"}')
+    const gone = deployedTo(p, 'staging')
+    const go = answering({ ok: true, step: 'remove', kept_data: [] }, 0)
+    assert.equal(await deployCommand(deployFlagsOf(staging), p.io, { runDeploy: go.run }), 0)
+    assert.ok(!existsSync(gone))
+    assert.equal(readFileSync(kept, 'utf8'), '{"environment_id":"baori-acme-staging"}')
   } finally {
     p.drop()
   }

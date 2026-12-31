@@ -8,8 +8,8 @@ import { BAND_BUTTONS, buttonsFor } from '../src/band/buttons.js'
 import { readBand, renderBand } from '../src/band/band.js'
 import { keepAwakeLines, KEPT_AWAKE_TEXT, readKeepAwakeLimit } from '../src/band/keep-awake.js'
 import { bandCommand } from '../src/cli/band/band-command.js'
-import { currentBootId } from '../src/state/boot-id.js'
-import { awake, hour, input, now, project, state } from './band/band-support.js'
+import { startDevState } from '../src/state/dev-state.js'
+import { awake, input, now, project, state } from './band/band-support.js'
 import { keep } from './cli-support.js'
 import { NOW, bundlePath, put, session, stageRow } from './__fixtures__/paqad/tree.js'
 
@@ -294,24 +294,12 @@ void test('the old .baori/paqad path is not read', async () => {
 })
 
 // @obligation AC-7
-void test('AC-7: the band says Working while baori dev holds the state, with the boot id dev really records', async () => {
+void test('AC-7: the band says Working while baori dev holds the state dev itself writes', async () => {
   const { root, done } = await project()
-  const at = Date.now()
-  const alive = [
-    {
-      process: 'dev',
-      pid: process.pid,
-      boot_id: currentBootId(),
-      written_at: new Date(at - 1000).toISOString(),
-      expires_at: new Date(at + hour).toISOString(),
-    },
-  ]
-  await writeFile(
-    join(root, '.baori/state.json'),
-    state({ as_of: new Date(at).toISOString(), alive }),
-  )
   const io = keep(root)
+  const stop = await startDevState({ root, say: (line) => assert.fail(line) })
   assert.equal(await bandCommand(io), 0)
   assert.ok(io.lines.includes('Working'), io.lines.join('\n'))
+  stop()
   await done()
 })

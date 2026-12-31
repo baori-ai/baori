@@ -122,6 +122,26 @@ void test('AC-1: no stale row of the tracker remains, the runs of 15 to 17 Decem
   assert.match(row(read('docs/design/remaining-build.md'), '| O3 '), /Sandbox run on AWS: pending/u)
 })
 
+/** The ids each tracker had when this change began, and the ones it added. A row may close, and its id stays. */
+const ROW_IDS = {
+  'docs/progress.md':
+    'L1 L2 L3 L4 L5 L6 L7 L8 L9 L10 A1 A2 B1 B2 B3 B4 B5 B6 B7 B8 B9 B9a B10 B21 B22a B23 B11 B12 B13 B14 B15 B16 B17 B18 B20 B22 8.1 8.2 8.3 8.4 8.5 8.6 8.7 8.8 8.9 8.10 E1 B26 E2 B27 B28 B29 E3 E4 B24 B25 E5 H1 H2 H3 H4 11.1 11.2 11.3 11.4 O1 O2 O3 O4 O5 O6 O7 O8 I1 I1.1 I2 I3 I4 I5 I5.1 I6 I7 I8 I9 I10 I11 I12 I13 I13.1 I14 I15 I15.1 I15.2 I16 I17 I18 I19 I20 I21 I22 I23 I24 I25 I26 I27 I28 I29 I30 I31 I31.1 I32 I33 I34 I35 S1 S2 S5 S6 S14 S68 S69 S70 S71',
+  'docs/design/remaining-build.md':
+    'P1 P2 P3 P4 P5 P6 P7 P8 P9 O1 O2 O3 O4 O5 O6 O7 O8 H-1 H-2 H-3 H-4 H-5 H-6 H-7 H-8 H-9 M-1 M-2 M-3 M-4 M-5 M-6 M-7 M-8 M-9 M-10 M-11',
+} as const
+
+// @obligation AC-1
+void test('AC-1: every row id of the two trackers survives', () => {
+  for (const [file, ids] of Object.entries(ROW_IDS)) {
+    const lines = read(file).split('\n')
+    for (const id of ids.split(' '))
+      assert.ok(
+        lines.some((line) => line.startsWith(`| ${id} `)),
+        `${file} lost the row ${id}`,
+      )
+  }
+})
+
 // @obligation AC-1
 void test('AC-1: every acceptance number of 11.4 has a row that names a proof file in this repository', () => {
   const found = read('docs/progress.md')

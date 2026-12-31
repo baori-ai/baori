@@ -326,7 +326,8 @@ that is not there is `deploy-environment-not-found`. While runs are not finished
 and since when. Nothing forces it: let the runs finish, or end each one in the console. A run that starts while the schedules and
 doors are taken away is found before the function goes: the answer is the same, the function stays, and the same command
 finishes the removal later. The project's own record,
-`.baori/releases/aws-<name>.json`, goes too.
+`.baori/releases/aws-<name>.json`, goes too. The record a location gate keeps of an environment it attached is the gate's own and
+stays: ask the gate for `running.remove` as well, which finds nothing left to stop and drops its record.
 
 A location gate removes an environment with `running.remove`. Egret's key may remove any environment but production; a
 present person's key removes production. An environment attached by a gate from before it noted production counts as

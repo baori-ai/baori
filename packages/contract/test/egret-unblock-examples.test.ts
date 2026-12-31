@@ -22,6 +22,18 @@ const routeRefusals = (name: string): string[] => {
   return [...new Set(codes)]
 }
 
+// @obligation AC-47
+void test('AC-47: the wording of a kept resource shows a secrets path of one environment and never one name for all', () => {
+  const said = [
+    ...text('schema/location-upload.json').matchAll(/such as (baori\/\S+) for a secrets path/gu),
+  ]
+  assert.deepEqual(
+    said.map((one) => one[1]),
+    ['baori/baori-acme-staging-1f2e3d4c'],
+  )
+  assert.doesNotMatch(text('schema/location-upload.json'), /baori\/<name>/u)
+})
+
 // @obligation AC-02
 void test('AC-02: the config, location and view-link examples pass their schemas and show every enum value', () => {
   for (const name of ['config-upload', 'location-upload'] as const) {
