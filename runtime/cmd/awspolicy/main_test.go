@@ -12,8 +12,9 @@ import (
 )
 
 const (
-	account     = "123456789012"
-	accountFlag = "--account"
+	account      = "123456789012"
+	accountFlag  = "--account"
+	boundaryFlag = "--boundary"
 )
 
 // TestAC10AwspolicyPrintsTheBoundaryFilledWithTheAccount prints the boundary with --boundary, the same document the
@@ -24,7 +25,7 @@ func TestAC10AwspolicyPrintsTheBoundaryFilledWithTheAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out, errs bytes.Buffer
-	if code := run([]string{accountFlag, account, "--boundary"}, &out, &errs); code != 0 {
+	if code := run([]string{accountFlag, account, boundaryFlag}, &out, &errs); code != 0 {
 		t.Fatalf("AC-10 --boundary exited %d: %s", code, errs.String())
 	}
 	if strings.TrimSpace(out.String()) != want || !strings.Contains(want, account) {
@@ -37,7 +38,7 @@ func TestAC10AwspolicyPrintsTheBoundaryFilledWithTheAccount(t *testing.T) {
 	if code := run(args, &out, &errs); code != 0 || !strings.Contains(out.String(), driver.BoundaryARN(account)) {
 		t.Fatalf("AC-10 the scoped policy exited %d: %s %s", code, out.String(), errs.String())
 	}
-	if code := run([]string{accountFlag, "*", "--boundary"}, &out, &errs); code != 2 {
+	if code := run([]string{accountFlag, "*", boundaryFlag}, &out, &errs); code != 2 {
 		t.Fatalf("AC-10 a boundary outside an account exited %d", code)
 	}
 }
@@ -57,7 +58,7 @@ func TestAC30TheGuidePrintsTheBoundaryPolicyThisCommandGives(t *testing.T) {
 		t.Fatal("AC-30 the guide prints no policy under Permissions boundary")
 	}
 	var out, problem bytes.Buffer
-	if code := run([]string{accountFlag, account, "--boundary"}, &out, &problem); code != 0 {
+	if code := run([]string{accountFlag, account, boundaryFlag}, &out, &problem); code != 0 {
 		t.Fatalf("AC-30 the command ended %d: %s", code, problem.String())
 	}
 	var want, got any
@@ -68,6 +69,7 @@ func TestAC30TheGuidePrintsTheBoundaryPolicyThisCommandGives(t *testing.T) {
 		t.Fatalf("AC-30 the policy in the guide is no JSON: %v", err)
 	}
 	if !reflect.DeepEqual(got, want) {
-		t.Errorf("AC-30 docs/drivers/aws.md prints another boundary than --boundary gives:\n%s\nwant\n%s", printed, out.String())
+		t.Errorf("AC-30 docs/drivers/aws.md prints another boundary than --boundary gives:\n%s\nwant\n%s",
+			printed, out.String())
 	}
 }
