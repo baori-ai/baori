@@ -5696,3 +5696,24 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Security, us and customers:_ nobody grants an older, wider or narrower policy from the page.
 
 **Earlier suites edited for these:** `branchrun_test.go` and `parallel_test.go` (a claim that cannot be read makes the group wait, it ran the branch here; a join that cannot be claimed wakes the run once), `faults_test.go` (a settlement whose operation cannot be updated stands, it was an error; a write whose mark cannot be saved is not sent), `park_test.go` (one place in the source parks both kinds of open write), `act_test.go` of the controls (an approval of a run that is gone is acted on, one of a run that cannot be read waits), `atbudget_test.go` (the call takes the saved steps), `cryptowire_test.go` (a helper moved out), `runs_test.go` (the code beside a refused plan), `make-error-cases.ts` (the status is part of the sentence it is given).
+
+### What the third late review asked for (change 01MB37BD0HW1KNX762YG2NNEKX)
+
+- **Correction: a parked write does not stop a fallback that itself pays (builder, on the chief's ruling).** The entry on a sent write with no answer, under the second late review, says "A payment is not made twice". That holds for the write itself: it is never sent again, and no fallback runs while its answer is unknown. It does not hold for the plan as a whole. When a person says the refund happened and the group failed for another branch, the group's fallback still runs, and a fallback that refunds pays a second refund. A run with no crash does the same, as the plan asks for it.
+  - _Scalability:_ none.
+  - _Maintenance:_ the engine keeps one rule for a failed group, with or without a crash.
+  - _Cost, us and customers:_ the weak side: a plan with a payment in a group and a payment as the fallback of that group can pay both.
+  - _Ease of use:_ the guard's page and the changelog now say it.
+  - _Security, us and customers:_ none; both writes are in the signed plan.
+- **A stop that waits for an open write answers `stopped: false` with the status `parked` (builder, on the chief's ruling).** The route answered `stopped: true` for every stop. It now reads the run after the answer and gives its status too.
+  - _Scalability:_ one read of the run for each budget answer.
+  - _Maintenance:_ one more field; the console does not read the answer and follows the events as before.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the caller knows that the run still needs a word on its write.
+  - _Security, us and customers:_ nobody takes a run for ended while a payment may be open.
+- **The test of the AWS guide opens the guide through a link in its own module, and CI runs the Go checks when the guide changes (builder, on the chief's ruling).** Go's test cache follows no file outside the module, so a changed guide alone gave the old result.
+  - _Scalability:_ none.
+  - _Maintenance:_ one link in `runtime/cmd/awspolicy/testdata` and one line in the scope of the checks.
+  - _Cost, us and customers:_ a Go run in CI for a change of that one page.
+  - _Ease of use:_ none.
+  - _Security, us and customers:_ a policy that no longer matches the command cannot pass unseen.
