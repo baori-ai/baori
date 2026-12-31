@@ -22,7 +22,7 @@ approvals:
     canChange: [amount]
 ```
 
-A key that names no connection, such as `email: true`, stays what it was: a message in the outbox. The console inbox is always included.
+A key that names no connection, such as `phone: true`, stays what it was: a message in the outbox. The console inbox is always included.
 
 ## Who may answer
 
@@ -109,6 +109,20 @@ What differs from Slack, and why:
 - **The tenant.** A press from another tenant than `TEAMS_TENANT_ID` is refused and recorded as `other-tenant`, since one bot can serve many tenants.
 - **The reply address.** An activity whose reply address is outside the package's hosts is refused with 403, and no call is made.
 - **The replies.** Teams waits on each press for its answer, so the guard answers it at once: the change form opens as that answer, and a refusal is shown in it to the person who pressed only. Closing the form sends Teams nothing, so no answer is recorded and the approval stays open until its deadline. Refuse has no confirm step, as Teams' card buttons have none.
+
+## Email
+
+An approval can also ask its people by email, through your own mail connection from `@baori/connector-email`. Your guard sends it, live only, and it needs three things:
+
+1. A mail connection, such as `mail`, and an approval that names it: `mail: true`.
+2. Each approver's address under that connection's name in `config/approvers.ts`, as in `sara: { roles: ['support-lead'], mail: 'sara@shop.example' }`. It must be one plain address, and no two people may share one.
+3. `BAORI_MAIL_LINK_KEY`, 32 random bytes in base64, such as `openssl rand -base64 32` prints, and `--console` set to the public address of your guard.
+
+Each person who may answer gets one email with a link of their own. The email names the agent and the environment and no business details. Opening the link answers nothing: the page asks Approve or Reject, the first submit records the answer and the run goes on, and a second submit records nothing. A link works for 24 hours, or until the approval's deadline when that is sooner. An address never says who somebody is: only the link does.
+
+A high-risk approval asks for a fresh confirmation on the page, as the person `users` in `config/approvers.ts` names at your one issuer. A person with none, or with several, answers it in the console.
+
+An email that was not sent is a `notify.sent` event with the card state `failed` and one of the reasons `no-address`, `approvers-file` and `not-sent`. The run keeps waiting and the console stays the place to answer. Without the key, or on fakes, `mail: true` stays a message in the outbox.
 
 ## Re-confirming a high-risk answer
 

@@ -37,6 +37,7 @@ The first release with a public install that works.
 - `baori test` and the release gate also run agents that only a schedule or a webhook starts, and no rate limit of the project counts there.
 - After a release, `plugin-publish` can push the plugin of each host to its own repository, the Homebrew formula to the tap and Baori's entry to the marketplace. All three are off until the owner turns each on.
 - Each runtime package holds a list of what is compiled into the guard and the deploy program, `guard.cdx.json` and `deploy.cdx.json` (CycloneDX 1.6), and the GitHub release carries the lists too. A release without them is refused.
+- A live guard sends approval emails itself. With `BAORI_MAIL_LINK_KEY` set, an approval that names your mail connection, such as `mail: true`, emails a link of their own to each approver whose address is in `config/approvers.ts`. The first submit on the page answers and the run goes on; a second records nothing.
 - A clean-machine check installs and walks the packed release on Linux and macOS before it is published, and again from npm after it.
 
 ## 0.1.1, 17 December 2026

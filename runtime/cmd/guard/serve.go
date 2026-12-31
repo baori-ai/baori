@@ -110,7 +110,7 @@ type serving struct {
 	rearm chan struct{}
 	// held is the held wakes table of the store under --wakes held; nil otherwise.
 	held *heldtable.Table
-	// fence is what every delivery attempt leaves through; the zero fence resolves and checks as production does.
+	// fence is what every delivery attempt and tool call leaves through; the zero fence checks as production does.
 	fence connections.Fence
 	// stop is the stop signal of guard wake in a job execution, SIGTERM in production and a test's channel; nil
 	// elsewhere.
@@ -145,10 +145,10 @@ func wire(ctx context.Context, s serving) (*engine.Engine, *server.Server, error
 	e := engine.New(phase.Replays(withSignIns(unblocked(engine.Options{
 		Store: delivered.Store, Workers: engine.NewWorkers(s.options.Worker, client), Hub: hub, Mode: s.options.Mode,
 		Clock: s.clock, Logger: s.logger, Connections: table, Tools: tools, Connector: live, Wakes: s.wakes, Slices: s.slices,
-		Models: p.live, Spend: p.spend, Channels: cards, Memory: p.memory, Knowledge: p.knowledge, Approvers: people,
-		Controls: p.controls, InvocationEnd: invocationEnd(s), Checkpoints: book, Admit: p.testEnv.AdmitRun,
-		RunFolders: folders, Lanes: lanesOf(s.options), Dials: s.dials, StoreRoom: roomOf(s),
-		PageSize: s.options.PageSize, BranchWakes: branchWakesOf(s),
+		Models: p.live, Spend: p.spend, Channels: mailsOf(s, cards, table, tools, live), Approvers: people,
+		Memory: p.memory, Knowledge: p.knowledge, Controls: p.controls, InvocationEnd: invocationEnd(s),
+		Checkpoints: book, Admit: p.testEnv.AdmitRun, RunFolders: folders, Lanes: lanesOf(s.options), Dials: s.dials,
+		StoreRoom: roomOf(s), PageSize: s.options.PageSize, BranchWakes: branchWakesOf(s),
 	}, s), s, table)))
 	plans := server.NewPlans(os.DirFS(s.options.Plans), e.Check)
 	p.controls.Effect(e.Effects())

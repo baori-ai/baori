@@ -15,6 +15,9 @@ import (
 	"time"
 
 	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
+	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
+	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/channels"
 	"github.com/baori-ai/baori/runtime/internal/channels/slack"
 	"github.com/baori-ai/baori/runtime/internal/channels/teams"
@@ -70,6 +73,20 @@ func channelsOf(s serving, table *connections.Table, st store.Store) *channels.S
 	return channels.New(channels.Options{
 		Store: st, Drivers: drivers, Console: consoleOf(s.options), Clock: clock, Logger: s.logger,
 		Signings: signings, Env: s.env, FakeSecret: fakeSecret,
+	})
+}
+
+// mailsOf puts approval emails beside the card channels, sent with the guard's own mail tools, never through the
+// router of the built-in tools.
+func mailsOf(
+	s serving, cards *channels.Service, table *connections.Table, tools *connections.Tools, live engine.Connector,
+) engine.Channels {
+	if router, routed := live.(phasehwire.Router); routed {
+		live = router.Live
+	}
+	return framewire.ApprovalMail(cards, framewire.Letters{
+		Connector: live, Connections: table, Tools: tools, People: approvers.File{Path: s.options.Approvers},
+		Env: envOf(s), Now: s.clockNow(), Runtime: consoleOf(s.options), Logger: s.logger,
 	})
 }
 

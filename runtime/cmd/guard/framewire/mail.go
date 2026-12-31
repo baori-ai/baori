@@ -17,8 +17,9 @@ type clockFunc func() time.Time
 
 func (c clockFunc) Now() time.Time { return c() }
 
-func mailOf(in Inputs) ([]route, error) {
-	encoded := in.Env(MailLinkKey)
+// linksOf reads the key and gives what seals the links of approval emails, nil when none is set.
+func linksOf(env func(string) string) (*mailconfirm.Links, error) {
+	encoded := env(MailLinkKey)
 	if encoded == "" {
 		return nil, nil
 	}
@@ -29,6 +30,14 @@ func mailOf(in Inputs) ([]route, error) {
 	links, err := mailconfirm.NewLinks(key)
 	if err != nil {
 		return nil, fmt.Errorf("framewire: %s: %w", MailLinkKey, err)
+	}
+	return links, nil
+}
+
+func mailOf(in Inputs) ([]route, error) {
+	links, err := linksOf(in.Env)
+	if links == nil || err != nil {
+		return nil, err
 	}
 	spent := in.Spent
 	if spent == nil {

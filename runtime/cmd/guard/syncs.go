@@ -264,7 +264,7 @@ func connectorOf(
 	if s.options.Mode != engine.ModeLive {
 		return nil
 	}
-	source := connector.Source{Table: table, Env: s.env, Logger: s.logger}
+	source := connector.Source{Table: table, Env: s.env, Logger: s.logger, Fence: s.fence}
 	if held := signInsOf(s, table); held != nil {
 		source.Tokens = held
 	}

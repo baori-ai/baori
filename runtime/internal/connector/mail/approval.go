@@ -9,10 +9,15 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connector"
 )
 
+// Runner runs one mail tool: the executor, or what stands in front of it on a test environment.
+type Runner interface {
+	Run(ctx context.Context, tool connections.Tool, input any) (any, error)
+}
+
 // Approvals sends approval emails through the customer's own mail connection, with its send-mail tool, from the
 // connection's fixed address: the runtime sends them, never Egret. It satisfies outbox.Sender.
 type Approvals struct {
-	Executor *Executor
+	Executor Runner
 	Tool     connections.Tool
 }
 
