@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { RunTable } from '../src/components/runs/RunTable.js'
@@ -18,6 +20,13 @@ import {
   withFilter,
 } from '../src/state/search/run-search.js'
 import { render } from './draw-support.js'
+
+void test('AC-26: a start time says UTC, also on a phone, where the head that says it is hidden', () => {
+  const css = readFileSync(join(import.meta.dirname, '../src/styles/runs.css'), 'utf8')
+  const phone = css.slice(css.indexOf('@media (max-width: 40rem)'))
+  assert.match(phone, /\.run-table \.run-heads \{\s*display: none;/u)
+  assert.match(phone, /\.run-table \.run-when::after \{\s*content: ' UTC';/u)
+})
 
 void test('AC-32: the filters live in the page address, and the next page keeps them', () => {
   const filters = filtersOf('?code=budget-exceeded&agent=refund&from=2026-11-01T00:00:00Z&x=1')

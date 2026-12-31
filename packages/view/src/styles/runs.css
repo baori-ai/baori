@@ -259,6 +259,10 @@
     display: none;
   }
 
+  .run-table .run-when::after {
+    content: ' UTC';
+  }
+
   .run-table .run-what {
     grid-column: 2 / -1;
   }

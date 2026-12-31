@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import { useId, type ReactElement } from 'react'
 
 import { amountWords, finishProblem, type BudgetPark } from '../../../../state/budget/park.js'
 
@@ -44,26 +44,29 @@ const choicesOf = (props: BudgetButtonsProps): readonly Choice[] => {
   ]
 }
 
-/** The three answers to a run at its budget, each with what it does, tied to its button. */
-export const BudgetButtons = (props: BudgetButtonsProps): ReactElement => (
-  <div className="budget-choices">
-    {choicesOf(props).map(({ word, label, does, press, problem }) => (
-      <div key={word}>
-        <button
-          type="button"
-          className={word === 'raise' ? 'approve' : 'decline'}
-          data-budget={word}
-          disabled={props.settling === true || problem !== undefined}
-          aria-describedby={`budget-does-${word}`}
-          onClick={press}
-        >
-          {label}
-        </button>
-        <p id={`budget-does-${word}`} className="card-condition">
-          {does}
-          {problem === undefined ? null : <strong data-finish-problem="yes"> {problem}</strong>}
-        </p>
-      </div>
-    ))}
-  </div>
-)
+/** The three answers to a run at its budget, each with what it does, tied to its button wherever the card stands. */
+export const BudgetButtons = (props: BudgetButtonsProps): ReactElement => {
+  const id = useId()
+  return (
+    <div className="budget-choices">
+      {choicesOf(props).map(({ word, label, does, press, problem }) => (
+        <div key={word}>
+          <button
+            type="button"
+            className={word === 'raise' ? 'approve' : 'decline'}
+            data-budget={word}
+            disabled={props.settling === true || problem !== undefined}
+            aria-describedby={`${id}-${word}`}
+            onClick={press}
+          >
+            {label}
+          </button>
+          <p id={`${id}-${word}`} className="card-condition">
+            {does}
+            {problem === undefined ? null : <strong data-finish-problem="yes"> {problem}</strong>}
+          </p>
+        </div>
+      ))}
+    </div>
+  )
+}

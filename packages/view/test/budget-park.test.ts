@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
+import { createElement, Fragment } from 'react'
+
 import { BudgetCard } from '../src/components/panel/card/budget/BudgetCard.js'
 import { parkOf } from '../src/state/budget/park.js'
 import { reduceAll } from '../src/state/reduce-run.js'
@@ -183,13 +185,30 @@ void test('AC-69: the three answers stand in order, each tied to what it does, a
   const order = [...markup.matchAll(/data-budget="(\w+)"/g)].map(([, word = '']) => word)
   assert.deepEqual(order, ['raise', 'finish', 'stop'])
   for (const word of order) {
-    assert.ok(button(markup, word).includes(`aria-describedby="budget-does-${word}"`))
-    assert.ok(markup.includes(`id="budget-does-${word}"`))
+    const said = /aria-describedby="([^"]+)"/u.exec(button(markup, word))?.[1] ?? 'none'
+    assert.ok(markup.includes(`<p id="${said}"`), word)
     assert.ok(button(card({}, true), word).includes('disabled=""'))
   }
   assert.match(markup, />Finish this step, then stop<\/button>/)
   assert.match(markup, /Only this step runs, up to 10 EUR in all\. Then the run ends/)
   assert.match(card({ most: undefined }), /Only this step runs\. Then the run ends/)
+})
+
+void test('AC-69: two cards on one page tie each button to its own words', () => {
+  const one = {
+    park: parkOf(park()),
+    live: true,
+    onRaise: noop,
+    onFinish: noop,
+    onStop: noop,
+  }
+  const both = () =>
+    createElement(Fragment, null, createElement(BudgetCard, one), createElement(BudgetCard, one))
+  const markup = render(both, {})
+  const ids = [...markup.matchAll(/<p id="([^"]+)"/gu)].map(([, id]) => id)
+  const said = [...markup.matchAll(/aria-describedby="([^"]+)"/gu)].map(([, id]) => id)
+  assert.equal(new Set(ids).size, 6)
+  assert.deepEqual(said, ids)
 })
 
 void test('AC-69: with the most spent, Finish is disabled and says why, and the other answers stay', () => {
