@@ -8,6 +8,7 @@ import (
 	"errors"
 	"log/slog"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -179,6 +180,16 @@ func (c *Channels) handOver(ctx context.Context, note seams.ChannelNote, connect
 func (c *Channels) lost(note seams.ChannelNote, connection, to, reason string, err error) seams.CardSent {
 	c.options.Logger.Warn("an approval email was not sent", slog.String("runId", note.Approval.RunID),
 		slog.String("approvalId", note.Approval.ID), slog.String("connection", connection),
-		slog.String("reason", reason), slog.Any("error", err))
+		slog.String("reason", reason), slog.String("error", wordless(err)))
 	return seams.CardSent{Connection: connection, To: to, Card: failed, Reason: reason}
+}
+
+// wordless is what may be logged of an email that did not go: no address, and of a mail server's answer its code alone,
+// as its words often name the address it refused.
+func wordless(err error) string {
+	if err == nil {
+		return ""
+	}
+	text := regexp.MustCompile(`(?s)(: [45]\d{2}) .*`).ReplaceAllString(err.Error(), "$1")
+	return regexp.MustCompile(`[^\s<>:,;]+@[^\s<>:,;]+`).ReplaceAllString(text, "an address")
 }

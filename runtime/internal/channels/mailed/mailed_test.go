@@ -1,6 +1,7 @@
 package mailed_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log/slog"
@@ -23,6 +24,7 @@ const (
 	saraName       = "sara"
 	chatConnection = "slack"
 	saraAddress    = "sara@shop.example"
+	notSent        = "not-sent"
 )
 
 // cards is the other channels: it holds slack and counts the notes it is handed.
@@ -46,6 +48,7 @@ type message struct{ to, subject, body string }
 type box struct {
 	mu     sync.Mutex
 	refuse string
+	err    error
 	sent   []message
 }
 
@@ -53,7 +56,7 @@ func (b *box) Send(_ context.Context, to, subject, body string) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if to == b.refuse {
-		return errors.New("550 no such mailbox")
+		return b.err
 	}
 	b.sent = append(b.sent, message{to, subject, body})
 	return nil
@@ -74,6 +77,7 @@ type rig struct {
 	mails *mailed.Channels
 	cards *cards
 	box   *box
+	log   *bytes.Buffer
 }
 
 func newRig(t *testing.T, refuse string, broken error) rig {
@@ -82,10 +86,10 @@ func newRig(t *testing.T, refuse string, broken error) rig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := rig{cards: &cards{}, box: &box{refuse: refuse}}
+	r := rig{cards: &cards{}, box: &box{refuse: refuse, err: errors.New("550 no such mailbox")}, log: &bytes.Buffer{}}
 	r.mails = mailed.New(mailed.Options{
 		Cards: r.cards, Senders: map[string]outbox.Sender{mailConnection: r.box}, People: people{broken},
-		Logger: slog.New(slog.DiscardHandler),
+		Logger: slog.New(slog.NewTextHandler(r.log, nil)),
 		Mailer: outbox.Mailer{Links: links, Now: time.Now, Runtime: "https://ops.shop.example/", Environment: "production"},
 	})
 	return r
@@ -140,7 +144,7 @@ func TestAC154AnEmailThatDidNotGoIsReportedWithItsReasonAndNoAddress(t *testing.
 	}{
 		"nobody has an address": {"", nil, "nobody", seams.CardSent{Reason: "no-address"}},
 		"no readable file":      {"", approvers.ErrInvalid, leadRole, seams.CardSent{Reason: "approvers-file"}},
-		"a refused address":     {saraAddress, nil, leadRole, seams.CardSent{To: saraName, Reason: "not-sent"}},
+		"a refused address":     {saraAddress, nil, leadRole, seams.CardSent{To: saraName, Reason: notSent}},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -154,6 +158,26 @@ func TestAC154AnEmailThatDidNotGoIsReportedWithItsReasonAndNoAddress(t *testing.
 	}
 }
 
+// The mail server's own words name the address it refused, so the log holds its code and none of its words. A failure
+// with no answer of a mail server is logged as it is, without an address.
+func TestAnEmailThatDidNotGoPutsNoAddressInTheLog(t *testing.T) {
+	for said, wanted := range map[string]string{
+		"the SMTP server refused a recipient: 550 <" + saraAddress + "> unknown user": "refused a recipient: 550\"",
+		"refused the sender ann@shop.example: 553 5.7.1 unknown user\nnot yours":      "the sender an address: 553\"",
+		"dial tcp 10.0.0.1:587: no route for " + saraAddress:                          "no route for an address",
+	} {
+		r := newRig(t, saraAddress, nil)
+		r.box.err = errors.New(said)
+		if got := r.told(noteOf(seams.NoteRequested, leadRole)); got[len(got)-1].Reason != notSent {
+			t.Fatalf("reported %+v, want an email that was not sent", got)
+		}
+		if text := r.log.String(); !strings.Contains(text, wanted) || strings.Contains(text, "shop.example") ||
+			strings.Contains(text, "unknown user") {
+			t.Errorf("the log says %s, want %s", text, wanted)
+		}
+	}
+}
+
 func TestAHandedOverRunMailsOnePersonALinkToTheRun(t *testing.T) {
 	r := newRig(t, "", nil)
 	got := r.told(noteOf(seams.NoteHandedOver))
@@ -162,7 +186,7 @@ func TestAHandedOverRunMailsOnePersonALinkToTheRun(t *testing.T) {
 		t.Fatalf("reported %+v and sent %+v, want one email that links to the run", got, r.box.sent)
 	}
 	refused := newRig(t, saraAddress, nil).told(noteOf(seams.NoteHandedOver))
-	if len(refused) != 1 || refused[0].Reason != "not-sent" {
+	if len(refused) != 1 || refused[0].Reason != notSent {
 		t.Errorf("reported %+v, want the hand-over email not sent", refused)
 	}
 }
