@@ -12,7 +12,7 @@ export const caseRunLimitMs = 120_000
 export const liveRunLimitMs = 900_000
 const pollMs = 100
 /** What the guard answers a start it refuses for what was asked: any other failure is a fault, never a refusal. */
-const refusals = new Set([400, 409, 422])
+const refusals = new Set([400, 404, 409, 422])
 
 type Ending = 'finished' | 'paused' | 'refused'
 const endings: Readonly<Record<string, Ending>> = {

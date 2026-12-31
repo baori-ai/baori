@@ -26,7 +26,7 @@ async function startedAt(status: number, body = '{"error":"The guard says why."}
 }
 
 void test('AC-129: a guard that cannot start a run ends the measurement, and never counts as the refusal a case expects', async () => {
-  for (const status of [401, 403, 404, 429, 500, 503])
+  for (const status of [401, 403, 429, 500, 503])
     await assert.rejects(
       startedAt(status),
       new RegExp(
@@ -35,5 +35,5 @@ void test('AC-129: a guard that cannot start a run ends the measurement, and nev
       ),
     )
   await assert.rejects(startedAt(502, 'no json'), /it answered 502\. That is no refusal/u)
-  for (const status of [400, 409, 422]) assert.equal((await startedAt(status)).refused, true)
+  for (const status of [400, 404, 409, 422]) assert.equal((await startedAt(status)).refused, true)
 })
