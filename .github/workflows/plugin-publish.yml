@@ -42,6 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      commit: ${{ steps.release.outputs.commit }}
       plugin: ${{ steps.switches.outputs.plugin }}
       homebrew: ${{ steps.switches.outputs.homebrew }}
       marketplace: ${{ steps.switches.outputs.marketplace }}
@@ -53,17 +54,20 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 25
-      - name: The tag is a release of main
+      - name: The tag is a release of main, and every later job runs its commit
+        id: release
         run: |
           form='^v[0-9]+\.[0-9]+\.[0-9]+$'
           if [[ ! "$VERSION" =~ $form ]]; then
             echo "::error::\"$VERSION\" is not of the form v<major>.<minor>.<patch>."
             exit 1
           fi
-          if ! git merge-base --is-ancestor "refs/tags/$VERSION" origin/main; then
+          if ! commit="$(git rev-parse --verify --quiet "refs/tags/$VERSION^{commit}")" ||
+            ! git merge-base --is-ancestor "$commit" origin/main; then
             echo "::error::$VERSION is not a tag on main."
             exit 1
           fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - name: Which jobs are on
         id: switches
         env:
@@ -80,7 +84,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.VERSION }}
+          ref: ${{ needs.switches.outputs.commit }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -110,14 +114,14 @@ jobs:
           retention-days: 7
 
   dry-run:
-    needs: build
+    needs: [switches, build]
     if: inputs.dry_run == true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.VERSION }}
+          ref: ${{ needs.switches.outputs.commit }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -146,7 +150,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.VERSION }}
+          ref: ${{ needs.switches.outputs.commit }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -175,7 +179,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.VERSION }}
+          ref: ${{ needs.switches.outputs.commit }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -195,7 +199,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.VERSION }}
+          ref: ${{ needs.switches.outputs.commit }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
