@@ -1,6 +1,7 @@
 package capacity_test
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -21,18 +22,20 @@ var errDown = errors.New("down")
 // held is one note and one cap in memory; each named call can fail, and a call can do something first.
 type held struct {
 	// hang is how many of the next changes of the cap AWS never answers.
-	hang    int
-	note    capacity.Note
-	found   bool
-	lanes   []int
-	fails   map[string]bool
+	hang  int
+	note  capacity.Note
+	found bool
+	lanes []int
+	fails map[string]bool
+	// failed is what a call that fails gives, errDown when it is not set.
+	failed  error
 	onSet   func()
 	running int
 }
 
 func (h *held) err(call string) error {
 	if h.fails[call] {
-		return errDown
+		return cmp.Or(h.failed, errDown)
 	}
 	return nil
 }
@@ -218,6 +221,23 @@ func TestAC89ALoweringAWSNeverAnsweredIsNotCalledLoweredAndIsPutBack(t *testing.
 			t.Fatalf("AC-89 AWS may have taken the lowering, and an undo that failed said %v", err)
 		}
 	})
+}
+
+// A connection that breaks while the cap goes down leaves time over and says nothing of what AWS did, so an undo that
+// fails keeps the stop. Only AWS answering that it changed nothing lets one go.
+//
+// @obligation AC-89
+func TestAC89ALoweringThatBrokeOffMayHaveBeenTakenAndARefusedOneWasNot(t *testing.T) {
+	for _, c := range []struct{ broke, want error }{{errDown, errDown}, {capacity.ErrRefused, nil}} {
+		h := &held{failed: c.broke, fails: map[string]bool{failSet: true}}
+		s := over(h)
+		if err := s.Lower(cap40(), true, false); !errors.Is(err, c.broke) || s.State() != capacity.NotLowered {
+			t.Fatalf("AC-89 the lowering gave %v and the state %s", err, s.State())
+		}
+		if err := s.Restore(nil); !errors.Is(err, c.want) {
+			t.Errorf("AC-89 after a lowering that ended with %v an undo that failed said %v", c.broke, err)
+		}
+	}
 }
 
 // A gate that ends between the note and the change of the cap leaves a note that says the cap is not back.

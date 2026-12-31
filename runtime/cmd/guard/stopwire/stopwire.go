@@ -5,6 +5,8 @@ package stopwire
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"fmt"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
 	"github.com/baori-ai/baori/runtime/internal/controls"
@@ -52,7 +54,19 @@ type lanes struct {
 }
 
 // Set caps the function's running copies.
-func (l lanes) Set(ctx context.Context, count int) error { return l.client.Lanes(ctx, l.name, count) }
+func (l lanes) Set(ctx context.Context, count int) error {
+	return answered(l.client.Lanes(ctx, l.name, count))
+}
 
 // Clear removes the cap.
-func (l lanes) Clear(ctx context.Context) error { return l.client.ClearLanes(ctx, l.name) }
+func (l lanes) Clear(ctx context.Context) error { return answered(l.client.ClearLanes(ctx, l.name)) }
+
+// answered marks a refusal AWS gave for good. A broken connection, a server error and a throttled call are not one: a
+// try before the last may have changed the cap.
+func answered(err error) error {
+	var refused *call.Error
+	if errors.As(err, &refused) && !call.Retried(err) {
+		return fmt.Errorf("%w: %w", capacity.ErrRefused, err)
+	}
+	return err
+}

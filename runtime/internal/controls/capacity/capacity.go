@@ -33,6 +33,10 @@ const callLimit = 10 * time.Second
 // ErrUnknown marks a cap left as it is because nobody said what it was, so a release could not put it back.
 var ErrUnknown = errors.New("the capacity was not lowered: the cap that was there before is not known")
 
+// ErrRefused marks a change of the cap that the cloud answered it did not make. A failure without it says nothing of
+// what became of the cap.
+var ErrRefused = errors.New("the capacity was not changed")
+
 // Target is the cap during an emergency stop with that many runs running, never above the cap that was there before.
 func Target(earlier, running int) int {
 	lanes := ConsoleLanes + RunLanes*running
@@ -60,7 +64,7 @@ type Notes interface {
 	Clear(ctx context.Context) error
 }
 
-// Lanes sets the cap on the function's own running copies.
+// Lanes sets the cap on the function's own running copies. An error matches ErrRefused only when nothing was changed.
 type Lanes interface {
 	Set(ctx context.Context, lanes int) error
 	Clear(ctx context.Context) error
@@ -123,7 +127,7 @@ func (s *Stop) Lower(earlier *int, fresh, done bool) error {
 		return err
 	}
 	if err := s.Lanes.Set(ctx, lanes); err != nil {
-		if ctx.Err() == nil {
+		if errors.Is(err, ErrRefused) {
 			lanes = 0
 		}
 		return errors.Join(fmt.Errorf("lowering the capacity: %w", err), s.closing(NotLowered, lanes))
