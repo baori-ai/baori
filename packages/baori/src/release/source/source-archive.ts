@@ -56,7 +56,7 @@ const entryOf = (root: string, path: string): TarEntry | undefined => {
 
 const byBytes = (a: string, b: string): number => Buffer.compare(Buffer.from(a), Buffer.from(b))
 
-/** The refusal of a release while git tracks a real case: the path and the fix, in plain words. */
+/** The refusal of a build, a release or a deploy while git tracks a real case: the path and the fix, in plain words. */
 function casesTracked(path: string): BuildError {
   return new BuildError(
     'release-input-broken',
@@ -64,7 +64,7 @@ function casesTracked(path: string): BuildError {
   )
 }
 
-/** Refuses a project whose git tracks a path under .baori/cases/. A release and a deploy both stop here (AC-1806). */
+/** Refuses a project whose git tracks a path under .baori/cases/. A build, a release and a deploy all stop here (AC-1806). */
 export function refuseTrackedCases(git: Git): void {
   const tracked = git.files().find((path) => path.startsWith('.baori/cases/'))
   if (tracked !== undefined) throw casesTracked(tracked)
