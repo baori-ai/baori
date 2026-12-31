@@ -5435,3 +5435,32 @@ By part of the work. Each change stands in the commit that needed it, and a titl
 - **The last five before this entry:** `contract-pack-workflow.test.ts` (the job that publishes the presence helpers, pinned to its exact shape), `l7-branch-acceptance.test.ts` (the renamed title of the budget card), `support-triage-acceptance.test.ts` (it names the skill file the agent now needs), `budget-card.test.ts`, `resume_version_test.go`, `sandbox_test.go` (a constant), `runtime-packages.test.ts` and `npm-release-programs.test.ts` (the stand-in lists), `release-kit.ts`.
 - **While the documents were written:** `phase-h-docs.test.ts` gains three tests, and `egret-asks-progress.test.ts` gains tests.
 - **Also changed, and not named when it was done.** A comparison of the branch with `main` found these too; the commit of each says why: `agent_image_test.go`, `attempts_test.go`, `aws-sandbox-workflow.test.ts`, `broken_test.go`, `checks-runner.test.ts`, `cli-build-acceptance.test.ts`, `cli-deploy-aws-args.test.ts`, `cli-dev-acceptance.test.ts`, `cli-dev-live.test.ts`, `cli-support.ts`, `cliargs_test.go`, `compile-approvers-branches.test.ts`, `console_port_test.go`, `controls_doors_test.go`, `correct_faults_test.go`, `create-example.test.ts`, `delivery_test.go`, `desired_test.go`, `dockerproofs-rounds.test.ts`, `drivercommon_test.go`, `egret_asks_wiring_test.go`, `email-tools.json`, `export_test.go`, `fake_data_test.go`, `fake_routes_test.go`, `fakes.ts`, `fd03-approval-fixture.test.ts`, `first-party-tools.json`, `frontdoor_test.go`, `gate_test.go`, `github-tools.json`, `google-workspace-tools.json`, `guard-runners.ts`, `handler_test.go`, `helpers_test.go`, `image_flags_test.go`, `installed-runtime.ts`, `lambda_test.go`, `lambdart_test.go`, `lead-follow-up-play.test.ts`, `loop_test.go`, `microsoft-365-tools.json`, `personal-data-acceptance.test.ts`, `proxied_test.go`, `pull_test.go`, `read_test.go`, `restore_test.go`, `road_routes_test.go`, `rollback-kept-branches.test.ts`, `runend_test.go`, `shared_test.go`, `telegram-tools.json`, `test-flags.ts`, `twilio-tools.json`, `twilio-tools.test.ts`, `unblock_enrol_wired_test.go`, `unblock_road_routes_e2e_test.go`, `unblock_success_views_e2e_test.go`, `watch_test.go`, `whatsapp-tools.json`, `whatsapp-tools.test.ts`, `worker-acceptance.test.ts`, `zendesk-tools.json`.
+
+### Choices made while the last proofs ran
+
+- **An install of the connector asks nothing of waiting runs.** The connector holds none and its image answers no such question, so every deploy after the first logged a warning that meant nothing.
+  - _Scalability:_ one call to the cloud less on every deploy.
+  - _Maintenance:_ the install and the removal of the connector now follow the same rule.
+  - _Cost, us and customers:_ no start of a function for a question without an answer.
+  - _Ease of use:_ a warning during a deploy is about the reader's own runs again.
+  - _Security, us and customers:_ the signature check before the first call is the same.
+- **The readme of the approval fixture mounts a keys file.** As written, the container started and refused every call, so nobody could see what the readme promises.
+  - _Scalability:_ one file on the reader's machine.
+  - _Maintenance:_ a test holds the readme to the flag.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the three blocks run as they stand.
+  - _Security, us and customers:_ the key is a test key, kept as a hash, and the image itself holds none.
+- **A proof on an image with no store takes its environment away without the question of waiting runs.** `baori deploy` refuses such an image, so its guard never has to answer that question. The question itself is proved on an image with a store.
+  - _Scalability:_ test code only.
+  - _Maintenance:_ the product's rule stays strict: pins that cannot be read block a removal.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a failing proof names its own fault and not its clean-up.
+  - _Security, us and customers:_ no way around the rule was added to the product.
+- **Live mode on a deploy is left to the owner and not chosen here.** No deploy sets it, so a deployed image serves on fakes. It is kept as an open debt and a known gap in the tracker.
+  - _Scalability:_ one setting per environment, whoever sets it.
+  - _Maintenance:_ a default chosen in haste would be hard to take back.
+  - _Cost, us and customers:_ on fakes no vendor is paid by accident.
+  - _Ease of use:_ worse until it is ruled, as the owner of a project must know the setting.
+  - _Security, us and customers:_ fakes is the safe side: nothing real is reached before a person says so.
+
+**Earlier suites edited in this last part:** `fd03-approval-fixture.test.ts` and `egret-asks-progress.test.ts` (new tests), `connector_test.go` (a new test) and `harness_test.go` (it notes which environment is asked), `aws_wake_dockerproofs_test.go` and `helpers_dockerproofs_test.go` (the clean-up named above), and the conformance tests of Postgres and the Data API (the tables a guard makes at their first use).

@@ -85,3 +85,11 @@ void test('AC-152: every choice made while building has all five reasons, and th
   for (const ruling of choices) complete(ruling)
   assert.match(under('Earlier suites'), /Earlier suites edited \(logged under NFR-8\)/u)
 })
+
+void test('AC-152: the choices of the last proofs have all five reasons too, and name the suites they edited', () => {
+  const last = under('Choices made while the last proofs ran')
+  const choices = rulings(last.slice(0, last.indexOf('**Earlier suites edited')))
+  assert.equal(choices.length, 4)
+  for (const ruling of choices) complete(ruling)
+  assert.match(last, /\*\*Earlier suites edited in this last part:\*\*/u)
+})
