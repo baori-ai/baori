@@ -265,8 +265,8 @@ func callersOf(s serving, sessions store.ConsoleSessions) signedIn {
 	return trusted
 }
 
-// fenceTo is the fenced network of one sign-in address: only its host, on its scheme and port, never this machine
-// or a private address, and an answer no larger than fetchLimit.
+// fenceTo is the fenced network of one sign-in address: only its host, on its scheme and port, on a private network too
+// when that is where the declared issuer is, never this machine, and an answer no larger than fetchLimit.
 func fenceTo(name, address string) http.RoundTripper {
 	parsed, err := url.Parse(address)
 	if err != nil {
