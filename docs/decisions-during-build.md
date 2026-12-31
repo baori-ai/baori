@@ -4211,3 +4211,1227 @@ Status: accepted. A log entry only; it rules nothing new.
 
 - **Edits to earlier suites (the parked run).** A parked run now carries a closed reason code and a sentence, so `closed.test.ts`, `contract_test.go`, `draw-panel.test.ts`, `budget-card.test.ts`, `budget-park.test.ts` and `page-parked-needs.test.ts` use that shape. The card also offers Finish, so `budget-card.test.ts` counts three disabled controls and `page-budget.test.ts` tabs through three actions. That test is the only one renamed: "reaches the field and both actions by keyboard" is now "reaches the field and every action by keyboard". `settle_test.go` takes one refused body from a constant, and `budget-park.test.ts`, `page-parked-needs.test.ts`, `park_test.go` and `approvals_test.go` gain tests.
 - **Edits to earlier suites (the rest).** `cli-story.test.ts` lets its fake guard send a chosen stream and gains a test. `cli-yaml-rerun.test.ts` leaves notice lines out of the errors it expects to be empty. `fill_test.go` and `fill_faults_test.go` put a run back to its earlier form before they fill it, as a new run is now filled at once. In `query_test.go` the search takes the column that says who started a run. `approvers.test.ts`, `reduce-run.test.ts`, `settled_test.go`, `mcp_door_test.go` and `offline_internal_test.go` only gain checks. Every title is kept.
+
+## 2026-12-31: every development item of the launch issue, the rulings (change 01MB37BD0HW1KNX762YG2NNEKX)
+
+Status: accepted. The three packets of this change are D-01MB39QWYA3KJ3TDJ1QBTNCADZ, D-01MB39QWZ0DAZJR19VEVVBDVS1 and D-01MB39QWZK46KY2MSS6CSGD69Y. The entries of the same change above, on run folders and on earlier tests, stay.
+
+**Who ruled.** On 30 December 2026 the owner delegated the decisions of this change to the paqad chief architect. The owner answered in person only what stands under "The owner's own answers". The chief ruled Q01 to Q22, the three packets and the rulings named beside them. The three packet files say `responded_by: human`; that field is wrong for them, as the chief gave the answers under the delegation and no person did. The last part holds choices that came up while building. The agent that built the part made them on the chief's standing instruction, and neither the owner nor the chief ruled on each one alone, but where a line says so.
+
+**How to read the reasons.** Each ruling has one reason for scalability, maintenance, cost, ease of use and security. For most choices of the last part only the reasons that decided it were noted when it was made; the others were written with this entry.
+
+### The owner's own answers (30 December 2026)
+
+- **X1, images.** The issue asked for a clean-up of the images of old releases. The owner answered: no clean-up rule in the registry, and Baori deletes no image. So `baori deploy --target aws --images` is a report. This keeps IMAGE-RETENTION as it was.
+  - _Scalability:_ a report reads any number of versions.
+  - _Maintenance:_ no rule to keep in step.
+  - _Cost, us and customers:_ the customer pays the storage of old images until they delete them, and the report says which are safe.
+  - _Ease of use:_ one command shows what is still needed.
+  - _Security, us and customers:_ no right to delete, and no image a waiting run needs is lost.
+- **X2, the console during an emergency stop on AWS.** The capacity of the one function was to be zero, and that function also serves the console. The owner answered: the console stays reachable, with a small capacity.
+  - _Scalability:_ ten copies whatever the size of the environment.
+  - _Maintenance:_ one function and no second console.
+  - _Cost, us and customers:_ a few copies may run while the stop holds.
+  - _Ease of use:_ the person who stopped can undo it in the same place.
+  - _Security, us and customers:_ B7 holds: the controls work from the runtime's own console with Egret unreachable.
+- **The module of the Linux helper.** The helper may use its one PKCS#11 module, `github.com/miekg/pkcs11`, named for its own `go.mod` alone. The runtime keeps its five modules.
+  - _Scalability:_ one list for each module.
+  - _Maintenance:_ one line in one rule.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ hardware keys work on Linux.
+  - _Security, us and customers:_ no other package may use it.
+- **The signing code of the Linux helper.** `helpers/presence/linux/piv.go` joins the customer held keys, by its exact name.
+  - _Scalability:_ one file is named.
+  - _Maintenance:_ the reason written there still fits.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ nothing for a user.
+  - _Security, us and customers:_ any other file of the helper stays out, and a failing case holds that.
+- **The tests of the two helpers.** `test/presence-helper-linux.test.ts` and `test/presence-helper-mac.test.ts` may skip on the wrong platform only. Every other form of skip stays forbidden there.
+  - _Scalability:_ each platform's job runs its own tests.
+  - _Maintenance:_ one reason in each file.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the suite runs on any laptop.
+  - _Security, us and customers:_ both CI jobs demand the helper's tests, so a skip there fails.
+
+### The three packets, ruled by the chief
+
+- **D-01MB39QWYA3KJ3TDJ1QBTNCADZ, removing what runs.** It takes down the running parts of one whole environment and nothing a customer would miss as data. Any run that is active, queued, held or parked stops it, and the answer gives the counts. What is kept is listed: queues, bucket, table, key, run database and images. Production needs the key of a present person, never Egret alone.
+  - _Scalability:_ one rule however many agents.
+  - _Maintenance:_ the driver removal that is there.
+  - _Cost, us and customers:_ compute ends, and the storage that is kept is named.
+  - _Ease of use:_ the refusal says what is waiting.
+  - _Security, us and customers:_ a breached Egret cannot take production away.
+- **D-01MB39QWZ0DAZJR19VEVVBDVS1, how long run folders are kept.** The daily sweep stays the only thing that deletes. The request sets one number for an environment, 14 to 30 days after a run is resolved, and the longer of it and the signed plan counts. Egret may raise it; lowering it needs the key of a person and never goes under the plan. It keeps both lines of B22.
+  - _Scalability:_ one number.
+  - _Maintenance:_ one deletion path.
+  - _Cost, us and customers:_ storage is bounded.
+  - _Ease of use:_ days after the run is resolved.
+  - _Security, us and customers:_ Egret cannot hasten a deletion.
+- **D-01MB39QWZK46KY2MSS6CSGD69Y, the environment id.** The application joins the digest as a part of its own only when it is named, so every id that is there stays. The gate names it from the location, and the deploy command takes `--application`. Every environment has an owner tag, so a forgotten flag is refused and never shares data. Nothing attached ever moves.
+  - _Scalability:_ many applications in one account.
+  - _Maintenance:_ one digest for all drivers.
+  - _Cost, us and customers:_ no data moves.
+  - _Ease of use:_ one flag, for a second application only.
+  - _Security, us and customers:_ no shared database, role, key or secret path.
+
+### The rulings of the chief, Q01 to Q22 and four more
+
+- **Q01, Egret's key at the gate.** Egret signs with a P-256 key that is for the gate alone. The customer pins one or two in `BAORI_EGRET_GATE_KEYS` and rotates by overlap. With no pin Egret is refused, and Egret adopts Baori's document.
+  - _Scalability:_ one pin for each server.
+  - _Maintenance:_ the verifier that is there.
+  - _Cost, us and customers:_ one KMS key for us, none for customers.
+  - _Ease of use:_ one value to copy.
+  - _Security, us and customers:_ a stolen statement key moves no cloud, and a stolen gate key runs no release.
+- **Q02, names and values.** One closed document and one route, `POST /_baori/v1/locations/{location}/operations`. Egret or a person: `sleep.set`, `run_database.wake`, `console.wake`, `lifecycle.set`, `running.remove` (staging only for Egret), `emergency_stop.raise`, `pinned_runs.read` and `egret_access.end`. A person only: `emergency_stop.release`, `pinned_runs.choose` and `egret_access.restore`. `scaling.set`, `minimums.set`, `health.read` and `cost.read` are refused by name. The server is in the document, as Egret's key is shared across customers. A nonce is never given back, a retry is signed afresh with the same idempotency key, and an outcome is kept for 24 hours.
+  - _Scalability:_ a new operation is one branch.
+  - _Maintenance:_ one order of checks.
+  - _Cost, us and customers:_ no handler nobody uses.
+  - _Ease of use:_ one shape for every operation.
+  - _Security, us and customers:_ small reach for a breached Egret.
+- **Q03, the emergency stop.** Raise the flag first, then set the cap to 10 plus 8 for each run still running, never above the cap that was there; the guard lowers it to 10 when none runs. If a half fails the answer names it and never says stopped. Egret's key, a person's key or the console may raise it. Only the console operator or a person's key may release it: the earlier cap comes back first, then the flag is cleared. Held runs are released by hand. The rights are the two concurrency rights on the function's own ARN.
+  - _Scalability:_ one path for every environment.
+  - _Maintenance:_ the controls of B7.
+  - _Cost, us and customers:_ spend falls at once.
+  - _Ease of use:_ undone in the console.
+  - _Security, us and customers:_ Egret can stop and never restart.
+- **Q04, removal and run folder days.** The two packets below hold the rulings. Egret may remove staging; production needs the key of a present person.
+  - _Scalability:_ one rule whatever the number of agents.
+  - _Maintenance:_ the driver's own removal and one deletion path.
+  - _Cost, us and customers:_ compute ends, and what is kept is named.
+  - _Ease of use:_ the refusal says what is waiting.
+  - _Security, us and customers:_ a breached Egret cannot take production down or hasten a deletion.
+- **Q05, the environment id.** The application joins the digest only when it is named: the gate uses the location, deploy takes `--application`. Every environment has an owner tag, that name or else the project's. A mismatch is refused, and an attached id never moves.
+  - _Scalability:_ many applications in one account.
+  - _Maintenance:_ one digest for all drivers.
+  - _Cost, us and customers:_ no data moves.
+  - _Ease of use:_ one flag, for a second application only.
+  - _Security, us and customers:_ no shared database, role, key or secret path.
+- **Q06, the image key at the gate.** The gate uses `BAORI_IMAGE_KEY`. A key that cannot be read stops the start. With no key each deploy is refused by name before the sequence, the nonce or a call to AWS, and stop and wake still work.
+  - _Scalability:_ one key for each server.
+  - _Maintenance:_ one reader for both roads.
+  - _Cost, us and customers:_ no wasted cloud calls.
+  - _Ease of use:_ the refusal names the setting.
+  - _Security, us and customers:_ no unsigned image runs.
+- **Q07, the safe state at the hand-back.** The hand-back wakes each environment once and keeps a sleep choice a person made. Otherwise the database pauses after 300 seconds. Awake means a minimum of 0.5 units.
+  - _Scalability:_ idle environments hold nothing.
+  - _Maintenance:_ the same default as an attach.
+  - _Cost, us and customers:_ no surprise bill.
+  - _Ease of use:_ the answer states the first wait of 16 to 33 seconds.
+  - _Security, us and customers:_ Egret keeps no right.
+- **Q08, finish this step.** Finish runs only the parked step, in a loop that one item, and never above `most`. It is refused at once when the worst case does not fit. The run then stops, or completes when that was the last step. The estimate is the spend for each settled item times the items left, says on how many items it rests, and is `unknown` with no total.
+  - _Scalability:_ one answer settles a run.
+  - _Maintenance:_ a third form of the answer that is there.
+  - _Cost, us and customers:_ the ceiling holds.
+  - _Ease of use:_ no number to choose.
+  - _Security, us and customers:_ the same people and no new right.
+- **Q09, the slice dials.** A signed `slice-policy.json` in the image is read by serve and wake: 1 to 8 lanes (4 by default), a checkpoint every 5 to 60 seconds and slices of 45 to 840. It amends only "the guard sets none"; developers get no lane count.
+  - _Scalability:_ the lanes fit each host.
+  - _Maintenance:_ data and no plug-in code.
+  - _Cost, us and customers:_ fewer throttled calls.
+  - _Ease of use:_ nothing to set.
+  - _Security, us and customers:_ a change needs a new signature.
+- **Q10, the people of the approval fixture.** A script for the fixture alone writes the approvers file. The product never reads people from the environment.
+  - _Scalability:_ one file for each test run.
+  - _Maintenance:_ no test branch in the product.
+  - _Cost, us and customers:_ one small script.
+  - _Ease of use:_ run it, then mount the file.
+  - _Security, us and customers:_ nobody becomes an approver through a variable.
+- **Q11, the limit on pinned versions.** At most 5 older release digests may hold unfinished runs, the live one not counted. A sixth deploy is refused with its counts. A person signs to keep one more, never past 10, or to cancel. Rollback and stop are never blocked. The laptop's record of 10 releases stays as OQ-H ruled it.
+  - _Scalability:_ bounded versions.
+  - _Maintenance:_ a known number to support.
+  - _Cost, us and customers:_ few kept images.
+  - _Ease of use:_ one list and one choice.
+  - _Security, us and customers:_ only a person ends the waiting work of customers.
+- **Q12, where a waiting run goes on.** On the version it started on, when that version can read the store. The run records its release digest, function version and schema version, and is handed over only when the schema matches. Otherwise it stays parked with a named reason and never falls through to live code. Targets with one copy pin only the plan, and their pages say so.
+  - _Scalability:_ one more call for each resume.
+  - _Maintenance:_ the self-invoke that is there.
+  - _Cost, us and customers:_ idle versions cost nothing.
+  - _Ease of use:_ a deploy never changes work that was approved.
+  - _Security, us and customers:_ the image that was approved is the one that runs.
+- **Q13, the Mac helper.** Swift, in `helpers/presence/mac`, shipped as an installer to a fixed path that root owns. Making a key is a person's command outside the protocol. The signer refuses a helper or a parent folder that root does not own or others may write, and the helper shows what it signs.
+  - _Scalability:_ one program for every Mac.
+  - _Maintenance:_ Apple's own frameworks alone.
+  - _Cost, us and customers:_ no new service.
+  - _Ease of use:_ one touch.
+  - _Security, us and customers:_ the key never leaves the chip.
+- **Q14, the Linux helper.** PIV through PKCS#11 in Go, in a module of its own, `helpers/presence/linux`, the only place with cgo. The PIN goes through the system's own prompt. A key with FIDO2 only is refused in one sentence.
+  - _Scalability:_ any key with PIV.
+  - _Maintenance:_ the verifier does not change.
+  - _Cost, us and customers:_ the customer buys a key.
+  - _Ease of use:_ the usual PIN window and a touch.
+  - _Security, us and customers:_ the PIN never reaches the chat or a log.
+- **Q15, the names of the make commands.** All of them ship. `make:channel` writes a connector package. `make:skill` comes with a reader: the build puts the versioned text before the step's prompt and fails when the file is missing.
+  - _Scalability:_ settled once, at build.
+  - _Maintenance:_ no loader while running.
+  - _Cost, us and customers:_ the budget counts the added tokens.
+  - _Ease of use:_ write it, name it, build.
+  - _Security, us and customers:_ the text sits in the signed image.
+- **Q16, eval cases.** `make:eval`, `eval:capture`, three passes of three and the check of 20 percent on cost. Only a measured result blocks; "not measured" warns. The level is the declared number, or else that of the risk.
+  - _Scalability:_ cases run side by side.
+  - _Maintenance:_ one score file.
+  - _Cost, us and customers:_ no hidden model spend.
+  - _Ease of use:_ the first release needs no key.
+  - _Security, us and customers:_ captured cases are scrubbed.
+- **Q17, the AI sentence.** "This is an AI agent, not a person." Once for each conversation, and again where the first contact cannot be proved. Unset means on, with a note at build. It is part of the text an approver sees. Marking output comes after launch.
+  - _Scalability:_ no register of people.
+  - _Maintenance:_ one sentence source.
+  - _Cost, us and customers:_ no model tokens.
+  - _Ease of use:_ on with no set-up.
+  - _Security, us and customers:_ the model cannot leave it out.
+- **Q18, the memory key without a redeploy.** The criterion stays. Rotating the stored key makes a running guard seal under the new key within 5 minutes. The digests of a person stay on the key of the start, as ruled before.
+  - _Scalability:_ no restart of many servers.
+  - _Maintenance:_ one road for keys.
+  - _Cost, us and customers:_ no redeploy.
+  - _Ease of use:_ one step to rotate.
+  - _Security, us and customers:_ a leaked key stops sealing in minutes.
+- **Q19, the coverage floor.** Merge the raw coverage and judge 95 percent once, only after it equals Node's own counts of an unsharded run. No file leaves the floor.
+  - _Scalability:_ slices grow freely.
+  - _Maintenance:_ one merge script.
+  - _Cost, us and customers:_ more CI minutes for us, none for customers.
+  - _Ease of use:_ a local run is unchanged.
+  - _Security, us and customers:_ untested code cannot hide.
+- **Q20, the findings that are features.** In now: the sender of approval emails with the fault of its confirm page, a hand-over on an ordinary failure, the reason of `.orStop`, the environments file into the signed policy, a loop example, a warning on a long flow, and a build check for a real case git tracks. After launch, each with a debt entry: resuming a failed run (TD-01MB4TND5DDMC2RESB7JJP7ZAB), the paste page (TD-01MB4TNECZX1QF0V3TCGMFCA3H), a git hook (TD-01MB4TNFJGFVV9BS8T2K483M65), seeing the change before confirming it (TD-01MB4TNGQH7JYA6AYFK2CW6XRE) and a shell in the image (TD-01MB4TNHX1TE1NYNVZD7TV963C). The full page offer is closed with its evidence (TD-01MB4TNK3QWWEWTXPWWJDDJVYB).
+  - _Scalability:_ no new service.
+  - _Maintenance:_ idle code gains a caller.
+  - _Cost, us and customers:_ small work and fewer lost runs.
+  - _Ease of use:_ promises are kept or taken back.
+  - _Security, us and customers:_ real cases stay out of git.
+- **Q21, the plugins.** They ship no guard and no deploy program and say to install `baori`. Three tokens (`BAORI_PLUGIN_TOKEN`, `BAORI_HOMEBREW_TOKEN`, `BAORI_MARKETPLACE_TOKEN`) and three switches (`BAORI_PLUGIN_PUBLISH`, `BAORI_HOMEBREW_PUBLISH`, `BAORI_MARKETPLACE_PUBLISH`), on only at `on`. The formula depends on Homebrew's Node and refuses one below 25.
+  - _Scalability:_ no 37 MB for each platform.
+  - _Maintenance:_ one release road.
+  - _Cost, us and customers:_ small downloads.
+  - _Ease of use:_ one command.
+  - _Security, us and customers:_ one checked source of programs.
+- **Q22, the list of parts.** CycloneDX 1.6 JSON for each program, from the binary's own build information, in the runtime package and on the GitHub release.
+  - _Scalability:_ the same script everywhere.
+  - _Maintenance:_ no new tool.
+  - _Cost, us and customers:_ free.
+  - _Ease of use:_ readable without installing.
+  - _Security, us and customers:_ scanners can match advisories.
+- **What a bucket may delete (B22): both lines hold.** The daily sweep is the only thing that deletes. The cloud's rule drops unfinished uploads and moves `runs/` to cheaper storage; nothing expires. On AWS the run folders are on the function's own disk today, so the number changes nothing in the bucket, and the documents say so.
+  - _Scalability:_ one sweep on every store.
+  - _Maintenance:_ one deletion path.
+  - _Cost, us and customers:_ cheaper storage for old files.
+  - _Ease of use:_ days are counted from the end of a run.
+  - _Security, us and customers:_ files of a waiting run are not deleted by a rule that counts from creation.
+- **A write that was done (work package 3).** Use the stable id. Outside loops a write takes the id of its run and path, unless an approval bound one already. The kept answer holds the output, the untrusted mark, the cost and the ticket. A done write with no kept answer is never sent again: its tool is asked when it can answer, or else the run parks. Limits: an expired slow write is still sent again, and a write done under an old random id right before the upgrade is not found.
+  - _Scalability:_ no list is read for it.
+  - _Maintenance:_ one replay road for all writes.
+  - _Cost, us and customers:_ no write is paid for twice.
+  - _Ease of use:_ the run goes on by itself in most cases.
+  - _Security, us and customers:_ nothing is sent twice on a guess.
+- **The image a gate deploy uses.** The signed image record that `baori deploy` keeps, and a refusal at the laptop when there is none. The sender sent an empty signature before.
+  - _Scalability:_ one record for each environment.
+  - _Maintenance:_ no second store.
+  - _Cost, us and customers:_ no call that must fail.
+  - _Ease of use:_ the refusal says to deploy first.
+  - _Security, us and customers:_ the gate gets a real signature to check.
+- **The write right of the job that publishes the presence helpers (the chief, 31 December 2026).** The test that counts the jobs with `contents: write` may name a fourth, pinned to its exact shape. It widens a check on write rights, so the pull request names it for the owner.
+  - _Scalability:_ one job run by hand, however many helpers.
+  - _Maintenance:_ the same pattern as the pinned job of the release notes.
+  - _Cost, us and customers:_ no further service.
+  - _Ease of use:_ one run by hand.
+  - _Security, us and customers:_ it runs on main of this repository, in an environment with a reviewer, with no identity and no signing key, and publishes only when every signature is right.
+
+### Choices made while building
+
+- **The lock secret in CI is asked for only where locks are written.** It narrows the ruling "`baori release --ci` refuses without `BAORI_RELEASE_LOCK_KEYS`" of the crypto change: that holds on the keyless and the stored-key roads. A CI that signs with the stored test key writes no locks.
+  - _Scalability:_ a new project's CI makes test releases before anyone sets up a key generation.
+  - _Maintenance:_ the check sits beside the code that uses the secret.
+  - _Cost, us and customers:_ no key generation to make for a test release.
+  - _Ease of use:_ the first CI release works, and the secret is asked for by name when it matters.
+  - _Security, us and customers:_ nothing is weaker: a release with no locks still cannot pass the runtime pin or reach a connected server.
+- **A saved config starts the guard again on fakes, and never on a live run.** It amends the words of "P3-15 the dev banner says edits apply after baori build": the banner says it for `app/` alone. Under `--live` one sentence asks the person to start dev again.
+  - _Scalability:_ one restart path for every compiled file.
+  - _Maintenance:_ the guard keeps reading each file at its start.
+  - _Cost, us and customers:_ a restart on fakes spends no tokens.
+  - _Ease of use:_ save and run, with a line that says when it landed.
+  - _Security, us and customers:_ a live run never picks up a new connection, model or approver without the key check of a start.
+- **Every MCP task lives one hour, whatever ttl the caller asks for.** It counts from the creation of the run, which stays readable on the run API.
+  - _Scalability:_ no task record is stored or swept.
+  - _Maintenance:_ no new column.
+  - _Cost, us and customers:_ no storage.
+  - _Ease of use:_ the number a client is told is the number that holds.
+  - _Security, us and customers:_ a caller cannot keep a task open for longer by asking.
+- **A done write whose stored answer says nothing of its trust comes back untrusted.** A done write that kept no answer is never sent again, also when a person says it did not happen.
+  - _Scalability:_ no run is migrated.
+  - _Maintenance:_ one place reads a kept answer.
+  - _Cost, us and customers:_ no write is paid for twice.
+  - _Ease of use:_ a run under way over an upgrade completes, and at worst a gate asks once more.
+  - _Security, us and customers:_ an unknown mark counts as untrusted, and no word of a person repeats a recorded write.
+- **An environment names its project beside its owner, and an old one is claimed by one flag.** One with no owner tag is refused as `location-environment-unclaimed` until `baori deploy --claim-environment` is run once. An attachment the gate recorded needs no claim.
+  - _Scalability:_ the owner is read from the cloud's own tags on any machine.
+  - _Maintenance:_ one check for all five drivers.
+  - _Cost, us and customers:_ one more list call on an attach.
+  - _Ease of use:_ one flag, once, and the refusal says which.
+  - _Security, us and customers:_ silence never gives a project the database of another, and the check comes before the first write.
+- **A wrong image key is `gate-image-key-wrong`, and nothing is rolled back for it.** The driver checks the signature before its first call, so the last release still runs.
+  - _Scalability:_ no second deploy.
+  - _Maintenance:_ one code beside `gate-image-key-missing`.
+  - _Cost, us and customers:_ no cloud calls for a rollback nobody needs.
+  - _Ease of use:_ the sentence names the setting.
+  - _Security, us and customers:_ the image never runs, and the driver's own error is not said.
+- **The owner a deploy names is the pinned project's name, or else the package's.**
+  - _Scalability:_ any number of projects in one account.
+  - _Maintenance:_ the name a release carries, read in one place.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ no flag to give, and a renamed package keeps its environments once the project file is committed.
+  - _Security, us and customers:_ the environment of another project is refused before any write.
+- **The host's lanes also hold for a `test-fast` plan, and no job flag names another policy file.** An image older than the file runs with 4 lanes and 60 seconds.
+  - _Scalability:_ one file sets the pace of a host.
+  - _Maintenance:_ the plan's profile and the host's dials never set the same number.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the guard logs the dials in force.
+  - _Security, us and customers:_ the file is in the signed image and no project or job flag can replace it.
+- **A finish is one promise on the run, held against the most, and never a new limit.** The run ends stopped with `budget-finished`, also when the step fails, and never parks a second time. A finish with no room is a 400 and the run stays parked.
+  - _Scalability:_ one field on one row, so any guard can take the run over.
+  - _Maintenance:_ one small package says which steps may run.
+  - _Cost, us and customers:_ spend never passes what the author allowed.
+  - _Ease of use:_ one press and one ending.
+  - _Security, us and customers:_ the same right as for raise and stop, and a crash cannot turn a finish into a full resume.
+- **The estimate rounds up, and a last page counts as a total.** A finished call with no price, or two currencies in one loop, makes it unknown.
+  - _Scalability:_ reads results that are saved.
+  - _Maintenance:_ one function, and the view works nothing out.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ one amount and what it rests on, or the reason there is none.
+  - _Security, us and customers:_ a number and two counts, no content.
+- **The view says finish in one more beat, and a missing version is no unknown write.** Finish is off only when the spend is at or over the most; a worst case that does not fit is the guard's refusal.
+  - _Scalability:_ no new read and no new kind of beat.
+  - _Maintenance:_ one file for the words of the estimate.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a person reads what each button does first.
+  - _Security, us and customers:_ the guard decides, and a button that is off is only a hint.
+- **The approval fixture asks for the changeable approval first.** A skipped approval holds the write to the input it judged, by a ruling made before, so with four eyes first a 140 lowered to 120 was refused.
+  - _Scalability:_ one fixture for every flow test.
+  - _Maintenance:_ no product change and no test branch.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ mount four files and start the image.
+  - _Security, us and customers:_ the check that stopped the first order stays as it is.
+
+**Sending a release to a location gate, and the gate's operations**
+
+- `baori release --location <name>` names the gate and uses the live image that `baori deploy` recorded; it builds nothing. Limit: the image is that of the last deploy.
+  - _Scalability:_ one signed image serves any number of gates.
+  - _Maintenance:_ one record, no second store.
+  - _Cost, us and customers:_ no build and no cloud call.
+  - _Ease of use:_ one flag.
+  - _Security, us and customers:_ the gate checks the image with its own key again.
+- A gate request has no clock skew: 300 seconds pass, 301 do not, and an issue time in the future is refused. A server clock that runs behind refuses until it catches up.
+  - _Scalability:_ no list of trusted clocks.
+  - _Maintenance:_ one comparison in one place.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a clock that is wrong shows at once.
+  - _Security, us and customers:_ a kept request cannot be used later than it says.
+- An operation that reaches the cloud writes two audit lines, a refusal one.
+  - _Scalability:_ two short lines whatever the operation.
+  - _Maintenance:_ one writer for both.
+  - _Cost, us and customers:_ two lines of storage.
+  - _Ease of use:_ a person reads what was asked and how it ended.
+  - _Security, us and customers:_ the first line, before the effect, makes "no audit, no effect" true.
+- An emergency stop goes on when its nonce, its order or its outcome cannot be written, and is outside the limit of 30 requests a minute for one environment. Its answer says `audit_gap`; any other operation is refused as `state-not-writable`.
+  - _Scalability:_ a flood of requests cannot hold a stop back.
+  - _Maintenance:_ one exception, named in one place.
+  - _Cost, us and customers:_ a stop ends spend sooner.
+  - _Ease of use:_ the person is told what could not be written.
+  - _Security, us and customers:_ stopping is the safe side, so it may go on without its record.
+- A half done stop is not kept as an outcome.
+  - _Scalability:_ the same wish finishes it, on any connector.
+  - _Maintenance:_ no half state to clean.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ press again is the whole repair.
+  - _Security, us and customers:_ a stop is never answered as done while half of it is missing.
+- A raise counts from when it arrives, not from when it was signed.
+  - _Scalability:_ no order between senders to keep.
+  - _Maintenance:_ one time, the server's.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a release signed after it works at once.
+  - _Security, us and customers:_ an old raise still raises, and a release signed before a raise cannot undo it.
+- A key that is a gate key and a policy key is trusted as neither, and the connector does not start with one. When the policy cannot be read, Egret's own key still works.
+  - _Scalability:_ one key has one role on every server.
+  - _Maintenance:_ one check at the start.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the start names the setting.
+  - _Security, us and customers:_ a stolen gate key can never sign a release, and a stop does not depend on the policy file.
+- Egret's gate key is `signer-not-trusted` at every other signed route, also where a stranger gets that route's own code.
+  - _Scalability:_ one answer at every route.
+  - _Maintenance:_ one code more in two contract files.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the sentence says the key is the wrong one.
+  - _Security, us and customers:_ the key opens one door.
+- One lock for one environment. A stop waits behind a hanging operation for at most 60 seconds.
+  - _Scalability:_ environments never wait for each other.
+  - _Maintenance:_ one lock to reason about.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the order of two requests is the order of their effects.
+  - _Security, us and customers:_ a second lock for the stop would let a stop and a release cross.
+
+**The control events of the guard on AWS**
+
+- The guard's own command does each control event, started by the bootstrap as a wake is, and not over the running guard's HTTP API.
+  - _Scalability:_ a function that sleeps can take the event.
+  - _Maintenance:_ one way to apply a control.
+  - _Cost, us and customers:_ one more process for each event.
+  - _Ease of use:_ nothing to set.
+  - _Security, us and customers:_ no operator key has to be in the image.
+- Who may invoke is AWS's rule, and whose signature was checked is the gate's word in the event. A release that does not say a person signed is refused in the bootstrap and again in the guard.
+  - _Scalability:_ no key list on each function.
+  - _Maintenance:_ two small checks.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ nothing to set.
+  - _Security, us and customers:_ a mistake in one place does not release a stop.
+
+**The emergency stop on AWS**
+
+- The guard moves the cap, and the driver stands in when it cannot.
+  - _Scalability:_ one event does flag, count and cap.
+  - _Maintenance:_ the gate and the console share one code path.
+  - _Cost, us and customers:_ the cap falls at once.
+  - _Ease of use:_ an install that did not grant the new rights still gets its capacity lowered.
+  - _Security, us and customers:_ no right beyond the function itself.
+- The earlier cap is one row the guard makes at its first emergency stop, outside the numbered schema versions.
+  - _Scalability:_ no other install has the table.
+  - _Maintenance:_ the run database stays at version 14.
+  - _Cost, us and customers:_ one row.
+  - _Ease of use:_ the cap comes back as it was.
+  - _Security, us and customers:_ the row holds a number and no secret.
+- A cap cut without a flag keeps the earlier cap in the description of the live alias.
+  - _Scalability:_ it survives a gate that restarts.
+  - _Maintenance:_ no second store.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the next press finds it.
+  - _Security, us and customers:_ no new right: the alias rights are there already.
+- A console stop lowers the capacity only when the earlier cap is known, as Baori asks no right to read it. The page says when it was not lowered.
+  - _Scalability:_ the flag alone holds the stop on any size.
+  - _Maintenance:_ no third right to explain and grant.
+  - _Cost, us and customers:_ copies may stay up while they are idle.
+  - _Ease of use:_ the page says what holds.
+  - _Security, us and customers:_ a cap nobody read is never lost, and the rights stay small.
+- A cap AWS never lowered does not hold a stop in force. On release it is put back all the same, and a refusal then is no reason to refuse the release.
+  - _Scalability:_ installs with and without the right behave alike.
+  - _Maintenance:_ one release path.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a person can always undo their stop.
+  - _Security, us and customers:_ only a person or the console still releases.
+- Only a guard whose copies are capped refuses event streams and makes the page read the controls alone.
+  - _Scalability:_ ten copies are enough for the console.
+  - _Maintenance:_ one question decides it.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ on a server a person still watches a run reach its checkpoint.
+  - _Security, us and customers:_ the undo stays within reach during a flood.
+- The loop on Lambda follows no redirect and hands the guard the domain AWS names for the call.
+  - _Scalability:_ no address to set for each environment.
+  - _Maintenance:_ one header, read in one place.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the console sign-in works on Lambda.
+  - _Security, us and customers:_ the guard takes the header from a loopback connection that names a caller, and a header a caller sends is dropped.
+- Warm copies are not removed by a stop. AWS refuses a cap below them, and the stop then says the capacity was not lowered.
+  - _Scalability:_ Baori keeps no warm copies itself.
+  - _Maintenance:_ no second right and no undo of it.
+  - _Cost, us and customers:_ a customer's own warm copies go on costing.
+  - _Ease of use:_ the answer says so.
+  - _Security, us and customers:_ the flag refuses new runs all the same.
+
+**The run database's sleep and wake**
+
+- The largest capacity is not sent with a sleep mode.
+  - _Scalability:_ a customer's own size stays.
+  - _Maintenance:_ one field fewer.
+  - _Cost, us and customers:_ no surprise on the bill.
+  - _Ease of use:_ nothing to give.
+  - _Security, us and customers:_ no request of Egret carries a capacity number.
+- A missing right is answered `location-driver-failed` with a sentence that names it.
+  - _Scalability:_ the same answer for every driver.
+  - _Maintenance:_ no new contract code.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the person reads which right to grant.
+  - _Security, us and customers:_ the answer holds no secret and no policy text.
+- The connector keeps the last wake of each database in memory and waits 4 of the 5 seconds. Limit: two connectors on one location, or a restart, may each send one statement.
+  - _Scalability:_ nothing to share or sweep.
+  - _Maintenance:_ no file and no table.
+  - _Cost, us and customers:_ one harmless read more at worst.
+  - _Ease of use:_ an answer within 5 seconds.
+  - _Security, us and customers:_ a wake reads one constant and no data.
+- A wake that fails while its caller waits is an error and the next ask sends again; one that fails later is told to each ask until its minute is over.
+  - _Scalability:_ twenty asks send one statement.
+  - _Maintenance:_ one rule for both cases.
+  - _Cost, us and customers:_ no repeated statements.
+  - _Ease of use:_ a person learns that the wake failed.
+  - _Security, us and customers:_ none beyond the wake itself.
+- A control event waits 55 seconds for the guard, and the gate gives up at 60.
+  - _Scalability:_ one event for one wish.
+  - _Maintenance:_ two numbers in one order.
+  - _Cost, us and customers:_ the event is not sent twice.
+  - _Ease of use:_ a slow resume still ends in an answer.
+  - _Security, us and customers:_ a stop is not applied twice.
+- The database's sleep and wake sit beside the driver's other wakes, and the stop stays in the driver's package.
+  - _Scalability:_ room for the next operation.
+  - _Maintenance:_ the folder keeps its twelve files.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a reader finds both in one place.
+  - _Security, us and customers:_ the stop stays beside the fake cloud that proves it.
+- The Docker proof of the stop starts from the emulator's own answers and Postgres's own rows.
+  - _Scalability:_ the same proof runs on any machine.
+  - _Maintenance:_ no stand-in to keep in step.
+  - _Cost, us and customers:_ free.
+  - _Ease of use:_ a failure shows what the cloud was told.
+  - _Security, us and customers:_ the driver's word alone is never the proof.
+
+**What a run started on, and rollback**
+
+- The store's wrapper stamps where a run started, not each caller, and an update never changes it.
+  - _Scalability:_ every new caller has it.
+  - _Maintenance:_ one place writes it.
+  - _Cost, us and customers:_ one small field.
+  - _Ease of use:_ nothing to do.
+  - _Security, us and customers:_ a run cannot be moved to another release by an update.
+- Pins that cannot be read never block a deploy, but do block a removal.
+  - _Scalability:_ one unreadable guard does not stop the others.
+  - _Maintenance:_ two callers, one read.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the deploy that repairs a guard goes through.
+  - _Security, us and customers:_ the versions of waiting runs are not taken away unseen.
+- A rollback always names its release. The one that picked a version by itself is gone.
+  - _Scalability:_ the same with five versions or fifty.
+  - _Maintenance:_ less code.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the command lists the releases there are.
+  - _Security, us and customers:_ a version waiting runs need is not switched by guess.
+- The AWS driver reads every page of the published versions.
+  - _Scalability:_ AWS gives 50 at a time, and there may be more.
+  - _Maintenance:_ one loop.
+  - _Cost, us and customers:_ a few calls more.
+  - _Ease of use:_ older versions are no longer missed.
+  - _Security, us and customers:_ a version in use cannot look absent.
+- The cost estimate and one suite moved to other files for the limit of 12 files, and the gate's operations are one table of handlers.
+  - _Scalability:_ a new operation is one row.
+  - _Maintenance:_ smaller files.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a reader finds each operation by its name.
+  - _Security, us and customers:_ an operation without a row is refused.
+
+**Removing an environment, and run folder days**
+
+- `baori deploy --remove` on AWS finds the environment by its tags and never attaches it first. A name that is not there is refused.
+  - _Scalability:_ works from any machine.
+  - _Maintenance:_ one lookup for both roads.
+  - _Cost, us and customers:_ nothing is made to be taken away.
+  - _Ease of use:_ a wrong name is said at once.
+  - _Security, us and customers:_ nobody makes an environment by removing it.
+- The connector beside the runtime is removed without the question of waiting runs, as it holds none.
+  - _Scalability:_ the same with any number of runs.
+  - _Maintenance:_ one exception, by kind.
+  - _Cost, us and customers:_ it does not stay up for ever.
+  - _Ease of use:_ no answer to wait for.
+  - _Security, us and customers:_ it holds no run data.
+- What stays is named by kind and plain name through a small interface of its own, as the B28 table is frozen.
+  - _Scalability:_ each driver adds its own names.
+  - _Maintenance:_ the frozen table is untouched.
+  - _Cost, us and customers:_ a person sees what still costs storage.
+  - _Ease of use:_ names a person can look up.
+  - _Security, us and customers:_ nothing kept is kept in silence.
+- The images are named by the environment, since one repository holds those of every environment.
+  - _Scalability:_ any number of environments in one repository.
+  - _Maintenance:_ one name rule.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a person sees whose image it is.
+  - _Security, us and customers:_ no image of another environment is listed as this one's.
+- A removal also forgets which release was live there.
+  - _Scalability:_ the name can be used again.
+  - _Maintenance:_ one record less.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a later deploy to that name installs and is not answered as a repeat.
+  - _Security, us and customers:_ no stale record says a release runs.
+- A lost answer to a removal is given again for 24 hours for the same idempotency key.
+  - _Scalability:_ the same rule as every operation.
+  - _Maintenance:_ one kept outcome.
+  - _Cost, us and customers:_ a small file for a day.
+  - _Ease of use:_ asking again is safe.
+  - _Security, us and customers:_ a second removal never starts by accident.
+- The run folder days are one row the guard makes at its first use, outside the numbered schema versions. Only the guard decides who may lower it, in one SQL statement.
+  - _Scalability:_ two requests at once cannot cross.
+  - _Maintenance:_ the schema stays at 14.
+  - _Cost, us and customers:_ one row.
+  - _Ease of use:_ one number for one environment.
+  - _Security, us and customers:_ Egret can lengthen and never shorten.
+- While the sweep cannot read the days it deletes nothing.
+  - _Scalability:_ one rule on every store.
+  - _Maintenance:_ one early return.
+  - _Cost, us and customers:_ a little storage for a while.
+  - _Ease of use:_ files are there when they are needed.
+  - _Security, us and customers:_ data is never deleted by a fault.
+- A plan shorter than 14 days stays as it is while no gate set a number.
+  - _Scalability:_ installs with no gate do not change.
+  - _Maintenance:_ no migration.
+  - _Cost, us and customers:_ no storage nobody asked for.
+  - _Ease of use:_ the number a developer wrote holds.
+  - _Security, us and customers:_ personal data is not kept longer unasked.
+- Two pairs of files of the location gate were merged for the limit of 12 files.
+  - _Scalability:_ room for the next operation.
+  - _Maintenance:_ the folder limit holds.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ fewer files to open.
+  - _Security, us and customers:_ the checks are the same.
+
+**The limit on older releases**
+
+- The limit is checked in the driver's deploy, from the pins the environment's own guard gives, before the first change.
+  - _Scalability:_ the laptop and the gate share it.
+  - _Maintenance:_ one check.
+  - _Cost, us and customers:_ no half deploy to pay for.
+  - _Ease of use:_ the refusal comes first and has its counts.
+  - _Security, us and customers:_ nothing changed when it is refused.
+- Each keep makes room for one release more, 10 at most, and a kept release no run waits on makes no room.
+  - _Scalability:_ the number of versions is bounded.
+  - _Maintenance:_ one optional mark in the contract.
+  - _Cost, us and customers:_ few images kept.
+  - _Ease of use:_ a person sees what they kept.
+  - _Security, us and customers:_ only a person signs a keep.
+- A keep of a release no run waits on answers already.
+  - _Scalability:_ no empty records.
+  - _Maintenance:_ one early answer.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the person learns there is nothing to keep.
+  - _Security, us and customers:_ no record without a reason.
+- A cancel ends waiting, parked, queued and held runs, never a running one.
+  - _Scalability:_ the same rule for one run or thousands.
+  - _Maintenance:_ one list of states.
+  - _Cost, us and customers:_ no work is paid for and thrown away.
+  - _Ease of use:_ what is under way ends well.
+  - _Security, us and customers:_ a write under way is not cut in the middle.
+- One cancel goes through about 500 runs, and one that left some is not kept as an outcome.
+  - _Scalability:_ any number of runs in steps.
+  - _Maintenance:_ no job of its own.
+  - _Cost, us and customers:_ bounded work for one request.
+  - _Ease of use:_ asking again goes on.
+  - _Security, us and customers:_ the gate answers within 60 seconds.
+- The run that stays is named by its id in the note of the answer.
+  - _Scalability:_ one id, never a list.
+  - _Maintenance:_ the pins read stays as it is.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the person finds the write to settle.
+  - _Security, us and customers:_ an id and no content.
+- A deploy over the limit at the gate puts nothing back, as nothing changed.
+  - _Scalability:_ no second deploy.
+  - _Maintenance:_ one path fewer.
+  - _Cost, us and customers:_ no cloud calls.
+  - _Ease of use:_ the running release goes on.
+  - _Security, us and customers:_ no release changes without a wish.
+
+**Going on with the version a run started on**
+
+- The hand-over is a lease on the run and not a new record: the live guard takes it for 2 minutes and invokes the other version.
+  - _Scalability:_ any number of guards sweep safely.
+  - _Maintenance:_ no schema change.
+  - _Cost, us and customers:_ one invocation for each hand-over.
+  - _Ease of use:_ a version that never starts is tried again by itself.
+  - _Security, us and customers:_ a repeat sees the lease and does nothing twice.
+- A run no version may go on with is parked with `version-unavailable`, and no sweep takes a parked run.
+  - _Scalability:_ parked runs cost no sweep.
+  - _Maintenance:_ one reason code.
+  - _Cost, us and customers:_ nothing runs.
+  - _Ease of use:_ the reason is on the run, and a person can cancel it.
+  - _Security, us and customers:_ new code never drives a run it was not made for.
+- A pull tells the guard of each attached environment of that name through one control event. When a guard cannot be told, the mark stays and the same request tells it again.
+  - _Scalability:_ one event for each environment.
+  - _Maintenance:_ one table beside the kept releases.
+  - _Cost, us and customers:_ small.
+  - _Ease of use:_ ask again and it goes on.
+  - _Security, us and customers:_ only a person pulls, and a pulled release starts no waiting run.
+- Off AWS only the plan is pinned, and a debt entry says so.
+  - _Scalability:_ honest for every target.
+  - _Maintenance:_ one entry to close later.
+  - _Cost, us and customers:_ none now.
+  - _Ease of use:_ each driver page says it.
+  - _Security, us and customers:_ nobody relies on a protection that is not there.
+
+**The image report and the end of Egret's access**
+
+- `--images` lists the images the environment published a version for, not the registry, and calls none safe while something cannot be read.
+  - _Scalability:_ bounded by the versions.
+  - _Maintenance:_ no registry client.
+  - _Cost, us and customers:_ no clean-up is done for the customer: they pay storage until they delete.
+  - _Ease of use:_ the page says what is not listed.
+  - _Security, us and customers:_ no new right, and nothing is called safe on a guess.
+- The end of Egret's access is for the whole gate, as its key is, and not for one location.
+  - _Scalability:_ one mark whatever the number of locations.
+  - _Maintenance:_ one record.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the answer lists the environments and counts the others.
+  - _Security, us and customers:_ no location stays open by oversight.
+- The access record is written open when the first environment is attached, and a gate with no record refuses Egret, the emergency stop included. So a gate from before this version needs `egret_access.restore` once.
+  - _Scalability:_ one record for each gate.
+  - _Maintenance:_ no guess about old gates.
+  - _Cost, us and customers:_ one step once.
+  - _Ease of use:_ a person's stop works without it.
+  - _Security, us and customers:_ a missing record means no access.
+- An environment whose role can no longer be taken keeps the end from finishing.
+  - _Scalability:_ the others are handed back first.
+  - _Maintenance:_ no force option.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the way out is to remove Egret's key or that environment.
+  - _Security, us and customers:_ the end is not said done while a database is not handed back.
+- A second end after a restore runs again, also under the same idempotency key.
+  - _Scalability:_ no special keys.
+  - _Maintenance:_ one exception to the kept answers.
+  - _Cost, us and customers:_ a few calls.
+  - _Ease of use:_ the answer is true for today.
+  - _Security, us and customers:_ a kept answer would say done while the access is open.
+
+**Enrolling a presence key**
+
+- The helper protocol gained two optional things inside version 1: a key may be asked for without its name, and a reply may name its store.
+  - _Scalability:_ both helpers speak it.
+  - _Maintenance:_ one contract and no second road.
+  - _Cost, us and customers:_ none, as no helper was shipped before.
+  - _Ease of use:_ a person types no key id.
+  - _Security, us and customers:_ the store is the helper's word, and the documents say it is no proof.
+- A strict key without a named store is refused by the policy builder, not given a default.
+  - _Scalability:_ the same for every caller.
+  - _Maintenance:_ callers pass one value more.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the refusal names what is missing.
+  - _Security, us and customers:_ a key in software cannot pass as a present person.
+- Deploy asks the helper for the store again and does not read it from the public key file.
+  - _Scalability:_ works on any device.
+  - _Maintenance:_ one question more.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ nothing to type.
+  - _Security, us and customers:_ a file anybody can edit decides nothing.
+- Every folder from the helper up to the root is checked. A sticky shared folder above is accepted, never the helper's own.
+  - _Scalability:_ the same on Mac and Linux.
+  - _Maintenance:_ one walk up the path.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the refusal names the folder.
+  - _Security, us and customers:_ who can rename a folder above could swap the helper.
+- Only a P-256 key is enrolled.
+  - _Scalability:_ one kind on every device.
+  - _Maintenance:_ one verifier.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ both helpers make it.
+  - _Security, us and customers:_ the policy names its keys as P-256, so nothing else can slip in.
+- The sha256 values of released helpers live in one file of the package, empty until a helper is released.
+  - _Scalability:_ one line for each release.
+  - _Maintenance:_ one file.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ doctor says there is none yet.
+  - _Security, us and customers:_ no value is guessed.
+
+**The two presence helpers**
+
+- The Mac helper is two programs on one protocol: the released one knows only the Secure Enclave, the test one only a software key.
+  - _Scalability:_ one protocol for both.
+  - _Maintenance:_ shared code, separate key code.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the same answers in tests and in life.
+  - _Security, us and customers:_ the test key code cannot leak into the release.
+- Making a key is a person's command outside the protocol, and it never replaces a key.
+  - _Scalability:_ one step for each device.
+  - _Maintenance:_ the protocol stays small.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a key cannot be lost by a wrong command.
+  - _Security, us and customers:_ Baori can never be made to throw a key away.
+- Three codes were added: `timed-out`, `bad-request` and `payload-refused`.
+  - _Scalability:_ a reader that does not know a code still refuses.
+  - _Maintenance:_ a short closed list.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ each has its own sentence.
+  - _Security, us and customers:_ an unknown answer is never a yes.
+- The helper gives up after 55 seconds, before Baori stops it at 60.
+  - _Scalability:_ one time for both helpers.
+  - _Maintenance:_ two numbers in one order.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the person gets a real answer.
+  - _Security, us and customers:_ no prompt stays open behind a finished command.
+- The Mac installer is made here without a signature; the signature and the notarisation need the owner's Developer ID.
+  - _Scalability:_ one build for every Mac.
+  - _Maintenance:_ the build runs in CI.
+  - _Cost, us and customers:_ the owner's Apple membership.
+  - _Ease of use:_ not released until it is signed.
+  - _Security, us and customers:_ nobody is asked to trust an unsigned installer.
+- The Linux helper uses PIV slot 9c alone and refuses two connected keys.
+  - _Scalability:_ every PIV key has that slot.
+  - _Maintenance:_ one slot to test.
+  - _Cost, us and customers:_ the customer buys a key.
+  - _Ease of use:_ no choice to make.
+  - _Security, us and customers:_ which key signs is never a guess.
+- The path of the PKCS#11 library comes from one file, and the file, the library and every folder above must be root's and closed to others.
+  - _Scalability:_ any vendor's library.
+  - _Maintenance:_ one file read once.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ one line to write at the set-up.
+  - _Security, us and customers:_ the library sees the PIN.
+- A slot the library does not call hardware is refused, and so is a key whose Yubico touch policy is not always. OpenSC does not tell the policy, and the README says so.
+  - _Scalability:_ the same for every vendor.
+  - _Maintenance:_ two checks.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the refusal says how to make the key.
+  - _Security, us and customers:_ a software token cannot pass for a hardware key.
+- `device-failed` also names the desktop session.
+  - _Scalability:_ one sentence for all causes.
+  - _Maintenance:_ no text of the helper is shown.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the person gets a next step.
+  - _Security, us and customers:_ text from the helper is never shown as Baori's own.
+- A person signs both helpers: the Mac one with the Developer ID, the Linux one with an SSH key named in the repository. CI holds no key and asks for no identity.
+  - _Scalability:_ one signature for each release.
+  - _Maintenance:_ one list of signers, empty for now.
+  - _Cost, us and customers:_ a few minutes for each release.
+  - _Ease of use:_ a draft is published only when every signature is right.
+  - _Security, us and customers:_ the identity right stays with two jobs, as the repository's own guard says.
+- The Linux helper is given out as a program and an install line, with no deb or rpm yet.
+  - _Scalability:_ one form for every distribution.
+  - _Maintenance:_ less to keep.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ one line to paste.
+  - _Security, us and customers:_ its place and its owner are checked at each start.
+
+**Plugins, Homebrew and the marketplace**
+
+- The Codex copy has both shapes, as which one Codex loads is not known here.
+  - _Scalability:_ both kinds of loader.
+  - _Maintenance:_ one build writes both.
+  - _Cost, us and customers:_ a few small files.
+  - _Ease of use:_ it works in either.
+  - _Security, us and customers:_ both are made from the same checked source.
+- Switches are compared in a script.
+  - _Scalability:_ one rule for three switches.
+  - _Maintenance:_ no workflow syntax to trust.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ only `on` turns one on.
+  - _Security, us and customers:_ GitHub compares without case, so "ON" would have turned a job on.
+- By hand the workflow runs dry unless told otherwise.
+  - _Scalability:_ a rehearsal for each release.
+  - _Maintenance:_ one input.
+  - _Cost, us and customers:_ a few free minutes.
+  - _Ease of use:_ a person can look first.
+  - _Security, us and customers:_ a dry run holds no secret and is in no environment.
+- A plugin repository never goes back and never gets a second tree under one tag. Commit and tag go in one push.
+  - _Scalability:_ any number of releases.
+  - _Maintenance:_ one check before the push.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a version always means the same files.
+  - _Security, us and customers:_ a published version cannot be changed unseen.
+- The first marketplace entry is a person's, and the release only moves it.
+  - _Scalability:_ one entry to move.
+  - _Maintenance:_ the script touches Baori's own entry alone.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ it appears when the owner wants it.
+  - _Security, us and customers:_ Baori cannot appear on the shelf before launch.
+- The marketplace job waits for the plugin push, as its entry points at that tag.
+  - _Scalability:_ one order for every release.
+  - _Maintenance:_ one dependency between two jobs.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ nobody installs a version that is not there.
+  - _Security, us and customers:_ the tag exists before it is named.
+- The formula reads the least Node version from the package.
+  - _Scalability:_ follows each release.
+  - _Maintenance:_ the number is written once.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a clear refusal with an older Node.
+  - _Security, us and customers:_ no old Node runs Baori.
+- The Codex marketplace entry uses the source "url" with the tag as its reference. Not tried in Codex.
+  - _Scalability:_ the same for each release.
+  - _Maintenance:_ one line.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ to be tried by a person.
+  - _Security, us and customers:_ it names an exact tag.
+
+**Making classes, connectors, skills and packages**
+
+- A skill is read from the agent's module folder, with no fallback.
+  - _Scalability:_ each module holds its own.
+  - _Maintenance:_ the same rule as prompts.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the file stands beside the prompts.
+  - _Security, us and customers:_ one place to look, so no other file is picked up.
+- The version of a skill stands under `metadata` in its head, in quotes.
+  - _Scalability:_ follows the open format.
+  - _Maintenance:_ no field of our own.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ other tools read the same file.
+  - _Security, us and customers:_ a build takes the exact version or stops.
+- A named skill is checked in every build. A project that names a skill without a file no longer builds.
+  - _Scalability:_ found before any deploy.
+  - _Maintenance:_ one check.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the refusal names the file.
+  - _Security, us and customers:_ text nobody reviewed cannot be missing in silence.
+- `make:agent` writes a first step too, and its risk starts at high.
+  - _Scalability:_ every agent builds as written.
+  - _Maintenance:_ one template.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ it runs at once.
+  - _Security, us and customers:_ the careful level is the default.
+- `make:step` writes a code step. An AI step has no make command of its own.
+  - _Scalability:_ one command, one kind.
+  - _Maintenance:_ one template.
+  - _Cost, us and customers:_ no tokens by accident.
+  - _Ease of use:_ a person adds a prompt when they need one.
+  - _Security, us and customers:_ nothing reaches a model unasked.
+- `make:package` writes JavaScript with types beside it, as Node loads no TypeScript from a package.
+  - _Scalability:_ works in every project.
+  - _Maintenance:_ no build step.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ it can be used as written.
+  - _Security, us and customers:_ no code runs at install.
+- `make:channel` and `make:package` run in any folder; the other commands need a project.
+  - _Scalability:_ packages stand on their own.
+  - _Maintenance:_ one rule, as `make:connector` had.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ no project is needed for a package.
+  - _Security, us and customers:_ nothing is written outside the folder named.
+- Templates are kept as `.stub` files, and Baori's own versions are words in the package templates.
+  - _Scalability:_ one set for each project.
+  - _Maintenance:_ a kept template does not pin an old Baori.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ edit one file and it is used.
+  - _Security, us and customers:_ neither the compiler nor the linter reads them as code.
+- `make:connector --from` and `--mcp` use a template only for the files they do not work out.
+  - _Scalability:_ any description or server.
+  - _Maintenance:_ one rule.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ what is worked out is never older than its source.
+  - _Security, us and customers:_ the derived rights cannot be edited by a template.
+- A link out of the project is refused for each command that writes into one.
+  - _Scalability:_ one check for all.
+  - _Maintenance:_ one helper.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the refusal names the path.
+  - _Security, us and customers:_ no command writes outside the project.
+
+**Scores of agents**
+
+- Eval cases stand in `evals/<agent>/` at the root, committed, beside one `evals/scores.json`.
+  - _Scalability:_ cases grow with the project.
+  - _Maintenance:_ one place.
+  - _Cost, us and customers:_ CI needs no model spend.
+  - _Ease of use:_ cases are reviewed like code.
+  - _Security, us and customers:_ they do not ship in the image, and CI holds no model key.
+- An eval case has the form of a case file without its stamps.
+  - _Scalability:_ one schema for all cases.
+  - _Maintenance:_ one safe reader.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a person writes four fields.
+  - _Security, us and customers:_ the same limits hold for both.
+- A score is tied to a digest of the plan, the models, the prompts and the cases. Limit: a change inside the code of a step is not seen, so the documents say to measure again.
+  - _Scalability:_ one digest for each agent.
+  - _Maintenance:_ nothing to invalidate by hand.
+  - _Cost, us and customers:_ a new score only when something changed.
+  - _Ease of use:_ another digest reads "not measured".
+  - _Security, us and customers:_ an old score cannot carry a new agent.
+- The score to compare costs with is the last one its cost did not stop.
+  - _Scalability:_ one number kept.
+  - _Maintenance:_ one rule.
+  - _Cost, us and customers:_ a dear version is not made normal by measuring twice.
+  - _Ease of use:_ the person sees both numbers.
+  - _Security, us and customers:_ the gate cannot be worn down.
+- `--live` says the most it can spend and asks; an agent with no run budget is refused.
+  - _Scalability:_ the same for one case or many.
+  - _Maintenance:_ one question.
+  - _Cost, us and customers:_ the spend is capped.
+  - _Ease of use:_ `--yes` is for where no terminal is.
+  - _Security, us and customers:_ nobody spends money without a yes.
+- On fakes a case runs once and gives no score.
+  - _Scalability:_ fast at any size.
+  - _Maintenance:_ one rule.
+  - _Cost, us and customers:_ no tokens.
+  - _Ease of use:_ no number that means nothing.
+  - _Security, us and customers:_ a score is never made of fakes.
+- The release receipt says `inconclusive` for evals while an agent has no measured score.
+  - _Scalability:_ the word is there already.
+  - _Maintenance:_ no contract change.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a first release needs no key.
+  - _Security, us and customers:_ nothing is called passed that was not measured.
+- `eval:capture` cleans by the plan's data classes first, then by the detectors, and says that names in free text need a person.
+  - _Scalability:_ any number of cases.
+  - _Maintenance:_ the detectors that are there.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the command says what to check.
+  - _Security, us and customers:_ known personal values are also looked for in every other text.
+- The guard of `baori test` and of the gate gets its own ways in, one route for each agent.
+  - _Scalability:_ every agent can be tested.
+  - _Maintenance:_ one place.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ agents that only a schedule or a webhook starts are tested too.
+  - _Security, us and customers:_ a case that expects a refusal no longer passes without a run.
+- `--live` in a project whose agents ask no model starts no model and scores the code.
+  - _Scalability:_ works for every project.
+  - _Maintenance:_ one branch.
+  - _Cost, us and customers:_ no spend.
+  - _Ease of use:_ no key is asked for.
+  - _Security, us and customers:_ no key is read that is not needed.
+- Two refusals say `--live` and no longer `baori dev --live`.
+  - _Scalability:_ one sentence for two commands.
+  - _Maintenance:_ one text.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ it names the flag the person typed.
+  - _Security, us and customers:_ the refusal itself is the same.
+
+**Saying that this is an AI agent**
+
+- One reading of the plan decides it: the build settles on, off and the words, and the guard reads only that.
+  - _Scalability:_ no lookup while running.
+  - _Maintenance:_ one sentence source.
+  - _Cost, us and customers:_ no model tokens.
+  - _Ease of use:_ on with no setup.
+  - _Security, us and customers:_ the text sits in the signed plan.
+- A connector package says where its words are. A write that addresses people and does not say so is named by the build in one line.
+  - _Scalability:_ each package says it once.
+  - _Maintenance:_ no guessing by field names.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the developer reads which writes to check.
+  - _Security, us and customers:_ a message without the sentence is not silent.
+- Every language is said, in order, as no code can tell which one a person reads.
+  - _Scalability:_ any number of languages.
+  - _Maintenance:_ a list and no detector.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ each reader finds their own.
+  - _Security, us and customers:_ nobody is left without the sentence.
+- First contact is proved by runs and not by a list. When it cannot be proved the sentence is said again.
+  - _Scalability:_ two small records for each conversation, 30 days.
+  - _Maintenance:_ the repeat store that is there.
+  - _Cost, us and customers:_ small.
+  - _Ease of use:_ at worst it is read twice.
+  - _Security, us and customers:_ no register of people is kept.
+- What a person approved settles it: the sentence goes in when the input is mapped, and a change that takes it out is refused.
+  - _Scalability:_ the same for every channel.
+  - _Maintenance:_ one place adds it.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the approver sees what is sent.
+  - _Security, us and customers:_ the bytes sent are the bytes approved.
+- A notify line carries none, as it goes to the project's own staff.
+  - _Scalability:_ one rule.
+  - _Maintenance:_ nothing to add.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ staff are not told at each line.
+  - _Security, us and customers:_ if a project tells customers that way, that needs a new ruling.
+- `interactsWithPeople: false` with `aiDisclosure: true` stays off.
+  - _Scalability:_ one order of two settings.
+  - _Maintenance:_ one rule.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the plainer line wins.
+  - _Security, us and customers:_ the build prints what it settled.
+
+**The environment of a release**
+
+- The branch first, a tag only when the checkout is on no branch. A CI that checks out a commit and no branch names `--env`.
+  - _Scalability:_ the same on every CI.
+  - _Maintenance:_ one rule in one sentence.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the release says which it chose and why.
+  - _Security, us and customers:_ no value a job can set is trusted.
+- A clash refuses every branch in it, branches only at the origin too.
+  - _Scalability:_ any number of branches.
+  - _Maintenance:_ one rule.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the refusal names both.
+  - _Security, us and customers:_ none takes the environment of another.
+- With no environments file nothing changes.
+  - _Scalability:_ old projects go on.
+  - _Maintenance:_ no migration.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ nothing to do.
+  - _Security, us and customers:_ the strict signature for production stays.
+- An environment the file lists takes its reach from the file in the first policy; one it does not list reaches nobody.
+  - _Scalability:_ one file for all environments.
+  - _Maintenance:_ one source.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the limits a person wrote are the ones signed.
+  - _Security, us and customers:_ a person's touch signs it either way.
+- The only environment of a file with production rules is no longer the default of a branch.
+  - _Scalability:_ holds for one environment or ten.
+  - _Maintenance:_ the first rule of the design wins.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the refusal says to name it.
+  - _Security, us and customers:_ no branch leads to production by itself.
+
+**A run database that is waking**
+
+- The door asks whether the database is awake after it admits a caller and before it records anything.
+  - _Scalability:_ one trivial read for each quiet time, shared by every call after it.
+  - _Maintenance:_ one check at the doors.
+  - _Cost, us and customers:_ no call while the database is busy.
+  - _Ease of use:_ the answer says nothing was started.
+  - _Security, us and customers:_ a wrong key never wakes the database, and a retry records nothing twice.
+- After 24 seconds the answer is 503 `database-waking` with `Retry-After: 10`, and the time spent waking counts against the time a caller asked to wait.
+  - _Scalability:_ no caller holds a door for longer.
+  - _Maintenance:_ one clock.
+  - _Cost, us and customers:_ no long open calls.
+  - _Ease of use:_ a named answer in place of a time-out.
+  - _Security, us and customers:_ the answer says nothing of the store.
+- Pause, Stop, Emergency stop, the agent list, workers and reload never wait for the database.
+  - _Scalability:_ they work in every state.
+  - _Maintenance:_ one short list of doors.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a stop is never held up.
+  - _Security, us and customers:_ control stays when the store does not answer.
+- A guard that starts while the database is paused still waits up to 60 seconds with no door open. Not solved here.
+  - _Scalability:_ one cold start in a quiet time.
+  - _Maintenance:_ solving it changes how every part of the guard is wired.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a caller waits without the named answer.
+  - _Security, us and customers:_ no door opens before its checks can run.
+- The memory key ring reads the guard's clock, as the key schedule does.
+  - _Scalability:_ one clock in every copy.
+  - _Maintenance:_ one source of time.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a test can move it.
+  - _Security, us and customers:_ a rotated key takes effect when the schedule says so.
+
+**Correcting what is remembered**
+
+- A signed-in person gets the right by a mark of its own, `personalData: true`, and operator never implies it.
+  - _Scalability:_ the same file and lookup as operator.
+  - _Maintenance:_ one place names people.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ one word in the config.
+  - _Security, us and customers:_ with no fresh confirmation in place nobody has it.
+- A correction from the console names the text the person read, and one that is out of date changes nothing.
+  - _Scalability:_ two people at once cannot cross.
+  - _Maintenance:_ one optional field.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the newer text is shown and the typed one is kept.
+  - _Security, us and customers:_ nobody overwrites what they did not see.
+- Showing asks for a fresh confirmation as well as correcting.
+  - _Scalability:_ one rule for each reading of a person's data.
+  - _Maintenance:_ as the guard had it.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a person confirms twice.
+  - _Security, us and customers:_ a console left open shows nothing.
+
+**The checks in CI**
+
+- Node counts the merged coverage itself, from the raw files of all slices.
+  - _Scalability:_ slices grow freely.
+  - _Maintenance:_ no counting code of ours.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ one floor in one file.
+  - _Security, us and customers:_ the numbers are Node's own, so nothing hides. Rejected: our own merge.
+- A half written coverage file is left out and named, unless it names a source no readable file holds; then the run fails.
+  - _Scalability:_ slices may grow.
+  - _Maintenance:_ one rule.
+  - _Cost, us and customers:_ no rerun of a whole suite.
+  - _Ease of use:_ the output names the file.
+  - _Security, us and customers:_ a file that lost its only count does not pass unseen where a floor for each file is set.
+- Slices: tooling 10, framework 3, view 2, the rest of the Docker proofs 6, Go race 2. The guard's own package is dealt in two parts.
+  - _Scalability:_ one number for each suite.
+  - _Maintenance:_ dealt by measured time.
+  - _Cost, us and customers:_ more set-up minutes for us, none for customers.
+  - _Ease of use:_ an answer in about 8 minutes.
+  - _Security, us and customers:_ every test runs in exactly one slice.
+- The release workflow keeps its 8 tooling and 4 framework slices.
+  - _Scalability:_ works with the new weights.
+  - _Maintenance:_ no change to the release road.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ nothing to learn.
+  - _Security, us and customers:_ the release road is not touched for speed.
+
+**Proofs, lists of parts and the sandbox account**
+
+- The lists of what is in each program reach the GitHub release from npm, not from a build artifact.
+  - _Scalability:_ one more row for each platform.
+  - _Maintenance:_ one script step.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the files sit beside the notes.
+  - _Security, us and customers:_ no new right, and the list comes from the package with provenance.
+- The build jobs give the sha256 of the lists too.
+  - _Scalability:_ two digests for each program.
+  - _Maintenance:_ the same check as for the programs.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a wrong list stops the release.
+  - _Security, us and customers:_ a list changed between build and pack is found.
+- The x86_64 record of spike S14 is an artifact a person commits.
+  - _Scalability:_ one record for each machine.
+  - _Maintenance:_ a real run is the only writer.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ one file to copy.
+  - _Security, us and customers:_ the job keeps its read right only.
+- An AWS measure with no account says by name that it is off and returns.
+  - _Scalability:_ the same for each measure.
+  - _Maintenance:_ no exception to a rule.
+  - _Cost, us and customers:_ no cloud spend by accident.
+  - _Ease of use:_ the log names the setting.
+  - _Security, us and customers:_ a test that did not run is not called skipped or passed.
+- The policy of the sandbox harness grew by four rights, on `baori-` names alone.
+  - _Scalability:_ one policy for all measures.
+  - _Maintenance:_ one file.
+  - _Cost, us and customers:_ none for customers.
+  - _Ease of use:_ the owner runs the set-up again once.
+  - _Security, us and customers:_ the customer's own policy did not change.
+
+**Approval emails and failed steps**
+
+- An approver's email address has a field of its own, and nobody is ever looked up by it. Two people with one address are refused.
+  - _Scalability:_ one address for each mail connection.
+  - _Maintenance:_ one schema field.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ one line beside the Slack name.
+  - _Security, us and customers:_ only the sealed link says who answers.
+- Approval emails need a live guard, `BAORI_MAIL_LINK_KEY` and a mail connection the approval names. Without one the message stays in the outbox.
+  - _Scalability:_ on for each approval that names it.
+  - _Maintenance:_ one condition.
+  - _Cost, us and customers:_ no mail sent by surprise.
+  - _Ease of use:_ a project that wrote `email: true` sees no change.
+  - _Security, us and customers:_ no link without its key.
+- The emails go through the guard's own mail tool, behind the reach check of a test environment.
+  - _Scalability:_ one road for all mail.
+  - _Maintenance:_ no second mail client.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the connection that is there.
+  - _Security, us and customers:_ a test environment mails nobody outside its reach.
+- A link for a high-risk approval is bound to the approver's one sign-in subject. With none or several the console is the place to answer.
+  - _Scalability:_ the same for each approver.
+  - _Maintenance:_ one check.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the mail says where to answer.
+  - _Security, us and customers:_ the guard never guesses who a person is.
+- The saved result of a failed step says that its team was told. Limit: a crash between the message and that mark can tell a team twice, never not at all.
+  - _Scalability:_ a resume and a branch read again tell nobody twice.
+  - _Maintenance:_ one field.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ one message for one failure.
+  - _Security, us and customers:_ the message names no error, as an error may hold what the run read.
+- `reason` on the end of a run is said only when the line is about what happened.
+  - _Scalability:_ one optional field.
+  - _Maintenance:_ one rule.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the outcome says why.
+  - _Security, us and customers:_ a declined approval is not given a reason nobody wrote.
+- `baori build` uses the refusal a release already had for a tracked real case.
+  - _Scalability:_ three commands.
+  - _Maintenance:_ one rule and one sentence.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ it is found at the first build.
+  - _Security, us and customers:_ real customer data is found before it is pushed again.
+- The loop agent is a second agent of the lead follow-up example.
+  - _Scalability:_ no new project to keep.
+  - _Maintenance:_ no workspace, lock entry or image.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ it stands beside a flow people know.
+  - _Security, us and customers:_ each result is kept under the lead's id, never the address.
+
+### Earlier suites
+
+**Earlier suites edited (logged under NFR-8)**
+
+By part of the work. Each change stands in the commit that needed it, and a title is kept unless the line says otherwise. The entry above on the parked run holds the rest of that part.
+
+- **Trackers, readmes and the first small fixes:** `bundle-trackers.test.ts` (stale rows), `front-door.test.ts`, `band.test.ts`, `release-ci-locks-required.test.ts`, `northstar.test.ts`, `docs-bundle.test.ts`, `debt-records-acceptance.test.ts`, `case-erase.test.ts` and `erase-subject.test.ts` (the text on held test messages), `docker-pass-doctor.test.ts`, `docker-pass-build-checks.test.ts` and `docker-pass-dev.test.ts` (the sentence of a wrong account, the approver in dev's example), `store-restart-dev-acceptance.test.ts`, and `main_test.go` of deploy (an estimate makes no location).
+- **The guard's findings:** `sync_pages_test.go` (the source now holds the page it deletes), `tasks_test.go`, `run_list_test.go`, `runs_test.go`.
+- **Done writes:** the refund streams `total-40.json`, `total-140.json` and `total-1200.json` (operation ids are now made of run and path, and the approval ids are counted after them).
+- **The environment id and its owner:** `driver_test.go` (the environment has four more fields, and there is one more type), `drivertest_test.go` (ten checks, was six), the fakes of AWS, Google Cloud, DigitalOcean and the deploy command (`fakeaws_test.go`, `gcpfake_test.go`, `clouds_test.go`: tags, labels and list routes).
+- **The gate's deploy:** `handler_routes_test.go`, `egret-unblock-contract.test.ts` and `unblock_success_e2e_test.go` (they pinned a secrets path that was wrong), `egret-asks-seam.test.ts` (the gate's codes), `restart_test.go` and `road_e2e_test.go` (one more argument), `repeat_test.go` (it pinned `desired-old-sequence`, now `desired-other-location`), `ef-refusal-cases.ts`.
+- **The contract:** `check.test.ts`, `phase-h-schemas.test.ts`, `closed.test.ts`, `schema-version-guard.test.ts`, `settings-schemas.test.ts` (counts), `c9-kit.test.ts` (14 cases, was 12), `c11-road-schemas.test.ts` and `ef-road-seams.test.ts` (one code more each), `examples.test.ts`, `dsse_test.go`, `conformance_test.go` (one test split in two), `contract_test.go`, `events_test.go`, `seams_test.go` and `unblock_routes_test.go` (the reader takes POST too).
+- **Loops and slices:** `slice_test.go` (two calls moved to a new method), `boot_test.go` and `pass_test.go` (the guard's flags gained `--slice-policy`).
+- **The budget answers:** `needs-items.test.ts` (one sentence), `page-stream.test.ts`, `page-two-plays.test.ts`, `reduce-cases.test.ts` and `story-frames.test.ts` (a free-text reason became a code and a sentence), `page-presenter.test.ts`, `console-pane.test.ts`, `run-rows.test.ts` and `run-history.test.ts`, and the fixture plan `refund-approval.json` (the changeable approval comes first).
+- **The emergency stop, sleep and wake:** `methods_test.go` (it pinned a cap of 0, now the console's 10), `lambdart_internal_test.go` (the client follows no redirect), `fakeservices_test.go`, `harness_test.go`, `policy_test.go` (one more right is kept off every resource), `rds_test.go`, `attach_environment_test.go`, `stop_doors_test.go`, `operations_rig_test.go`, and the view's tests of the Emergency stop card. The three AC-93 and AC-94 tests of `wake_database_test.go` run on a clock that stands still.
+- **Pins, removal and the limit:** `event_test.go`, `control_test.go`, `failures_test.go`, `rollback_to_test.go`, `stop_rig_test.go`, `estimate_internal_test.go` (moved), `remove_test.go` (the target that cannot remove is Azure now, as AWS can), `connector_test.go`, `retention_test.go`, `deploy_test.go`, `park_event_test.go` (a fourth place that parks), `control_event_test.go` (a pull), `operations_state_test.go` (the record tests sign as a person), `driver-capability-docs.test.ts`, `fill_test.go`, `compiled_test.go` and `table_test.go`.
+- **The presence helpers:** `exports.test.ts`, `policy-build.test.ts`, `policy-ci-identities.test.ts`, `signer-strict-key.test.ts`, `signer-support.ts` (a strict key names its store), `signer-presence-helper.test.ts` (no key has its own code), `signer-presence-installed.test.ts`, `first-policy-support.ts`, `cli-deploy-setup.test.ts`, `seams-errors.test.ts`, `egret-chain-error-cases.ts`, `errors.test.ts`, `cli-units.test.ts` (the list of commands).
+- **Plugins and commands:** `plugin-build-real-paqad.test.ts` (it reads the version from the pin), `cli-error-cases.ts`, `model-error-cases.ts`, `presence-error-cases.ts` and `cli-ship-deploy-edges.test.ts` (it looks for the whole flag, as `--images` holds `--image`).
+- **Evals, the AI sentence and the release environment:** `egret-chain-e2e.test.ts` (the receipt lists evals), `dev-command-branches.test.ts`, `cli-make-more.test.ts`, `make-error-cases.ts`, `release-error-cases.ts`, `approval-defaults.test.ts`, `cli-build.test.ts`, `compile.test.ts`, `kit.ts`, `support.ts`, `desk-support.ts` and `record-support.ts` (the build says notices on its error stream), `grant-error-cases.ts`, the golden plans of the refund and of `no-module.json`, and `cli-ship-deploy-release-targets.test.ts` (one more flag).
+- **Personal data and the waking database:** `cli-subject.test.ts`, `cli-subject-correct.test.ts` and `personal-data-e2e.test.ts` (the refusal names the marked person), `waking_door_test.go`, `acceptance-11-4.test.ts` (number 21 names the new proofs), `walk.test.ts` (it finds the notice by its data attribute).
+- **CI slices and gates:** `dockerproofs-build-order.test.ts`, `workflow-guard.test.ts`, `checks-shards.test.ts` (the shard lists), `test-run.test.ts` (one title: a half written file is judged on the others and the suite is not run again), `cli-projects.ts`, `memory-knowledge-gates-acceptance.test.ts`, `native-ts-coverage.test.ts`, `homebrew-formula.test.ts`, `approved_test.go` and `replay_test.go`.
+- **The last five before this entry:** `contract-pack-workflow.test.ts` (the job that publishes the presence helpers, pinned to its exact shape), `l7-branch-acceptance.test.ts` (the renamed title of the budget card), `support-triage-acceptance.test.ts` (it names the skill file the agent now needs), `budget-card.test.ts`, `resume_version_test.go`, `sandbox_test.go` (a constant), `runtime-packages.test.ts` and `npm-release-programs.test.ts` (the stand-in lists), `release-kit.ts`.
+- **While the documents were written:** `phase-h-docs.test.ts` gains three tests, and `egret-asks-progress.test.ts` gains tests.
+- **Also changed, and not named when it was done.** A comparison of the branch with `main` found these too; the commit of each says why: `agent_image_test.go`, `attempts_test.go`, `aws-sandbox-workflow.test.ts`, `broken_test.go`, `checks-runner.test.ts`, `cli-build-acceptance.test.ts`, `cli-deploy-aws-args.test.ts`, `cli-dev-acceptance.test.ts`, `cli-dev-live.test.ts`, `cli-support.ts`, `cliargs_test.go`, `compile-approvers-branches.test.ts`, `console_port_test.go`, `controls_doors_test.go`, `correct_faults_test.go`, `create-example.test.ts`, `delivery_test.go`, `desired_test.go`, `dockerproofs-rounds.test.ts`, `drivercommon_test.go`, `egret_asks_wiring_test.go`, `email-tools.json`, `export_test.go`, `fake_data_test.go`, `fake_routes_test.go`, `fakes.ts`, `fd03-approval-fixture.test.ts`, `first-party-tools.json`, `frontdoor_test.go`, `gate_test.go`, `github-tools.json`, `google-workspace-tools.json`, `guard-runners.ts`, `handler_test.go`, `helpers_test.go`, `image_flags_test.go`, `installed-runtime.ts`, `lambda_test.go`, `lambdart_test.go`, `lead-follow-up-play.test.ts`, `loop_test.go`, `microsoft-365-tools.json`, `personal-data-acceptance.test.ts`, `proxied_test.go`, `pull_test.go`, `read_test.go`, `restore_test.go`, `road_routes_test.go`, `rollback-kept-branches.test.ts`, `runend_test.go`, `shared_test.go`, `telegram-tools.json`, `test-flags.ts`, `twilio-tools.json`, `twilio-tools.test.ts`, `unblock_enrol_wired_test.go`, `unblock_road_routes_e2e_test.go`, `unblock_success_views_e2e_test.go`, `watch_test.go`, `whatsapp-tools.json`, `whatsapp-tools.test.ts`, `worker-acceptance.test.ts`, `zendesk-tools.json`.
