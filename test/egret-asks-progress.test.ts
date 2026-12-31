@@ -75,7 +75,6 @@ void test('AC-153: every open item is in the tracker and is not ticked, and the 
     'The test plan with a real coding agent',
     'S14 on x86_64',
     'S2, the five template runs',
-    'Every CI job within 8 minutes',
     'The dependency pull requests 153 and 154',
     'One real AWS install',
     'The security wording',
@@ -93,6 +92,14 @@ void test('AC-153: every open item is in the tracker and is not ticked, and the 
     'live mode',
   ])
     assert.ok(gaps.includes(gap), gap)
+})
+
+void test('AC-153: the time of the CI jobs is ticked and names the run that proved it', () => {
+  const lines = launch
+    .split('\n')
+    .filter((line) => /^- \[.\] Every CI job within 8 minutes/u.test(line))
+  assert.equal(lines.length, 1)
+  assert.match(lines[0] ?? '', /^- \[x\] .*Checks run \d+ .*passed in full/u)
 })
 
 void test('AC-153: each line of the owner says what it needs, and item 11 stays unticked', () => {

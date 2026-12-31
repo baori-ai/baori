@@ -5771,3 +5771,5 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Cost, us and customers:_ one short job more and four slices fewer. At most about 460 MB for one day for each run, free on a public repository.
   - _Ease of use:_ a slice says how long each file took. A run on a laptop is as it was.
   - _Security, us and customers:_ the job reads the code and holds no secret. The slices take only what their own run made, and nothing that is published is built from it.
+
+**Earlier suite edited once every CI job ended within eight minutes:** `egret-asks-progress.test.ts` (the item left the list of open ones, and a new test holds it ticked with its run).
