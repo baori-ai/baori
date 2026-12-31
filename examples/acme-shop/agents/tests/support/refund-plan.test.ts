@@ -48,6 +48,7 @@ void test('the inlined fraud check equals the one compiled alone', async () => {
   assert.deepEqual(manifest, {
     job: "Score how likely a refund is to be fraud, from the customer's recent refunds.",
     owner: { team: 'support' },
+    disclosure: { on: true, sentence: 'This is an AI agent, not a person.' },
   })
   assert.equal(inline.plan.module, undefined)
   assert.ok(!('module' in inline.plan))
