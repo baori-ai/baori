@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"slices"
@@ -166,9 +167,11 @@ func (b budgetRequest) one() bool {
 	return given == 1 && b.By != ""
 }
 
-// budgetAnswered is what a budget answer gives back.
+// budgetAnswered is what a budget answer gives back: the status the run has now, and stopped only when it did stop. A
+// stop leaves a run parked while one of its writes was sent with no answer.
 type budgetAnswered struct {
 	RunID     string `json:"runId"`
+	Status    string `json:"status"`
 	Stopped   bool   `json:"stopped"`
 	Finishing bool   `json:"finishing"`
 }
@@ -196,8 +199,13 @@ func (s *Server) answerBudget(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, r, err)
 		return
 	}
+	run, _, err := s.options.Store.LoadRun(r.PathValue("id"))
+	if err != nil {
+		s.writeError(w, r, fmt.Errorf("the answer was taken, but its run cannot be read now: %w", err))
+		return
+	}
 	writeJSON(w, http.StatusOK, budgetAnswered{
-		RunID: r.PathValue("id"), Stopped: req.Stop, Finishing: req.Finish,
+		RunID: run.ID, Status: run.Status, Stopped: run.Status == store.RunStopped && req.Stop, Finishing: req.Finish,
 	})
 }
 

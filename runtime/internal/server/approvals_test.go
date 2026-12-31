@@ -151,7 +151,8 @@ func asJSON(t *testing.T, value any) []byte {
 const parkedPlan = `{"plan":1,"agent":"refund","version":"1.0.0",` +
 	`"budget":{"run":{"money":{"amount":2,"currency":"EUR"}},` +
 	`"park":{"most":{"money":{"amount":10,"currency":"EUR"}},"wait":"1h"}},` +
-	`"steps":[{"id":"judge","kind":"code"},{"id":"after","kind":"code"}]}`
+	`"steps":[{"id":"judge","kind":"code"},{"id":"after","kind":"code"},` +
+	`{"id":"pay","kind":"tool","tool":"write-a","access":"write"}]}`
 
 // seedParked keeps a run that waits at its budget on its first step, and gives the path its budget answers go to.
 func (s *site) seedParked(id string) string {
@@ -218,6 +219,27 @@ func TestAC65ABudgetAnswerIsOneOfRaiseFinishAndStop(t *testing.T) {
 	s.engine.Wait()
 	expect(t, "the run after the finish", s.engineStatus("run_parked"), store.RunStopped)
 	expect(t, "steps started after it", len(s.stub.CallsTo(workertest.EndpointExecute, "after")), 0)
+}
+
+// A stop that finds a sent write with no answer says that the run waits for a word on it, and not that it stopped.
+//
+// @obligation AC-31 AC-65
+func TestAC31AStopThatWaitsForAnOpenWriteDoesNotSayStopped(t *testing.T) {
+	s := newSite(t)
+	ended := s.expectStatus(http.MethodPost, s.seedParked("run_clear"), stopBody, http.StatusOK)
+	expect(t, "the stop with nothing open", strings.TrimSpace(ended),
+		`{"runId":"run_clear","status":"stopped","stopped":true,"finishing":false}`)
+	path := s.seedParked("run_open")
+	op := store.Operation{
+		ID: "op_open", RunID: "run_open", Path: "pay", Attempt: 1, Tool: "write-a", Status: store.OpSent,
+	}
+	if err := s.store.CreateOperation(op); err != nil {
+		t.Fatal(err)
+	}
+	waits := s.expectStatus(http.MethodPost, path, stopBody, http.StatusOK)
+	expect(t, "the stop with a write open", strings.TrimSpace(waits),
+		`{"runId":"run_open","status":"parked","stopped":false,"finishing":false}`)
+	expect(t, "the run", s.engineStatus("run_open"), store.RunParked)
 }
 
 // @obligation AC-65
