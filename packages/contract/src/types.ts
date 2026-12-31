@@ -2425,6 +2425,19 @@ export interface Says {
     | [string, string, string]
     | [string, string, string, string]
     | [string, string, string, string, string]
+  /**
+   * When the write reaches a person outside: the input field that says so and the value it then holds. A write that holds another value, or none, is a private one: it carries no disclosure and proves none. Without it every such write reaches a person.
+   */
+  when?: {
+    /**
+     * The input field with the public or private switch, by its dotted path through objects.
+     */
+    field: string
+    /**
+     * The value that sends it to the person.
+     */
+    equals: boolean | string
+  }
 }
 
 /**

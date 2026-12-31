@@ -111,19 +111,23 @@ func (t Teller) Shown(top *plan.Plan, path string, shows, input map[string]any) 
 	return shown
 }
 
-// Dropped refuses a person's change that takes the sentence out of a message they were asked to approve.
+// Dropped refuses a person's change that takes the sentence out of a message they were asked to approve, or that sends
+// a private note to a person without it. A message they make private needs none.
 func (t Teller) Dropped(top *plan.Plan, approval store.Approval, change map[string]any) error {
 	sentence := Sentence(top)
 	tool, _ := t.toolAt(top, approval.Binds)
-	before, ok := messageOf(tool, approval.Proposed, sentence)
-	if !ok || !before.told() || len(change) == 0 {
+	if tool.Says == nil || sentence == "" || len(change) == 0 {
 		return nil
 	}
-	after, ok := messageOf(tool, bind.Apply(approval.Proposed, change), sentence)
-	if ok && after.told() {
+	final := bind.Apply(approval.Proposed, change)
+	before, wasMessage := messageOf(tool, approval.Proposed, sentence)
+	after, isMessage := messageOf(tool, final, sentence)
+	untold := wasMessage && !before.told()
+	private := !reaches(tool.Says, final)
+	if untold || private || (isMessage && after.told()) {
 		return nil
 	}
-	return fmt.Errorf("%w: %s must keep starting with %q", store.ErrNotChangeable, tool.Says.Field, sentence)
+	return fmt.Errorf("%w: %s must start with %q", store.ErrNotChangeable, tool.Says.Field, sentence)
 }
 
 // Sent keeps this run as the proof of its conversation once a message that opens with the sentence went out.

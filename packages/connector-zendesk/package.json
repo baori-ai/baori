@@ -235,7 +235,11 @@
           "field": "ticket.comment.body",
           "within": [
             "ticket_id"
-          ]
+          ],
+          "when": {
+            "field": "ticket.comment.public",
+            "equals": true
+          }
         }
       },
       "get-ticket": {

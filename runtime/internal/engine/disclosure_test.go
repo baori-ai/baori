@@ -289,3 +289,24 @@ func TestAC135AnApproverMayRewordTheMessageButNotTakeTheSentenceOut(t *testing.T
 		expect(t, "the words sent", asText(t, wordsSent(b, sayFirst, c.Field)), asText(t, []string{reworded}))
 	})
 }
+
+func TestAC132APrivateNoteHoldsNoSentenceAndTheFirstReplyTheCustomerReadsDoes(t *testing.T) {
+	inBubble(t, func(b *bench) {
+		const unmarked, noted = "unmarked", "th_noted"
+		c := aiChannels(t)[6]
+		onChannelEngine(b, c)
+		b.stub.On(unmarked, mapsTo(commentOf(35436, aiHello)))
+		b.stub.On(sayFirst, mapsTo(commentOf(35436, aiHello, false)))
+		b.stub.On(sayNext, mapsTo(commentOf(35436, aiHello, true)))
+		text := aiPlan(c, aiOn, aiStep(unmarked, c), aiStep(sayFirst, c), aiStep(sayNext, c))
+		for range 2 {
+			expect(t, "status", b.status(b.talk(text, aiThread)), store.RunCompleted)
+		}
+		b.talk(aiPlan(c, aiOn, aiStep(sayFirst, c)), noted)
+		b.talk(aiPlan(c, aiOn, aiStep(sayNext, c)), noted)
+		opened := aiSentence + "\n\n" + aiHello
+		expect(t, "notes", asText(t, wordsSent(b, sayFirst, c.Field)), asText(t, []string{aiHello, aiHello, aiHello}))
+		expect(t, "unmarked notes", asText(t, wordsSent(b, unmarked, c.Field)), asText(t, []string{aiHello, aiHello}))
+		expect(t, "replies", asText(t, wordsSent(b, sayNext, c.Field)), asText(t, []string{opened, aiHello, opened}))
+	})
+}

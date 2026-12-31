@@ -63,6 +63,14 @@ type Says struct {
 	Field  string   `json:"field"`
 	Markup string   `json:"markup,omitempty"`
 	Within []string `json:"within,omitempty"`
+	// When says which of its writes reach a person outside; nil is every one.
+	When *SaysWhen `json:"when,omitempty"`
+}
+
+// SaysWhen is the input field with a write's public or private switch and the value that sends it to the person.
+type SaysWhen struct {
+	Field  string `json:"field"`
+	Equals any    `json:"equals"`
 }
 
 // Pages names the fields of a paged read tool (section 7, B11): the input field the bookmark is sent in, the output

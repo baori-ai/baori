@@ -27,7 +27,8 @@
         "replyTo": "replyTo",
         "guests.email": "invitees"
       },
-      "sender": { "signedIn": true }
+      "sender": { "signedIn": true },
+      "says": { "field": "body", "when": { "field": "visibility", "equals": "public" } }
     }
   }
 }

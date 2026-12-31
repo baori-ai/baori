@@ -51,11 +51,11 @@ type message struct {
 	sentence string
 }
 
-// messageOf reads the message of a write, and tells whether it is one: its tool says where its words are and the input
-// holds text there.
+// messageOf reads the message of a write, and tells whether it is one: its tool says where its words are, the input
+// holds text there and the write reaches a person outside.
 func messageOf(tool connections.Tool, input any, sentence string) (message, bool) {
 	object, isObject := input.(map[string]any)
-	if tool.Says == nil || !isObject || sentence == "" {
+	if tool.Says == nil || !isObject || sentence == "" || !reaches(tool.Says, object) {
 		return message{}, false
 	}
 	held, _ := bind.At(object, tool.Says.Field)
@@ -64,6 +64,16 @@ func messageOf(tool connections.Tool, input any, sentence string) (message, bool
 		return message{}, false
 	}
 	return message{says: tool.Says, input: object, text: text, sentence: marked(tool.Says, object, sentence)}, true
+}
+
+// reaches says whether a write is read by a person outside, by the switch its package names, such as a public reply on
+// a ticket and not an internal note.
+func reaches(says *connections.Says, input map[string]any) bool {
+	if says.When == nil {
+		return true
+	}
+	held, _ := bind.At(input, says.When.Field)
+	return held == says.When.Equals
 }
 
 func marked(says *connections.Says, input map[string]any, sentence string) string {

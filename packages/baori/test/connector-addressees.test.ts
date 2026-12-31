@@ -5,7 +5,8 @@ import { test } from 'node:test'
 
 import { addresseeFindings } from '../src/connector/checks-approvals.js'
 import { readPackage, rules, type Checked } from '../src/connector/checks-shape.js'
-import { addresseesOf } from '../src/connectors/addressees.js'
+import { addresseesOf, fieldNames } from '../src/connectors/addressees.js'
+import { toolOf } from '../src/connectors/openapi/operations.js'
 
 const packages = join(import.meta.dirname, '..', '..')
 const shipped = readdirSync(packages)
@@ -84,4 +85,37 @@ void test('AC-5: the framework reads the same addressee fields from every shippe
   )
   assert.deepEqual(read, JSON.parse(readFileSync(record, 'utf8')))
   assert.ok(Object.keys(read).length >= 12)
+})
+
+void test('AC-132: a declaration names the switch that sends a write to a person, and one its input lacks is refused', () => {
+  const zendesk = checked('connector-zendesk')
+  assert.deepEqual(zendesk.block.tools['add-comment']?.says?.when, {
+    field: 'ticket.comment.public',
+    equals: true,
+  })
+  assert.deepEqual(addresseeFindings(zendesk), [])
+  const wrong = withTool(zendesk, 'add-comment', (declared) => ({
+    ...declared,
+    says: { field: 'ticket.comment.body', when: { field: 'ticket.public', equals: true } },
+  }))
+  assert.match(
+    addresseeFindings(wrong)[0]?.sentence ?? '',
+    /names the input field ticket\.public,/u,
+  )
+})
+
+void test('AC-132: every shipped message whose input has a public or private switch names it', () => {
+  const unnamed = shipped.flatMap((folder) => {
+    const pack = readPackage(join(packages, folder))
+    if ('rule' in pack || 'mcp' in pack) return []
+    return Object.entries(pack.block.tools)
+      .filter(([, { says }]) => says !== undefined && says.when === undefined)
+      .filter(([tool, { operation }]) => {
+        const found = pack.operations.find(({ shown }) => shown === operation)
+        const names = found && fieldNames(toolOf(pack.block.driver, tool, found).input)
+        return names?.some((name) => /^(?:is_?)?(?:public|private|internal)$/iu.test(name)) === true
+      })
+      .map(([tool]) => `${folder}/${tool}`)
+  })
+  assert.deepEqual(unnamed, [])
 })

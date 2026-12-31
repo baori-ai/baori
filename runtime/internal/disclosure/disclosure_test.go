@@ -20,6 +20,7 @@ const (
 	path     = "send"
 	words    = "text"
 	hello    = "Hello."
+	reworded = "Hi."
 	thisRun  = "run_2"
 	earlier  = "run_1"
 )
@@ -195,7 +196,7 @@ func TestAC135TheRowIsAddedToShownValuesOnlyForAMessageThatOpensWithTheSentence(
 		t.Errorf("a message that is no text gave %v", err)
 	}
 	approval.Proposed = message(hello)
-	if err := by.Dropped(top, approval, map[string]any{words: "Hi."}); err != nil {
+	if err := by.Dropped(top, approval, map[string]any{words: reworded}); err != nil {
 		t.Errorf("a later message gave %v", err)
 	}
 }
@@ -228,5 +229,35 @@ func TestAC132TheSentenceIsEscapedForTheMarkupOfItsMessageAndWhatAPersonApproved
 	}
 	if got := by.Opening(decoded(t, special), store.Run{ID: thisRun}); h.proof != thisRun || got != "" {
 		t.Errorf("the proof is %q and the next run carries %q", h.proof, got)
+	}
+}
+
+func TestAC135AChangeThatSendsANoteToTheCustomerMustSayTheSentenceAndOneThatKeepsItPrivateNeedNot(t *testing.T) {
+	const shown = "public"
+	var logged strings.Builder
+	says := &connections.Says{Field: words, When: &connections.SaysWhen{Field: shown, Equals: true}}
+	by := teller(&held{}, says, &logged)
+	top := decoded(t, telling)
+	note, reply := message(hello), message(sentence+"\n\n"+hello)
+	note[shown], reply[shown] = false, true
+	if got := by.Shown(top, path, nil, note); got != nil {
+		t.Errorf("a private note shows %v, want nothing added", got)
+	}
+	for name, c := range map[string]struct {
+		proposed, change map[string]any
+		refused          bool
+	}{
+		"a note made public":                  {note, map[string]any{shown: true}, true},
+		"a note made public with the words":   {note, map[string]any{shown: true, words: reply[words]}, false},
+		"a note reworded":                     {note, map[string]any{words: reworded}, false},
+		"a reply made a note":                 {reply, map[string]any{shown: false}, false},
+		"a reply that loses the sentence":     {reply, map[string]any{words: reworded}, true},
+		"a reply whose words are taken away":  {reply, map[string]any{words: 7}, true},
+		"a reply that is no longer on or off": {reply, map[string]any{shown: "yes"}, false},
+	} {
+		err := by.Dropped(top, store.Approval{Binds: path, Proposed: c.proposed}, c.change)
+		if errors.Is(err, store.ErrNotChangeable) != c.refused {
+			t.Errorf("%s gave %v", name, err)
+		}
 	}
 }

@@ -39,6 +39,8 @@ export const connections = defineConnections({
 
 `search-tickets` needs the broad `read` scope, because Zendesk names no resource scope for its search address. That scope also lets the token read users, organizations and settings. The guard sends only the search address, and the query always starts with `type:ticket`: no input takes a colon, a quote, an angle bracket or a leading minus, so no filter can widen it.
 
+The first public reply to a customer starts with "This is an AI agent, not a person." An internal note never does, and does not count as having told them.
+
 Both writes say Zendesk takes no idempotency key, so a write whose answer is lost is never sent again on its own.
 
 ## Sign-in

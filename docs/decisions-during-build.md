@@ -5535,3 +5535,14 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Cost, us and customers:_ none; a drive with no write reads the list too.
   - _Ease of use:_ the run goes on by itself once the run database answers.
   - _Security, us and customers:_ no payment or message goes out twice because of a passing fault.
+
+### What the late review of the launch changes added
+
+Ruled on 31 December 2026 by the chief architect for the owner, or by the builder where it says so. Where a decision above already covers the point, nothing here changes it.
+
+- **A private note is no message to a person.** A package says with `says.when` which value of which input field sends its write to the person outside. A note that holds another value, or none, carries no AI sentence and never counts as having told the customer. Only the Zendesk package has such a switch today.
+  - _Scalability:_ one optional field, read where the message is read.
+  - _Maintenance:_ one declared rule for every connector in place of a special case for Zendesk; an older tools file without it works as before.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the weak side: an approver who turns a note into a public reply must start it with the sentence, also when the customer was told before.
+  - _Security, us and customers:_ a customer is told the first time they read a word of the agent.

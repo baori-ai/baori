@@ -481,6 +481,24 @@
             "maxLength": 200
           },
           "description": "The input fields that name the conversation a message goes to, such as a ticket, for a write that names nobody in addresses."
+        },
+        "when": {
+          "type": "object",
+          "required": ["field", "equals"],
+          "additionalProperties": false,
+          "description": "When the write reaches a person outside: the input field that says so and the value it then holds. A write that holds another value, or none, is a private one: it carries no disclosure and proves none. Without it every such write reaches a person.",
+          "properties": {
+            "field": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+              "maxLength": 200,
+              "description": "The input field with the public or private switch, by its dotted path through objects."
+            },
+            "equals": {
+              "type": ["boolean", "string"],
+              "description": "The value that sends it to the person."
+            }
+          }
         }
       }
     }

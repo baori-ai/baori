@@ -45,7 +45,7 @@ A Postgres connection refuses a url that asks for the simple query protocol, and
 
 A model provider connection takes its webhooks at one route, `/callbacks/models/<connection>`.
 
-A write tool that sends a person a message names the field that holds its words with `says`, so the guard can put the AI sentence at the top of a first message. The email, Google Workspace, Microsoft 365, Slack, Teams, Telegram, Twilio, WhatsApp, GitHub and Zendesk packages declare it.
+A write tool that sends a person a message names the field that holds its words with `says`, so the guard can put the AI sentence at the top of a first message. The email, Google Workspace, Microsoft 365, Slack, Teams, Telegram, Twilio, WhatsApp, GitHub and Zendesk packages declare it. `says.when` names the input that sends a write to the person: an internal note on a Zendesk ticket carries no sentence and never counts as having told the customer.
 
 ## Webhook registration
 

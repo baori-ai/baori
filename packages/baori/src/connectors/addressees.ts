@@ -86,7 +86,9 @@ export function fieldNames(input: unknown): string[] {
 const saysPaths = (says: Says | undefined): string[] =>
   says === undefined
     ? []
-    : [says.field, ...(says.markup === undefined ? [] : [says.markup]), ...(says.within ?? [])]
+    : [says.field, says.markup, says.when?.field, ...(says.within ?? [])].filter(
+        (path) => path !== undefined,
+      )
 
 /** The dotted paths an addressee declaration names: each addressee field, a sender field and those of a message. */
 export function declaredPaths({ addresses, sender, says }: Addressees): string[] {
