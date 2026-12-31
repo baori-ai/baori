@@ -183,8 +183,8 @@ prefix: it returns names and tags, never values. The role cannot put, update or 
   `key s1:env-live in the store is not the key in the environment`. It never served, so it stored nothing: add `BAORI_KEYS_PATH` with the value `baori/keys/<environment id>` to its function, as
   [live mode](#live-mode) says a variable is added, and deploy a new image.
 - **An older function on the environment's own role.** Before this, that role had no right to any key folder, so its guard
-  is refused by AWS when it opens the key store. It has no keys either: add `BAORI_KEYS_PATH` in the same way. The next
-  deploy gives the role its rights.
+  is refused by AWS when it opens the key store. It has no keys either: add `BAORI_KEYS_PATH` in the same way. The
+  attach of the next `baori deploy` gives the role its rights; at a location gate, attach the environment again first.
 - **An older function on the shared runtime role** keeps its keys and its rights. That role still reaches all of
   `baori/keys/`. Do not remove one whose data you still want to read:
   attached again it gets a new folder, and what keys of the old folder sealed cannot be read there. Moving such an environment to
@@ -250,6 +250,11 @@ Do these once for an install made before this version. Each is needed only where
    too, so its runs are told when a release is pulled.
 5. **A location gate checks images.** Set `BAORI_IMAGE_KEY` on the connector, or every deploy at the gate is refused as
    `gate-image-key-missing`.
+6. **An older environment whose guard cannot open its key store gets a key folder.** This is one whose function runs as
+   its own role, `<environment id>-role`, or one that does not start because another environment of the same account and
+   region holds the shared folder. After step 1, add `BAORI_KEYS_PATH` with the value `baori/keys/<environment id>` to
+   its function, attach it again when a location gate deploys it, and deploy a new image. Never do this on an environment
+   that has served. See [the folder of the server's keys](#the-folder-of-the-servers-keys).
 
 A deployed image also serves on fakes until you turn [live mode](#live-mode) on.
 
@@ -732,7 +737,24 @@ Every `baori-*` role carries the permissions boundary `arn:aws:iam::<account>:po
       "Action": ["secretsmanager:GetSecretValue"],
       "Resource": ["arn:aws:secretsmanager:*:<account>:secret:baori/*"]
     },
-    { "Sid": "DataAPI", "Effect": "Allow", "Action": ["rds-data:*"], "Resource": ["*"] },
+    {
+      "Sid": "KeyStore",
+      "Effect": "Allow",
+      "Action": ["secretsmanager:CreateSecret", "secretsmanager:TagResource"],
+      "Resource": ["arn:aws:secretsmanager:*:<account>:secret:baori/keys/*"]
+    },
+    {
+      "Sid": "KeyStoreList",
+      "Effect": "Allow",
+      "Action": ["secretsmanager:ListSecrets"],
+      "Resource": ["*"]
+    },
+    {
+      "Sid": "DataAPI",
+      "Effect": "Allow",
+      "Action": ["rds-data:*"],
+      "Resource": ["*"]
+    },
     {
       "Sid": "Schedules",
       "Effect": "Allow",
@@ -765,6 +787,37 @@ Every `baori-*` role carries the permissions boundary `arn:aws:iam::<account>:po
       "Resource": ["arn:aws:lambda:*:<account>:function:baori-*"]
     },
     {
+      "Sid": "EmergencyStopCapacity",
+      "Effect": "Allow",
+      "Action": ["lambda:PutFunctionConcurrency", "lambda:DeleteFunctionConcurrency"],
+      "Resource": ["arn:aws:lambda:*:<account>:function:baori-*"]
+    },
+    {
+      "Sid": "RunDatabaseSecrets",
+      "Effect": "Allow",
+      "Action": ["secretsmanager:GetSecretValue"],
+      "Resource": ["arn:aws:secretsmanager:*:<account>:secret:rds!cluster-*"],
+      "Condition": {
+        "StringLike": {
+          "secretsmanager:ResourceTag/aws:rds:primaryDBClusterArn": [
+            "arn:aws:rds:*:<account>:cluster:baori-*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "Queues",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:SendMessage",
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage",
+        "sqs:ChangeMessageVisibility",
+        "sqs:GetQueueAttributes"
+      ],
+      "Resource": ["arn:aws:sqs:*:<account>:baori-*"]
+    },
+    {
       "Sid": "NoIAMOutsideBaoriRoles",
       "Effect": "Deny",
       "Action": ["iam:*"],
@@ -782,10 +835,13 @@ The base image (`BAORI_AWS_BASE_IMAGE`) must be in an ECR repository in the cust
 customer deploys to. Sharing one base image from a Baori-owned account with many customer accounts is not supported yet
 ([TD-01M86KPMBNW6K0SY0ANKCMPVJ5](../instructions/tech-debt/TD-01M86KPMBNW6K0SY0ANKCMPVJ5.md)).
 
-The role the function runs as (`runtimePolicy`) holds what the running function calls: item reads and writes on the
-`baori-*` tables, object reads and writes in the `baori-*` buckets, reading the secrets under `baori/`, the Data API,
+A new function runs as its environment's own role (`environmentPolicy`), whose rights name that environment's resources
+alone, [its key folder](#the-folder-of-the-servers-keys) included. A function from before that role runs as the shared
+runtime role (`runtimePolicy`), which holds what such a function calls: item reads and writes on the
+`baori-*` tables, object reads and writes in the `baori-*` buckets, reading the secrets under `baori/`, creating and
+tagging the keys under `baori/keys/`, listing the names of secrets, the Data API,
 the schedules named `baori-*`, passing the scheduler role, and `logs:CreateLogGroup`, `logs:CreateLogStream` and
-`logs:PutLogEvents` only on the log groups `/aws/lambda/baori-*` and their streams. It holds no ECR right: Lambda pulls
+`logs:PutLogEvents` only on the log groups `/aws/lambda/baori-*` and their streams. Neither role holds an ECR right: Lambda pulls
 the image with the deployer's rights, not the function's.
 
 The sandbox tests need rights beyond `Needed()`: `TestSandboxConcurrency` reads the account's concurrency limit with
