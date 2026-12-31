@@ -32,6 +32,20 @@ func (d *Driver) functions(n names) lambda.Client {
 func (d *Driver) Deploy(
 	ctx context.Context, environment drivers.EnvironmentRef, image drivers.ImageRef,
 ) (drivers.Release, error) {
+	return d.install(ctx, environment, image, func() contract.PinnedRuns {
+		held, err := d.cfg.Pinned(ctx, environment)
+		if err != nil {
+			d.cfg.Log.Warn("the waiting runs could not be read before the deploy, so the releases they need are not listed",
+				slog.String("environment", environment.ID), slog.String("error", err.Error()))
+		}
+		return held
+	})
+}
+
+// install is Deploy with the waiting runs read by the caller, once the image and the environment are checked.
+func (d *Driver) install(
+	ctx context.Context, environment drivers.EnvironmentRef, image drivers.ImageRef, waiting func() contract.PinnedRuns,
+) (drivers.Release, error) {
 	if err := imagesig.CheckImage(d.cfg.Key, image.Repository, image.Digest, image.Payload, image.Signature); err != nil {
 		return drivers.Release{}, err
 	}
@@ -40,11 +54,7 @@ func (d *Driver) Deploy(
 	if err != nil {
 		return drivers.Release{}, err
 	}
-	held, err := d.cfg.Pinned(ctx, environment)
-	if err != nil {
-		d.cfg.Log.Warn("the waiting runs could not be read before the deploy, so the releases they need are not listed",
-			slog.String("environment", n.env), slog.String("error", err.Error()))
-	}
+	held := waiting()
 	if err := pins.Room(held, image.Digest); err != nil {
 		return drivers.Release{}, err
 	}

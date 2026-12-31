@@ -8,6 +8,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/lambda"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/pins"
 )
 
 // latestVersion is the unpublished version every function has, which no release is kept in.
@@ -82,8 +83,9 @@ func (d *Driver) RollbackTo(
 // had before, and the runtime is not touched, so a rerun installs only the connector.
 var ErrConnector = errors.New("the connector install failed and was rolled back; the runtime was not touched")
 
-// InstallConnector installs the connector into its own environment beside the runtime, through Deploy, so it gets the
-// same signature check against the release key before any call. When the install fails, the connector's live alias
+// InstallConnector installs the connector into its own environment beside the runtime, as Deploy does, so it gets
+// the same signature check against the release key before any call. It asks nothing of waiting runs, as the connector
+// holds none and its image answers no such question. When the install fails, the connector's live alias
 // goes back to the release it held before, and the error wraps ErrConnector.
 func (d *Driver) InstallConnector(
 	ctx context.Context, environment drivers.EnvironmentRef, image drivers.ImageRef,
@@ -92,7 +94,7 @@ func (d *Driver) InstallConnector(
 	if err != nil {
 		return drivers.Release{}, fmt.Errorf("%w: reading the connector's release: %w", ErrConnector, err)
 	}
-	release, err := d.Deploy(ctx, environment, image)
+	release, err := d.install(ctx, environment, image, pins.None)
 	if err == nil {
 		return release, nil
 	}

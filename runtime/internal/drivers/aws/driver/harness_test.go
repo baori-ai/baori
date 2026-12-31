@@ -121,11 +121,12 @@ func (r *recorder) outputs() ([]string, []string) {
 }
 
 type harness struct {
-	driver   *driver.Driver
-	recorder *recorder
-	pinned   map[string]bool
-	mu       sync.Mutex
-	trusted  *drivertest.Signer
+	driver    *driver.Driver
+	recorder  *recorder
+	pinned    map[string]bool
+	askedPins []string
+	mu        sync.Mutex
+	trusted   *drivertest.Signer
 }
 
 func env(endpoint string) func(string) string { return envKeyed(endpoint, customerKey) }
@@ -166,9 +167,10 @@ func newHarnessOn(
 	return h
 }
 
-func (h *harness) pins(_ context.Context, _ drivers.EnvironmentRef) (contract.PinnedRuns, error) {
+func (h *harness) pins(_ context.Context, ref drivers.EnvironmentRef) (contract.PinnedRuns, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	h.askedPins = append(h.askedPins, ref.ID)
 	held := pins.None()
 	for digest, on := range h.pinned {
 		if on {
