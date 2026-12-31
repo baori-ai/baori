@@ -46,29 +46,29 @@ func TestLandingNeedsAnotherKernelThatNamesGVisor(t *testing.T) {
 		printed, host, want string
 	}{
 		"gVisor by dmesg": {
-			"release: 4.4.0\nversion: #1 SMP\nproc: Linux version 4.4.0\nboot: [ 0.000000] Starting gVisor...\n" + ended,
+			"release: 4.4.0\nversion: SMP\nproc: Linux version 4.4.0\nboot: [ 0.000000] Starting gVisor...\n" + ended,
 			host, RuntimeGVisor,
 		},
 		"gVisor by release": {
-			"release: 4.19.0-gvisor\nversion: #1 SMP\nproc: Linux version 4.19.0-gvisor\nboot: \n" + ended,
+			"release: 4.19.0-gvisor\nversion: SMP\nproc: Linux version 4.19.0-gvisor\nboot: \n" + ended,
 			host, RuntimeGVisor,
 		},
-		"gVisor by version": {"release: 4.4.0\nversion: #1 GVISOR\n" + ended, host, RuntimeGVisor},
+		"gVisor by version": {"release: 4.4.0\nversion: GVISOR\n" + ended, host, RuntimeGVisor},
 		"gVisor by the version file": {
 			"release: 4.4.0\nproc: Linux version 4.4.0 (gVisor)\n" + ended, host, RuntimeGVisor,
 		},
 		"runc with the host's kernel": {
-			"release: " + host + "\nversion: #10 SMP\nproc: Linux version " + host + "\nboot: \ndmesg ended with 1\n",
+			"release: " + host + "\nversion: SMP\nproc: Linux version " + host + "\nboot: \ndmesg ended with 1\n",
 			host, runtimeRunc,
 		},
 		"a host kernel with the word in its text": {
-			"release: " + host + "\nversion: #10 gVisor\nboot: Starting gVisor...\n" + ended, host, runtimeRunc,
+			"release: " + host + "\nversion: gVisor\nboot: Starting gVisor...\n" + ended, host, runtimeRunc,
 		},
 		"a host kernel named gvisor": {"release: 6.1.0-gvisor\n" + ended, "6.1.0-gvisor\n", runtimeRunc},
 		"an empty output":            {"", host, landedUnknown},
 		"no release read":            {"release: \nboot: Starting gVisor...\n" + ended, host, landedUnknown},
 		"no host kernel to compare":  {"release: 4.4.0\nboot: Starting gVisor...\n" + ended, "", landedUnknown},
-		"an unknown kernel":          {"release: 5.10.0\nversion: #1 SMP\nboot: Booting\n" + ended, host, landedUnknown},
+		"an unknown kernel":          {"release: 5.10.0\nversion: SMP\nboot: Booting\n" + ended, host, landedUnknown},
 		"the word outside what was read": {
 			"release: 5.10.0\ncat: /gvisor/version: No such file\nsh: gVisor: not found\n" + ended, host, landedUnknown,
 		},

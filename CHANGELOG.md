@@ -71,6 +71,7 @@ The first release with a public install that works. There is no 0.1.2: it was pr
 - `baori test --evals` stops with `eval-run-not-started` when the guard cannot start a run. Such a failure no longer counts as the refusal a case expects.
 - A case whose input the agent does not take stops `baori test` and the release gate with `eval-input-refused`. It counted as a refusal, so such a case or attack could pass with no agent run. An attack now goes only into text fields that may hold it. A frozen case that passed only because the schema refused its attacks now fails: let the agent refuse them.
 - `baori eval:capture` makes its made-up values fit the input schema, and names each field you still have to fill in.
+- The server builder no longer refuses a build with `builder-busy` while its queue has room, and a burst of builds no longer gets past the limit of the queue.
 
 ### When you upgrade
 

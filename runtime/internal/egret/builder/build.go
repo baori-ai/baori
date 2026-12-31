@@ -94,7 +94,6 @@ func (b *Builder) own(ctx context.Context, run *job, release, source string) {
 	defer b.gate.finish(source, run)
 	b.state(egret.BuildState{State: egret.BuildQueued, ReleaseDigest: release})
 	waited, err := b.gate.take(ctx)
-	b.gate.leave()
 	b.addWait(waited)
 	if err != nil {
 		run.err = err

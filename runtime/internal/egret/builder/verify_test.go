@@ -160,6 +160,7 @@ func TestVerifyStopsAtTheTimeLimitAndWithItsContext(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		b.gate.slots <- struct{}{}
 		b.gate.slots <- struct{}{}
+		b.gate.in = b.cfg.Slots
 		go func() {
 			time.Sleep(time.Second)
 			cancel()
@@ -167,7 +168,7 @@ func TestVerifyStopsAtTheTimeLimitAndWithItsContext(t *testing.T) {
 		if _, err := b.Verify(ctx, result.Image); err == nil {
 			t.Fatal("a verify with no free slot and a cancelled context gave no error")
 		}
-		b.gate.waiting = b.cfg.Queue
+		b.gate.in = b.cfg.Slots + b.cfg.Queue
 		if _, err := b.Verify(t.Context(), result.Image); !codeIs(err, CodeBusy) {
 			t.Fatalf("a verify past a full queue got %v, want builder-busy", err)
 		}

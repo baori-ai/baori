@@ -5753,3 +5753,9 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Cost, us and customers:_ none.
   - _Ease of use:_ none.
   - _Security, us and customers:_ the engine's own kernel never passes, whatever its text says. A sandbox that names gVisor only in its release or version passes now, on a kernel of its own.
+- **The build queue counts each build once (builder, on the chief's ruling).** A build that had taken its slot was still counted as waiting, so a burst could be refused with `builder-busy` while there was room, and builds that had not reached their slots yet were not held to the limit, so a burst could also let too many in. The gate now counts a build from the moment it is let in until it gives its place back, under one lock: at most slots plus queue are in, and none is refused below that. The codes and the settings stay.
+  - _Scalability:_ the queue holds exactly what `BAORI_BUILDER_SLOTS` and `BAORI_BUILDER_QUEUE` say.
+  - _Maintenance:_ one count in place of two that could disagree, and a test that no longer fails by chance.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a release is no longer refused while there is room for it.
+  - _Security, us and customers:_ a burst cannot fill the queue past its limit.
