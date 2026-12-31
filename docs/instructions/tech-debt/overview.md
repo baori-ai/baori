@@ -1,4 +1,10 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01MB53RTXKXW99WB28DFJNX8M6](TD-01MB53RTXKXW99WB28DFJNX8M6.md) (bug, medium): A run told of a ticket answer or a timer while its read fails waits on
+- [TD-01MB53RSTPA4713BQEGGMH52AV](TD-01MB53RSTPA4713BQEGGMH52AV.md) (gap, low): A source lost with a half written coverage file is not noticed
+- [TD-01MB53RRQMW27P624HDX475054](TD-01MB53RRQMW27P624HDX475054.md) (bug, low): A release for a gate names the platform of the laptop, not of the image
+- [TD-01MB53RQMJ86E3DRXN2G01FVRX](TD-01MB53RQMJ86E3DRXN2G01FVRX.md) (gap, medium): A run that failed on a model fault still counts as the refusal an eval expects
+- [TD-01MB53RPHKZWFMARP2N4TWZ5AF](TD-01MB53RPHKZWFMARP2N4TWZ5AF.md) (bug, low): A deploy that races a removal at a location gate can leave a function the gate does not know
+- [TD-01MB53RNENBRWZM3CS6CRNQ9YP](TD-01MB53RNENBRWZM3CS6CRNQ9YP.md) (gap, low): A hand-over whose invoke fails can wait for the daily sweep
 - [TD-01MB4WM9XP5SXQ4QQTD5MZA2QZ](TD-01MB4WM9XP5SXQ4QQTD5MZA2QZ.md) (gap, high): No deploy sets live mode, so a deployed runtime image serves on fakes
 - [TD-01MB4TNHX1TE1NYNVZD7TV963C](TD-01MB4TNHX1TE1NYNVZD7TV963C.md) (gap, medium): The runtime image holds a shell
 - [TD-01MB4TNGQH7JYA6AYFK2CW6XRE](TD-01MB4TNGQH7JYA6AYFK2CW6XRE.md) (gap, medium): A person can confirm a wider policy without opening the change

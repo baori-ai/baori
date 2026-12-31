@@ -5475,3 +5475,50 @@ Ruled on 31 December 2026 by the chief architect for the owner.
   - _Cost, us and customers:_ no model or vendor is billed until a person chooses it.
   - _Ease of use:_ the weak side, since a reader could think the agent is live; the guides close that gap.
   - _Security, us and customers:_ a first deploy can never move real money or write to a real vendor by accident.
+
+### What the early review of the launch changes added
+
+Ruled on 31 December 2026 by the chief architect for the owner, or by the builder where it says so. Where a decision above already covers the point, nothing here changes it.
+
+- **An environment whose production mark is unknown counts as production.** A gate attached it before it noted the mark. Egret never removes it, and a key without a present person asks nothing there. Only a present person lowers a mark; a new attach may raise it. An attach by another key that would lower a known mark is refused with `location-needs-person`, and one of an unknown mark goes on and leaves it unknown. This agrees with Q04 above: Egret may remove staging, and production needs a present person.
+  - _Scalability:_ one optional field that is read where the operation is judged.
+  - _Maintenance:_ no migration; an old record reads as unknown by itself.
+  - _Cost, us and customers:_ none beyond one attach for an old test environment.
+  - _Ease of use:_ the weak side: that one attach has to be signed by a present person. The changelog says so under the upgrade steps.
+  - _Security, us and customers:_ it fails closed; the other way could cost a customer a live environment.
+- **A Mac installer passes only when Baori's own Apple team signed it.** The team stands in `helpers/presence/release-team`, beside the signers of the Linux programs. The file is absent until the owner names the team, and nothing passes without it.
+  - _Scalability:_ one line for every later release.
+  - _Maintenance:_ a public value under review in git; no secret and no setting outside the repository.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ one step for the owner, once, with the other Apple steps.
+  - _Security, us and customers:_ an installer another Apple developer had notarised is refused.
+- **A deploy to AWS makes the first call of the new version and does not wait for it (builder).** It is the warm-up ping, sent as an event with the `lambda:InvokeFunction` right the deploy already has. The ping is answered once the guard serves, which is after its schedules are armed, so an answer means something. A deploy that waited for it would fail whenever the run database is paused. A copy whose guard ended stops after the call in hand.
+  - _Scalability:_ one call for each deploy or rollback, whatever the number of schedules.
+  - _Maintenance:_ no new right, no new command and no second way to start a guard.
+  - _Cost, us and customers:_ one short call; AWS sends it twice more only when the guard was not ready.
+  - _Ease of use:_ a project that has only schedules starts by itself.
+  - _Security, us and customers:_ the ping carries nothing and changes nothing.
+- **A release of a stop carries when it was signed, and the guard compares it with the stop in force (builder).** The gate knows only the stops that came through it. The guard knows every stop, so it refuses a release signed before the one in force began.
+  - _Scalability:_ one time in the event; no record is kept for it.
+  - _Maintenance:_ one comparison, in the one place that clears the flag.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ a person whose release is too old signs again and reads why.
+  - _Security, us and customers:_ an old signature never ends a newer stop.
+- **The sweep also resumes a run whose approval was answered (builder).** One failed read of the run database could leave such a run waiting for an answer it already had. Every store lists those answers in pages.
+  - _Scalability:_ one paged read in a sweep that already runs, never one read for each run.
+  - _Maintenance:_ one method on every store, held by the shared conformance suite.
+  - _Cost, us and customers:_ one small query in each sweep.
+  - _Ease of use:_ nobody has to answer twice.
+  - _Security, us and customers:_ a run is still finished once only, by the version it started on.
+- **An emergency stop goes before every operation that only waits (builder).** There is still one lock for each environment. The next in the line is a stop when one waits.
+  - _Scalability:_ a stop waits for one operation however many are queued.
+  - _Maintenance:_ one small lock in place of a second one that a stop and its release could cross.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the wait is one limit of 60 seconds at most, as ruled before.
+  - _Security, us and customers:_ a hanging cloud no longer holds a stop back for minutes.
+- **A capture takes away what its schema cannot name (builder).** A value whose schema cannot be found is replaced, a key that may be a name is replaced, and a run without the input schema of its plan is refused.
+  - _Scalability:_ one reader of a schema for every shape it can have.
+  - _Maintenance:_ the same reader serves each value; a new schema word is added in one file.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the weak side: a case can lose a value a person has to write again.
+  - _Security, us and customers:_ personal data does not reach a file that is committed.
