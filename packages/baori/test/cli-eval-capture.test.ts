@@ -69,7 +69,10 @@ void test('AC-130: a failed run becomes a case with none of its personal values,
 
 void test('AC-130: an unknown, an unfinished, an erased and an already captured run each get their own refusal and change nothing', () =>
   withAgent(async (root) => {
-    const run = (status: string, input?: unknown) => ({ run: { agent: AGENT, status, input } })
+    const run = (status: string, input?: unknown) => ({
+      run: { agent: AGENT, status, input },
+      plan: { input: { type: 'object' } },
+    })
     const runs = {
       waits: run('waiting', { text: 'a' }),
       done: run('completed', { text: 'a' }),
@@ -80,6 +83,7 @@ void test('AC-130: an unknown, an unfinished, an erased and an already captured 
         'failed',
         Object.fromEntries(Array.from({ length: 60 }, (_, at) => [`f${String(at)}`, 1])),
       ),
+      bare: { run: { agent: AGENT, status: 'failed', input: { text: 'Femke Visser' } } },
       locked: 'locked',
     }
     await withRuns(runs, async (url) => {
@@ -100,6 +104,7 @@ void test('AC-130: an unknown, an unfinished, an erased and an already captured 
         ['kept', /was captured before, in evals\/note-desk\/run-kept\.yaml/u],
         ['other', /has no agent nobody/u],
         ['wide', /gives no valid case/u],
+        ['bare', /came without the input schema of its plan/u],
         ['locked', /answered 403.*This key may not read it/u],
       ] as const) {
         const { code, io } = await capture(id)
@@ -107,7 +112,7 @@ void test('AC-130: an unknown, an unfinished, an erased and an already captured 
         assert.match(io.errors.join('\n'), why)
         told.add(io.errors.join('\n'))
       }
-      assert.equal(told.size, 8)
+      assert.equal(told.size, 9)
       assert.equal(readFileSync(file, 'utf8'), before)
       assert.deepEqual(readdirSync(join(root, `evals/${AGENT}`)), ['run-kept.yaml'])
     })

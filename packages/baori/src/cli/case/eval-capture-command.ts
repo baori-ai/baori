@@ -78,12 +78,23 @@ function failedInput(id: string, { run }: RunAnswer): Record<string, unknown> {
   return run.input as Record<string, unknown>
 }
 
+/** The input schema of the run's own plan, which says what is personal; without it nothing is written. */
+function schemaOf(id: string, { plan }: RunAnswer): Record<string, unknown> {
+  const schema: unknown = plan?.input
+  if (typeof schema === 'object' && schema !== null) return schema as Record<string, unknown>
+  throw captureRefused(
+    id,
+    'came without the input schema of its plan, so nothing says which values are personal',
+    'Write a made-up case with baori make:eval.',
+  )
+}
+
 /** The scrubbed case of a failed run, checked and scanned once more as every saved case is. */
 function caseOf(flags: CaptureFlags, answer: RunAnswer, seams: CaseAddSeams): CaseFile {
   const { agent } = answer.run
   const { input, replaced } = scrubInput(
     failedInput(flags.run, answer),
-    answer.plan?.input,
+    schemaOf(flags.run, answer),
     seams.scanner,
   )
   const now = seams.clock()
