@@ -2,6 +2,7 @@ package location
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -219,5 +220,70 @@ func TestAC112EachDatabaseIsLeftAsAPersonChoseOrPausingAndTheAnswerSaysWhich(t *
 	}
 	if !slices.Contains(r.cloud.made(), "wake baori-env-berlin") {
 		t.Error("AC-112 the environment at the other location was not woken")
+	}
+}
+
+// Egret sets a database to stay awake again after an end of its access stopped half way, past that database. The end
+// asked again leaves it pausing when idle, as its answer says.
+//
+// @obligation AC-112
+func TestAC112ASleepSetAfterAnEndStoppedHalfWayIsHandedBackToo(t *testing.T) {
+	for _, broken := range []string{staging, Production} {
+		r, c := handRig(t)
+		failing := &failsOn{resting: c, id: "baori-env-" + broken}
+		r.options.DriverFor = func(context.Context, Place) (drivers.Driver, error) { return failing, nil }
+		r.start()
+		awake := func() {
+			for _, environment := range []string{staging, Production} {
+				doc := r.ask(OpSleepSet, with("environment", environment), mode(drivers.SleepStayAwake))
+				r.send(t, egretKey, doc).good(t)
+			}
+		}
+		awake()
+		failing.broken = true
+		r.ends(t, egretKey, endWish).is(t, http.StatusBadGateway, chain.CodeLocationDriverFailed)
+		awake()
+		failing.broken = false
+		r.ends(t, egretKey, endWish).good(t)
+		for id, rest := range c.rests {
+			if rest != [2]float64{0, 300} {
+				t.Errorf("AC-112 %s failed and the database of %s rests as %v after the end", broken, id, rest)
+			}
+		}
+	}
+}
+
+// losesAnswer is a cloud that does what it is asked, and whose answer never comes.
+type losesAnswer struct{ *resting }
+
+func (l *losesAnswer) SetSleep(ctx context.Context, ref drivers.EnvironmentRef, mode string) error {
+	return errors.Join(l.resting.SetSleep(ctx, ref, mode), errTooLong)
+}
+
+// AWS took the setting and its answer was lost, so the operation failed and the database stays awake. The end of
+// Egret's access still puts it back. A setting AWS refused for a missing right was never made, and nothing is put back.
+//
+// @obligation AC-112
+func TestAC112ASettingWhoseAnswerWasLostIsHandedBack(t *testing.T) {
+	r, c := handRig(t)
+	r.options.DriverFor = func(context.Context, Place) (drivers.Driver, error) { return &losesAnswer{c}, nil }
+	r.start()
+	if got := r.send(t, egretKey, r.ask(OpSleepSet, mode(drivers.SleepStayAwake))); got.status < http.StatusBadRequest {
+		t.Fatalf("AC-112 a setting with no answer gave %d", got.status)
+	}
+	r.options.DriverFor = func(context.Context, Place) (drivers.Driver, error) { return c, nil }
+	c.lacks = "rds:ModifyDBCluster"
+	r.start()
+	onProduction := with("environment", Production)
+	r.send(t, person, r.ask(OpSleepSet, onProduction, mode(drivers.SleepStayAwake)))
+	c.lacks = ""
+	r.ends(t, egretKey, endWish).good(t)
+	if rest := c.rests["baori-env-"+staging]; rest != [2]float64{0, 300} {
+		t.Errorf("AC-112 the database rests as %v after the end of Egret's access", rest)
+	}
+	for _, call := range r.cloud.made() {
+		if strings.HasSuffix(call, Production) && !strings.HasPrefix(call, "wake ") {
+			t.Errorf("AC-112 a database nobody changed was changed: %s", call)
+		}
 	}
 }

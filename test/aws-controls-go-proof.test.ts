@@ -154,3 +154,12 @@ void test(
     'internal/controls/capacity/TestAC89AnUndoCutShortBeforeAWSAnsweredLeavesTheCapNotedAsNotBack',
   ),
 )
+
+void test(
+  'AC-112: a sleep set after an end stopped half way, or whose answer was lost, is handed back too',
+  goProof(
+    'internal/egret/location/TestAC112ASleepSetAfterAnEndStoppedHalfWayIsHandedBackToo',
+    'internal/egret/location/TestAC112ASettingWhoseAnswerWasLostIsHandedBack',
+    'internal/egret/location/TestAC112OnlyKeptRecordsCountAsAttachmentsAndABrokenOneIsAnError',
+  ),
+)

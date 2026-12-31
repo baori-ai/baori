@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"testing/fstest"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
@@ -29,8 +30,8 @@ func TestAC110WhatTheGateCannotKeepOrReadIsNeverAnsweredAsDone(t *testing.T) {
 		r, c := handRig(t)
 		r.blockFolder(t, sleepFolder)
 		r.send(t, person, r.ask(OpSleepSet, mode(drivers.SleepStayAwake))).is(t, http.StatusInternalServerError, notKept)
-		if c.rests["baori-env-"+staging] != [2]float64{0.5, 0} {
-			t.Errorf("AC-110 the database rests as %v", c.rests)
+		if c.rests["baori-env-"+staging] != [2]float64{0, 300} {
+			t.Errorf("AC-110 the database rests as %v, though nobody can hand it back", c.rests)
 		}
 		r.ends(t, person, endWish).is(t, http.StatusInternalServerError, notKept)
 	})
@@ -44,7 +45,7 @@ func TestAC110WhatTheGateCannotKeepOrReadIsNeverAnsweredAsDone(t *testing.T) {
 	})
 	t.Run("the environments it holds", func(t *testing.T) {
 		r, c := handRig(t)
-		if err := os.Mkdir(filepath.Join(r.dir, attachedFolder, "spoilt"), 0o700); err != nil {
+		if err := os.Mkdir((&AttachedFiles{Dir: r.dir}).path(place, "spoilt"), 0o700); err != nil {
 			t.Fatal(err)
 		}
 		r.ends(t, person, endWish).is(t, http.StatusInternalServerError, notKept)
@@ -64,5 +65,32 @@ func TestAC110AnEndWithNotesThatDoNotReadStartsOverAndFinishes(t *testing.T) {
 	r.ends(t, person, endWish).good(t)
 	if made := c.made(); len(made) != 2 {
 		t.Errorf("AC-110 the cloud was asked %v, want a wake of each environment", made)
+	}
+}
+
+// What a crash left half written is no attachment, and an attachment nobody can read is never passed over: it may be
+// the one that shares an environment.
+//
+// @obligation AC-112
+func TestAC112OnlyKeptRecordsCountAsAttachmentsAndABrokenOneIsAnError(t *testing.T) {
+	files := &AttachedFiles{Dir: t.TempDir()}
+	held := Attachment{Account: "123456789012", LocationID: "a", EnvironmentID: "b"}
+	if err := files.Mark(place, staging, held); err != nil {
+		t.Fatal(err)
+	}
+	half := os.CopyFS(filepath.Join(files.Dir, attachedFolder), fstest.MapFS{
+		".kept-123": {Data: []byte(`{"location_id":"a","environment_id":"b"}`), Mode: 0o600},
+	})
+	if half != nil {
+		t.Fatal(half)
+	}
+	if sharing, err := files.Sharing(held); err != nil || len(sharing) != 1 {
+		t.Fatalf("a half written file counts: %d attachments, %v", len(sharing), err)
+	}
+	if err := os.WriteFile(files.path(place, qa), []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if all, err := files.All(); err == nil {
+		t.Fatalf("a record nobody can read was passed over: %v", all)
 	}
 }

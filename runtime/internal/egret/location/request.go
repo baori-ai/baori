@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"mime"
 	"net/http"
@@ -197,10 +198,12 @@ func (a *AttachedFiles) All() ([]Attachment, error) {
 	return a.matching(func(Attachment) bool { return true })
 }
 
+// matching reads every record, whose name is a sha256 in hex: a file a crash left before its rename has another name. A
+// record nobody can read is an error, as it may be the one asked for.
 func (a *AttachedFiles) matching(wanted func(Attachment) bool) ([]Attachment, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	files, err := filepath.Glob(filepath.Join(a.Dir, attachedFolder, "*"))
+	files, err := filepath.Glob(filepath.Join(a.Dir, attachedFolder, strings.Repeat("[0-9a-f]", sha256.Size*2)))
 	if err != nil {
 		return nil, err
 	}
@@ -211,7 +214,10 @@ func (a *AttachedFiles) matching(wanted func(Attachment) bool) ([]Attachment, er
 			return nil, err
 		}
 		var one Attachment
-		if json.Unmarshal(raw, &one) == nil && wanted(one) {
+		if err := json.Unmarshal(raw, &one); err != nil {
+			return nil, fmt.Errorf("location: the attachment in %s cannot be read: %w", file, err)
+		}
+		if wanted(one) {
 			found = append(found, one)
 		}
 	}

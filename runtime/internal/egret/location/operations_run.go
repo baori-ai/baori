@@ -93,15 +93,30 @@ func (h *operations) do(ctx context.Context, driver drivers.Driver, c *asked) (d
 	return run(ctx, work{driver: driver, asked: c, now: h.o.Now(), gate: h})
 }
 
+// setSleep notes the setting before the cloud is asked for it, so one whose answer is lost is still handed back when
+// Egret's access ends. One the cloud refused for a missing right was not made, and its note goes back.
 func setSleep(ctx context.Context, w work) (did, error) {
 	sleeper, ok := w.driver.(drivers.SleepSetter)
-	if values := w.asked.doc.Values; ok && values != nil && values.Mode != nil {
-		if err := sleeper.SetSleep(ctx, w.asked.attachment.Ref(), *values.Mode); err != nil {
-			return did{}, err
-		}
-		return did{}, w.gate.noteSleep(w.asked, *values.Mode)
+	values := w.asked.doc.Values
+	if !ok || values == nil || values.Mode == nil {
+		return did{}, drivers.ErrNotSupported
 	}
-	return did{}, drivers.ErrNotSupported
+	was := w.gate.sleepOf(w.asked)
+	next := sleepChoice{Last: *values.Mode, Person: was.Person}
+	if err := w.gate.noteSleep(w.asked, next); err != nil {
+		return did{}, err
+	}
+	if err := sleeper.SetSleep(ctx, w.asked.attachment.Ref(), next.Last); err != nil {
+		if missing := new(*drivers.MissingRightError); errors.As(err, missing) {
+			err = errors.Join(err, w.gate.noteSleep(w.asked, was))
+		}
+		return did{}, err
+	}
+	if w.asked.who.kind != SignerPerson {
+		return did{}, nil
+	}
+	next.Person = next.Last
+	return did{}, w.gate.noteSleep(w.asked, next)
 }
 
 func wakeDatabase(ctx context.Context, w work) (did, error) {

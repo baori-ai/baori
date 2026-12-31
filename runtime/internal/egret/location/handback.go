@@ -66,15 +66,17 @@ func (h *operations) ended(c *asked) string {
 	return ""
 }
 
-// noteSleep keeps what was set for a run database, and by whom it was chosen.
-func (h *operations) noteSleep(c *asked, mode string) error {
+// sleepOf is what was set for a run database and what a person chose for it, empty when nothing is kept.
+func (h *operations) sleepOf(c *asked) sleepChoice {
 	var held sleepChoice
 	if _, err := h.records.read(sleepFolder, c.lock(), &held); err != nil {
-		held = sleepChoice{}
+		return sleepChoice{}
 	}
-	if held.Last = mode; c.who.kind == SignerPerson {
-		held.Person = mode
-	}
+	return held
+}
+
+// noteSleep keeps what is set for a run database, and what a person chose for it.
+func (h *operations) noteSleep(c *asked, held sleepChoice) error {
 	if h.records.write(sleepFolder, c.lock(), held) != nil {
 		return errNotKept
 	}
@@ -159,7 +161,8 @@ func (h *handing) back(
 }
 
 // one wakes one environment and sets how its database rests, holding its lock, and gives how it rests. Nothing is set
-// when nobody ever set it here: it pauses when idle since it was made.
+// when nobody ever set it here: it pauses when idle since it was made. What was set last says whether there is
+// anything to do, so a setting made after an end that stopped half way is put back too.
 func (h *handing) one(ctx context.Context, held Attachment, before bool) (string, error) {
 	gate, lock := h.w.gate, (&asked{environment: held.Environment, attachment: held}).lockOf()
 	defer gate.locks.take(lock, false)()
@@ -186,11 +189,21 @@ func (h *handing) one(ctx context.Context, held Attachment, before bool) (string
 			return "", err
 		}
 	}
-	sleeper, ok := driver.(drivers.SleepSetter)
-	if !ok || chosen.Last == "" || chosen.Last == rest {
-		return state, nil
+	if sleeper, ok := driver.(drivers.SleepSetter); ok && chosen.Last != "" && chosen.Last != rest {
+		return state, h.rest(ctx, sleeper, held, sleepChoice{Last: rest, Person: chosen.Person})
 	}
-	return state, h.step("sleep "+lock, func() error { return sleeper.SetSleep(ctx, held.Ref(), rest) })
+	return state, nil
+}
+
+// rest sets how a database rests and notes it, so the same end asked again does not set it twice.
+func (h *handing) rest(ctx context.Context, sleeper drivers.SleepSetter, held Attachment, next sleepChoice) error {
+	if err := sleeper.SetSleep(ctx, held.Ref(), next.Last); err != nil {
+		return err
+	}
+	if h.w.gate.records.write(sleepFolder, (&asked{attachment: held}).lockOf(), next) != nil {
+		return errNotKept
+	}
+	return nil
 }
 
 // step does one call to the cloud once for the idempotency key, and keeps that it was done.
