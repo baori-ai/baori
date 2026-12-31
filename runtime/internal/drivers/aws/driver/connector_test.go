@@ -91,7 +91,8 @@ func TestAC17TheConnectorIsInstalledBesideTheRuntimeAfterTheSameSignatureCheck(t
 func TestAC103AConnectorInstallAsksNothingOfWaitingRuns(t *testing.T) {
 	p := newPair(t)
 	for _, release := range []int{101, 102} {
-		if _, err := p.h.driver.InstallConnector(context.Background(), p.connector, p.connectorImage(t, release)); err != nil {
+		image := p.connectorImage(t, release)
+		if _, err := p.h.driver.InstallConnector(context.Background(), p.connector, image); err != nil {
 			t.Fatal(err)
 		}
 	}

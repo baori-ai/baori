@@ -13,7 +13,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/drivers/jobrun"
 	"github.com/baori-ai/baori/runtime/internal/drivers/rest"
-	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
 // The settings a service starts with: the one-hour request ceiling Cloud Run allows, so WebSockets and streams last
@@ -150,14 +149,10 @@ func setImage(reference string) func(doc) {
 func (d *Driver) Deploy(
 	ctx context.Context, environment drivers.EnvironmentRef, image drivers.ImageRef,
 ) (drivers.Release, error) {
-	if err := imagesig.CheckImage(d.cfg.Key, image.Repository, image.Digest, image.Payload, image.Signature); err != nil {
-		return drivers.Release{}, err
-	}
-	n, err := namesOf(environment)
+	n, reference, err := drivercommon.Checked(d.cfg.Key, image, environment, namesOf)
 	if err != nil {
 		return drivers.Release{}, err
 	}
-	reference := image.Repository + "@" + image.Digest
 	if err := d.update(ctx, n, setImage(reference)); err != nil {
 		return drivers.Release{}, err
 	}

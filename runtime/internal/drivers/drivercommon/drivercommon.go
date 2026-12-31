@@ -15,8 +15,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/entries"
+	"github.com/baori-ai/baori/runtime/internal/imagesig"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 )
 
@@ -213,4 +215,22 @@ func Place[P any](
 		return where, err
 	}
 	return where, CheckID(ref.ID, limit, errLocation)
+}
+
+// Checked is how a deploy starts: the image's signature is checked against the customer's key before any call, then
+// the environment is read by the driver's own names. It gives those names and the reference by digest the cloud runs.
+func Checked[N any](
+	key cryptojob.PublicKey, image drivers.ImageRef, environment drivers.EnvironmentRef,
+	namesOf func(drivers.EnvironmentRef) (N, error),
+) (N, string, error) {
+	var none N
+	err := imagesig.CheckImage(key, image.Repository, image.Digest, image.Payload, image.Signature)
+	if err != nil {
+		return none, "", err
+	}
+	named, err := namesOf(environment)
+	if err != nil {
+		return none, "", err
+	}
+	return named, image.Repository + "@" + image.Digest, nil
 }

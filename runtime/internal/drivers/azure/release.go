@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/drivers/rest"
-	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
 // Recovery is the sentence a refused rollback ends with: the way back when nothing is kept.
@@ -156,14 +156,10 @@ func (d *Driver) serving(ctx context.Context, n names) (revision, error) {
 func (d *Driver) Deploy(
 	ctx context.Context, environment drivers.EnvironmentRef, image drivers.ImageRef,
 ) (drivers.Release, error) {
-	if err := imagesig.CheckImage(d.cfg.Key, image.Repository, image.Digest, image.Payload, image.Signature); err != nil {
-		return drivers.Release{}, err
-	}
-	n, err := namesOf(environment)
+	n, reference, err := drivercommon.Checked(d.cfg.Key, image, environment, namesOf)
 	if err != nil {
 		return drivers.Release{}, err
 	}
-	reference := image.Repository + "@" + image.Digest
 	if err := d.update(ctx, n, func(template map[string]any) { containerOf(template)["image"] = reference }); err != nil {
 		return drivers.Release{}, err
 	}
