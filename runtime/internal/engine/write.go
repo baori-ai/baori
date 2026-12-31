@@ -76,11 +76,13 @@ func (r *runner) readUnsettled() error {
 }
 
 // sentBefore finds the operation of this write that an earlier drive of the run sent and got no answer for, and takes
-// over its id, as replay.Prior says.
+// over its id, as replay.Prior says. The write is unknown from here on, so whatever refuses it parks the run for a
+// person and never ends it as if nothing was sent.
 func (w *writer) sentBefore() *store.Operation {
 	prior := replay.Prior(w.r.unsettled, w.operation, w.a.path)
 	if prior != nil {
 		w.operation = prior.ID
+		w.unknown, w.firstSent, w.sent = true, prior.Created, prior.Digest
 	}
 	return prior
 }
@@ -97,7 +99,6 @@ func (w *writer) again(ctx context.Context, attempt int) (store.StepResult, bool
 	if w.prior == nil {
 		return store.StepResult{}, false
 	}
-	w.unknown, w.firstSent, w.sent = true, w.prior.Created, w.digest
 	w.prior = nil
 	w.update(store.OpUnknown)
 	if w.sameIDRetryAllowed(ctx, attempt) {
@@ -158,7 +159,7 @@ func (w *writer) record(attempt int) string {
 	options := w.r.e.options
 	err = options.Store.CreateOperation(store.Operation{
 		ID: w.operation, RunID: w.r.run.ID, Path: w.a.path, Attempt: attempt, Tool: w.a.step.Tool,
-		Digest: w.digest, Status: stepplan.OpStatus(w.unknown || w.prior != nil), Key: key, Created: options.Clock.Now(),
+		Digest: w.digest, Status: stepplan.OpStatus(w.unknown), Key: key, Created: options.Clock.Now(),
 	})
 	var settled *store.SettledOperation
 	if errors.As(err, &settled) && w.a.expired == nil {

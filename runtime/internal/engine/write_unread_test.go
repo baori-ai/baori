@@ -69,13 +69,7 @@ func TestAC31AWriteIsNotSentAgainWhileTheUnsettledWritesCannotBeRead(t *testing.
 				for _, path := range []string{besidePath, "both.look", madePath} {
 					b.stub.On(path, outputs(map[string]any{"id": refundMade}))
 				}
-				dying := b.process(&lostAnswer{dyingStore{Store: b.store}}, nil)
-				defer dying.Close()
-				runID, err := dying.Start(engine.StartRequest{Plan: planOf(b.t, tc.steps...)})
-				if err != nil {
-					b.t.Fatal(err)
-				}
-				dying.Wait()
+				runID := b.lostAt(tc.steps...)
 				after := b.blindProcess(2)
 				defer after.Close()
 				for range 2 {
