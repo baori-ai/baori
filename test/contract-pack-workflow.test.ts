@@ -90,8 +90,69 @@ const releaseNotesIsPinned = (): string => {
   return RELEASE_NOTES
 }
 
+const PRESENCE = '.github/workflows/presence-helpers.yml'
+
+interface PresenceFlow {
+  readonly on: Record<string, unknown>
+  readonly permissions: unknown
+  readonly jobs: Record<string, Record<string, unknown>>
+}
+
+/**
+ * The release of the presence helpers: one job that publishes a draft a person made and signed. It runs by hand only,
+ * on main of this repository, behind an environment a person approves, once both helpers were built, and holds this
+ * one right and no identity.
+ */
+const presencePublishIsPinned = (text: string): void => {
+  const { on, permissions, jobs } = parse(text) as PresenceFlow
+  assert.deepEqual(Object.keys(on), ['push', 'pull_request', 'workflow_dispatch'])
+  assert.deepEqual(permissions, { contents: 'read' })
+  assert.deepEqual(Object.keys(jobs), ['mac', 'linux', 'publish'])
+  assert.equal(jobs.mac?.permissions, undefined)
+  assert.equal(jobs.linux?.permissions, undefined)
+  const { steps, ...shape } = jobs.publish ?? {}
+  assert.ok(Array.isArray(steps))
+  assert.deepEqual(shape, {
+    if: "github.event_name == 'workflow_dispatch' && github.repository == 'baori-ai/baori' && github.ref == 'refs/heads/main'",
+    needs: ['mac', 'linux'],
+    'runs-on': 'macos-15',
+    'timeout-minutes': 15,
+    environment: 'presence-release',
+    permissions: { contents: 'write' },
+  })
+  assert.doesNotMatch(text, /id-token/)
+}
+
 // @obligation AC-45
-void test('AC-45: contents: write is granted on the contract-pack job, the paqad-chain release job and the release-notes job only', () => {
+void test('AC-45: a presence release job that may do more, or runs without a person, is refused', () => {
+  const text = readFileSync(join(root, PRESENCE), 'utf8')
+  presencePublishIsPinned(text)
+  const wider: [string, string][] = [
+    ['      contents: write\n', '      contents: write\n      id-token: write\n'],
+    ['      contents: write\n', '      contents: write\n      packages: write\n'],
+    ['permissions:\n  contents: read', 'permissions:\n  contents: write'],
+    ['    environment: presence-release\n', ''],
+    ['    needs: [mac, linux]\n', '    needs: [mac]\n'],
+    ["    if: github.event_name == 'workflow_dispatch' && ", '    if: '],
+    [" && github.ref == 'refs/heads/main'\n    needs:", '\n    needs:'],
+    ['  linux:\n', '  linux:\n    permissions:\n      contents: write\n'],
+    ['  workflow_dispatch:\n', '  schedule:\n    - cron: "0 0 * * *"\n  workflow_dispatch:\n'],
+  ]
+  for (const [from, to] of wider) {
+    const changed = text.replace(from, () => to)
+    assert.notEqual(changed, text, from)
+    assert.throws(
+      () => {
+        presencePublishIsPinned(changed)
+      },
+      assert.AssertionError,
+      to,
+    )
+  }
+})
+
+// @obligation AC-45
+void test('AC-45: contents: write is granted on the contract-pack job, the paqad-chain release job, the release-notes job and the presence release job only', () => {
   const { jobs } = workflow()
   assert.deepEqual(Object.keys(jobs), ['contract-pack', 'contract-oci'])
   assert.deepEqual(jobs['contract-pack']?.permissions, { contents: 'write' })
@@ -104,7 +165,8 @@ void test('AC-45: contents: write is granted on the contract-pack job, the paqad
     assert.ok(!Object.values(job.permissions ?? {}).includes('write'), name)
   }
   const notes = releaseNotesIsPinned()
-  const allowed = new Set([FILE, chain, notes])
+  presencePublishIsPinned(readFileSync(join(root, PRESENCE), 'utf8'))
+  const allowed = new Set([FILE, chain, notes, PRESENCE])
   for (const file of tracked().filter((path) => path.startsWith('.github/workflows/'))) {
     if (allowed.has(file)) continue
     assert.doesNotMatch(readFileSync(join(root, file), 'utf8'), /contents:\s*write/, file)
