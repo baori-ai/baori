@@ -104,7 +104,17 @@ func (s *Service) followed(req Request) {
 	switch req.Action {
 	case store.ControlEmergencyStop:
 		_ = s.capacity.Lower(req.Earlier, true, req.Capped)
+		s.overtaken(req)
 	case store.ControlUndoEmergencyStop:
+		_ = s.capacity.Forget()
+	}
+}
+
+// overtaken puts the cap back when an undo, on this copy or another, ended the stop while the cap went down. One that
+// cannot be put back keeps its note, so the next stop and undo still know the cap before it.
+func (s *Service) overtaken(req Request) {
+	held, err := s.State()
+	if err == nil && held.Action != store.ControlEmergencyStop && s.capacity.Restore(req.Earlier) == nil {
 		_ = s.capacity.Forget()
 	}
 }

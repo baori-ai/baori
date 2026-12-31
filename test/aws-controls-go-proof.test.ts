@@ -152,6 +152,7 @@ void test(
     'internal/controls/capacity/TestAC89ACapAWSNeverAnsweredForIsNotCalledRestoredByTheNextUndo',
     'internal/controls/capacity/TestAC89ALoweringAWSNeverAnsweredIsNotCalledLoweredAndIsPutBack',
     'internal/controls/capacity/TestAC89AnUndoCutShortBeforeAWSAnsweredLeavesTheCapNotedAsNotBack',
+    'internal/controls/TestAC89AnUndoThatRunsWhileTheCapGoesDownWins',
   ),
 )
 
@@ -162,4 +163,9 @@ void test(
     'internal/egret/location/TestAC112ASettingWhoseAnswerWasLostIsHandedBack',
     'internal/egret/location/TestAC112OnlyKeptRecordsCountAsAttachmentsAndABrokenOneIsAnError',
   ),
+)
+
+void test(
+  'AC-95: a run that starts during a removal keeps its function, and the same removal finishes later',
+  goProof(driver('TestAC95ARunThatStartsDuringARemovalKeepsItsFunction')),
 )
