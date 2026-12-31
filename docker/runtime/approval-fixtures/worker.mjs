@@ -21,13 +21,14 @@ const refundInput = ({ context }) => ({
   amount: context.largeRefund?.amount ?? context.input.amount,
 })
 
-const answers = {
-  '/health': () => ({ ok: true }),
-  '/condition': (asked) => ({ result: isOver(asked) }),
-  '/map': (asked) => ({ input: refundInput(asked) }),
-  '/execute': ({ input }) => ({ output: { ok: true, amount: input.amount } }),
-  '/output': ({ context }) => ({ output: context.refund }),
-}
+/** A Map holds these paths alone, and no name that every object inherits. */
+const answers = new Map([
+  ['/health', () => ({ ok: true })],
+  ['/condition', (asked) => ({ result: isOver(asked) })],
+  ['/map', (asked) => ({ input: refundInput(asked) })],
+  ['/execute', ({ input }) => ({ output: { ok: true, amount: input.amount } })],
+  ['/output', ({ context }) => ({ output: context.refund })],
+])
 
 const bodyOf = async (request) => {
   let text = ''
@@ -46,8 +47,8 @@ const answer = async (request, response) => {
     response.end(process.version)
     return
   }
-  const said = answers[request.url]
-  if (said === undefined)
+  const said = answers.get(request.url)
+  if (typeof said !== 'function')
     send(response, 404, { error: `the fixture does not answer ${request.url}` })
   else send(response, 200, said(await bodyOf(request)))
 }

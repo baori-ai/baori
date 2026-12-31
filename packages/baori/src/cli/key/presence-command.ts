@@ -62,7 +62,9 @@ const told = (error: unknown, home: PresenceHome): unknown => {
     'signer-helper-no-key': () => presenceNoKey(makingOne(home)),
   }
   const code = (error as { readonly code?: unknown } | undefined)?.code
-  return typeof code === 'string' && code in known ? known[code]?.() : asBuildError(error)
+  return typeof code === 'string' && Object.hasOwn(known, code)
+    ? known[code]?.()
+    : asBuildError(error)
 }
 
 const publicKeyIn = (bytes: Buffer): KeyObject | undefined => {

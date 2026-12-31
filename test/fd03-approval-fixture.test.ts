@@ -1,7 +1,9 @@
 // @obligation AC-17
 import assert from 'node:assert/strict'
-import { execFile, spawnSync } from 'node:child_process'
+import { execFile, spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { createServer, type AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
@@ -127,6 +129,50 @@ void test('AC-71: the runtime image copies neither the render script nor a fixtu
     readFileSync(join(root, 'docker', 'runtime', 'worker.mjs'), 'utf8'),
     /fixture/u,
   )
+})
+
+/** Reads the plan of the fixture where the container has it mounted. */
+const MOUNTED = `import fs from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
+const read = fs.readFileSync
+const mounted = '/var/task/plans/refund-approval.json'
+const plan = ${JSON.stringify(join(fixtures, 'plans', 'refund-approval.json'))}
+fs.readFileSync = (path, ...rest) => read(path === mounted ? plan : path, ...rest)
+syncBuiltinESMExports()`
+
+const freePort = async (): Promise<number> => {
+  const server = createServer().listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const { port } = server.address() as AddressInfo
+  server.close()
+  await once(server, 'close')
+  return port
+}
+
+void test('AC-70: the fixture worker answers its own paths, and 404 for a name every object inherits', async () => {
+  const port = await freePort()
+  const mounted = `data:text/javascript,${encodeURIComponent(MOUNTED)}`
+  const worker = spawn(process.execPath, ['--import', mounted, join(fixtures, 'worker.mjs')], {
+    env: { ...process.env, BAORI_WORKER_PORT: String(port) },
+    stdio: ['ignore', 'ignore', 'pipe'],
+  })
+  const asked = async (path: string, body?: object): Promise<[number, unknown]> => {
+    const sent = body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }
+    const answer = await fetch(`http://127.0.0.1:${String(port)}${path}`, sent)
+    return [answer.status, await answer.json()]
+  }
+  try {
+    await once(worker.stderr, 'data')
+    assert.deepEqual(await asked('/health'), [200, { ok: true }])
+    assert.deepEqual(await asked('/execute', { input: { amount: 120 } }), [
+      200,
+      { output: { ok: true, amount: 120 } },
+    ])
+    for (const path of ['/constructor', '/toString', '/__proto__', '/hasOwnProperty', '/'])
+      assert.deepEqual(await asked(path), [404, { error: `the fixture does not answer ${path}` }])
+  } finally {
+    worker.kill()
+  }
 })
 
 const DOCKER_PROOFS = [
