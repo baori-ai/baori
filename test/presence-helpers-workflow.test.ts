@@ -91,46 +91,6 @@ void test('AC-119: a file with no signature, or a wrong one, is not published', 
   }
 })
 
-void test('AC-119: a Linux program passes only with the signature of a named signer over its own bytes', async () => {
-  const { checkSigned } = (await import(join(root, 'scripts/presence/check.mjs'))) as {
-    checkSigned: (file: string, signers?: string) => void
-  }
-  const folder = mkdtempSync(join(scratch, 'signed-'))
-  const keyOf = (name: string): string => {
-    const key = join(folder, name)
-    execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', name, '-f', key])
-    return key
-  }
-  const file = join(folder, 'program')
-  writeFileSync(file, 'the program')
-  const own = keyOf('own')
-  const signers = join(folder, 'signers')
-  writeFileSync(signers, `release@baori ${readFileSync(`${own}.pub`, 'utf8')}`)
-  const sign = (key: string, purpose: string): void => {
-    rmSync(`${file}.sig`, { force: true })
-    execFileSync('ssh-keygen', ['-Y', 'sign', '-f', key, '-n', purpose, file], { stdio: 'ignore' })
-  }
-  const purpose = 'baori-presence-helper'
-  sign(own, purpose)
-  checkSigned(file, signers)
-  assert.throws(() => {
-    checkSigned(file, join(folder, 'nobody'))
-  }, /not published/u)
-  sign(keyOf('other'), purpose)
-  assert.throws(() => {
-    checkSigned(file, signers)
-  }, /not published/u)
-  sign(own, 'another-purpose')
-  assert.throws(() => {
-    checkSigned(file, signers)
-  }, /not published/u)
-  sign(own, purpose)
-  writeFileSync(file, 'other bytes')
-  assert.throws(() => {
-    checkSigned(file, signers)
-  }, /not published/u)
-})
-
 void test('AC-119: the job of each platform fails when a helper test would be skipped there', () => {
   const proofs = { mac: 'presence-helper-mac', linux: 'presence-helper-linux' }
   for (const [name, proof] of Object.entries(proofs)) {

@@ -10,6 +10,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
 /** Who may sign a Linux program, in the format of ssh-keygen: a name, then a public key. */
 const SIGNERS = join(ROOT, 'helpers/presence/release-signers')
 const SIGNER = 'release@baori'
+/** The Apple team that may sign a Mac installer: its ten characters, and nothing else in the file. */
+const TEAM = join(ROOT, 'helpers/presence/release-team')
 const PURPOSE = 'baori-presence-helper'
 
 const filesIn = (folder) =>
@@ -43,9 +45,18 @@ const APPLE = [
   /Notarization: trusted by the Apple notary service/u,
 ]
 
-const signedByApple = (file) => {
+/** Whose certificate made the signature: the first of the chain, with the team in the last brackets of its name. */
+const INSTALLER = /^\s*1\. Developer ID Installer: .+ \(([A-Z0-9]{10})\)$/mu
+
+const signedByTeam = (file, team) => {
+  const named = existsSync(team) ? readFileSync(team, 'utf8').trim() : ''
+  if (named === '') return false
   const said = spawnSync('pkgutil', ['--check-signature', file], { encoding: 'utf8' })
-  return said.status === 0 && APPLE.every((line) => line.test(said.stdout))
+  return (
+    said.status === 0 &&
+    APPLE.every((line) => line.test(said.stdout)) &&
+    INSTALLER.exec(said.stdout)?.[1] === named
+  )
 }
 
 const signedByPerson = (file, signers) => {
@@ -55,8 +66,11 @@ const signedByPerson = (file, signers) => {
   return spawnSync('ssh-keygen', args, { input: readFileSync(file) }).status === 0
 }
 
-/** Refuses a file nobody signed: a Mac installer needs Apple's notary, a Linux program a release signer. */
-export function checkSigned(file, signers = SIGNERS) {
-  const signed = file.endsWith('.pkg') ? signedByApple(file) : signedByPerson(file, signers)
+/**
+ * Refuses a file that Baori did not sign: a Mac installer needs Apple's notary and the named Apple team, a Linux
+ * program a named release signer. While nobody is named, nothing passes.
+ */
+export function checkSigned(file, { signers = SIGNERS, team = TEAM } = {}) {
+  const signed = file.endsWith('.pkg') ? signedByTeam(file, team) : signedByPerson(file, signers)
   if (!signed) throw new Error(`${basename(file)} has no right signature, so it is not published.`)
 }
