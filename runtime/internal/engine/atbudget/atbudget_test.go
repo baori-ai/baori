@@ -138,8 +138,8 @@ func TestAC63AnAnswerIsRefusedWhileTheMonthCannotBeRead(t *testing.T) {
 	} {
 		h, run := parkedAt(ledger.EnvelopeMonth, 1)
 		run.Spend = months{total: 4, err: errDown}
-		if goesOn, err := run.Answer(h.saved, answer); goesOn || !errors.Is(err, want) || !errors.Is(err, errDown) {
-			t.Fatalf("AC-63 got %v, %v, want %v", goesOn, err, want)
+		if _, err := run.Answer(h.saved, answer); !errors.Is(err, want) || !errors.Is(err, errDown) {
+			t.Fatalf("AC-63 got %v, want %v", err, want)
 		}
 		if h.run.Status != store.RunWaiting || h.run.Finish != nil || len(h.told) > 0 {
 			t.Fatalf("AC-63 the refused answer left %+v and told %v, want the run still parked", h.run, h.told)

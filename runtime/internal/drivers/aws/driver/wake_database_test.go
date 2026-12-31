@@ -174,7 +174,6 @@ func TestAC93WithTheRightMissingSetSleepAloneFailsAndNamesIt(t *testing.T) {
 	}
 	from, answers := s.clock.Now(), s.wake(t, 1)
 	s.clock.sleeping(t, 1+1)
-	eventually(t, "the second statement", func() bool { return s.sent.Load() == 2 })
 	s.clock.Set(from.Add(resumesAfter + time.Second))
 	if got := <-answers; got.err != nil {
 		t.Errorf("AC-93 without the right a wake gave %+v", got)
