@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"testing/synctest"
 
 	"github.com/baori-ai/baori/runtime/internal/controls/capacity"
 )
@@ -19,6 +20,8 @@ var errDown = errors.New("down")
 
 // held is one note and one cap in memory; each named call can fail, and a call can do something first.
 type held struct {
+	// hang is how many of the next changes of the cap AWS never answers.
+	hang    int
 	note    capacity.Note
 	found   bool
 	lanes   []int
@@ -34,35 +37,42 @@ func (h *held) err(call string) error {
 	return nil
 }
 
-func (h *held) Load(context.Context) (capacity.Note, bool, error) {
-	return h.note, h.found, h.err(failLoad)
+func (h *held) Load(ctx context.Context) (capacity.Note, bool, error) {
+	return h.note, h.found, errors.Join(ctx.Err(), h.err(failLoad))
 }
 
-func (h *held) Keep(_ context.Context, note capacity.Note) error {
-	if err := h.err("keep"); err != nil {
+func (h *held) Keep(ctx context.Context, note capacity.Note) error {
+	if err := errors.Join(ctx.Err(), h.err("keep")); err != nil {
 		return err
 	}
 	h.note, h.found = note, true
 	return nil
 }
 
-func (h *held) Mark(_ context.Context, state string, count int) error {
-	if err := h.err("mark"); err != nil {
+func (h *held) Mark(ctx context.Context, state string, count int) error {
+	if err := errors.Join(ctx.Err(), h.err("mark")); err != nil {
 		return err
 	}
 	h.note.State, h.note.Lanes = state, count
 	return nil
 }
 
-func (h *held) Clear(context.Context) error {
+func (h *held) Clear(ctx context.Context) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
 	h.note, h.found = capacity.Note{}, false
 	return nil
 }
 
 type lanes struct{ *held }
 
-func (l lanes) Set(_ context.Context, count int) error {
-	if err := l.err(failSet); err != nil {
+func (l lanes) Set(ctx context.Context, count int) error {
+	if l.hang > 0 {
+		l.hang--
+		<-ctx.Done()
+	}
+	if err := errors.Join(ctx.Err(), l.err(failSet)); err != nil {
 		return err
 	}
 	l.lanes = append(l.lanes, count)
@@ -166,5 +176,58 @@ func TestEachStepThatFailsIsSaidAndACapNeverLoweredDoesNotHoldTheStop(t *testing
 	h := &held{fails: map[string]bool{failLoad: true}}
 	if s := over(h); s.State() != capacity.NotLowered || s.Earlier() != nil {
 		t.Error("a note that cannot be read says the capacity is lowered")
+	}
+}
+
+// A change of the cap that AWS never answers uses up the time of the whole step. What became of the cap is noted all
+// the same, so the next undo that fails is said and the stop stays, and the cap before it is never forgotten.
+//
+// @obligation AC-89
+func TestAC89ACapAWSNeverAnsweredForIsNotCalledRestoredByTheNextUndo(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := &held{}
+		s := over(h)
+		if err := s.Lower(cap40(), true, false); err != nil {
+			t.Fatal(err)
+		}
+		h.hang = 1
+		if err := s.Restore(nil); !errors.Is(err, context.DeadlineExceeded) || s.State() != capacity.RestoreFailed {
+			t.Fatalf("AC-89 an undo AWS never answered gave %v and left the state %s", err, s.State())
+		}
+		h.fails = map[string]bool{failSet: true}
+		if err := s.Restore(nil); !errors.Is(err, errDown) || *s.Earlier() != 40 {
+			t.Fatalf("AC-89 the next undo said %v while the cap is still %v", err, h.lanes)
+		}
+		h.fails = nil
+		if err := s.Restore(nil); err != nil || !slices.Equal(h.lanes, []int{10, 40}) {
+			t.Fatalf("AC-89 the caps set were %v: %v", h.lanes, err)
+		}
+	})
+}
+
+// @obligation AC-89
+func TestAC89ALoweringAWSNeverAnsweredIsNotCalledLoweredAndIsPutBack(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := &held{hang: 1}
+		s := over(h)
+		if err := s.Lower(cap40(), true, false); err == nil || s.State() != capacity.NotLowered {
+			t.Fatalf("AC-89 a lowering AWS never answered gave %v and the state %s", err, s.State())
+		}
+		h.fails = map[string]bool{failSet: true}
+		if err := s.Restore(nil); !errors.Is(err, errDown) {
+			t.Fatalf("AC-89 AWS may have taken the lowering, and an undo that failed said %v", err)
+		}
+	})
+}
+
+// A gate that ends between the note and the change of the cap leaves a note that says the cap is not back.
+//
+// @obligation AC-89
+func TestAC89AnUndoCutShortBeforeAWSAnsweredLeavesTheCapNotedAsNotBack(t *testing.T) {
+	h := &held{note: capacity.Note{Earlier: 40, Known: true, State: capacity.Lowered, Lanes: 10}, found: true}
+	var during string
+	h.onSet = func() { during = h.note.State }
+	if err := over(h).Restore(nil); err != nil || during != capacity.RestoreFailed || h.note.State != capacity.NotLowered {
+		t.Fatalf("AC-89 the state was %q while the cap moved and %q after it: %v", during, h.note.State, err)
 	}
 }

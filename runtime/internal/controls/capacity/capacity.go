@@ -47,7 +47,8 @@ type Note struct {
 	Earlier int
 	Known   bool
 	State   string
-	// Lanes is the cap the guard set last, 0 when it set none.
+	// Lanes is the cap the guard set last, 0 when it set none. With NotLowered it is a cap AWS never answered for, so it
+	// may be set.
 	Lanes int
 }
 
@@ -122,9 +123,19 @@ func (s *Stop) Lower(earlier *int, fresh, done bool) error {
 		return err
 	}
 	if err := s.Lanes.Set(ctx, lanes); err != nil {
-		return errors.Join(fmt.Errorf("lowering the capacity: %w", err), s.Notes.Mark(ctx, NotLowered, 0))
+		if ctx.Err() == nil {
+			lanes = 0
+		}
+		return errors.Join(fmt.Errorf("lowering the capacity: %w", err), s.closing(NotLowered, lanes))
 	}
 	return nil
+}
+
+// closing notes what became of a change of the cap, with time of its own: the change may have used up all it had.
+func (s *Stop) closing(state string, lanes int) error {
+	ctx, cancel := limited()
+	defer cancel()
+	return s.Notes.Mark(ctx, state, lanes)
 }
 
 // noted is the note of a stop: a new one for a fresh stop or a cap nobody knew before, else the one kept first.
@@ -173,7 +184,9 @@ func (s *Stop) settled(ctx context.Context, earlier, lanes int) error {
 
 // Restore puts back the cap that was there before the stop, or the one given when the guard noted none. With neither
 // nothing was lowered, so nothing is put back. A cap that is noted as not lowered is put back too, in case AWS took a
-// change it never answered, but AWS refusing that is no reason to keep the stop.
+// change it never answered, but AWS refusing that is no reason to keep the stop, unless the note says AWS may have
+// taken one. The note says the cap is not back from before the change until AWS took it, so nothing that cuts the
+// change short makes the next undo call it done.
 func (s *Stop) Restore(earlier *int) error {
 	ctx, cancel := limited()
 	defer cancel()
@@ -181,20 +194,24 @@ func (s *Stop) Restore(earlier *int) error {
 	if err != nil {
 		return err
 	}
-	needed := earlier != nil || (found && note.State != NotLowered)
+	needed := earlier != nil || (found && (note.State != NotLowered || note.Lanes != 0))
 	if note.Known {
 		earlier = &note.Earlier
 	}
 	if earlier == nil {
 		return nil
 	}
-	if err = s.Notes.Mark(ctx, NotLowered, 0); err == nil {
+	if !needed {
+		_ = s.put(ctx, *earlier)
+		return nil
+	}
+	if err = s.Notes.Mark(ctx, RestoreFailed, 0); err == nil {
 		err = s.put(ctx, *earlier)
 	}
-	if err != nil && needed {
-		return errors.Join(fmt.Errorf("putting the capacity back: %w", err), s.Notes.Mark(ctx, RestoreFailed, 0))
+	if err != nil {
+		return fmt.Errorf("putting the capacity back: %w", err)
 	}
-	return nil
+	return s.closing(NotLowered, 0)
 }
 
 func (s *Stop) put(ctx context.Context, earlier int) error {

@@ -137,3 +137,12 @@ void test(
     'internal/egret/location/TestAC112EachDatabaseIsLeftAsAPersonChoseOrPausingAndTheAnswerSaysWhich',
   ),
 )
+
+void test(
+  'AC-89: a cap AWS never answered for is never called restored while it may still be low',
+  goProof(
+    'internal/controls/capacity/TestAC89ACapAWSNeverAnsweredForIsNotCalledRestoredByTheNextUndo',
+    'internal/controls/capacity/TestAC89ALoweringAWSNeverAnsweredIsNotCalledLoweredAndIsPutBack',
+    'internal/controls/capacity/TestAC89AnUndoCutShortBeforeAWSAnsweredLeavesTheCapNotedAsNotBack',
+  ),
+)
