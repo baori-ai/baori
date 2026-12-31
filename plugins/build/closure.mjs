@@ -3,6 +3,7 @@
 // way npm pack would ship it, so the plugin holds what a user's install would hold.
 import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, join, sep } from 'node:path'
+import { shipExamples } from '../../packages/baori/scripts/ship-examples.mjs'
 import { refuse } from './common.mjs'
 
 const manifestOf = (dir) => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
@@ -22,12 +23,26 @@ export function partsOf(dir, fallback) {
   return ['package.json', ...(Array.isArray(files) ? files : fallback)]
 }
 
+/**
+ * Copies one part of a package. The examples of baori are made at pack time and git does not hold them, so they are made
+ * again from their sources: a clone where nothing was packed has them too, and what an earlier pack left stays out.
+ */
+export function copyPart({ dir, target, part, missing }) {
+  const { name, version } = manifestOf(dir)
+  if (name === 'baori' && part === 'examples')
+    return shipExamples(undefined, { out: join(target, part), version })
+  if (!existsSync(join(dir, part))) refuse(missing)
+  return cpSync(join(dir, part), join(target, part), { recursive: true })
+}
+
 function copyParts(dir, target, parts) {
-  for (const part of parts) {
-    if (!existsSync(join(dir, part)))
-      refuse(`${dir} has no ${part}, which its package.json lists. Build it or fix the list.`)
-    cpSync(join(dir, part), join(target, part), { recursive: true })
-  }
+  for (const part of parts)
+    copyPart({
+      dir,
+      target,
+      part,
+      missing: `${dir} has no ${part}, which its package.json lists. Build it or fix the list.`,
+    })
 }
 
 /** Copies the production dependencies of the packages in dirs, and theirs, to <nodeModules>/<name>. */
