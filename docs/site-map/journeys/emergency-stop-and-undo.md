@@ -19,6 +19,7 @@ Actor: an operator signed in to the runtime console, or a person or Egret with a
 | the capacity could not be lowered                                     | the stop holds by its flag, and the page says the capacity was not lowered        | `packages/view/test/page-controls-aws-stop.test.ts`        |
 | the earlier cap could not be put back                                 | the stop stays in force, and the page says so                                     | `packages/view/test/page-controls-aws-stop.test.ts`        |
 | Egret's key asks to release a stop                                    | refused: Egret can stop and never restart                                         | `runtime/internal/egret/location/caller_test.go`           |
+| a release signed before the stop in force began                       | refused as `gate-request-old`: the stop stays, and the person signs again         | `runtime/internal/controls/command/event_test.go`          |
 | a new run, a run a schedule starts or an event stream during the stop | refused from the flag at once, so a flood of calls does not lock the operator out | `runtime/internal/drivers/aws/lambdart/stop_doors_test.go` |
 
 Not proved: that AWS accepts the cap on a small account, and a console held at 10 copies under real load. How it works is on [the AWS page](../../drivers/aws.md#emergency-stop).
