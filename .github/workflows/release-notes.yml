@@ -3,7 +3,8 @@ name: release-notes
 # Writes the GitHub release of a v<version> tag, with notes GitHub generates from the pull requests merged since the
 # v<version> tag before it. It runs when npm-release ended well, or by hand with a tag. It may only write releases: no
 # checkout, no action, no stored token. A release that exists already is left as it is, and a failure here never changes
-# what npm holds.
+# what npm holds. Then it puts the list of what is compiled into each shipped program (CycloneDX) on that release, read from
+# the runtime packages npm serves to everybody, so it needs no further right.
 on:
   workflow_run:
     workflows: [npm-release]
@@ -46,3 +47,25 @@ jobs:
           start=()
           if [ -n "$prev" ]; then start=(--notes-start-tag "$prev"); fi
           gh release create "$TAG" --verify-tag --generate-notes "${start[@]}" --title "$TAG"
+      - name: Put the list of what is inside each program on the release, as npm serves it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
+        run: |
+          version="${TAG#v}"
+          cd "$(mktemp -d)"
+          for platform in darwin-arm64 darwin-x64 linux-arm64 linux-x64; do
+            package="runtime-$platform"
+            curl -fsSL --retry 5 --retry-all-errors -o "$package.tgz" "https://registry.npmjs.org/@baori/$package/-/$package-$version.tgz"
+            for program in guard deploy; do
+              if tar -tzf "$package.tgz" "package/$program.cdx.json" >/dev/null 2>&1; then
+                tar -xzOf "$package.tgz" "package/$program.cdx.json" > "$program-$platform.cdx.json"
+              else
+                echo "@baori/$package $version was made before the lists were, so the release gets none for its $program."
+              fi
+            done
+          done
+          for list in *.cdx.json; do
+            if [ -e "$list" ]; then gh release upload "$TAG" "$list" --clobber; fi
+          done

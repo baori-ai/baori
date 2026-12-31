@@ -17,6 +17,8 @@ import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { pathToFileURL } from 'node:url'
 
+import { listFor, LISTS } from './release-kit/lists.js'
+
 interface Platform {
   os: string
   cpu: string
@@ -76,19 +78,21 @@ const filesOf = (name: string) => {
   return tarballFiles(readFileSync(join(out, file)))
 }
 
-// A tagged pack needs the sha256 of both programs of each platform, as the build jobs give them.
+// A tagged pack needs the sha256 of both programs of each platform and of their lists, as the build jobs give them.
 before(() => {
   for (const platform of platforms) {
     const folder = join(binaries, platformId(platform))
     mkdirSync(folder, { recursive: true })
-    for (const program of ['guard', 'deploy'])
+    for (const program of ['guard', 'deploy']) {
       writeFileSync(join(folder, program), `${program} for ${platformId(platform)}\n`)
+      listFor(join(folder, program))
+    }
   }
   const built = platforms.map((one) => {
-    const both = ['guard', 'deploy'].map((program) =>
-      sha256(readFileSync(join(binaries, platformId(one), program))),
+    const all = ['guard', 'deploy', ...LISTS].map((file) =>
+      sha256(readFileSync(join(binaries, platformId(one), file))),
     )
-    return [platformId(one), both.join(' ')]
+    return [platformId(one), all.join(' ')]
   })
   packed = pack({
     root: repoRoot,
@@ -107,7 +111,10 @@ void test('AC-29: a runtime package holds the two programs with mode 755 and a m
   assert.equal(platforms.length, 4)
   for (const platform of platforms) {
     const files = filesOf(runtimePackage(platform))
-    assert.deepEqual([...files.keys()].sort(), ['README.md', 'deploy', 'guard', 'package.json'])
+    assert.deepEqual(
+      [...files.keys()].sort(),
+      ['README.md', 'deploy', 'guard', 'package.json', ...LISTS].sort(),
+    )
     for (const program of ['guard', 'deploy']) {
       assert.equal(files.get(program)?.mode, 0o755)
       assert.equal(files.get(program)?.body.toString(), `${program} for ${platformId(platform)}\n`)

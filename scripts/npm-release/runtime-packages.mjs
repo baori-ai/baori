@@ -1,6 +1,6 @@
-// The runtime packages of a release: one per platform with the ready guard and deploy program, and the digest list
-// baori checks them with before each start. They exist only in the staged copy: a workspace package for another
-// platform would stop npm install in this repository.
+// The runtime packages of a release: one per platform with the ready guard and deploy program and the list of what is
+// compiled into each, and the digest list baori checks the programs with before each start. They exist only in the
+// staged copy: a workspace package for another platform would stop npm install in this repository.
 import { createHash } from 'node:crypto'
 import {
   chmodSync,
@@ -12,6 +12,7 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 
+import { listOf, refuseWithoutList, RUNTIME_FILES } from '../runtime-sbom.mjs'
 import { platformId, platformsOf, PROGRAMS, runtimePackage } from './platforms.mjs'
 
 const DIGESTS_FILE = 'runtime-digests.json'
@@ -37,7 +38,7 @@ export const refuseOtherPins = (root) => {
 }
 
 const readmeOf = ({ os, cpu }) =>
-  `# Baori runtime for ${os}-${cpu}\n\nThe ready guard and deploy program of Baori for this platform. The baori package installs it and checks both files before each start. There is nothing to use here directly: install baori.\n`
+  `# Baori runtime for ${os}-${cpu}\n\nThe ready guard and deploy program of Baori for this platform. The baori package installs it and checks both programs before each start. Each program has its list of what is compiled into it, a CycloneDX 1.6 file such as guard.cdx.json. There is nothing to use here directly: install baori.\n`
 
 const manifestOf = (platform, { version, baori }) => ({
   name: runtimePackage(platform),
@@ -47,7 +48,7 @@ const manifestOf = (platform, { version, baori }) => ({
   repository: { type: baori.repository.type, url: baori.repository.url },
   os: [platform.os],
   cpu: [platform.cpu],
-  files: PROGRAMS,
+  files: RUNTIME_FILES,
   preferUnplugged: true,
 })
 
@@ -61,20 +62,23 @@ const refuseProgram = (platform, said) => {
 
 /**
  * Refuses programs other than the ones the build jobs made. `built` is the JSON of those jobs' outputs: for each
- * platform the sha256 of the guard and of the deploy program. It comes from outside the artifacts that carry the
- * programs, so an artifact replaced on the way is found.
+ * platform the sha256 of the guard, of the deploy program and of the list of each. It comes from outside the artifacts
+ * that carry them, so an artifact replaced on the way is found.
  */
 export const refuseOtherPrograms = ({ root, binaries, built }) => {
   const outputs = JSON.parse(built || '{}')
   for (const platform of platformsOf(root).map(platformId)) {
     const given = outputs[platform] ?? ''
-    if (!/^[0-9a-f]{64} [0-9a-f]{64}$/.test(given))
-      refuseProgram(platform, `the build job gave no sha256 of both programs ("${given}")`)
+    if (!/^[0-9a-f]{64}(?: [0-9a-f]{64}){3}$/.test(given))
+      refuseProgram(
+        platform,
+        `the build job gave no sha256 of both programs and their lists ("${given}")`,
+      )
     const wanted = given.split(' ')
-    PROGRAMS.forEach((program, at) => {
-      const file = join(binaries, platform, program)
-      if (!existsSync(file)) refuseProgram(platform, `the ${program} is missing`)
-      if (sha256(file) !== wanted[at]) refuseProgram(platform, `the ${program} has another sha256`)
+    RUNTIME_FILES.forEach((name, at) => {
+      const file = join(binaries, platform, name)
+      if (!existsSync(file)) refuseProgram(platform, `the ${name} is missing`)
+      if (sha256(file) !== wanted[at]) refuseProgram(platform, `the ${name} has another sha256`)
     })
   }
 }
@@ -84,8 +88,11 @@ const writeRuntimePackage = (platform, { binaries, into, release }) => {
   const dir = `packages/runtime-${platformId(platform)}`
   mkdirSync(join(into, dir), { recursive: true })
   const digests = PROGRAMS.map((program) => {
+    const built = join(binaries, platformId(platform), program)
+    refuseWithoutList(built)
     const file = join(into, dir, program)
-    copyFileSync(join(binaries, platformId(platform), program), file)
+    copyFileSync(built, file)
+    copyFileSync(listOf(built), listOf(file))
     chmodSync(file, EXECUTABLE)
     return [program, sha256(file)]
   })

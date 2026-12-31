@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Builds the guard and the deploy program for every platform of packages/baori/runtime-platforms.json, on one machine,
-// into <out>/<os>-<cpu>/. The same commit gives the same bytes in any folder (FR-35): no C library, no paths, no git
-// stamp, no build tag, and exactly the Go version of the toolchain line in runtime/go.mod.
+// into <out>/<os>-<cpu>/, with the list of what is compiled into each beside it. The same commit gives the same bytes
+// in any folder (FR-35): no C library, no paths, no git stamp, no build tag, and exactly the Go version of the toolchain
+// line in runtime/go.mod.
 // Flags: --out <folder> (dist/runtime-binaries by default) and --only <os>-<cpu> for one platform. --twice builds that
 // platform two times, in two new folders with an empty build cache each, and fails when the bytes differ. In a GitHub
-// job the sha256 of each platform's programs is also a step output named <os>-<cpu>, which the pack job checks.
+// job the sha256 of each platform's programs and lists is also a step output named <os>-<cpu>, which the pack job checks.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -22,6 +23,7 @@ import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
 import { PLATFORMS_FILE, platformId, platformsOf, PROGRAMS } from './npm-release/platforms.mjs'
+import { writeList } from './runtime-sbom.mjs'
 
 /** The arguments of one release build. No test tag can be added here: the shipped programs have none. */
 export const buildArgs = (program, output) => [
@@ -70,7 +72,7 @@ export const refuseOtherGo = (root, said) => {
   }
 }
 
-/** Builds both programs for each platform into `out` and gives the files made. */
+/** Builds both programs for each platform into `out`, makes the list of each and gives the files made, lists last. */
 export const buildBinaries = ({ root, out, only, env = process.env }) => {
   const cwd = join(root, 'runtime')
   refuseOtherGo(root, execFileSync('go', ['version'], { cwd, encoding: 'utf8' }))
@@ -83,7 +85,7 @@ export const buildBinaries = ({ root, out, only, env = process.env }) => {
   return platforms.flatMap((platform) => {
     const folder = join(out, platformId(platform))
     mkdirSync(folder, { recursive: true })
-    return PROGRAMS.map((program) => {
+    const programs = PROGRAMS.map((program) => {
       const file = join(folder, program)
       execFileSync('go', buildArgs(program, file), {
         cwd,
@@ -93,6 +95,7 @@ export const buildBinaries = ({ root, out, only, env = process.env }) => {
       chmodSync(file, 0o755)
       return file
     })
+    return [...programs, ...programs.map(writeList)]
   })
 }
 
@@ -128,14 +131,14 @@ export const buildTwice = ({ root, only }) => {
   }
 }
 
-/** One output line per platform of the built files: <os>-<cpu>=<sha256 of the guard> <sha256 of the deploy program>. */
+/** One output line per platform: <os>-<cpu>=<the sha256 of the guard, of the deploy program and of the list of each>. */
 export const outputLines = (files) => {
   const digests = new Map()
   for (const file of files) {
     const platform = basename(dirname(file))
     digests.set(platform, [...(digests.get(platform) ?? []), sha256(file)])
   }
-  return [...digests].map(([platform, both]) => `${platform}=${both.join(' ')}\n`).join('')
+  return [...digests].map(([platform, all]) => `${platform}=${all.join(' ')}\n`).join('')
 }
 
 const build = (options) => {
