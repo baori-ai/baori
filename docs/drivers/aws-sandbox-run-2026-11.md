@@ -172,7 +172,7 @@ two sandbox roles. A person runs, in this order:
 2. The same with `--yes` instead of `--dry-run`, with administrator credentials (add `--github-repo <owner>/<repo>`
    for the manual workflow).
    Behind a TLS-inspecting proxy, add `--ca-file <proxy CA PEM>`: the image build trusts it in its build stages
-   alone, never in the runtime image. If IAM still refuses the deployer role's trust policy with `Invalid principal`
+   alone, never in the runtime image. The build gets that file only, nothing beside it. If IAM still refuses the deployer role's trust policy with `Invalid principal`
    while the new operator user propagates, setup tries `create-role` again for about a minute and prints each attempt.
 3. Wait 6 to 9 minutes for the new IAM rights to reach every service.
 4. `set -a; . ~/.baori-sandbox/env; set +a` (or `node scripts/aws-sandbox.mjs env`), as the deployer role.

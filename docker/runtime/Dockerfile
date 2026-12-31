@@ -6,6 +6,7 @@
 # Behind a TLS-inspecting proxy, add its CA to the two build stages that reach the network (never the runtime image):
 # set BAORI_DOCKER_EXTRA_CA to the PEM file for npm run test:dockerproofs, or
 #   docker buildx build --build-context extra-ca=<folder> --build-arg EXTRA_CA_FILE=<file.pem> ...
+# The build gets that whole folder, so give one that holds the PEM file and nothing else.
 
 # extra-ca is empty unless a build context of that name is given; EXTRA_CA_FILE names the one PEM file in it to trust.
 FROM scratch AS extra-ca
