@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/http/httputil"
@@ -247,10 +248,15 @@ func (p *wakeProof) remove(t *testing.T, schedule string) {
 	if err == nil && schedule != "" {
 		err = made.Unschedule(t.Context(), p.environment(wakeEnvironment), schedule)
 	}
-	for _, name := range []string{wakeEnvironment, wakeEnvironment + connectorSuffix} {
-		if err == nil && schedule == "" {
-			_, err = made.Remove(context.Background(), p.environment(name))
+	if err == nil && schedule == "" {
+		_, err = made.Remove(context.Background(), p.environment(wakeEnvironment))
+		if waiting := new(*drivers.RunsWaitingError); errors.As(err, waiting) {
+			t.Logf("AC-95 the removal was refused while a run waits, so the proof takes the pieces away itself: %v", err)
+			_, err = made.RemoveConnector(context.Background(), p.environment(wakeEnvironment))
 		}
+	}
+	if err == nil && schedule == "" {
+		_, err = made.RemoveConnector(context.Background(), p.environment(wakeEnvironment+connectorSuffix))
 	}
 	if err != nil {
 		t.Errorf("AC-11 removing the schedule %q or the proof's environments: %v", schedule, err)

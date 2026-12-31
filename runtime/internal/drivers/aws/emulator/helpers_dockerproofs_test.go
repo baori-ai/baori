@@ -169,10 +169,12 @@ func (p proof) setUp(t *testing.T, signer *drivertest.Signer, base string) (*dri
 }
 
 // removeAtEnd removes the environment when the test ends, registered before the attach so a part-way attach is
-// removed too, and fails the test when Remove leaves a running piece.
+// removed too, and fails the test when a piece still runs. These proofs run images that declare no store, which
+// baori deploy refuses, so no guard in them can say which runs wait: the pieces go without that question, as the
+// connector's do. The question itself is proved in cmd/deploy on an image with a store.
 func removeAtEnd(t *testing.T, made *driver.Driver, environment drivers.EnvironmentRef) {
 	t.Helper()
-	if _, err := made.Remove(context.Background(), environment); err != nil {
+	if _, err := made.RemoveConnector(context.Background(), environment); err != nil {
 		t.Errorf("removing %s at the end of the proof: %v", environment.ID, err)
 	}
 }
