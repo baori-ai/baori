@@ -72,8 +72,10 @@ func run(ctx context.Context, getenv func(string) string, img image, log io.Writ
 	if !under {
 		return serve(guard, log)
 	}
+	ended := ending(guard)
 	err = lambdart.Loop{
-		API: api, Guard: "http://" + probeAddr(addr), Fallback: answer(guardUp, workerUp, version),
+		API: api, Guard: "http://" + probeAddr(addr), Fallback: answer(true, workerUp, version),
+		Ready: img.ready("http://"+probeAddr(addr), ended), Ended: ended,
 		Wake:    waker(log, img.guard, guardArgs(getenv, img, addr)),
 		Control: controller(log, img.guard, guardArgs(getenv, img, addr)),
 	}.Run(ctx)
@@ -304,8 +306,8 @@ func serve(guard *exec.Cmd, log io.Writer) int {
 	return 0
 }
 
-// answer is the fixed answer an invocation that is not a function address request gets: whether the guard and the
-// worker started, and the worker's Node version.
+// answer is the fixed answer the driver's warm-up ping gets once the guard serves: whether the guard and the worker
+// started, and the worker's Node version.
 func answer(guardUp, workerUp bool, version string) []byte {
 	return fmt.Appendf(nil, `{"guard":%q,"worker":%q,"node":%q,"answered":true}`,
 		upWord(guardUp), upWord(workerUp), version)

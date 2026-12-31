@@ -105,10 +105,10 @@ func TestTheWorkerOfAStoppedJobWakeIsGoneWhenItsTestEnds(t *testing.T) {
 
 func TestAJobWakeWhoseGuardCannotStartEndsWithAnError(t *testing.T) {
 	img, _ := standIns(t)
-	img.guard, img.node = "/no/such/guard", "/no/such/node"
+	img.guard, img.node = noGuard, noNode
 	log := &lockedLog{}
 	if code := pass(t.Context(), env(nil), img, log, []string{passWake}, nil); code != 1 ||
-		!strings.Contains(log.String(), "starting /no/such/guard") {
+		!strings.Contains(log.String(), "starting "+noGuard) {
 		t.Fatalf("a guard that cannot start gave %d and logged %q", code, log.String())
 	}
 }

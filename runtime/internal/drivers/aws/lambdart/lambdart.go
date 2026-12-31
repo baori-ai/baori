@@ -6,7 +6,7 @@
 // answered buffered, since an HTTP API does not stream. A WebSocket API route event is answered for $connect and
 // $disconnect, and a $default message is posted to the guard's broadcaster. A scheduler wake is handed to the guard's
 // wake handler through the Wake seam, and the location gate's control event to the guard's own command through the
-// Control seam. The driver's own warm-up ping gets the image's fixed answer. An invocation of
+// Control seam. The driver's own warm-up ping gets the image's fixed answer once the guard serves. An invocation of
 // any other kind is answered on the Runtime API's error path, never with the fixed answer. It uses the standard
 // library alone.
 package lambdart
@@ -72,9 +72,18 @@ type Loop struct {
 	Wake WakeFunc
 	// Control hands a control event to the guard; nil refuses every one.
 	Control ControlFunc
+	// Ready waits until the guard serves, so the ping's answer says so; nil takes it as serving. Ended closes once the
+	// guard ended; nil never does.
+	Ready func(ctx context.Context) error
+	Ended <-chan struct{}
 }
 
-// Run answers invocations until the context ends. A Runtime API that cannot be reached is tried again after a pause.
+// ErrGuardEnded says the loop stopped because the guard ended, so Lambda starts a new copy for the next invocation.
+var ErrGuardEnded = errors.New("lambdart: the guard ended")
+
+// Run answers invocations until the context ends, or until the guard ended and the invocation it had is answered: a
+// control of the location gate needs no serving guard, so it is still done. A Runtime API that cannot be reached is
+// tried again after a pause.
 func (l Loop) Run(ctx context.Context) error {
 	for ctx.Err() == nil {
 		if err := l.Once(ctx); err != nil && ctx.Err() == nil {
@@ -82,6 +91,11 @@ func (l Loop) Run(ctx context.Context) error {
 			case <-ctx.Done():
 			case <-time.After(100 * time.Millisecond):
 			}
+		}
+		select {
+		case <-l.Ended:
+			return ErrGuardEnded
+		default:
 		}
 	}
 	return ctx.Err()
@@ -105,7 +119,7 @@ func (l Loop) Once(ctx context.Context) error {
 	case kindControl:
 		return l.runControl(ctx, next)
 	case kindPing:
-		return l.post(ctx, next.id, "/response", jsonType, l.Fallback, nil)
+		return l.ping(ctx, next)
 	case kindUnknown:
 	}
 	return l.unknown(ctx, next)
@@ -165,6 +179,17 @@ func (next invoked) kind() kind {
 func (next invoked) ping() bool {
 	value, ok := next.keys["baori"]
 	return ok && len(next.keys) == 1 && `{"baori":`+string(value)+`}` == PingEvent
+}
+
+// ping answers the warm-up ping with the fixed answer once the guard serves. A guard that ended, or is not ready before
+// the invocation's time is up, is an error, so AWS sends an asynchronous ping again.
+func (l Loop) ping(ctx context.Context, next invoked) error {
+	bounded, cancel := l.bounded(ctx, next)
+	defer cancel()
+	if l.Ready != nil && l.Ready(bounded) != nil {
+		return l.fail(ctx, next.id, errGuardNotReady)
+	}
+	return l.post(ctx, next.id, "/response", jsonType, l.Fallback, nil)
 }
 
 // unknown logs the top-level keys of an event no handler knows, never their values, and answers it on the Runtime

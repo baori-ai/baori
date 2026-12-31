@@ -138,7 +138,7 @@ func TestAGuardThatFailsEndsTheServerModeWithAnError(t *testing.T) {
 
 func TestAGuardThatCannotStartEndsTheServerModeWithAnError(t *testing.T) {
 	img, guardAddr := standIns(t)
-	img.guard, img.node = "/no/such/guard", "/no/such/node"
+	img.guard, img.node = noGuard, noNode
 	log := &lockedLog{}
 	if code := run(t.Context(), env(map[string]string{keyGuardAddr: guardAddr}), img, log); code != 1 ||
 		!strings.Contains(log.String(), "the guard did not start") {
