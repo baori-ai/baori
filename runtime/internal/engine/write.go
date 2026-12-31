@@ -75,6 +75,17 @@ func (r *runner) readUnsettled() error {
 	return nil
 }
 
+// unsettledUnread says that a drive may not start, as its unsettled writes cannot be read. The run stays running, for
+// the next sweep or its continue wake to drive again.
+func (r *runner) unsettledUnread() bool {
+	err := r.readUnsettled()
+	if err != nil {
+		r.e.failedLater(r.run.ID, "a run is not driven before its unsettled writes can be read", err)
+		r.continueNext()
+	}
+	return err != nil
+}
+
 // sentBefore finds the operation of this write that an earlier drive of the run sent and got no answer for, and takes
 // over its id, as replay.Prior says. The write is unknown from here on, so whatever refuses it parks the run for a
 // person and never ends it as if nothing was sent.

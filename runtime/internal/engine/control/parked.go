@@ -118,6 +118,12 @@ func (p Parked) each(status string, verdict seams.Verdict) (int, error) {
 	}
 }
 
+// Telling gives the pass that tells failed of each listed run it could not move, for a caller no person waits for.
+func (p Parked) Telling(failed func(runID string, err error)) Parked {
+	p.Failed = failed
+	return p
+}
+
 // told hands what went wrong with one run to Failed, and gives it back when nobody is told.
 func (p Parked) told(runID string, err error) error {
 	if err == nil || p.Failed == nil {

@@ -138,9 +138,7 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 		return
 	}
 	r.setStatus(store.RunRunning)
-	if err := r.readUnsettled(); err != nil {
-		e.failedLater(runID, "a run is not driven before its unsettled writes can be read, the next sweep tries again", err)
-		r.continueNext()
+	if r.unsettledUnread() {
 		return
 	}
 	r.stretch = r.e.options.Clock.Now()

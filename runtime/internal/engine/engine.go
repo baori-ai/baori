@@ -366,13 +366,7 @@ func (e *Engine) Act(runID string, verdict seams.Verdict) error {
 // Guard start, serve and wake all call it. One run that cannot be read or written is logged and left to the next sweep,
 // so it never stops a start; a list of runs that cannot be read does.
 func (e *Engine) ResumeLapsed() error {
-	left := e.Effects()
-	left.Failed = e.leftToSweep
-	return errors.Join(left.Sweep(), e.answering().Resume(), e.unheard().Pass())
-}
-
-func (e *Engine) leftToSweep(runID string, err error) {
-	e.failedLater(runID, "a run could not be moved on, so it is left to the next sweep", err)
+	return errors.Join(e.Effects().Telling(e.leftToSweep).Sweep(), e.answering().Resume(), e.unheard().Pass())
 }
 
 // Effects brings waiting, parked, queued and held runs in line with the control in force, and releases or cancels held

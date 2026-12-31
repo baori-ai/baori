@@ -48,6 +48,11 @@ func (e *Engine) failedLater(runID, what string, err error) {
 	}
 }
 
+// leftToSweep logs a run a pass over many runs could not move on.
+func (e *Engine) leftToSweep(runID string, err error) {
+	e.failedLater(runID, "a run could not be moved on, so it is left to the next sweep", err)
+}
+
 func (r *runner) append(e events.Event, trace *events.Trace) {
 	stamped := e
 	if r.hidden != nil {
