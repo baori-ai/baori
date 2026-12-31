@@ -8,6 +8,7 @@ export const evalCodes = [
   'eval-unknown-agent',
   'eval-no-limit',
   'eval-not-confirmed',
+  'eval-run-not-started',
   'capture-refused',
 ] as const
 
@@ -50,6 +51,13 @@ export function evalNotConfirmed(): BuildError {
   return new BuildError(
     'eval-not-confirmed',
     'Nobody agreed to spend on the real models, so nothing was run. Answer yes at the terminal, or pass --yes where there is none.',
+  )
+}
+
+export function evalRunNotStarted(agent: string, status: number, said: string): BuildError {
+  return new BuildError(
+    'eval-run-not-started',
+    `The guard could not start a run of ${agent}: it answered ${String(status)}${said}. That is no refusal by the agent, so nothing was scored. Try again once the guard answers.`,
   )
 }
 

@@ -48,6 +48,11 @@ export const makeCases: readonly [CatalogCode, string, () => Promise<unknown>][]
   ['eval-no-limit', 'an agent with no run budget', raises(() => evals.evalNoLimit('refund'))],
   ['eval-not-confirmed', 'no yes to the spending', raises(() => evals.evalNotConfirmed())],
   [
+    'eval-run-not-started',
+    'a start the guard could not do',
+    raises(() => evals.evalRunNotStarted('refund', 503, ', the store is down')),
+  ],
+  [
     'capture-refused',
     'a run that did not fail',
     raises(() => evals.captureRefused('R1', 'did not fail', 'Write a case for it.')),
