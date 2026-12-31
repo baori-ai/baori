@@ -164,6 +164,20 @@ func (c Client) Allow(ctx context.Context, name, statement, principal, source st
 	return err
 }
 
+// Tell hands the live alias a payload and does not wait for its answer. AWS keeps it and sends it twice more, after one
+// and after two minutes, when the function answers with an error.
+func (c Client) Tell(ctx context.Context, name string, payload any) error {
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return fmt.Errorf("writing the payload for %s: %w", name, err)
+	}
+	_, err = c.Call.Do(ctx, call.Request{
+		Method: http.MethodPost, Path: functions + name + "/invocations", Query: url.Values{fieldQualifier: {Alias}},
+		Header: http.Header{"X-Amz-Invocation-Type": {"Event"}}, Body: body,
+	})
+	return err
+}
+
 // Invoke calls the live alias with the payload and gives its answer; an answer the function marked as an error fails.
 func (c Client) Invoke(ctx context.Context, name string, payload any) (json.RawMessage, error) {
 	body, err := json.Marshal(payload)

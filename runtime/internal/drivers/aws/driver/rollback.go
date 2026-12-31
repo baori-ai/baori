@@ -75,6 +75,7 @@ func (d *Driver) RollbackTo(
 		if err := functions.Point(ctx, n.function(), versions[at].Version); err != nil {
 			return drivers.Release{}, err
 		}
+		d.firstCall(ctx, environment)
 	}
 	return drivers.Release{Digest: digest, Kept: []string{}}, nil
 }

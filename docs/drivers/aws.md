@@ -39,8 +39,8 @@ endpoint and no other network resource that costs money while idle. A NAT is use
 ### Database pause and wake time
 
 Aurora Serverless v2 pauses itself at zero capacity after the idle time set on the cluster, and resumes on the first
-Data API statement, which `store/dataapi` already waits for and retries. `Wake` invokes the live alias once, so the
-next statement resumes the database; `Sleep` removes every warm copy of the function and never touches the database.
+Data API statement, which `store/dataapi` already waits for and retries. `Wake` invokes the live alias once and
+waits until the guard serves, which reads the store first and so resumes the database; `Sleep` removes every warm copy of the function and never touches the database.
 The real resume time is open item A2 below.
 
 While the database resumes, real AWS answers a statement with status 400, the code in the `x-amzn-ErrorType` header
@@ -95,7 +95,12 @@ same header and caller-address rules, and comes back buffered as a payload 2.0 a
 headers, cookies and body (base64 for a body that is not text), since an HTTP API does not stream. A front door answer
 over Lambda's 6 MB buffered limit is an invocation error (`Baori.SizeLimit`), never a cut-short body, and a guard
 that cannot be reached gives 502 with a fixed body. Only the driver's own warm-up ping (`{"baori":"wake"}`, sent by
-`Driver.Wake`) gets the image's fixed answer. Any other invocation no handler knows, a payload 1.0 event or one that
+`Driver.Wake`, by a deploy and by a rollback) gets the image's fixed answer, and only once the guard serves, which it
+does after it has read the store and armed its schedules. A guard that ended or does not serve within 50 seconds answers
+the ping with `Baori.GuardNotReady`, and a copy whose guard ended stops after the call in hand, so the next call starts a
+new one. A deploy and a rollback send the ping without waiting for it, with the `lambda:InvokeFunction` right the deploy
+already has, so schedules start though nobody calls the agent. A paused run database therefore fails no deploy: AWS sends
+the ping twice more when the guard was not ready, and one AWS does not take is a warning in the deploy's log. Any other invocation no handler knows, a payload 1.0 event or one that
 is not JSON included, is answered on the Runtime API's error path as `Baori.UnknownEvent`, never 200, and its
 top-level keys (never their values) are logged. The proxy drops the caller's AWS signature and hop-by-hop headers; a caller sends its guard key as
 `Baori-Authorization: Bearer <key>`, which the bootstrap hands to the guard as `Authorization`. Through the front door, which carries no IAM signature, the caller's own `Authorization: Bearer <key>` (what every Baori client sends) is passed on too, and `Baori-Authorization` wins when both are sent. It sets
@@ -184,7 +189,7 @@ are open item A3 below.
 | `AttachEnvironment` | Creates the bucket and lifecycle, the desk table, the memory key, the function, both APIs and the group; see below.                                                                                                                                                                                                                                                                                                                                  |
 | `Deploy`            | Checks the cosign signature with `imagesig` before any call, publishes the image as a version and points the live alias.                                                                                                                                                                                                                                                                                                                             |
 | `ApplyScaling`      | Lanes are reserved concurrency, `Reserved` is provisioned concurrency on the live alias, `MemoryMB` is the memory.                                                                                                                                                                                                                                                                                                                                   |
-| `Wake` / `Sleep`    | Invokes the live alias once / removes every warm copy.                                                                                                                                                                                                                                                                                                                                                                                               |
+| `Wake` / `Sleep`    | Invokes the live alias once and waits for its guard / removes every warm copy.                                                                                                                                                                                                                                                                                                                                                                       |
 | `Schedule`          | Arms the wake in EventBridge Scheduler under its name; `Unschedule` deletes it, one already gone counting as deleted.                                                                                                                                                                                                                                                                                                                                |
 | `Pause` / `Stop`    | `ErrNotSupported`: pausing one agent or run is a B7 control the runtime console applies in the run database.                                                                                                                                                                                                                                                                                                                                         |
 | `EmergencyStop`     | Caps the function at 10 lanes, never above the cap already set, and removes warm copies, so the console, its sign-in and its controls stay reachable. It raises no flag; `RaiseStop` does.                                                                                                                                                                                                                                                           |

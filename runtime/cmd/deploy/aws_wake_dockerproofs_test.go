@@ -297,13 +297,25 @@ func (p *wakeProof) invoke(t *testing.T, function string, event json.RawMessage)
 	return answer
 }
 
+// armed lists the schedules the emulator holds in the environment's own group and logs them, which must include the
+// route's: the ping is answered only once the guard serves, and the guard serves only once its schedules are armed.
+func (p *wakeProof) armed(t *testing.T, environment, name string) {
+	t.Helper()
+	listed, err := p.client(eventbridge.Service).Do(t.Context(), call.Request{
+		Method: http.MethodGet, Path: "/schedules", Query: url.Values{"ScheduleGroup": {environment}},
+	})
+	t.Logf("AC-11 the schedules of the group %s: %s %v", environment, listed.Body, err)
+	if err != nil || !strings.Contains(string(listed.Body), `"`+name+`"`) {
+		t.Fatalf("AC-11 the emulator holds no schedule %s, so the guard armed none", name)
+	}
+}
+
 // AC-11: an agent image FROM the local runtime digest, pushed to the compose registry and deployed through the AWS
 // driver on floci with the Data API store, handles one scheduled wake delivered twice exactly once: one run record
-// and one claim. The second delivery is always emulated with the pinned scheduler event, since floci delivers each
-// firing once; the first is floci's own firing of the schedule the guard armed, or emulated too when floci delivers
-// none the guard handles within two cadences. The log line names which half was emulated. On AWS the run record is
-// in the Data API database and the claim on the environment's DynamoDB front desk, not in the store's repeats table
-// (see held).
+// and one claim. The first delivery is floci's own firing of the schedule the guard armed, and the proof fails when
+// none comes within two cadences. Only the second is emulated, with the pinned scheduler event, since floci delivers
+// each firing once. On AWS the run record is in the Data API database and the claim on the environment's DynamoDB
+// front desk, not in the store's repeats table (see held).
 //
 // @obligation AC-11 LW-04
 func TestAC11AScheduledWakeOnTheAgentImageIsHandledOnceOnTheDataAPIStore(t *testing.T) {
@@ -313,26 +325,26 @@ func TestAC11AScheduledWakeOnTheAgentImageIsHandledOnceOnTheDataAPIStore(t *test
 	runtime, digest := p.pinRuntime(t)
 	environment := p.deploy(t, digest, p.buildAgent(t, runtime+"@"+digest))
 	p.desk = environment.ID + "-desk"
-	p.invoke(t, environment.ID, json.RawMessage(lambdart.PingEvent))
+	pinged := p.invoke(t, environment.ID, json.RawMessage(lambdart.PingEvent))
+	t.Logf("AC-11 the ping answered %s", pinged)
+	if !strings.Contains(pinged, `"guard":"started"`) {
+		t.Fatalf("AC-11 the guard of the deployed image did not start: %s", pinged)
+	}
 	name := wakes.RouteName(entries.Route{Kind: entries.KindSchedule, Address: wakeAddress, Agent: "nudged"})
+	p.armed(t, environment.ID, name)
 	db := p.db(t, p.database)
-	first, at, deliveries := p.fired(t, db, name)
-	for range deliveries {
-		if answer := p.invoke(t, environment.ID, eventOf(t, name, at)); !strings.Contains(answer, `"wake":"handled"`) {
-			t.Fatalf("AC-11 the delivered wake answered %s", answer)
-		}
+	at := p.fired(t, db, name)
+	if answer := p.invoke(t, environment.ID, eventOf(t, name, at)); !strings.Contains(answer, `"wake":"handled"`) {
+		t.Fatalf("AC-11 the wake delivered a second time answered %s", answer)
 	}
 	if claims, runs := p.held(t, db); len(claims) != 1 || claims[0] != name+"@"+at.Format(time.RFC3339) || runs != "1" {
 		t.Fatalf("AC-11 the Data API store holds the claims %v and %s runs, want one of each", claims, runs)
 	}
-	t.Logf("AC-11 first delivery: %s; second delivery: emulated with the pinned scheduler event", first)
 }
 
 // fired waits two cadences for floci to fire the route's schedule the guard armed and the guard to claim it and start
-// one run, then cancels the schedule so no later firing adds a run. It gives which half fired, the time to deliver
-// and how many deliveries to emulate: one duplicate after floci's firing, or both when floci delivered none the guard
-// handled.
-func (p *wakeProof) fired(t *testing.T, db *sql.DB, name string) (string, time.Time, int) {
+// one run, then cancels the schedule so no later firing adds a run. It gives the time that firing was for.
+func (p *wakeProof) fired(t *testing.T, db *sql.DB, name string) time.Time {
 	t.Helper()
 	var at time.Time
 	fired := until(t, 2*wakeCadence+time.Minute, func() bool {
@@ -344,8 +356,7 @@ func (p *wakeProof) fired(t *testing.T, db *sql.DB, name string) (string, time.T
 	})
 	p.remove(t, name)
 	if !fired {
-		return "emulated: floci delivered no firing the guard handled within two cadences",
-			time.Now().UTC().Truncate(wakeCadence), 2
+		t.Fatal("AC-11 the schedule the guard armed did not fire within two cadences, or the guard did not handle it")
 	}
-	return "floci's scheduler fired the schedule the guard armed", at, 1
+	return at
 }

@@ -32,7 +32,7 @@ func (d *Driver) functions(n names) lambda.Client {
 func (d *Driver) Deploy(
 	ctx context.Context, environment drivers.EnvironmentRef, image drivers.ImageRef,
 ) (drivers.Release, error) {
-	return d.install(ctx, environment, image, func() contract.PinnedRuns {
+	release, err := d.install(ctx, environment, image, func() contract.PinnedRuns {
 		held, err := d.cfg.Pinned(ctx, environment)
 		if err != nil {
 			d.cfg.Log.Warn("the waiting runs could not be read before the deploy, so the releases they need are not listed",
@@ -40,6 +40,25 @@ func (d *Driver) Deploy(
 		}
 		return held
 	})
+	if err == nil {
+		d.firstCall(ctx, environment)
+	}
+	return release, err
+}
+
+// firstCall makes the first call of the version now live, so its guard starts and arms its schedules and its daily
+// sweep though nobody calls the agent. The deploy never waits for it and never fails for it: a paused run database
+// takes half a minute, and AWS sends the call again when the guard was not ready. One AWS would not take is told in
+// the log, and any other call of the agent does the same.
+func (d *Driver) firstCall(ctx context.Context, environment drivers.EnvironmentRef) {
+	n, err := namesOf(environment)
+	if err == nil {
+		err = d.functions(n).Tell(ctx, n.function(), json.RawMessage(lambdart.PingEvent))
+	}
+	if err != nil {
+		d.cfg.Log.Warn("the first call of the new version was not taken, so its schedules start at the agent's next call",
+			slog.String("environment", environment.ID), slog.String("error", err.Error()))
+	}
 }
 
 // install is Deploy with the waiting runs read by the caller, once the image and the environment are checked.
@@ -144,13 +163,14 @@ func checkScaling(scaling drivers.Scaling) error {
 	return drivercommon.CheckScaling(scaling, ErrScaling)
 }
 
-// Wake starts a copy of the live alias with a wake call; the run database resumes on the first statement it runs.
+// Wake starts a copy of the live alias with a wake call and waits until its guard serves, which resumes a paused run
+// database. A guard that does not get there is an error.
 func (d *Driver) Wake(ctx context.Context, environment drivers.EnvironmentRef) error {
 	n, err := namesOf(environment)
 	if err != nil {
 		return err
 	}
-	_, err = d.functions(n).Invoke(ctx, n.function(), json.RawMessage(lambdart.PingEvent))
+	_, err = lambda.Client{Call: d.guarded(n)}.Invoke(ctx, n.function(), json.RawMessage(lambdart.PingEvent))
 	return err
 }
 

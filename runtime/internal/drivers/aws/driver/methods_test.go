@@ -198,9 +198,10 @@ func TestAC90TheTwoCapacityRightsAreOnTheFunctionsOwnARNAndNowhereElse(t *testin
 func TestHealthReadsWithoutWakingAnything(t *testing.T) {
 	fake, h, ref := deployed(t)
 	d, ctx := h.driver, context.Background()
+	before := fake.calls["POST 2015-03-31 functions invocations"]
 	health, err := d.Health(ctx, ref)
 	if err != nil || health.Code != driver.HealthLive || health.LastSeen.IsZero() ||
-		fake.calls["POST 2015-03-31 functions invocations"] != 0 {
+		fake.calls["POST 2015-03-31 functions invocations"] != before {
 		t.Fatalf("the health is %+v %v after %d invocations", health, err,
 			fake.calls["POST 2015-03-31 functions invocations"])
 	}
