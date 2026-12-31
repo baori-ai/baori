@@ -49,3 +49,14 @@ void test('AC-129: an input the schema refuses is a broken case and never the re
     /The case under test cannot run: its input is not one refund takes\. The/u,
   )
 })
+
+void test('AC-129: a plan the guard will not run is a project that is not set up, and never the refusal of the agent', async () => {
+  const why =
+    '{"error":"the plan is refused: step remember needs BAORI_MEMORY_KEY","code":"plan_refused"}'
+  await assert.rejects(
+    startedAt(422, why),
+    /could not start a run of refund: it answered 422, the plan is refused: step remember needs BAORI_MEMORY_KEY\. That is no refusal by the agent, so nothing was scored\. Correct what it names/u,
+  )
+  const ofTheAgent = '{"error":"the agent takes no such work","code":"not_mine"}'
+  assert.equal((await startedAt(422, ofTheAgent)).refused, true)
+})

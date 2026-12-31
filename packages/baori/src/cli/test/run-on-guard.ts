@@ -15,6 +15,8 @@ const pollMs = 100
 const refusals = new Set([404, 409, 422])
 /** What it answers an input its schema refuses: the case is broken, as no agent ran. */
 const badInput = 400
+/** The code of a plan it will not run, such as one that needs a key the project has not set: no agent ran either. */
+const planRefused = 'plan_refused'
 
 type Ending = 'finished' | 'paused' | 'refused'
 const endings: Readonly<Record<string, Ending>> = {
@@ -52,12 +54,19 @@ const costOf = ({ cost }: RunAnswer): Observed['cost'] =>
     ? undefined
     : { amount: cost.amount, currency: cost.currency ?? '' }
 
-/** Why no run was started, which is never a refusal: an input its schema refuses, or a fault of the guard. */
-function notStarted({ agent, name = 'under test' }: CaseRun, status: number, said?: string): Error {
-  const why = said?.replace(/\.$/u, '')
+const refusesPlan = (body: unknown): boolean =>
+  typeof body === 'object' && body !== null && 'code' in body && body.code === planRefused
+
+/** Why no run was started, which is never a refusal: a plan or an input the guard will not take, or a fault of it. */
+function notStarted({ agent, name = 'under test' }: CaseRun, status: number, body: unknown): Error {
+  const why = sentenceIn(body)?.replace(/\.$/u, '')
   return status === badInput
     ? evalInputRefused(agent, name, why === undefined ? '' : `: ${why}`)
-    : evalRunNotStarted(agent, status, why === undefined ? '' : `, ${why}`)
+    : evalRunNotStarted(
+        agent,
+        [String(status), ...(why === undefined ? [] : [why])].join(', '),
+        refusesPlan(body),
+      )
 }
 
 /** Starts one run on the guard and waits for where it ends: finished, waiting on a person, or refused. */
@@ -67,9 +76,11 @@ export async function runOn(url: string, run: CaseRun, limitMs: number): Promise
     headers: { ...devBearer, 'content-type': 'application/json' },
     body: JSON.stringify({ agent: run.agent, input: run.input }),
   })
-  if (refusals.has(started.status)) return seen('refused')
-  if (!started.ok)
-    throw notStarted(run, started.status, sentenceIn(await started.json().catch(() => undefined)))
+  if (!started.ok) {
+    const body: unknown = await started.json().catch(() => undefined)
+    if (refusals.has(started.status) && !refusesPlan(body)) return seen('refused')
+    throw notStarted(run, started.status, body)
+  }
   const { runId } = (await started.json()) as { runId: string }
   for (let waited = 0; waited < limitMs; waited += pollMs) {
     const answer = await answerOf(url, runId)

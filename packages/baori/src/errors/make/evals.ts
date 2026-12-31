@@ -55,10 +55,13 @@ export function evalNotConfirmed(): BuildError {
   )
 }
 
-export function evalRunNotStarted(agent: string, status: number, said: string): BuildError {
+export function evalRunNotStarted(agent: string, said: string, setUp = false): BuildError {
+  const next = setUp
+    ? 'Correct what it names, then try again.'
+    : 'Try again once the guard answers.'
   return new BuildError(
     'eval-run-not-started',
-    `The guard could not start a run of ${agent}: it answered ${String(status)}${said}. That is no refusal by the agent, so nothing was scored. Try again once the guard answers.`,
+    `The guard could not start a run of ${agent}: it answered ${said}. That is no refusal by the agent, so nothing was scored. ${next}`,
   )
 }
 

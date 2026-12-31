@@ -50,7 +50,7 @@ export const makeCases: readonly [CatalogCode, string, () => Promise<unknown>][]
   [
     'eval-run-not-started',
     'a start the guard could not do',
-    raises(() => evals.evalRunNotStarted('refund', 503, ', the store is down')),
+    raises(() => evals.evalRunNotStarted('refund', '503, the store is down')),
   ],
   [
     'eval-input-refused',

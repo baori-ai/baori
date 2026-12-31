@@ -49,6 +49,10 @@ At start, a missing or broken `.baori/entries.json` routes nothing and logs one 
 | 202                | `{"runIds": [...]}`                                                                                                                                               | On a path with `.on` routes, the runs the delivery started or, with `Idempotent-Replayed: true`, the runs a resent delivery started first                                                                                                               | Nothing                                         |
 | 200                | `{"runIds": []}`                                                                                                                                                  | On a path with `.on` routes, a delivery none of whose events starts a run: no route subscribes to them, or each is malformed or refused by the agent's input; each is logged by source, declared type (or `not subscribed`) and reason, never by its id | Nothing                                         |
 
+## A plan the guard will not run
+
+A start, or any other call, that meets a plan the guard will not run is answered with 422 and `{"error": <sentence>, "code": "plan_refused"}`. The sentence names what is missing, such as `BAORI_MEMORY_KEY` for an agent with memory, or says that the plan is broken, that a licence is missing or that the runs of the day are used up. No agent ran, so `baori test --evals` ends the measurement there and counts no refusal. A start of an agent the guard does not know stays a 404 with no code.
+
 ## Late events and delivery resend
 
 A `POST /api/events` that targets a `waitFor` step whose deadline has passed, or that another event already settled, changes nothing and answers with a fixed sentence and no run data.

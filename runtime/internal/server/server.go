@@ -363,6 +363,11 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 		writeSentence(w, status, err.Error(), "signIn", console.StartPath+"?fresh=1")
 		return
 	}
+	// The code beside a plan the guard will not run, such as one that needs a key nobody set: no agent ran.
+	if errors.Is(err, engine.ErrRefused) || errors.Is(err, plan.ErrVersion) || errors.Is(err, plan.ErrInvalid) {
+		writeSentence(w, status, ruleOf(err), "code", "plan_refused")
+		return
+	}
 	writeSentence(w, status, ruleOf(err))
 }
 

@@ -129,6 +129,8 @@ func TestARunThatCannotStartIsRefusedAndCreatesNothing(t *testing.T) {
 			s.expectStatus(http.MethodPost, "/api/reload", "", http.StatusOK)
 			answer := s.expectStatus(http.MethodPost, "/api/runs", tc.body, tc.want)
 			expect(t, "sentence", strings.Contains(field(t, answer, "error"), tc.text), true)
+			expect(t, "says the plan was refused", strings.Contains(answer, `"code":"plan_refused"`),
+				tc.want == http.StatusUnprocessableEntity)
 			runs, _ := s.store.Runs("")
 			expect(t, "runs", len(runs), 0)
 		})
