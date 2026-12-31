@@ -341,7 +341,7 @@ exact for honest records only). The schema refusal works only once the pin carri
 migration level today, because the Go deploy step's `--print-pin` names none yet, so the refusal does not fire on any
 real record until TD-01M8J666415WVVQWEGWEMKMX3A is closed. `RollbackTo(ctx, env, digest)` points the live alias at the kept Lambda version whose
 description is that digest, changes nothing when the alias is already there, and refuses with the recovery steps when
-that version is not held. With no release kept the answer is `Run baori deploy`. The same file shape is used on the
+that version is not held. `baori deploy` then deploys the kept image again. With no release kept the answer is `Run baori deploy`. The same file shape is used on the
 other targets.
 An older guard still reads runs that carry the new optional `delivery` field.
 
@@ -550,7 +550,8 @@ Each deploy sets the asynchronous event configuration of the version it publishe
 `PutFunctionEventInvokeConfig?Qualifier=<version>`: `MaximumRetryAttempts` 2, so Lambda retries a crashed branch twice.
 A version published before this change keeps Lambda's default, which is also 2 retries. The deployer needs
 `lambda:PutFunctionEventInvokeConfig` for it. A branch start is claimed once per (run, group, branch) under a lease, so a duplicate delivery changes nothing
-and a retry after a crash resumes from the saved record. At most 16 branches per group get their own invocation; the
+and a retry after a crash resumes from the saved record. While that claim or lease cannot be read the branch runs nowhere:
+the run stays running and looks again later, which can cost one short invocation more. At most 16 branches per group get their own invocation; the
 rest run in the group's invocation. Each branch costs one more Lambda invocation, which is the customer's cost. Only
 read, code, notify, memory, knowledge and nested sequence branches go away; a branch with a gate, write, slow tool, AI
 step, research, approval, wait or waitFor stays in the parent. The guard side is in

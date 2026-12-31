@@ -51,7 +51,7 @@ At start, a missing or broken `.baori/entries.json` routes nothing and logs one 
 
 ## A plan the guard will not run
 
-A start, or any other call, that meets a plan the guard will not run is answered with 422 and `{"error": <sentence>, "code": "plan_refused"}`. The sentence names what is missing, such as `BAORI_MEMORY_KEY` for an agent with memory, or says that the plan is broken, that a licence is missing or that the runs of the day are used up. No agent ran, so `baori test --evals` ends the measurement there and counts no refusal. A start of an agent the guard does not know stays a 404 with no code.
+A start, or any other call, that meets a plan the guard will not run is answered with 422 and `{"error": <sentence>, "code": "plan_refused"}`. The sentence names what is missing, such as `BAORI_MEMORY_KEY` for an agent with memory, or says that the plan is broken, that the agent is paused by its settings, that its licence does not run or that its runs of the day are used up. No agent ran, so `baori test --evals` ends the measurement there and counts no refusal. A start of an agent the guard does not know stays a 404 with no code.
 
 ## Late events and delivery resend
 
