@@ -68,14 +68,19 @@ A `contract-v<version>` tag runs `.github/workflows/contract-pack.yml` instead. 
 ## Building behind a TLS-inspecting proxy
 
 A proxy that re-signs TLS breaks `dnf install` in the runtime image's amazonlinux stage and Go module downloads in its
-golang stage, since neither trusts the proxy's CA. Keep `docker/runtime/Dockerfile` as it is and build from a local copy
-outside the repository that adds the CA to both stages through a named build context:
+golang stage, since neither trusts the proxy's CA. The Dockerfiles in `docker/runtime` take that CA in their build stages
+only, never in the image that ships. For the Docker proofs, name the PEM file by its absolute path:
 
 ```bash
-# In ~/proxy-build/Dockerfile, a copy of docker/runtime/Dockerfile, add to the golang and amazonlinux stages:
-#   COPY --from=proxyca proxy-ca.pem /etc/pki/ca-trust/source/anchors/proxy-ca.pem   (amazonlinux, then update-ca-trust)
-#   COPY --from=proxyca proxy-ca.pem /usr/local/share/ca-certificates/proxy-ca.crt  (golang, then update-ca-certificates)
-docker buildx build --build-context proxyca=$HOME/proxy-ca -f ~/proxy-build/Dockerfile .
+BAORI_DOCKER_EXTRA_CA=$HOME/proxy-ca/proxy-ca.pem npm run test:dockerproofs
+```
+
+The scripts copy that one file into a folder of its own first, because a build gets every file of the folder it is given.
+When you call `docker buildx build` yourself, give a folder that holds the PEM file and nothing else, never one with a key
+in it:
+
+```bash
+docker buildx build --build-context extra-ca=$HOME/proxy-ca --build-arg EXTRA_CA_FILE=proxy-ca.pem -f docker/runtime/Dockerfile .
 ```
 
 For `go` on the host, point it at the CA with `SSL_CERT_FILE=$HOME/proxy-ca/proxy-ca.pem`, or set `GOPROXY` to a module

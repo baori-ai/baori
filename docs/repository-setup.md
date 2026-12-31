@@ -13,6 +13,7 @@ Settings and tooling to put in place as CI, GitHub and releases are set up. Thes
 - [ ] Add typecheck to the pre-commit hook and the unit tests to pre-push now that tech debt items 1 and 11 are fixed.
 - [ ] `.nvmrc` pinned.
 - [x] `engines.node` raised to `>=22.8` for the coverage flags.
+- [x] Behind a proxy that re-signs TLS, an image build gets the proxy's CA file alone, never the folder it lies in. The scripts copy the file named in `BAORI_DOCKER_EXTRA_CA` or `--ca-file` into a folder of its own; a build you start by hand needs a folder that holds that file and nothing else. See [building behind a proxy](../CONTRIBUTING.md#building-behind-a-tls-inspecting-proxy).
 
 ## Commits and DCO
 
