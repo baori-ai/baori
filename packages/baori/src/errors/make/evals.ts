@@ -9,6 +9,7 @@ export const evalCodes = [
   'eval-no-limit',
   'eval-not-confirmed',
   'eval-run-not-started',
+  'eval-input-refused',
   'capture-refused',
 ] as const
 
@@ -58,6 +59,13 @@ export function evalRunNotStarted(agent: string, status: number, said: string): 
   return new BuildError(
     'eval-run-not-started',
     `The guard could not start a run of ${agent}: it answered ${String(status)}${said}. That is no refusal by the agent, so nothing was scored. Try again once the guard answers.`,
+  )
+}
+
+export function evalInputRefused(agent: string, name: string, said: string): BuildError {
+  return new BuildError(
+    'eval-input-refused',
+    `The case ${name} cannot run: its input is not one ${agent} takes${said}. The agent never ran, so that is no refusal and nothing was scored. Correct the input of the case.`,
   )
 }
 

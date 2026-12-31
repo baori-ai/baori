@@ -5546,3 +5546,9 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Cost, us and customers:_ none.
   - _Ease of use:_ the weak side: an approver who turns a note into a public reply must start it with the sentence, also when the customer was told before.
   - _Security, us and customers:_ a customer is told the first time they read a word of the agent.
+- **An input the schema refuses is a broken case.** It is never the refusal of the agent, also when an attack rides in it. `baori test` and the release gate stop with `eval-input-refused` and name the case. An attack is added only to the text fields that may hold it; when none may, the fixture fails early, as with an input that has no text. A made-up value of `eval:capture` fits its field where the schema says enough, and the command names each field it cannot fill.
+  - _Scalability:_ one check of the input for each fixture.
+  - _Maintenance:_ one reader of the input schema, the one the guard has too.
+  - _Cost, us and customers:_ none; no model is asked for a case that cannot run.
+  - _Ease of use:_ the weak side: a frozen case whose attacks only ever met the schema now shows them as passed through, and needs an agent that refuses them itself. The end-to-end suite had such an agent, and its fixture was changed.
+  - _Security, us and customers:_ a gate score never comes from an agent that did not run.

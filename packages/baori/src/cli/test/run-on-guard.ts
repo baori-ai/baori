@@ -2,7 +2,7 @@
 import { setTimeout as wait } from 'node:timers/promises'
 
 import type { CaseRun, Observed } from '../../case-test/run-case.js'
-import { evalRunNotStarted } from '../../errors/make/evals.js'
+import { evalInputRefused, evalRunNotStarted } from '../../errors/make/evals.js'
 import { devBearer } from '../dev/dev-key.js'
 import { sentenceIn } from '../guard/guard-call.js'
 
@@ -12,7 +12,9 @@ export const caseRunLimitMs = 120_000
 export const liveRunLimitMs = 900_000
 const pollMs = 100
 /** What the guard answers a start it refuses for what was asked: any other failure is a fault, never a refusal. */
-const refusals = new Set([400, 404, 409, 422])
+const refusals = new Set([404, 409, 422])
+/** What it answers an input its schema refuses: the case is broken, as no agent ran. */
+const badInput = 400
 
 type Ending = 'finished' | 'paused' | 'refused'
 const endings: Readonly<Record<string, Ending>> = {
@@ -50,6 +52,14 @@ const costOf = ({ cost }: RunAnswer): Observed['cost'] =>
     ? undefined
     : { amount: cost.amount, currency: cost.currency ?? '' }
 
+/** Why no run was started, which is never a refusal: an input its schema refuses, or a fault of the guard. */
+function notStarted({ agent, name = 'under test' }: CaseRun, status: number, said?: string): Error {
+  const why = said?.replace(/\.$/u, '')
+  return status === badInput
+    ? evalInputRefused(agent, name, why === undefined ? '' : `: ${why}`)
+    : evalRunNotStarted(agent, status, why === undefined ? '' : `, ${why}`)
+}
+
 /** Starts one run on the guard and waits for where it ends: finished, waiting on a person, or refused. */
 export async function runOn(url: string, run: CaseRun, limitMs: number): Promise<Observed> {
   const started = await fetch(`${url}/api/runs`, {
@@ -58,14 +68,8 @@ export async function runOn(url: string, run: CaseRun, limitMs: number): Promise
     body: JSON.stringify({ agent: run.agent, input: run.input }),
   })
   if (refusals.has(started.status)) return seen('refused')
-  if (!started.ok) {
-    const said = sentenceIn(await started.json().catch(() => undefined))
-    throw evalRunNotStarted(
-      run.agent,
-      started.status,
-      said === undefined ? '' : `, ${said.replace(/\.$/u, '')}`,
-    )
-  }
+  if (!started.ok)
+    throw notStarted(run, started.status, sentenceIn(await started.json().catch(() => undefined)))
   const { runId } = (await started.json()) as { runId: string }
   for (let waited = 0; waited < limitMs; waited += pollMs) {
     const answer = await answerOf(url, runId)

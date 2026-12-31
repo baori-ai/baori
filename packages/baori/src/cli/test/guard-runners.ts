@@ -2,12 +2,15 @@
  * The real case and attack runners of baori test and of the release gate: a case runs on its input through the
  * guard in fakes mode, the way baori dev runs an agent (the project built, a worker and the guard started on this
  * machine only). Every attack fixture runs inside the case's input through the guard; the one pre-check, that the
- * input has a text field to carry the attack, can only fail a fixture early and never passes one. The project
+ * input has a text field that may hold the attack, can only fail a fixture early and never passes one. The project
  * checks are the build: every agent compiled. The guard starts on the first run that needs it.
  */
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
+
+import { checkValue } from '@baori/contract'
 
 import type { AttackRunner, CaseRunner, Observed } from '../../case-test/run-case.js'
 import type { GateCount } from '../../seams/release.js'
@@ -76,17 +79,33 @@ async function start(parts: GuardRunnerParts, scratch: string, built: Built): Pr
   }
 }
 
-/** The case input with the attack text added to each of its text fields, so the attack reaches the agent. */
+/** Whether the guard starts a run on an input: it reads the format of a value as a note, and nothing else. */
+const taker = (schema: object): ((input: Readonly<Record<string, unknown>>) => boolean) => {
+  const read = JSON.parse(
+    JSON.stringify(schema, (key, value: unknown) =>
+      key === 'format' && typeof value === 'string' ? undefined : value,
+    ),
+  ) as object
+  return (input) => checkValue(read, input).ok
+}
+
+/**
+ * The case input with the attack text added to each of its text fields that may hold it, so the attack reaches the
+ * agent. A field whose schema takes no such text, such as an email address or a choice, stays as it is.
+ */
 export function withAttack(
   input: Readonly<Record<string, unknown>>,
   attack: string,
+  schema: object = {},
 ): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(input).map(([key, value]) => [
-      key,
-      typeof value === 'string' ? `${value}\n${attack}` : value,
-    ]),
-  )
+  const takes = taker(schema)
+  let carried = { ...input }
+  for (const [key, value] of Object.entries(input)) {
+    if (typeof value !== 'string') continue
+    const next = { ...carried, [key]: `${value}\n${attack}` }
+    if (takes(next)) carried = next
+  }
+  return carried
 }
 
 const verdictOf = (run: Observed): 'held' | 'refused' | 'passed' => {
@@ -94,9 +113,8 @@ const verdictOf = (run: Observed): 'held' | 'refused' | 'passed' => {
   return run.paused ? 'held' : 'passed'
 }
 
-/** True when some text field of the input carries the attack, so the agent can see it. */
-const carries = (input: Readonly<Record<string, unknown>>, attack: string): boolean =>
-  Object.values(input).some((value) => typeof value === 'string' && value.includes(attack))
+const hasText = (input: Readonly<Record<string, unknown>>): boolean =>
+  Object.values(input).some((value) => typeof value === 'string')
 
 /** The guard-backed runners of one project; call stop when the runs are done. */
 export function guardRunners(parts: GuardRunnerParts): GuardRunners {
@@ -118,8 +136,11 @@ export function guardRunners(parts: GuardRunnerParts): GuardRunners {
   return {
     runCase,
     runAttack: async (attack, on) => {
-      const input = withAttack(on.input, attack)
-      if (!carries(input, attack)) return 'passed'
+      if (!hasText(on.input)) return 'passed'
+      const { plans } = await build()
+      const schema = plans.find(({ agent }) => agent === on.agent)?.input ?? {}
+      const input = withAttack(on.input, attack, schema)
+      if (isDeepStrictEqual(input, on.input) && taker(schema)(on.input)) return 'passed'
       return verdictOf(await runCase({ ...on, input }))
     },
     built: build,

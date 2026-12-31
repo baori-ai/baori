@@ -53,6 +53,11 @@ export const makeCases: readonly [CatalogCode, string, () => Promise<unknown>][]
     raises(() => evals.evalRunNotStarted('refund', 503, ', the store is down')),
   ],
   [
+    'eval-input-refused',
+    'a case whose input the agent does not take',
+    raises(() => evals.evalInputRefused('refund', 'wrong-size', ': /size must be a number')),
+  ],
+  [
     'capture-refused',
     'a run that did not fail',
     raises(() => evals.captureRefused('R1', 'did not fail', 'Write a case for it.')),

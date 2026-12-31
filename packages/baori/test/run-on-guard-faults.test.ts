@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { runOn } from '../src/cli/test/run-on-guard.js'
 
 /** Starts a run at a guard that answers every start with one status. */
-async function startedAt(status: number, body = '{"error":"The guard says why."}') {
+async function startedAt(status: number, body = '{"error":"The guard says why."}', name?: string) {
   const server = createServer((_, response) => {
     response.writeHead(status, { 'content-type': 'application/json' })
     response.end(body)
@@ -17,7 +17,7 @@ async function startedAt(status: number, body = '{"error":"The guard says why."}
   try {
     return await runOn(
       `http://127.0.0.1:${String(port)}`,
-      { root: '.', agent: 'refund', input: {} },
+      { root: '.', agent: 'refund', input: {}, ...(name === undefined ? {} : { name }) },
       1000,
     )
   } finally {
@@ -35,5 +35,17 @@ void test('AC-129: a guard that cannot start a run ends the measurement, and nev
       ),
     )
   await assert.rejects(startedAt(502, 'no json'), /it answered 502\. That is no refusal/u)
-  for (const status of [400, 404, 409, 422]) assert.equal((await startedAt(status)).refused, true)
+  for (const status of [404, 409, 422]) assert.equal((await startedAt(status)).refused, true)
+})
+
+void test('AC-129: an input the schema refuses is a broken case and never the refusal of the agent', async () => {
+  const why = '{"error":"the input does not match the schema: /size must be a number"}'
+  await assert.rejects(
+    startedAt(400, why, 'wrong-size'),
+    /^BuildError.*The case wrong-size cannot run: its input is not one refund takes: the input does not match the schema: \/size must be a number\. The agent never ran/u,
+  )
+  await assert.rejects(
+    startedAt(400, 'no json'),
+    /The case under test cannot run: its input is not one refund takes\. The/u,
+  )
 })

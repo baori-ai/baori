@@ -35,7 +35,7 @@ export async function measure(round: Round, runCase: CaseRunner): Promise<Measur
   for (const { name, input, expected } of round.cases) {
     let passes = 0
     for (let turn = 0; turn < tries; turn += 1) {
-      const seen = await runCase({ root, agent, input })
+      const seen = await runCase({ root, agent, input, name })
       costs.push(seen.cost)
       if (matches(expected, seen)) passes += 1
     }

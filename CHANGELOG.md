@@ -65,6 +65,8 @@ The first release with a public install that works.
 - A stop at a location gate goes before every operation that only waits, so it waits for one operation at most.
 - `baori eval:capture` takes personal values out of tuples, records keyed by a name and recursive shapes too, and refuses a run that comes without the input schema of its plan.
 - `baori test --evals` stops with `eval-run-not-started` when the guard cannot start a run. Such a failure no longer counts as the refusal a case expects.
+- A case whose input the agent does not take stops `baori test` and the release gate with `eval-input-refused`. It counted as a refusal, so such a case or attack could pass with no agent run. An attack now goes only into text fields that may hold it. A frozen case that passed only because the schema refused its attacks now fails: let the agent refuse them.
+- `baori eval:capture` makes its made-up values fit the input schema, and names each field you still have to fill in.
 
 ### When you upgrade
 
