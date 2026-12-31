@@ -540,6 +540,17 @@ jobs:
           docker build -f docker/runtime/connector.Dockerfile -t baori-connector .
       - name: The builder Docker proofs in the gVisor sandbox, where a missing runsc fails them
         run: node scripts/checks.mjs --only builder-sandbox --all
+      - name: Spike S14 on this x86_64 machine, its record naming this run
+        id: s14
+        run: node scripts/spike-s14.mjs --here
+      - name: Hand on the record of S14, which a person commits as it is
+        if: ${{ !cancelled() && steps.s14.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spike-s14-x86_64
+          path: docker/runtime/spike-s14/result-x86_64.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Stop the rest of this run, which a failed check has already made red
         if: failure()
         env:
