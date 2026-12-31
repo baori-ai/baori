@@ -1,4 +1,7 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01MB5TZ9VJKRJ33J4QB8PJEZ5H](TD-01MB5TZ9VJKRJ33J4QB8PJEZ5H.md) (debt, low): Each group that ends looks through every saved step of its run
+- [TD-01MB5TZ8JBN4XWFKSA6A5J8Q7B](TD-01MB5TZ8JBN4XWFKSA6A5J8Q7B.md) (bug, low): A person's word saved on a step but not on its write lists that write as open again
+- [TD-01MB5TZ76MCQW9JPN0K2V40R5P](TD-01MB5TZ76MCQW9JPN0K2V40R5P.md) (bug, low): A run whose store never takes the answer of a write runs on, and only the log says so
 - [TD-01MB5PKC9AAT8HH25S2G65NM4A](TD-01MB5PKC9AAT8HH25S2G65NM4A.md) (gap, medium): Stop and Cancel end a run whose write has no known outcome, and nobody is asked about it after
 - [TD-01MB5GRPDQDJ2YMCF4S17XMNDY](TD-01MB5GRPDQDJ2YMCF4S17XMNDY.md) (gap, low): The AWS sandbox sweep leaves the server keys of a finished test environment
 - [TD-01MB5GRN58GBEB5GATPQ85ZC6K](TD-01MB5GRN58GBEB5GATPQ85ZC6K.md) (gap, medium): An older AWS environment keeps its server keys in the folder all older ones share
@@ -165,13 +168,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 162 open, 172 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 165 open, 172 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 2    |
 | medium   | 28   |
-| low      | 132  |
+| low      | 135  |
 
 ## Re-rated as features
 
