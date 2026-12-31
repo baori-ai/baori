@@ -147,6 +147,12 @@ change, so give the token these too and the first attach finds a gap: `app:creat
 `project:create`, `project:update`, `project:assign_resource`, `database:create`, `database:update`, `registry:create`
 and `registry:update`. Source: https://docs.digitalocean.com/reference/api/scopes/.
 
+## After an upgrade
+
+An environment deployed before environments had an owner is refused as `deploy-environment-unclaimed` on its next deploy,
+and nothing is changed. If it is yours, run the same `baori deploy` command once with `--claim-environment`, and without
+`--application`. Its id, runs and secrets stay. See [whose environment it is](aws.md#whose-environment-it-is).
+
 ## Live mode
 
 A deployed image serves on fakes until `BAORI_GUARD_MODE=live` is set in its environment: no model and no vendor is

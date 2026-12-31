@@ -205,6 +205,28 @@ Every call retries only throttling and server errors, with capped exponential ba
 created everywhere else. In a test run every client refuses any endpoint that is not localhost or a loopback address,
 so CI never reaches real AWS.
 
+## After an upgrade
+
+Do these once for an install made before this version. Each is needed only where it says.
+
+1. **Every existing install grants its rights again.** Replace the scoped policy and the `baori-boundary` policy with the
+   output of `go run ./cmd/awspolicy`, as [the rights the customer grants](#the-rights-the-customer-grants) says, then
+   deploy or attach the environment again. Until then a deploy names the rights it lacks, a stop from the console is held
+   by its flag alone, and `sleep.set` is refused.
+2. **Every environment is claimed.** Its next deploy is refused as `deploy-environment-unclaimed` until one deploy runs
+   with `--claim-environment`. See [whose environment it is](#whose-environment-it-is).
+3. **A location gate that attached environments gives Egret its access.** A present person sends one signed
+   `egret_access.restore`. Until then the gate refuses every operation of Egret's key, the emergency stop included. A
+   person's own stop works.
+4. **A location gate learns which environments are no production.** One attached by an older gate counts as production,
+   whatever its name. A present person attaches each test environment again with `production: false`. Until then Egret
+   may not remove it, and a key without a present person may ask nothing there. Attach every other environment again
+   too, so its runs are told when a release is pulled.
+5. **A location gate checks images.** Set `BAORI_IMAGE_KEY` on the connector, or every deploy at the gate is refused as
+   `gate-image-key-missing`.
+
+A deployed image also serves on fakes until you turn [live mode](#live-mode) on.
+
 ## Whose environment it is
 
 This holds for every driver. An environment's id is `baori`, the company, the environment name and a digest of the
@@ -537,7 +559,27 @@ When one environment fails, Egret's access stays open. Send the request again wi
 
 Then remove Egret's key from `BAORI_EGRET_GATE_KEYS` and start the connector again.
 
-Only a present person can give the access back, with `egret_access.restore`. The gate keeps the state in `gate-access` in the connector's folder. It is written when the first environment is attached. When it is missing or cannot be read, Egret is refused, also for an emergency stop, until a person restores it. So a gate that attached environments before this version needs one `egret_access.restore` before Egret may ask. A person's own keys always work.
+Only a present person can give the access back, with `egret_access.restore`. The gate keeps the state in `gate-access` in the connector's folder. It is written when the first environment is attached. When it is missing or cannot be read, Egret is refused, also for an emergency stop, until a person restores it. So a gate that attached environments before this version needs one `egret_access.restore` before Egret may ask. A person's own keys always work, but in an environment that counts as production only a present person's key does.
+
+## When the gate refuses an operation
+
+A request refused with one of these codes changed nothing.
+
+| Code                                           | What it means                                                                            | What to do                                      |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `gate-operation-not-offered`                   | The operation is not on the gate's list                                                  | Ask only for one the contract lists             |
+| `gate-caller-not-allowed`                      | Egret's key asked for something only a person may ask                                    | Sign it with a person's key of the trust policy |
+| `location-needs-person`                        | Production, or an environment whose mark is not known, needs a present person            | Sign it with a present person's key             |
+| `gate-egret-access-ended`                      | Egret's access ended, or its record is missing or cannot be read                         | A present person sends `egret_access.restore`   |
+| `gate-other-server`, `location-other-location` | The request names another server or location                                             | Send it to the one it names                     |
+| `gate-request-expired`                         | It was signed more than 300 seconds ago                                                  | Sign it again                                   |
+| `gate-request-replayed`                        | Its nonce was used before                                                                | Sign it again with a new nonce                  |
+| `gate-request-old`                             | A newer request already set this, or a release was signed before the stop in force began | Sign it again if you still want it              |
+| `gate-idempotency-mismatch`                    | The idempotency key was used for another wish                                            | Sign it with a new key                          |
+| `gate-runs-waiting`                            | Runs are not finished, so nothing was removed                                            | Let them finish or cancel them                  |
+| `gate-pin-limit`                               | Runs wait on as many older releases as the gate keeps                                    | Keep or cancel one with `pinned_runs.choose`    |
+
+One operation runs at a time in an environment, for at most 60 seconds. An emergency stop goes before every operation that only waits, so it waits for one at most.
 
 ## How many older releases may wait
 

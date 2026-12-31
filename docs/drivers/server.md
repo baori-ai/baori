@@ -88,6 +88,15 @@ zero beyond the server the customer already pays for.
 | `inventory`                        | Everything this driver made, by tags                                                         |
 | `remove`                           | Stops containers; **never deletes data**: volumes and the run database are kept and listed   |
 
+## After an upgrade
+
+An environment deployed before environments had an owner is refused as `deploy-environment-unclaimed` on its next deploy,
+and nothing is changed. If it is yours, run the same `baori deploy` command once with `--claim-environment`, and without
+`--application`. Its id, runs and secrets stay. See [whose environment it is](aws.md#whose-environment-it-is).
+
+A location gate runs in the connector of a server. When it attached environments before this version, a present person has
+two more things to do, once: see [after an upgrade on the AWS page](aws.md#after-an-upgrade).
+
 ## Live mode
 
 A deployed image serves on fakes until `BAORI_GUARD_MODE=live` is set in its environment: no model and no vendor is

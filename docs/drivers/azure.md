@@ -165,6 +165,12 @@ Every create is idempotent: a PUT of the same resource, a conflict on a role ass
 attach that finds the app already there stops before changing anything. A call retries only throttling and server errors
 under an overall deadline.
 
+## After an upgrade
+
+An environment deployed before environments had an owner is refused as `deploy-environment-unclaimed` on its next deploy,
+and nothing is changed. If it is yours, run the same `baori deploy` command once with `--claim-environment`, and without
+`--application`. Its id, runs and secrets stay. See [whose environment it is](aws.md#whose-environment-it-is).
+
 ## Live mode
 
 A deployed image serves on fakes until `BAORI_GUARD_MODE=live` is set in its environment: no model and no vendor is

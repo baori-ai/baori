@@ -152,6 +152,12 @@ The driver never sends a `DELETE`: that is how `Remove`, a deploy and a rollback
 cannot do is answered `drivers.ErrNotSupported` in the table above: `pause` and `stop` of one agent or run, and
 `schedule` and `unschedule` while no held-wakes scheduler is given.
 
+## After an upgrade
+
+An environment deployed before environments had an owner is refused as `deploy-environment-unclaimed` on its next deploy,
+and nothing is changed. If it is yours, run the same `baori deploy` command once with `--claim-environment`, and without
+`--application`. Its id, runs and secrets stay. See [whose environment it is](aws.md#whose-environment-it-is).
+
 ## Live mode
 
 A deployed image serves on fakes until `BAORI_GUARD_MODE=live` is set in its environment: no model and no vendor is
