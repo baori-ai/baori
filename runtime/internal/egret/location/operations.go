@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -132,7 +131,7 @@ func (h *operations) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		defer done()
 	}
-	free := h.locks.take(c.lock())
+	free := h.locks.take(c.lock(), c.operation == OpStopRaise)
 	defer free()
 	h.act(context.WithoutCancel(r.Context()), w, c)
 }
@@ -311,26 +310,4 @@ func (h *operations) effect(ctx context.Context, w http.ResponseWriter, c *asked
 		return
 	}
 	h.answer(w, c, answer, outcome)
-}
-
-// locks holds one lock for each environment, for the check and the effect together.
-type locks struct {
-	mu   sync.Mutex
-	held map[string]*sync.Mutex
-}
-
-// take waits for a lock and gives the function that frees it.
-func (l *locks) take(key string) func() {
-	l.mu.Lock()
-	if l.held == nil {
-		l.held = map[string]*sync.Mutex{}
-	}
-	one, ok := l.held[key]
-	if !ok {
-		one = &sync.Mutex{}
-		l.held[strings.Clone(key)] = one
-	}
-	l.mu.Unlock()
-	one.Lock()
-	return one.Unlock
 }

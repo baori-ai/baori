@@ -63,6 +63,11 @@ void test(
 )
 
 void test(
+  'AC-82: a stop goes before every operation that only waits, so it waits for one at most',
+  goProof('internal/egret/location/TestAC82AStopGoesBeforeEveryOperationThatOnlyWaits'),
+)
+
+void test(
   'AC-82: a setting signed before the last one is out of date, and a raise never is',
   goProof(
     gate('TestAC82ASettingSignedBeforeTheLastOneIsOldAndARaiseNeverIs'),

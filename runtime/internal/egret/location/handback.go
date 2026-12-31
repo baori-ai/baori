@@ -162,7 +162,7 @@ func (h *handing) back(
 // when nobody ever set it here: it pauses when idle since it was made.
 func (h *handing) one(ctx context.Context, held Attachment, before bool) (string, error) {
 	gate, lock := h.w.gate, (&asked{environment: held.Environment, attachment: held}).lockOf()
-	defer gate.locks.take(lock)()
+	defer gate.locks.take(lock, false)()
 	var chosen sleepChoice
 	if _, err := gate.records.read(sleepFolder, lock, &chosen); err != nil {
 		return "", errNotKept
