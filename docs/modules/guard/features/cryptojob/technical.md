@@ -17,9 +17,9 @@ A record meant to last, such as a release, an audit line, a saved request or a s
 Keys the server makes for itself live in a key store that only adds: it can add a key, announce it, read it and mark it retired, and nothing else. It has no delete.
 
 - **Docker and self-hosted servers:** a folder with one write-once file per key, which must sit on a persistent volume. Back that volume up. The guard refuses to start if the folder is not writable or is missing a key the stored data names, and `baori doctor` warns if the folder is on the container's own layer.
-- **AWS:** AWS Secrets Manager, one secret per key under `baori/keys/<environment>/`. The guard role may create and tag those secrets and read them. It is granted `ListSecrets` on `*`, because AWS cannot limit that action to a name prefix; it returns names and tags, never values, and the code filters the results to the prefix. The role has no put, update or delete on keys.
+- **AWS:** AWS Secrets Manager, one secret per key. The AWS driver gives a new function its folder in `BAORI_KEYS_PATH`, `baori/keys/<environment id>/`, and the environment's role may create, tag and read secrets in that folder only. With no such setting the folder is `baori/keys/<BAORI_ENVIRONMENT>/`, or `baori/keys/` when that is unset too, so an older function keeps its keys ([the AWS guide](../../../../drivers/aws.md#the-folder-of-the-servers-keys)). The role is granted `ListSecrets` on `*`, because AWS cannot limit that action to a name prefix; it returns names and tags, never values, and the code filters the results to the prefix. The role has no put, update or delete on keys.
 
-Whole-environment teardown, which removes a throwaway environment, is a separate path on the setup role and never goes through the key store.
+Whole-environment teardown, which removes a throwaway environment, is a separate path on the setup role and never goes through the key store. It leaves the key folder of the environment, as no key secret carries its tags.
 
 ## Key changes and the re-lock sweep
 

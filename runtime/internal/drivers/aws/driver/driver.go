@@ -165,6 +165,7 @@ func (n names) door() string     { return n.env + "-door" }
 func (n names) socket() string   { return n.env + "-socket" }
 func (n names) group() string    { return n.env }
 func (n names) secrets() string  { return "baori/" + n.env }
+func (n names) keys() string     { return keyStorePrefix + n.env }
 
 func (n names) functionARN() string {
 	return "arn:aws:lambda:" + n.region + ":" + n.account + ":function:" + n.env

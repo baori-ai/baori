@@ -160,11 +160,38 @@ five retries. A queue is a later item.
 
 ### Secret store
 
-Secrets Manager holds each environment's secrets under the path `baori/<environment>`. Since the swappable cryptography change it also holds the server's own keys, one secret per key under `baori/keys/<environment>/`: the guard role may create, tag and read them, and has `secretsmanager:ListSecrets` on `*` because AWS cannot limit that action to a name prefix (it returns names and tags, never values). The role cannot put, update or delete a key. Attach creates the memory key
+Secrets Manager holds each environment's secrets under the path `baori/<environment>`. Since the swappable cryptography change it also holds the server's own keys, one secret per key under `baori/keys/<environment id>/`: see [the folder of the server's keys](#the-folder-of-the-servers-keys). Attach creates the memory key
 once, as 32 random bytes in 64 hex digits, with an idempotency token derived from its id, so a retried attach never
 makes a second secret and never replaces the key. A re-attach restores a memory key that is scheduled for deletion. The guard reads secrets through `secrets.Source`
 (`runtime/internal/drivers/aws/secrets`), selected by `runtime/cmd/guard/storewire` on AWS. No value is logged, put in
 an error or returned.
+
+#### The folder of the server's keys
+
+Each new environment keeps the keys its guard makes for itself in a folder of its own, `baori/keys/<environment id>/`. Attach tells the
+function the folder in its setting `BAORI_KEYS_PATH`. The environment's own role may create, tag and read secrets in that
+folder and in no other. It also has `secretsmanager:ListSecrets` on `*`, because AWS cannot limit that action to a name
+prefix: it returns names and tags, never values. The role cannot put, update or delete a key.
+
+- **A deploy never moves keys.** An environment made before this has no `BAORI_KEYS_PATH`, and an attach or a deploy adds
+  none. Its guard reads its keys where they are: right under `baori/keys/`, or under `baori/keys/<name>/` when you had set
+  `BAORI_ENVIRONMENT` by hand. A guard that cannot find its key can read nothing it stored. For the same reason, never
+  change `BAORI_KEYS_PATH` on a function that has served, nor `BAORI_ENVIRONMENT` on one that has no `BAORI_KEYS_PATH`.
+- **A second older environment is refused.** Environments without the setting share `baori/keys/` in one account and
+  region. The first one works; the guard of the next does not start. `baori deploy` then says that the function answered
+  with an error, and the log group `/aws/lambda/<environment id>` says `start-up refused: an environment memory key differs
+from the stored key of the same id: key s1:env-live in the store is not the key in the environment`. It never served, so
+  it stored nothing: add `BAORI_KEYS_PATH` with the value `baori/keys/<environment id>` to its function, as
+  [live mode](#live-mode) says a variable is added, and deploy a new image.
+- **An older function on the environment's own role.** Before this, that role had no right to any key folder, so its guard
+  is refused by AWS when it opens the key store. It has no keys either: add `BAORI_KEYS_PATH` in the same way. The next
+  deploy gives the role its rights.
+- **An older function on the shared runtime role** keeps its keys and its rights. That role still reaches all of
+  `baori/keys/`. Do not remove one whose data you still want to read: attached
+  again it gets a new folder, and what keys of the old folder sealed cannot be read there. Moving such an environment to
+  its own folder is not built (TD-01MB5GRN58GBEB5GATPQ85ZC6K).
+- **A removal deletes no key.** `Remove` and the gate's `running.remove` keep the folder, as they keep the memory key, and
+  no role of Baori's function may delete it. Delete the secrets yourself once the run database is gone for good.
 
 ### Object store lifecycle
 

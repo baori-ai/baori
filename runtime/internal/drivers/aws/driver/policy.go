@@ -34,6 +34,9 @@ const (
 // The rights and services an environment's role policy names that other policies of the driver name too.
 const (
 	getSecret        = "secretsmanager:GetSecretValue"
+	createSecret     = "secretsmanager:CreateSecret"
+	tagSecret        = "secretsmanager:TagResource"
+	listSecrets      = "secretsmanager:ListSecrets"
 	invokeFunction   = "lambda:InvokeFunction"
 	createSchedule   = "scheduler:CreateSchedule"
 	updateSchedule   = "scheduler:UpdateSchedule"
@@ -207,8 +210,9 @@ type scopedStatement struct {
 }
 
 // environmentPolicy is the inline policy of an environment's own execution role: every right names that environment's
-// resources alone, its table, objects, secrets path, run database and the secret RDS keeps its password in, its
-// queues, schedules, log group and its own function, so a staging role can never read production. The RDS secret is
+// resources alone, its table, objects, secrets path, key folder, run database and the secret RDS keeps its password
+// in, its queues, schedules, log group and its own function, so a staging role can never read production. Listing the
+// secrets takes no resource, so it is granted on every one; it gives names and tags, never values. The RDS secret is
 // named by RDS, so it is matched by the cluster ARN RDS tags it with.
 // https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/rds-secrets-manager.html
 func environmentPolicy(n names) (string, error) {
@@ -221,9 +225,10 @@ func environmentPolicy(n names) (string, error) {
 	return string(out), err
 }
 
-// dataStatements reach the environment's data: its front desk, objects, secrets path and run database.
+// dataStatements reach the environment's data: its front desk, objects, secrets path, key folder and run database.
 func dataStatements(n names, scope string) []scopedStatement {
 	cluster := rds.ClusterARN(n.region, n.account, n.cluster())
+	secret := "arn:aws:secretsmanager:" + scope + ":secret:"
 	return []scopedStatement{
 		{Sid: "FrontDesk", Action: []string{
 			"dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem",
@@ -231,16 +236,19 @@ func dataStatements(n names, scope string) []scopedStatement {
 		{Sid: "Objects", Action: []string{"s3:GetObject", "s3:PutObject"}, Resource: []string{
 			"arn:aws:s3:::" + n.bucket() + "/*",
 		}},
-		{Sid: "Secrets", Action: []string{getSecret}, Resource: []string{
-			"arn:aws:secretsmanager:" + scope + ":secret:" + n.secrets() + "/*",
-		}},
+		{Sid: "Secrets", Action: []string{getSecret}, Resource: []string{secret + n.secrets() + "/*"}},
+		{
+			Sid: "KeyStore", Action: []string{createSecret, tagSecret, getSecret},
+			Resource: []string{secret + n.keys() + "/*"},
+		},
+		{Sid: "KeyStoreList", Action: []string{listSecrets}, Resource: []string{everyResource}},
 		{Sid: "RunDatabase", Action: []string{
 			"rds-data:ExecuteStatement", "rds-data:BatchExecuteStatement", "rds-data:BeginTransaction",
 			"rds-data:CommitTransaction", "rds-data:RollbackTransaction",
 		}, Resource: []string{cluster}},
 		{
 			Sid: "RunDatabaseSecret", Action: []string{getSecret},
-			Resource:  []string{"arn:aws:secretsmanager:" + scope + ":secret:rds!cluster-*"},
+			Resource:  []string{secret + "rds!cluster-*"},
 			Condition: map[string]map[string][]string{stringEquals: {rdsSecretTag: {cluster}}},
 		},
 	}

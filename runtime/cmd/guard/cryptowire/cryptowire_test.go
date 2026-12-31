@@ -130,7 +130,8 @@ func TestEachTargetHasItsKeyStoreBackend(t *testing.T) {
 			t.Errorf("hostOf(%q) = %q, want %q", target, got, want)
 		}
 	}
-	if awssmPrefix("") != "" || awssmPrefix("prod") != "baori/keys/prod/" {
+	if awssmPrefix("", "") != "" || awssmPrefix("", "prod") != "baori/keys/prod/" ||
+		awssmPrefix("baori/keys/own", "prod") != "baori/keys/own/" {
 		t.Fatal("the secrets prefix is not scoped to the environment")
 	}
 }

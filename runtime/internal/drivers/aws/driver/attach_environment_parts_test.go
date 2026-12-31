@@ -17,7 +17,8 @@ import (
 
 // @obligation AC-30
 // TestAC30AStagingRoleCanNeverReadProduction reads each environment's role policy: every resource it names belongs
-// to that environment, none to the other, and it holds no wildcard over another environment's resources.
+// to that environment, none to the other, and it holds no wildcard over another environment's resources. Listing the
+// names of secrets is the one right on every resource, as AWS scopes it to none.
 //
 //nolint:gocognit,gocyclo // one scenario, read top to bottom
 func TestAC30AStagingRoleCanNeverReadProduction(t *testing.T) {
@@ -37,13 +38,14 @@ func TestAC30AStagingRoleCanNeverReadProduction(t *testing.T) {
 		if err := json.Unmarshal([]byte(document), &policy); err != nil || len(policy.Statement) == 0 {
 			t.Fatalf("AC-30 %s's role policy %q: %v", name, document, err)
 		}
-		if strings.Contains(document, other.ID) || strings.Contains(document, `"*"`) ||
+		list := `"Action":["secretsmanager:ListSecrets"],"Resource":["*"]`
+		if strings.Contains(document, other.ID) || strings.Count(document, `"*"`) != strings.Count(document, list) ||
 			strings.Contains(document, "baori-*") {
 			t.Fatalf("AC-30 %s's role reaches beyond itself: %s", name, document)
 		}
 		for _, statement := range policy.Statement {
 			for _, resource := range statement.Resource {
-				own := strings.Contains(resource, strings.ReplaceAll(ref.ID, "--", "-")) ||
+				own := resource == "*" || strings.Contains(resource, strings.ReplaceAll(ref.ID, "--", "-")) ||
 					strings.Contains(resource, "rds!cluster-") || strings.HasSuffix(resource, ":role/baori-scheduler-"+region)
 				if !own {
 					t.Fatalf("AC-30 %s's role names %s", name, resource)

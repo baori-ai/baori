@@ -233,12 +233,13 @@ func (d *Driver) store(ctx context.Context, n names, tags map[string]string) err
 	return vault.EnsureMemoryKey(ctx, secrets.MemoryKeyID(n.secrets()), d.cfg.MemoryKey, tags)
 }
 
-// Settings are the environment variables the function reads its own resources from.
+// Settings are the environment variables the function reads its own resources from. The keys path is the folder its
+// guard keeps its own keys in (cryptowire.KeysPathSetting), so two environments of one account and region share none.
 func Settings(n names) map[string]string {
 	return map[string]string{
 		"BAORI_FRONT_DESK_TABLE": n.table(), "BAORI_BUCKET": n.bucket(), "BAORI_SECRETS_PATH": n.secrets(),
 		"BAORI_WAKES_GROUP": n.group(), "BAORI_WAKES_TARGET_ARN": n.liveARN(),
-		"BAORI_WAKES_ROLE_ARN": n.roleARN(RoleScheduler), "BAORI_TARGET": "aws",
+		"BAORI_WAKES_ROLE_ARN": n.roleARN(RoleScheduler), "BAORI_TARGET": "aws", "BAORI_KEYS_PATH": n.keys(),
 	}
 }
 

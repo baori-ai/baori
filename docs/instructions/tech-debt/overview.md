@@ -1,4 +1,6 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01MB5GRPDQDJ2YMCF4S17XMNDY](TD-01MB5GRPDQDJ2YMCF4S17XMNDY.md) (gap, low): The AWS sandbox sweep leaves the server keys of a finished test environment
+- [TD-01MB5GRN58GBEB5GATPQ85ZC6K](TD-01MB5GRN58GBEB5GATPQ85ZC6K.md) (gap, medium): An older AWS environment keeps its server keys in the folder all older ones share
 - [TD-01MB53RTXKXW99WB28DFJNX8M6](TD-01MB53RTXKXW99WB28DFJNX8M6.md) (bug, medium): A run told of a ticket answer or a timer while its read fails waits on
 - [TD-01MB53RSTPA4713BQEGGMH52AV](TD-01MB53RSTPA4713BQEGGMH52AV.md) (gap, low): A source lost with a half written coverage file is not noticed
 - [TD-01MB53RRQMW27P624HDX475054](TD-01MB53RRQMW27P624HDX475054.md) (bug, low): A release for a gate names the platform of the laptop, not of the image
@@ -162,13 +164,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 159 open, 172 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 161 open, 172 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 2    |
-| medium   | 26   |
-| low      | 131  |
+| medium   | 27   |
+| low      | 132  |
 
 ## Re-rated as features
 

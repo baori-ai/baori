@@ -155,7 +155,9 @@ func deniedPlain(ctx context.Context, identity lambda.IAM, role, repository stri
 // keyStorePrefix starts the name of every secret the guard's key store keeps a key in (cryptojob/keystore/awssm). The
 // guard may create such a secret and tag it, which is how a key is added, announced and retired; it is never granted
 // PutSecretValue, UpdateSecret or DeleteSecret, so no key is replaced or removed (D173). ListSecrets takes no resource,
-// so it is granted on every resource; it gives names and tags, never values.
+// so it is granted on every resource; it gives names and tags, never values. An environment's own role reaches only its
+// folder under this prefix (names.keys). The location's runtime role reaches all of it: an older function still runs as
+// that role, and keeps its keys right under the prefix.
 const keyStorePrefix = "baori/keys/"
 
 // RuntimePolicy is the inline policy of the role the function runs as in the account and region, so a test outside

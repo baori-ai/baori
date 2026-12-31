@@ -24,6 +24,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/keystore"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/keystore/awssm"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/keystore/envimport"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/keystore/filestore"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/rotation"
@@ -43,7 +44,10 @@ const (
 	KeyDirSetting = "BAORI_KEY_DIR"
 	// TargetSetting names where Baori runs; it picks the key store backend.
 	TargetSetting = "BAORI_TARGET"
-	// EnvironmentSetting names the environment, which scopes the AWS key secrets.
+	// KeysPathSetting is the folder the AWS driver gives a new function for its key secrets, which its role reaches
+	// alone. A function made before it has none and keeps its keys where they are.
+	KeysPathSetting = "BAORI_KEYS_PATH"
+	// EnvironmentSetting names the environment, which scopes the AWS key secrets of a function with no keys path.
 	EnvironmentSetting = "BAORI_ENVIRONMENT"
 	regionSetting      = "AWS_REGION"
 )
@@ -202,7 +206,7 @@ func (w *Wired) openStore(cfg Config) error {
 		hc.Dir = filepath.Join(cfg.StateDir, "keys")
 	}
 	if host == keystore.HostAWS {
-		hc.AWS, hc.AWSPrefix = cfg.AWS, awssmPrefix(w.env(EnvironmentSetting))
+		hc.AWS, hc.AWSPrefix = cfg.AWS, awssmPrefix(w.env(KeysPathSetting), w.env(EnvironmentSetting))
 		if hc.AWS == nil {
 			region := w.env(regionSetting)
 			hc.AWS = &call.Client{
@@ -238,12 +242,16 @@ func hostOf(target string) string {
 	return keystore.HostSelfHosted
 }
 
-// awssmPrefix scopes the key secrets of one environment.
-func awssmPrefix(environment string) string {
-	if environment == "" {
-		return ""
+// awssmPrefix scopes the key secrets of one environment: the folder the function was given, else the one its owner
+// named the environment for by hand, else none, the folder older functions share.
+func awssmPrefix(folder, environment string) string {
+	switch {
+	case folder != "":
+		return folder + "/"
+	case environment != "":
+		return awssm.Prefix + environment + "/"
 	}
-	return "baori/keys/" + environment + "/"
+	return ""
 }
 
 // Verify is the start-up check of FR-18: the key folder must be writable and hold every key id the re-lock progress
