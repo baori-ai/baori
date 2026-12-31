@@ -113,6 +113,7 @@ func TestAC86TheRuntimeImageRaisesAndReleasesAStopAndWakesItsDatabase(t *testing
 			t.Fatalf("AC-86 the run database holds %q", held)
 		}
 	}
+	asked.At, asked.Issued = time.Now(), time.Now()
 	halves, err := made.ReleaseStop(t.Context(), environment, asked)
 	if err != nil || halves.Flag != drivers.FlagCleared || halves.Capacity != drivers.CapacityRestored {
 		t.Fatalf("AC-89 releasing the stop gave %+v, %v", halves, err)
