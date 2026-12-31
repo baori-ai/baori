@@ -6,6 +6,7 @@ import (
 	"iter"
 	"log/slog"
 	"maps"
+	"slices"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/bind"
@@ -107,7 +108,7 @@ func (t Teller) Shown(top *plan.Plan, path string, shows, input map[string]any) 
 		shown = map[string]any{}
 	}
 	rows, _ := shown[connections.AddresseesKey].([]any)
-	shown[connections.AddresseesKey] = append(append(make([]any, 0, len(rows)+1), rows...), row)
+	shown[connections.AddresseesKey] = append(slices.Clone(rows), row)
 	return shown
 }
 

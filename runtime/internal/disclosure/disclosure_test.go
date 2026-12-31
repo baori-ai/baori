@@ -188,6 +188,14 @@ func TestAC135TheRowIsAddedToShownValuesOnlyForAMessageThatOpensWithTheSentence(
 	if rows, _ := got[connections.AddresseesKey].([]any); len(rows) != 1 {
 		t.Errorf("a first message shows %v, want its one row", got)
 	}
+	held := append(make([]any, 0, 2), "to ana")
+	got = by.Shown(top, path, map[string]any{connections.AddresseesKey: held}, message(sentence+"\n\n"+hello))
+	if rows, _ := got[connections.AddresseesKey].([]any); len(rows) != 2 || rows[0] != "to ana" {
+		t.Errorf("a first message to ana shows %v, want her row and then its own", got)
+	}
+	if held[:2][1] != nil {
+		t.Errorf("the caller's array now holds %v too", held[:2][1])
+	}
 	approval := store.Approval{Binds: path, Proposed: message(sentence + "\n\n" + hello)}
 	if err := by.Dropped(top, approval, map[string]any{"subject": "x"}); err != nil {
 		t.Errorf("a change beside the message gave %v", err)
