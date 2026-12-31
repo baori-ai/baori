@@ -20,6 +20,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/conformance/controls"
 	deskconformance "github.com/baori-ai/baori/runtime/internal/store/conformance/frontdesk"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance/loops"
+	"github.com/baori-ai/baori/runtime/internal/store/conformance/operatortables"
 	"github.com/baori-ai/baori/runtime/internal/store/frontdesk"
 	"github.com/baori-ai/baori/runtime/internal/store/postgres"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
@@ -214,4 +215,12 @@ func TestAC1AC2AC33CheckpointConformanceOnPostgres(t *testing.T) {
 		t.Helper()
 		return open(t, schemaIn(t, address)).Checkpoints()
 	}})
+}
+
+// AC-99, AC-103 and AC-106: the folder days and the kept and pulled releases read the same on two handles.
+func TestAC99AC103AC106TheOperatorTablesOnPostgres(t *testing.T) {
+	in := schemaIn(t, server(t))
+	first, second := open(t, in), open(t, in)
+	t.Cleanup(func() { _, _ = first.Close(), second.Close() })
+	operatortables.Run(t, first, second)
 }
