@@ -35,7 +35,7 @@ What the source page `docs/design/memory-and-knowledge.md` gives the framework, 
 ## Saying it is an AI agent
 
 - An agent tells people "This is an AI agent, not a person." unless `agent.yaml` turns it off with `compliance.interactsWithPeople: false`, or with `aiDisclosure: false`, which the plan keeps as a warning. Unset is on, with a `notice:` line. The build writes what it settled in `manifest.disclosure` of the plan, and the guard says it.
-- `disclosure: { en: '...', nl: '...' }` in `baori.config.ts` rewords it, one sentence per language, all of them said in that order. A blank one stops the build with `config-bad-disclosure`.
+- `disclosure: { en: '...', nl: '...' }` in `baori.config.ts` rewords it, one sentence per language, all of them said in that order. A blank one, one over 300 characters or more than 1000 characters together stops the build with `config-bad-disclosure`.
 - A message that fits its tool alone and is too long with the sentence fails its step before a person is asked to approve it, and the error names the sentence, the length and the limit.
 - The build names each write step whose message it cannot tell, such as a tool of your own, and gives the sentence to start it with.
 - `compliance.markOutput` does nothing yet, and the build says so.

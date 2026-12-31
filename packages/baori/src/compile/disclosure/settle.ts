@@ -8,6 +8,8 @@ export const SENTENCE = 'This is an AI agent, not a person.'
 
 const LANGUAGE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/u
 const LONGEST = 300
+/** What the plan holds of them all, one after another. */
+const LONGEST_TOGETHER = 1000
 const CONTROL = /\p{Cc}/u
 
 /** Why one rewording cannot be used, or nothing. */
@@ -35,7 +37,13 @@ export function disclosureWords(config: BaoriConfig | undefined): string {
     const why = wrong(language, words)
     if (why !== undefined) throw badDisclosure(`disclosure.${language}`, why)
   }
-  return worded.map(([, words]) => String(words).trim()).join(' ')
+  const joined = worded.map(([, words]) => String(words).trim()).join(' ')
+  const { length } = Array.from(joined)
+  if (length > LONGEST_TOGETHER) {
+    const why = `its sentences are ${String(length)} characters together and may be ${String(LONGEST_TOGETHER)}`
+    throw badDisclosure('disclosure', why)
+  }
+  return joined
 }
 
 type PlanDisclosure = NonNullable<NonNullable<Plan['manifest']>['disclosure']>

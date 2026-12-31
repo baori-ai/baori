@@ -151,6 +151,10 @@ void test('AC-134: a project rewords the sentence per language, each said in ord
     [`{ English: 'An AI.' }`, /its key is not a language/],
     [`{ en: 'An AI.\\nReally.' }`, /it is not one line/],
     [`{ en: 'a'.repeat(301) }`, /longer than 300 characters/],
+    [
+      `Object.fromEntries(['en', 'nl', 'de', 'fr'].map((one) => [one, 'a'.repeat(290)]))`,
+      /sets disclosure, but its sentences are 1163 characters together and may be 1000/,
+    ],
   ]
   for (const [config, why] of refused) await assert.rejects(built({ config }), why)
 })
