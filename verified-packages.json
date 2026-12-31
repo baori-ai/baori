@@ -3,11 +3,11 @@
   "packages": [
     {
       "name": "@baori/connector-airtable",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:d5fba18261e12b0f88dcd2c8b274ded373fac113068f56e8c6af5daa7204c855",
+      "content": "sha256:aacd57e24e9b13c42e76270aab718727c3cbb2bbd828a5289aba1d6e98ee9159",
       "suite": 3,
       "result": "pass",
       "hosts": ["api.airtable.com"],
@@ -46,11 +46,11 @@
     },
     {
       "name": "@baori/connector-calendly",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:ef4984ec707cfc2ede7403ced39d53c90d4c44ed5a8307b1073459739a70a162",
+      "content": "sha256:f73a6881c73163710225aee383e31e57b7666752af915d64f77a969222972db9",
       "suite": 3,
       "result": "pass",
       "hosts": ["api.calendly.com"],
@@ -90,11 +90,11 @@
     },
     {
       "name": "@baori/connector-confluence",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:6a62318656bd43904325569e3d87d01a0c0d59add5425da5ea684cba9409f5ef",
+      "content": "sha256:075d723275d5c528dfae1323645d74888306a470c8a3728325a239ac3bea3f30",
       "suite": 4,
       "result": "pass",
       "hosts": ["mcp.atlassian.com"],
@@ -134,11 +134,11 @@
     },
     {
       "name": "@baori/connector-email",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:9275c2600723c8dfe1817dcfa8bb5540ad15d25bd428732bc70e46f50f6a64b3",
+      "content": "sha256:db2647eb92ed0afe3d9fae671734c9defe4b46feb5b44fbab8ca19cbe2990690",
       "suite": 3,
       "result": "pass",
       "hosts": [],
@@ -161,11 +161,11 @@
     },
     {
       "name": "@baori/connector-github",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:3d47f129d7a42ec59beb0f4da285939df3a06d959046306fe11cf9fbc48a178b",
+      "content": "sha256:d87cb5d8f43e2828a726fa5ffe6fa85939bd0aad387b0045aea2758bacdb82fd",
       "suite": 3,
       "result": "pass",
       "hosts": ["api.github.com", "github.com"],
@@ -196,11 +196,11 @@
     },
     {
       "name": "@baori/connector-gohighlevel",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:bce0196cab42a575cf97bf8285e89231546c3acf9dd3b66df211bc1819711edb",
+      "content": "sha256:1631889260381ef61fb882a3415aef1aa5fecb12529ab6cd70c5114b7cfe5e71",
       "suite": 3,
       "result": "pass",
       "hosts": ["services.leadconnectorhq.com"],
@@ -243,11 +243,11 @@
     },
     {
       "name": "@baori/connector-google-drive",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:b6525581f3b2dd4d75b8b693cb05f1da63099a737abd8026b27c28bef5c92ad0",
+      "content": "sha256:a6de326a1ddb15036b9a6298526f50a52737ca852fe25ba837b4b05a6d3dd9e7",
       "suite": 3,
       "result": "pass",
       "hosts": ["oauth2.googleapis.com", "www.googleapis.com"],
@@ -278,11 +278,11 @@
     },
     {
       "name": "@baori/connector-google-workspace",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:55f664b0fe73910275adb2883dcdd9504732fad4abdd1b512a12140dd146d372",
+      "content": "sha256:255e41e28f414876f39c4b6c506f79ebe9c704d60e8858477a89f9de77613015",
       "suite": 3,
       "result": "pass",
       "hosts": ["gmail.googleapis.com", "oauth2.googleapis.com", "www.googleapis.com"],
@@ -313,11 +313,11 @@
     },
     {
       "name": "@baori/connector-hubspot",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:3a8694173c04870c557cbee01de91121036d4827c2e97e7b9a918cab1da283ea",
+      "content": "sha256:e3912f69af54f7f422d36f7c998feceb54debdc34f93ac4bc80c961a7063f706",
       "suite": 3,
       "result": "pass",
       "hosts": ["api.hubapi.com"],
@@ -370,11 +370,11 @@
     },
     {
       "name": "@baori/connector-intercom",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:d31c73948c9e6914a65994568d5ee30755054af2239609fbefbb3c2eb55f44af",
+      "content": "sha256:8753c1a52784c276f302ea9f745c9ac24317892dd4956339c0cae60af8bcc784",
       "suite": 4,
       "result": "pass",
       "hosts": ["mcp.intercom.com"],
@@ -415,11 +415,11 @@
     },
     {
       "name": "@baori/connector-jira",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:eedc60ea11322a1f5ba56a3c22752e5ccd560e1180c03fa17ded2e01c80537cf",
+      "content": "sha256:9328a5a248a84e5ce71ab6b95264069d462d0962de5e0e3dcabbc784e1eb401f",
       "suite": 4,
       "result": "pass",
       "hosts": ["mcp.atlassian.com"],
@@ -464,11 +464,11 @@
     },
     {
       "name": "@baori/connector-linear",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:1944b9f75b4b4f7192ea2efc6304021db51ad3191077c1b2b04efaad2979144f",
+      "content": "sha256:09a1e7db4d5e0420bb78868b905dbe60a8c811871001839c952b9115352cec30",
       "suite": 4,
       "result": "pass",
       "hosts": ["mcp.linear.app"],
@@ -514,11 +514,11 @@
     },
     {
       "name": "@baori/connector-mailchimp",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:a78107e3342b395d57c5a2c8a150338206d227be93fc58f96e617222642c0322",
+      "content": "sha256:eb8c82d9be32c565274b1a6e41ea03d4b28cadb4d3ff3b92f3b7f1b951bdf414",
       "suite": 3,
       "result": "pass",
       "hosts": [],
@@ -549,11 +549,11 @@
     },
     {
       "name": "@baori/connector-microsoft-365",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:d88f8d79f001b9855f91c0771753648af1d08777580b33459a63996249d8e74b",
+      "content": "sha256:40424d8f04316141970f7c5a896b626e4e103a654df088410500a6aa9ed2a1ff",
       "suite": 3,
       "result": "pass",
       "hosts": ["graph.microsoft.com", "login.microsoftonline.com"],
@@ -584,11 +584,11 @@
     },
     {
       "name": "@baori/connector-mollie",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:5c3be6b7f4c30bc88a6afb1af7ce2dca00391dab827b6ab9c3e13b9a1c29273b",
+      "content": "sha256:1eae029579ffb1d5fb409daeb0eabc0521f331ab2e31adf0b210268832f0f2db",
       "suite": 3,
       "result": "pass",
       "hosts": ["api.mollie.com"],
@@ -619,11 +619,11 @@
     },
     {
       "name": "@baori/connector-mysql",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:364ce5e5ff2de84d707c0a6539f1c8c4368d943f0e32adb99f6a8339210d05e8",
+      "content": "sha256:629df4a17088e87425798d43f1dfc0615d49c928a0bcb1fce322b1e1d9e9e068",
       "suite": 3,
       "result": "pass",
       "hosts": [],
@@ -633,11 +633,11 @@
     },
     {
       "name": "@baori/connector-notion",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:6a0ec27a8b905705b0983cfae334a45713ec4128351c4d07fb6b8deb66dd680d",
+      "content": "sha256:593090f6db90984d17bab70d0e11efe67d5a765ae4cd3a5bc0510f8af9c41dd8",
       "suite": 3,
       "result": "pass",
       "hosts": ["api.notion.com"],
@@ -660,11 +660,11 @@
     },
     {
       "name": "@baori/connector-perspective",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:d760263202bdd94e6b11d1698404e87a0bb0e657ad1a292485ca078f889ed8c8",
+      "content": "sha256:3e562f4e81e9e1542aa35d70dfaaed21e75dbe6f4bf56ed6166c3119ad4a8ebc",
       "suite": 3,
       "result": "pass",
       "hosts": ["api.perspective.co"],
@@ -679,11 +679,11 @@
     },
     {
       "name": "@baori/connector-postgres",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:7e10eb4b5a077815fa2809676c82ec58fe98581ff050544fc9cefdd04c09e8ed",
+      "content": "sha256:1a1eee822bd643bc44ef846aa74d3e5dd17a5755d8b00f1e99852f58c41b9671",
       "suite": 3,
       "result": "pass",
       "hosts": [],
@@ -693,11 +693,11 @@
     },
     {
       "name": "@baori/connector-s3",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:b8a780c5ab9ae5229bc1be0ffb5d7801f874e761f23566e18cc4e2ac4859e206",
+      "content": "sha256:8ca7a99c9a2d945c8723c1c909581f52f2f46e58aa1287e94f08c87a01f72ebf",
       "suite": 3,
       "result": "pass",
       "hosts": [],
@@ -724,11 +724,11 @@
     },
     {
       "name": "@baori/connector-sharepoint",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:a569d879551afa781a23b7b6dfa2a9a141e154d6fd6a81e34c73b0d3b52539a5",
+      "content": "sha256:1fc9c3a43be7f496c52a3c0ef989ad5fa7020254b5b60d5bcda91fffdf8348a3",
       "suite": 3,
       "result": "pass",
       "hosts": ["graph.microsoft.com", "login.microsoftonline.com"],
@@ -747,11 +747,11 @@
     },
     {
       "name": "@baori/connector-shopify",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:3815a0e3fdde7de8080bd444de9a7709317897ce44d13a93c734f7717a5f9631",
+      "content": "sha256:3cdd09548209cee6fe88f4207a57b98d4f5403c2dbc3bb8c2b9a0aa808bf6d0c",
       "suite": 3,
       "result": "pass",
       "hosts": [],
@@ -782,11 +782,11 @@
     },
     {
       "name": "@baori/connector-slack",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:ceba4666876897df781188b487dc516c3ad3ed70d2d76a1bd608d26457833a45",
+      "content": "sha256:ec3671cae3d95161f94b3881e9058fbe3bb0018772a23e78ed06d60300adcce8",
       "suite": 3,
       "result": "pass",
       "hosts": ["slack.com"],
@@ -813,11 +813,11 @@
     },
     {
       "name": "@baori/connector-stripe",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:84553c95f09d9988e76125c67483395ffbad4e9671c447b73bb30a39c2e7067c",
+      "content": "sha256:913400c22f68e563e0a60b30737ec0a28c1c87faefb2da7b1c9483d05528ddd6",
       "suite": 3,
       "result": "pass",
       "hosts": ["api.stripe.com"],
@@ -844,11 +844,11 @@
     },
     {
       "name": "@baori/connector-teams",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:f97c5ed726ffe62894b21d35b376b975e3eb4dca101a19865b250fb756dd0c84",
+      "content": "sha256:e498e8dc378a3644fd102e48715a4c2979f20aa32fee92c2cbc0c777f553c00f",
       "suite": 3,
       "result": "pass",
       "hosts": ["login.botframework.com", "login.microsoftonline.com", "smba.trafficmanager.net"],
@@ -863,11 +863,11 @@
     },
     {
       "name": "@baori/connector-telegram",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:d3b8f31e1fe0fbec30f731e3669f27282ff2412fe221fe37235c519019a229f5",
+      "content": "sha256:995b1197dbb3a2d408e1920c2c9851cb2d120add3456fa90d9b3a37a7b565698",
       "suite": 3,
       "result": "pass",
       "hosts": ["api.telegram.org"],
@@ -886,11 +886,11 @@
     },
     {
       "name": "@baori/connector-twilio",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:074dd4d8834eb62b46fc82830ff4ec570aae20f03ceada6c77d4c0637e16e21a",
+      "content": "sha256:2d504a13ba842410017e43b13990fae2ff9d0ea3a5dfc107493790c10408fa37",
       "suite": 3,
       "result": "pass",
       "hosts": ["api.twilio.com"],
@@ -913,11 +913,11 @@
     },
     {
       "name": "@baori/connector-whatsapp",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:5d94ab4c456f77bf6fc5a86b2ad604a2182a23365ab2c18b8737a0537a630d18",
+      "content": "sha256:08f9a7294c2720ba1865a7859849e550aea1d913c7643f272398d717e4f386b6",
       "suite": 3,
       "result": "pass",
       "hosts": ["graph.facebook.com"],
@@ -940,11 +940,11 @@
     },
     {
       "name": "@baori/connector-woocommerce",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:efbc890dfeb1748352a389ecb7f2d3a095facdbd6902007c219e6efd833a66d0",
+      "content": "sha256:ee3210677ec59e5c2f241c510d995ff175f40acfb22c2f4ff52e9f1bc39109a9",
       "suite": 3,
       "result": "pass",
       "hosts": [],
@@ -975,11 +975,11 @@
     },
     {
       "name": "@baori/connector-zendesk",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": {
         "kind": "repository"
       },
-      "content": "sha256:5479ce62180856bdb9e5be4f9c2dea0ec30866423099af42b77612140b3300f0",
+      "content": "sha256:1ea76c1f00bf21d39076c371c2e5f0c806df09301099db8a3df36112a559d93a",
       "suite": 3,
       "result": "pass",
       "hosts": [],
