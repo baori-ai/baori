@@ -97,7 +97,10 @@ func (r Run) raise(path string, step store.StepResult, answer ledger.Answer) err
 	if step.Parked == ledger.EnvelopeMonth {
 		limit = budget.Month
 	}
-	spent := r.spentOf(step.Parked)
+	spent, err := r.spentOf(step.Parked)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ledger.ErrRaise, err)
+	}
 	field, old, raised, err := ledger.Raise(limit, step.ParkedField, spent, budget.Park.Most, answer.Raise)
 	if err != nil {
 		return err
@@ -115,9 +118,11 @@ func (r Run) raise(path string, step store.StepResult, answer ledger.Answer) err
 // status, in one write. From there the run can only end after that step, whatever happens to this guard; the step is
 // set to run again after it, and a drive that finds it still parked does so itself.
 func (r Run) letFinish(path string, step store.StepResult, by string) error {
-	spent := map[string]*events.Cost{
-		ledger.EnvelopeRun: r.spentOf(ledger.EnvelopeRun), ledger.EnvelopeMonth: r.spentOf(ledger.EnvelopeMonth),
+	month, err := r.spentOf(ledger.EnvelopeMonth)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ledger.ErrFinish, err)
 	}
+	spent := map[string]*events.Cost{ledger.EnvelopeRun: r.Spent(), ledger.EnvelopeMonth: month}
 	if err := ledger.Finishes(r.Top().Budget, path, spent, step.ParkedWorst); err != nil {
 		return err
 	}
@@ -159,15 +164,17 @@ func (r Run) again(path string) {
 	r.Save(path, store.StepResult{Status: store.StepRunning, Cost: saved.Cost, Resumed: true})
 }
 
-// spentOf is what an envelope of the run holds so far: the run's saved steps, or the agent's month.
-func (r Run) spentOf(envelope string) *events.Cost {
-	if envelope == ledger.EnvelopeMonth && r.Spend != nil {
-		total, err := r.Spend.Month(r.Top().Agent, store.MonthOf(r.Now()))
-		if err == nil {
-			return total.Cost
-		}
+// spentOf is what an envelope of the run holds so far: the run's saved steps, or the agent's month. A month that cannot
+// be read is an error, as nobody can say then whether an answer fits it.
+func (r Run) spentOf(envelope string) (*events.Cost, error) {
+	if envelope != ledger.EnvelopeMonth || r.Spend == nil {
+		return r.Spent(), nil
 	}
-	return r.Spent()
+	total, err := r.Spend.Month(r.Top().Agent, store.MonthOf(r.Now()))
+	if err != nil {
+		return nil, fmt.Errorf("what was spent this month cannot be read now, so nothing changed. Try again: %w", err)
+	}
+	return total.Cost, nil
 }
 
 // Rerun sets the step a person let finish to run again when the guard died before it did.

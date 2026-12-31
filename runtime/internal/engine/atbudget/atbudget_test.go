@@ -128,10 +128,33 @@ func TestARaiseToWhatIsSpentIsRefused(t *testing.T) {
 	}
 }
 
-func TestAMonthThatCannotBeReadCountsWhatTheRunSpent(t *testing.T) {
-	h, run := parkedAt(ledger.EnvelopeMonth, 1)
+// With the month unread nobody can say whether an answer fits it, so the answer is refused with its reason, the run
+// stays parked and the same answer works once the month reads again.
+//
+// @obligation AC-63
+func TestAC63AnAnswerIsRefusedWhileTheMonthCannotBeRead(t *testing.T) {
+	for want, answer := range map[error]ledger.Answer{
+		ledger.ErrRaise: {Raise: 9.5, By: person}, ledger.ErrFinish: {Finish: true, By: person},
+	} {
+		h, run := parkedAt(ledger.EnvelopeMonth, 1)
+		run.Spend = months{total: 4, err: errDown}
+		if goesOn, err := run.Answer(h.saved, answer); goesOn || !errors.Is(err, want) || !errors.Is(err, errDown) {
+			t.Fatalf("AC-63 got %v, %v, want %v", goesOn, err, want)
+		}
+		if h.run.Status != store.RunWaiting || h.run.Finish != nil || len(h.told) > 0 {
+			t.Fatalf("AC-63 the refused answer left %+v and told %v, want the run still parked", h.run, h.told)
+		}
+		run.Spend = months{total: 4}
+		if goesOn, err := run.Answer(h.saved, answer); !goesOn || err != nil {
+			t.Fatalf("AC-63 with the month read the answer gave %v, %v", goesOn, err)
+		}
+	}
+}
+
+func TestARaiseOfTheRunsOwnLimitNeedsNoMonth(t *testing.T) {
+	h, run := parkedAt(ledger.EnvelopeRun, 1)
 	run.Spend = months{err: errDown}
-	if goesOn, err := run.Answer(h.saved, ledger.Answer{Raise: 9.5, By: person}); !goesOn || err != nil {
+	if goesOn, err := run.Answer(h.saved, ledger.Answer{Raise: 5, By: person}); !goesOn || err != nil {
 		t.Fatalf("got %v, %v", goesOn, err)
 	}
 }

@@ -116,3 +116,8 @@ void test(
   'AC-67: every place that parks a run carries a closed code beside its sentence',
   goProof(engine('TestAC67EveryPlaceThatParksARunCarriesAClosedCodeBesideItsSentence')),
 )
+
+void test(
+  'AC-63: an answer at the month budget is refused while the month cannot be read, and the run stays parked',
+  goProof('internal/engine/atbudget/TestAC63AnAnswerIsRefusedWhileTheMonthCannotBeRead'),
+)
