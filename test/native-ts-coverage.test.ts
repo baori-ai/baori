@@ -33,7 +33,13 @@ const NO_CACHE = [
   'checks.yml runtime-binaries',
   'checks.yml same-bytes',
   'npm-release.yml runtime-binaries',
+  'presence-helpers.yml publish',
 ]
+
+const uncached = (name: string): RegExp =>
+  name.startsWith('presence-helpers.yml ')
+    ? /go-version-file: helpers\/presence\/linux\/go\.mod\n\s+cache: false\n/u
+    : /go-version-file: runtime\/go\.mod\n\s+cache: false\n/u
 
 void test('AC-20: every setup-go restores the Go cache from runtime/go.sum but in the jobs that build what is published, and CI builds the guard before the suites', () => {
   const workflows = readdirSync(join(root, '.github/workflows')).filter((one) =>
@@ -56,8 +62,7 @@ void test('AC-20: every setup-go restores the Go cache from runtime/go.sum but i
   const others = setups.filter(({ step, name }) =>
     name === 'presence-helpers.yml linux' ? !helper.test(step) : !cached.test(step),
   )
-  for (const { step, name } of others)
-    assert.match(step, /go-version-file: runtime\/go\.mod\n\s+cache: false\n/u, name)
+  for (const { step, name } of others) assert.match(step, uncached(name), name)
   const without = others.map(({ name }) => name)
   assert.deepEqual(without, NO_CACHE)
   for (const name of ['framework', 'view']) {
