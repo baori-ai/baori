@@ -39,6 +39,7 @@ The first release with a public install that works.
 - Each runtime package holds a list of what is compiled into the guard and the deploy program, `guard.cdx.json` and `deploy.cdx.json` (CycloneDX 1.6), and the GitHub release carries the lists too. A release without them is refused.
 - A live guard sends approval emails itself. With `BAORI_MAIL_LINK_KEY` set, an approval that names your mail connection, such as `mail: true`, emails a link of their own to each approver whose address is in `config/approvers.ts`. The first submit on the page answers and the run goes on; a second records nothing.
 - A step that fails with `.orHandOver('finance')` on its line now tells that team, once, also after a resume. With `.orStop(reason)` the run's outcome holds the reason, as `reason` on `RUN_FINISHED`.
+- `baori build` refuses a project whose git tracks a real case under `.baori/cases/`, as a release does, and names the file and the fix. The lead follow-up example has a second agent, `lead-list`, that shows a loop over a list.
 - A clean-machine check installs and walks the packed release on Linux and macOS before it is published, and again from npm after it.
 
 ## 0.1.1, 17 December 2026
