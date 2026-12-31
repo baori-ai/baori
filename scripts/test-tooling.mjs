@@ -31,10 +31,20 @@ const files = sliceOf(
 const testEnv = { ...process.env }
 delete testEnv.BAORI_SHARD
 
+/** What node --test prints, and after each file the seconds it took, from which the slices are planned. */
+const REPORTERS = ['spec', import.meta.resolve('./checks/file-seconds.mjs')].flatMap((reporter) => [
+  `--test-reporter=${reporter}`,
+  '--test-reporter-destination=stdout',
+])
+
 const tsx = (args) =>
   spawnSync(
     'npx',
-    ['tsx', '--test', `--test-timeout=${TEST_LIMIT_MS}`, '--test-force-exit', ...args],
+    [
+      ...['tsx', '--test', `--test-timeout=${TEST_LIMIT_MS}`, '--test-force-exit'],
+      ...REPORTERS,
+      ...args,
+    ],
     { cwd: root, stdio: 'inherit', env: testEnv },
   ).status ?? 1
 
