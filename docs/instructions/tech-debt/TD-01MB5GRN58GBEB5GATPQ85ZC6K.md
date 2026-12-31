@@ -23,7 +23,7 @@ closed_reason: null
 
 On AWS a new environment keeps its server keys in a folder of its own, `baori/keys/<environment id>/`. An environment made before that keeps them right under `baori/keys/`, which every older environment of the account and region shares, and a deploy never moves them. So a second older environment cannot start, and an older function on the shared runtime role can reach the keys of every environment, as it already reaches every secret under `baori/`.
 
-An older environment that is removed and attached again gets a new function and with it a folder of its own. Its data is still there, but keys that were changed since its first start stay in the old folder, and what they sealed cannot be read.
+An older environment that is removed and attached again gets a new function and with it a folder of its own. Its data is still there, but keys that were changed since its first start stay in the old folder. Its guard then refuses to start, names each missing key and says to copy it, so nothing is served from data it cannot open. A person copies those secrets by hand, as `docs/drivers/aws.md` says: Baori has no step for it.
 
 ## Why it is not fixed now
 

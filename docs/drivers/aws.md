@@ -186,9 +186,12 @@ prefix: it returns names and tags, never values. The role cannot put, update or 
   is refused by AWS when it opens the key store. It has no keys either: add `BAORI_KEYS_PATH` in the same way. The
   attach of the next `baori deploy` gives the role its rights; at a location gate, attach the environment again first.
 - **An older function on the shared runtime role** keeps its keys and its rights. That role still reaches all of
-  `baori/keys/`. Do not remove one whose data you still want to read:
-  attached again it gets a new folder, and what keys of the old folder sealed cannot be read there. Moving such an environment to
-  its own folder is not built (TD-01MB5GRN58GBEB5GATPQ85ZC6K).
+  `baori/keys/`. Removed and attached again it gets a new, empty folder, while its data may be sealed under a key made
+  since its first start. Its guard then does not start, and nothing is lost: the line with `start-up refused` in its log
+  group names each missing key, the folder that lacks it and what to do. Copy the secret of each such key, its binary
+  value and its tags, from `baori/keys/` to that folder with your own AWS rights, under the same last part of the name,
+  then deploy a new image. A new environment holds no data, so it starts with an empty folder. Baori does not copy the
+  keys for you yet (TD-01MB5GRN58GBEB5GATPQ85ZC6K).
 - **A removal deletes no key.** `Remove` and the gate's `running.remove` keep the folder, as they keep the memory key, and
   no role of Baori's function may delete it. Delete the secrets yourself once the run database is gone for good.
 

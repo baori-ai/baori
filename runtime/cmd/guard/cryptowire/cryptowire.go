@@ -105,8 +105,10 @@ type Wired struct {
 	// (keystore.DerivedFrom). Nil derives only the environment keys, from the environment.
 	Derived func(k keystore.Key, derive func(material []byte) []byte) []byte
 
-	env      func(string) string
-	folder   *filestore.Folder
+	env    func(string) string
+	folder *filestore.Folder
+	// keys checks that the key store holds each key named, nil for keys kept in memory.
+	keys     func(ctx context.Context, named []cryptojob.KeyID) error
 	now      func() time.Time
 	log      *slog.Logger
 	schedule *rotation.Schedule
@@ -222,11 +224,13 @@ func (w *Wired) openStore(cfg Config) error {
 		return fmt.Errorf("%w: %w", ErrRefused, err)
 	}
 	w.Store = keystore.Open(backend)
-	if folder, ok := backend.(*filestore.Folder); ok {
-		w.folder, w.Backend, w.Persistent = folder, backendFolder, folder.Persistent()
-		return nil
+	switch kept := backend.(type) {
+	case *filestore.Folder:
+		w.folder, w.Backend, w.Persistent = kept, backendFolder, kept.Persistent()
+		w.keys = func(_ context.Context, named []cryptojob.KeyID) error { return kept.Check(named) }
+	case *awssm.Secrets:
+		w.Backend, w.Persistent, w.keys = backendAWS, true, kept.Check
 	}
-	w.Backend, w.Persistent = backendAWS, true
 	return nil
 }
 
@@ -254,10 +258,10 @@ func awssmPrefix(folder, environment string) string {
 	return ""
 }
 
-// Verify is the start-up check of FR-18: the key folder must be writable and hold every key id the re-lock progress
-// record says stored data was sealed under. A store that is not a folder passes.
+// Verify is the start-up check of FR-18: the key store must hold every key id the re-lock progress record says stored
+// data was sealed under, and a key folder must be writable. Keys kept in this process's memory pass.
 func (w *Wired) Verify(ctx context.Context, d wire.Driver) error {
-	if w.folder == nil {
+	if w.keys == nil {
 		return nil
 	}
 	var named []cryptojob.KeyID
@@ -268,7 +272,7 @@ func (w *Wired) Verify(ctx context.Context, d wire.Driver) error {
 		}
 		named = slices.DeleteFunc(slices.Clone(p.KeyIDs), func(id cryptojob.KeyID) bool { return id == rotation.LegacyKey })
 	}
-	if err := w.folder.Check(named); err != nil {
+	if err := w.keys(ctx, named); err != nil {
 		return fmt.Errorf("%w: %w", ErrRefused, err)
 	}
 	return nil
