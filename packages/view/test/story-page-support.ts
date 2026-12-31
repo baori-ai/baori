@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import type { Locator, Page } from 'playwright'
+import type { Download, Locator, Page } from 'playwright'
 
 import type { Plan } from '@baori/contract'
 
@@ -53,6 +53,33 @@ export const playStory = async (page: Page): Promise<void> => {
 
 export const playButton = (page: Page): Locator =>
   page.getByRole('button', { name: 'Play the story', exact: true })
+
+/**
+ * Saving covers the click, the redraw, the page's reads and the download. On a busy CI machine the page alone can take
+ * most of the usual 10 seconds before it handles the click, so a save has a longer limit of its own.
+ */
+const SAVE_LIMIT_MS = 30_000
+
+export const saveButton = (page: Page): Locator =>
+  page.getByRole('button', { name: 'Save the story', exact: true })
+
+/** Clicks Save the story and waits for its file. A failure carries what the page's notices say. */
+export const saveStory = async (page: Page): Promise<Download> => {
+  try {
+    const [download] = await Promise.all([
+      page.waitForEvent('download', { timeout: SAVE_LIMIT_MS }),
+      saveButton(page).click({ timeout: SAVE_LIMIT_MS }),
+    ])
+    return download
+  } catch (error) {
+    const notices = await page
+      .locator('[data-notice="attention"]')
+      .allTextContents()
+      .catch(() => [])
+    if (notices.length === 0) throw error
+    throw new Error(`No story file came. The page says: ${notices.join(' ')}`, { cause: error })
+  }
+}
 
 /** Opens a stored run and waits on its title card. */
 export const onTitle = async (page: Page, run: string, title: string): Promise<void> => {

@@ -12,7 +12,7 @@ import { buildStory } from '../../src/state/story/story.js'
 import { PACES } from '../../src/state/story/timing.js'
 import { recorded, refundEvents } from '../events-support.js'
 import { heldRow, opened, plan } from '../page-support.js'
-import { captionIs, onTitle } from '../story-page-support.js'
+import { captionIs, onTitle, saveStory } from '../story-page-support.js'
 
 /** A mark of a step box that is not wholly inside it, by how many pixels at most and how much of its words is cut. */
 interface Outside {
@@ -96,10 +96,7 @@ const checkRecording = async (browser: Browser, events: readonly Event[], folder
   const file = join(folder, 'story.html')
   try {
     await onTitle(page, 'run_done', titleOf(events))
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByRole('button', { name: 'Save the story', exact: true }).click(),
-    ])
+    const download = await saveStory(page)
     await download.saveAs(file)
     await onStage(page)
     await holdsThroughout(page, events)
