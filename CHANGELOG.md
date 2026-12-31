@@ -59,6 +59,11 @@ The first release with a public install that works.
 - `baori doctor` gives each connector its own help for a test key and says when the account has the wrong shape. A 403 of a vendor that names a missing scope or right is said with that name.
 - An erase names the signed release bundle when it alone still holds the person's case.
 - A knowledge sync reports a page as deleted only when the set held it.
+- A deploy to AWS starts the schedules of the new version by itself: it makes the first call of the function and does not wait for it. A project that has only schedules no longer waits for somebody to call its agent. The warm-up ping is now answered only when the guard serves, and `Driver.Wake` waits for that.
+- A release of an emergency stop that was signed before the stop in force began is refused with `gate-request-old`, also when that stop was pressed on the Controls page.
+- A stop at a location gate goes before every operation that only waits, so it waits for one operation at most.
+- `baori eval:capture` takes personal values out of tuples, records keyed by a name and recursive shapes too, and refuses a run that comes without the input schema of its plan.
+- `baori test --evals` stops with `eval-run-not-started` when the guard cannot start a run. Such a failure no longer counts as the refusal a case expects.
 
 ### When you upgrade
 
@@ -67,6 +72,7 @@ Do these once. Each is needed only where it says.
 - **An environment deployed before this version**, on any target: its next `baori deploy` is refused as `deploy-environment-unclaimed`. If it is yours, run the same command once with `--claim-environment`. Its id, runs and secrets stay.
 - **An existing AWS install:** grant the policies again, from `go run ./cmd/awspolicy` as [docs/drivers/aws.md](docs/drivers/aws.md#emergency-stop) says: the scoped policy and the permissions boundary. Until then a deploy names the rights it lacks, an emergency stop cannot lower the capacity from the function, and setting how the run database rests is refused.
 - **A location gate that attached environments before this version:** a present person sends `egret_access.restore` once. Until then every operation of Egret's key is refused there, the emergency stop included. A person's own stop works. Attach each environment again too, so its runs are told when a release is pulled.
+- **A location gate that attached a test environment before this version:** a present person signs one attach of it that says `production: false`. Until then it counts as production, so Egret may not remove it and a key without a present person may ask nothing there.
 - **A location gate on AWS:** set `BAORI_IMAGE_KEY`, or every deploy at the gate is refused.
 - **A project whose step names a skill:** the file `app/<module>/skills/<name>/SKILL.md` must exist, or the build stops and names it.
 
