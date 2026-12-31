@@ -4,7 +4,8 @@ name: aws-sandbox-nightly
 # holds exactly the generated scoped policy plus the harness-only policy, then the sweep as sandbox-sweeper. It runs
 # only when started by hand until the owner turns the schedule on. The account comes from
 # node scripts/aws-sandbox.mjs setup --github-repo <owner>/<repo>; see docs/drivers/aws-sandbox-run-2026-11.md.
-# A4 and A8 (open_test.go) are not run here: they stay open items until their tests exist.
+# A4 and A8 are not run here: each holds a connection for up to hours. The measures over many samples run in a step of
+# their own, so a failed one never hides the suites above it; the object expiry needs a run on each of several days.
 on:
   workflow_dispatch:
   # schedule:
@@ -21,7 +22,7 @@ concurrency:
 jobs:
   sandbox:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 115
     env:
       BAORI_AWS_SANDBOX_ACCOUNT: ${{ vars.BAORI_AWS_SANDBOX_ACCOUNT }}
       BAORI_AWS_SANDBOX_REGION: ${{ vars.BAORI_AWS_SANDBOX_REGION }}
@@ -81,6 +82,10 @@ jobs:
         if: steps.guard.outputs.ready == 'true'
         working-directory: runtime
         run: go test -tags awssandbox -timeout 60m -run 'TestSandbox(ColdStart|AuroraResume|Concurrency|LifecycleTiming|SchedulerLateness|FrontDeskConformance|StoreConformance)$' ./internal/drivers/aws/sandbox/
+      - name: The measures over many samples as the deployer
+        if: ${{ !cancelled() && steps.guard.outputs.ready == 'true' }}
+        working-directory: runtime
+        run: go test -tags awssandbox -timeout 45m -count=1 -v -run 'TestSandbox(DataAPILimits|DataAPICallsPerRun|ColdAndWarmPercentiles|WarmCopiesUnderLoad|ObjectExpiry|CronLateness)$' ./internal/drivers/aws/sandbox/
       - name: Assume the sweeper role
         if: always() && steps.guard.outputs.ready == 'true'
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
