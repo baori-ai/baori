@@ -213,9 +213,9 @@ func (d *Driver) Stop(context.Context, drivers.EnvironmentRef, drivers.Target) e
 	return drivers.ErrNotSupported
 }
 
-// EmergencyStop caps the function at the console's lanes, never above the cap already set, and removes the warm
-// copies, until scaling is applied again; a deploy leaves the cap in place. The console, its sign-in and its controls
-// stay reachable. It raises no flag, so new runs are refused only by RaiseStop.
+// EmergencyStop caps the function at the 10 lanes the console needs, never above the cap already set, and removes the
+// warm copies, until scaling is applied again; a deploy leaves the cap in place. The console, its sign-in and its
+// controls stay reachable. It raises no flag, so new runs are refused only by RaiseStop.
 func (d *Driver) EmergencyStop(ctx context.Context, environment drivers.EnvironmentRef) error {
 	n, err := namesOf(environment)
 	if err != nil {

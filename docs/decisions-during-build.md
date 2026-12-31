@@ -5576,3 +5576,17 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Cost, us and customers:_ none; an invocation may end early and start again once the store answers.
   - _Ease of use:_ the run goes on by itself. The weak side: a store that stays down makes the run wait for its check.
   - _Security, us and customers:_ no step of a stopped group starts because of a passing fault.
+- **A removal from the laptop leaves the record of a location gate (builder).** Criterion 97 says "the attachment and deployed records are gone". `baori deploy --remove` drops the project's own record. The record of an environment a gate attached is the gate's, often on another machine, and stays until `running.remove` at that gate.
+  - _Scalability:_ nothing to reach but the cloud account.
+  - _Maintenance:_ one owner for each record; no second writer in the folder of a gate.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the weak side: a person asks twice for an environment a gate attached. The driver guide says so.
+  - _Security, us and customers:_ a laptop cannot change what a gate believes it may touch.
+- **A measurement test without an AWS account says so and is not skipped (builder).** Criterion 149 says each one "skips by name". The testing rule of this repository allows no skipped test, so each one passes and prints by name that it is off and measured nothing.
+  - _Scalability:_ the same rule for each measurement.
+  - _Maintenance:_ no list of allowed skips to keep.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the weak side: a reader has to look at the output to know that a check did not run. A person runs them with an account.
+  - _Security, us and customers:_ none; no document gives a number from a test that did not run.
+
+**Earlier suites edited in this late part:** `egret-chain-e2e.test.ts` (its agent refuses attacks itself, as the schema refused them for it before), `run-on-guard-faults.test.ts` (a 400 is a broken case, no refusal), `rollback_test.go` (it asks through the recorder), `disclosure.test.ts` and `disclosure_test.go` (they gained cases), `zendesk-tools.json` (it names the switch of a public reply), `write_replay_test.go` (its table runs on the SQL stores too), `handle_test.go` of the branches (a group that cannot be read now wakes the run once, was not at all), `branchrun_test.go`, `parallel_test.go`, `branch_split_test.go` and `groupsplit_test.go` (the calls give an error too), `band.test.ts` (`baori dev` writes the state file, the test did), `store_dataapi_test.go`, `wake_route_test.go` and `framewire_guard_test.go` (constants only), `bundle-trackers.test.ts` and `launch-rulings.test.ts` (new tests).

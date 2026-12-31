@@ -99,3 +99,23 @@ void test('AC-152: the ruling on live mode after a deploy has all five reasons',
   assert.equal(choices.length, 1)
   for (const ruling of choices) complete(ruling)
 })
+
+void test('AC-152: the choices of the late review have all five reasons too, and name the suites they edited', () => {
+  const late = under('What the late review of the launch changes added')
+  const at = late.indexOf('**Earlier suites edited')
+  assert.ok(at > 0, 'the edited suites are not listed')
+  const choices = rulings(late.slice(0, at))
+  assert.ok(choices.length >= 8, `only ${String(choices.length)} choices`)
+  for (const ruling of choices) complete(ruling)
+})
+
+// @obligation AC-90
+void test('AC-90: the comment of the emergency stop on AWS states the 10 lanes the console keeps, and the edit is logged', () => {
+  const source = readFileSync(join(root, 'runtime/internal/drivers/aws/driver/deploy.go'), 'utf8')
+  const comment = source.split('\n').find((line) => line.startsWith('// EmergencyStop '))
+  assert.match(comment ?? '', /caps the function at the 10 lanes the console needs/u)
+  assert.match(
+    under('Earlier suites'),
+    /`methods_test\.go` \(it pinned a cap of 0, now the console's 10\)/u,
+  )
+})
