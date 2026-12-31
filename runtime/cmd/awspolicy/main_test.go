@@ -2,6 +2,9 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
+	"os"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -36,5 +39,35 @@ func TestAC10AwspolicyPrintsTheBoundaryFilledWithTheAccount(t *testing.T) {
 	}
 	if code := run([]string{accountFlag, "*", "--boundary"}, &out, &errs); code != 2 {
 		t.Fatalf("AC-10 a boundary outside an account exited %d", code)
+	}
+}
+
+// @obligation AC-30
+// TestAC30TheGuidePrintsTheBoundaryPolicyThisCommandGives holds the policy a person copies from the AWS guide to the
+// output of --boundary, statement for statement.
+func TestAC30TheGuidePrintsTheBoundaryPolicyThisCommandGives(t *testing.T) {
+	guide, err := os.ReadFile("../../../docs/drivers/aws.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, section, _ := strings.Cut(string(guide), "\n### Permissions boundary\n")
+	_, block, _ := strings.Cut(section, "\n```json\n")
+	printed, _, found := strings.Cut(block, "\n```\n")
+	if !found {
+		t.Fatal("AC-30 the guide prints no policy under Permissions boundary")
+	}
+	var out, problem bytes.Buffer
+	if code := run([]string{accountFlag, account, "--boundary"}, &out, &problem); code != 0 {
+		t.Fatalf("AC-30 the command ended %d: %s", code, problem.String())
+	}
+	var want, got any
+	if err := json.Unmarshal(out.Bytes(), &want); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(strings.ReplaceAll(printed, "<account>", account)), &got); err != nil {
+		t.Fatalf("AC-30 the policy in the guide is no JSON: %v", err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("AC-30 docs/drivers/aws.md prints another boundary than --boundary gives:\n%s\nwant\n%s", printed, out.String())
 	}
 }

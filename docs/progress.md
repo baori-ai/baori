@@ -553,7 +553,7 @@ These Egret steps are freed:
 | Swap drill and nightly workflow                                     | Built       | `.github/workflows/crypto-nightly.yml`                                                                 |
 | Spare signature SLH-DSA                                             | Not started | Go has no SLH-DSA yet; `spare` is `null` and `baori crypto` says "no spare yet"                        |
 
-Open owner step: the crypto rule script id must be changed to `RL-4301` by the owner. Release note: do not run this release against a real Egret until baori-ai/egret#111 is merged and deployed.
+The crypto rule script carries the id `RL-4301` and is in the script map, so that owner step is done. Release note: do not run this release against a real Egret until baori-ai/egret#111 is merged and deployed.
 
 ## Egret asks build (change 01M9BD4ZR4N0XEXZV89D5YHNS5, 8 December 2026)
 
