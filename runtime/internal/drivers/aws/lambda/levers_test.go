@@ -2,6 +2,9 @@ package lambda_test
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -101,10 +104,32 @@ func TestLeversReportRefusals(t *testing.T) {
 	ctx := context.Background()
 	_, lanesErr := c.LanesOf(ctx, "f")
 	_, invokeErr := c.Invoke(ctx, "f", nil)
-	for _, err := range []error{c.Memory(ctx, "f", 1), lanesErr, invokeErr} {
+	for _, err := range []error{c.Memory(ctx, "f", 1), lanesErr, invokeErr, c.Tell(ctx, "f", nil)} {
 		if err == nil {
 			t.Fatal("a refused lever went unnoticed")
 		}
+	}
+}
+
+// @obligation AC-11
+func TestAC11ATellIsSentToTheLiveReleaseAndWaitsForNoAnswer(t *testing.T) {
+	kinds := []string{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		kinds = append(kinds, r.Header.Get("X-Amz-Invocation-Type")+" "+r.URL.RawQuery)
+		w.WriteHeader(http.StatusAccepted)
+	}))
+	defer server.Close()
+	_, client := serve(t, nil)
+	client.Settings.Endpoint = server.URL
+	c := lambda.Client{Call: client}
+	if err := c.Tell(context.Background(), "f", map[string]string{"baori": "wake"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Tell(context.Background(), "f", func() {}); err == nil {
+		t.Error("AC-11 a payload that cannot be written was sent")
+	}
+	if !slices.Equal(kinds, []string{"Event Qualifier=live"}) {
+		t.Errorf("AC-11 the calls were %v, want one that waits for nothing", kinds)
 	}
 }
 
