@@ -4204,3 +4204,10 @@ Status: accepted. Ruled by the paqad chief architect on the owner's delegation, 
 Status: accepted. This amends Q-B22-a above (D-01M7SP3X7S8TETNMVBMNY0BX0N).
 
 - **A location gate may set a longer period.** On AWS a gate sets one number for an environment, 14 to 30 days (`lifecycle.set`), and the longer of it and the plan's `runFolderDays` counts. The daily sweep stays the only thing that deletes. Egret may raise the number, and only a person lowers it.
+
+## 2026-12-31: earlier tests that follow the launch development work (change 01MB37BD0HW1KNX762YG2NNEKX)
+
+Status: accepted. A log entry only; it rules nothing new.
+
+- **Edits to earlier suites (the parked run).** A parked run now carries a closed reason code and a sentence, so `closed.test.ts`, `contract_test.go`, `draw-panel.test.ts`, `budget-card.test.ts`, `budget-park.test.ts` and `page-parked-needs.test.ts` use that shape. The card also offers Finish, so `budget-card.test.ts` counts three disabled controls and `page-budget.test.ts` tabs through three actions. That test is the only one renamed: "reaches the field and both actions by keyboard" is now "reaches the field and every action by keyboard". `settle_test.go` takes one refused body from a constant, and `budget-park.test.ts`, `page-parked-needs.test.ts`, `park_test.go` and `approvals_test.go` gain tests.
+- **Edits to earlier suites (the rest).** `cli-story.test.ts` lets its fake guard send a chosen stream and gains a test. `cli-yaml-rerun.test.ts` leaves notice lines out of the errors it expects to be empty. `fill_test.go` and `fill_faults_test.go` put a run back to its earlier form before they fill it, as a new run is now filled at once. In `query_test.go` the search takes the column that says who started a run. `approvers.test.ts`, `reduce-run.test.ts`, `settled_test.go`, `mcp_door_test.go` and `offline_internal_test.go` only gain checks. Every title is kept.

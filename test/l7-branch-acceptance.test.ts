@@ -52,6 +52,7 @@ const LATER = [
   '01M99A06WQKJFJACHJSSXE0XX1',
   '01MABJ7D9PDBRCZ313HMTZZXD8',
   '01MARMJ968GTET31T0WZCT3DKR',
+  '01MB37BD0HW1KNX762YG2NNEKX',
 ]
 const TEST_FILE = /(\.test\.[cm]?[jt]sx?|_test\.go)$/
 const PINS_REPLACED = new Set([
@@ -142,6 +143,8 @@ const PINS_REPLACED = new Set([
   'a binary that cannot start is a stated stop',
   'a guard that fails, prints no JSON or holds no answer is one sentence',
   'AC-16: the runtime folder absent stops dev with its sentence',
+  // The parked card has a third action, Finish (01MB37BD0HW1KNX762YG2NNEKX), logged in docs/decisions-during-build.md.
+  'AC-24: on the parked card a person reaches the field and both actions by keyboard, and a bad limit says why',
 ])
 
 const titlesOf = (source: string): string[] => [

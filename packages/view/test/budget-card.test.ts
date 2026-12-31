@@ -166,7 +166,7 @@ void test('AC-25: the side panel shows the budget card on the parked step of its
   assert.ok(!panel({ ...state, replay: true }, 'type').includes('data-budget="raise"'))
 })
 
-void test('AC-25: a raise, a finish and a stop post the word to the run budget endpoint as the local developer', async () => {
+void test('AC-25: a raise and a stop post the word to the run budget endpoint as the local developer', async () => {
   const posts: { url: string; body: unknown }[] = []
   const api = createApi((url, init) => {
     posts.push({ url, body: JSON.parse(init?.body as string) })
