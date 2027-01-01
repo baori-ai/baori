@@ -92,6 +92,20 @@ The month envelope counts across the agent's runs. A guard on a durable store ke
 
 Every driver streams an AI step's answer: the Anthropic adapter reads the Messages stream and the OpenAI and local adapters read the Chat Completions stream, each with the standard library's line reader in `runtime/internal/models/stream.go` and no provider SDK. Only the text of the answer's own tool call is handed on, never a key, a header or a provider body. The guard merges the pieces about every 100 ms into `model.text` events (`step`, `attemptId`, `sequence`, `text`) and sends them live over the run's event stream only; the event log keeps only the final `model.attempt` and the step's output, so a replay plays from those. A reader that joins mid-stream gets one `model.text` with the text so far. A step whose output schema marks a field with a data class other than `public` streams nothing, and the view shows it writing with no words. A stream that breaks before its end is a timeout, settled at its most as an estimate unless the final usage frame arrived, and is retried under the usual retry rules with a fresh reservation before the step fails and its fallback runs.
 
+## A model on this machine
+
+The local driver calls a server on this machine, such as Ollama, at the address in `LOCAL_MODEL_URL`. When it cannot, one sentence says the next step:
+
+| What is wrong                        | What the guard or the command says                                                                                   |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `LOCAL_MODEL_URL` is not set         | `Start a local model server, then set LOCAL_MODEL_URL to its address in .env, for example http://127.0.0.1:11434.`   |
+| Nothing listens at the address       | `Nothing answers at <host>; start the server or correct the address`                                                 |
+| The server does not have the model   | `<host> does not have <id>; it has: <names>. Put one of these in config/models.ts.`                                  |
+| The server has no model at all       | `<host> does not have <id>; it has no models yet; add one to the server first.`                                      |
+| The server gives no list it can read | `<host> does not have <id>, or LOCAL_MODEL_URL is not its plain address; check both, and leave /v1 off the address.` |
+
+`baori doctor` and `baori dev --live` print the first. For the others the guard asks the server for `/v1/models` once, after a 404 and after no other answer, at the same address, following no redirect. It shows at most 8 names, each cut to 64 printable characters, leaves out a name that holds the connection's key, and never picks a model from the list.
+
 ## The generic driver and Mistral
 
 `@baori/model-compatible` is one driver for any hosted service that speaks the OpenAI chat completions format. Mistral is tested and supported: its chat models and `mistral-embed` are pinned with dated prices. The connection names the base address and the key:

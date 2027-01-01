@@ -5,9 +5,12 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { doctorCommand } from '../src/cli/doctor/doctor-command.js'
+import { doctorReport } from '../src/cli/doctor/doctor-report.js'
+import { doctorLines } from '../src/cli/doctor/doctor-table.js'
 import { main } from '../src/cli/main.js'
 import { environmentKeys, type Environment } from '../src/config.js'
 import { keep } from './cli-support.js'
+import { addLocalDriver, localConnections, START_LOCAL } from './model-support.js'
 
 const SECRET = `sentinel-${'s'.repeat(88)}`
 
@@ -86,6 +89,21 @@ void test('AC-11: a grey row names the missing key and its one fix line, a green
     '● green  shop (fakes, granted): ready',
     'A granted connection is grey, so live mode is not ready.',
   ])
+})
+
+void test('AC-67: a local model with no address is told how to start its server, and nothing of a test key', () => {
+  const { root, drop } = project(['local:read'])
+  try {
+    addLocalDriver(root)
+    writeFileSync(join(root, '.baori/connections.json'), JSON.stringify(localConnections))
+    const report = doctorReport({ root, mode: 'live', environment: {} })
+    const rows = doctorLines(report)
+    assert.ok(rows.includes(`  Local model: ${START_LOCAL}`), rows.join('\n'))
+    assert.doesNotMatch(rows.join('\n'), /\bkeys?\b/iu)
+    assert.equal(report.connections[0]?.help, undefined)
+  } finally {
+    drop()
+  }
 })
 
 void test('AC-13: doctor --json prints the versioned shape', async () => {

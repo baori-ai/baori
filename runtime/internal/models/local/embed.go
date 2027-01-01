@@ -16,5 +16,5 @@ func NewEmbedder(address, key string, doer chat.Doer) (*chat.Embedder, error) {
 		return nil, err
 	}
 	target := strings.TrimSuffix(client.chat.URL, path) + embedPath
-	return &chat.Embedder{URL: target, Named: client.chat.Named, Key: key, Doer: doer}, nil
+	return &chat.Embedder{URL: target, Named: client.chat.Named, Key: key, Doer: doer, Words: client.chat.Words}, nil
 }

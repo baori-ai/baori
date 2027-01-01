@@ -54,6 +54,18 @@ The build and `baori doctor` read it from the project's dependencies without run
 
 The OpenAI and local adapters share `runtime/internal/models/chat`, which names no host: each adapter gives it the one address it calls. The OpenAI host is fixed in its adapter. The local address must be http or https on localhost, 127.0.0.1 or ::1, checked when the guard starts; an address that carries a user or password is refused and shown without it, and no Authorization header is sent unless the connection names a key. The local driver pins no ids: the owner lists them in `config/models.ts`, its price is zero, and a server that reports no usage counts each call's most input and output tokens as an estimate. A metadata package may declare `open` for a driver whose ids the owner lists, `url` for an address setting, and `prices` with the page its prices come from and the day they were checked.
 
+The local adapter has words of its own for what goes wrong on a person's own machine, given to `chat` as its `Words`:
+
+| What is wrong                        | What the guard or the command says                                                                                   |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `LOCAL_MODEL_URL` is not set         | `Start a local model server, then set LOCAL_MODEL_URL to its address in .env, for example http://127.0.0.1:11434.`   |
+| Nothing listens at the address       | `Nothing answers at <host>; start the server or correct the address`                                                 |
+| The server does not have the model   | `<host> does not have <id>; it has: <names>. Put one of these in config/models.ts.`                                  |
+| The server has no model at all       | `<host> does not have <id>; it has no models yet; add one to the server first.`                                      |
+| The server gives no list it can read | `<host> does not have <id>, or LOCAL_MODEL_URL is not its plain address; check both, and leave /v1 off the address.` |
+
+`baori doctor` and `baori dev --live` print the first. For the others the guard asks the server for `/v1/models` once, after a 404 and after no other answer, at the same address, following no redirect. It shows at most 8 names, each cut to 64 printable characters, leaves out a name that holds the connection's key, and never picks a model from the list.
+
 # Writing a memory or knowledge driver
 
 A memory driver and a knowledge driver are simple storage. Every rule lives in the guard: it merges, counts, appends, caps, labels trust, seals personal fields, stamps the tenant, cuts documents, ranks and fills the budget. A driver only keeps what it is given and answers the calls of its wire. The source is `docs/design/memory-and-knowledge.md`, sections 2, 5 and 6.

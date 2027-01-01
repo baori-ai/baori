@@ -10,7 +10,15 @@ const heads = {
   fakes: 'Connections, for information only: this runs on fakes, so a grey row stops nothing.',
 } as const
 
-function rowOf({ name, driver, state, granted, missing, fix, note, help }: Health): string[] {
+/** Where to get a test key, or how to start a local model, under the fix of a grey row. */
+const helpRows = ({ state, fix, help, start }: Health): string[] => {
+  if (state === 'green' || fix === null) return []
+  if (start !== undefined) return [`  Local model: ${start}`]
+  return help === undefined ? [] : [`  Test key: ${help}`]
+}
+
+function rowOf(row: Health): string[] {
+  const { name, driver, state, granted, missing, fix, note } = row
   const dot = state === 'green' ? '●' : '○'
   const used = granted ? `${driver}, granted` : `${driver}, not granted`
   const said = missing.length === 0 ? (note ?? 'ready') : missing.join(', ')
@@ -18,7 +26,7 @@ function rowOf({ name, driver, state, granted, missing, fix, note, help }: Healt
   return [
     `${dot} ${state}  ${name} (${used}): ${said}`,
     ...(fix === null ? [] : [`  ${label}: ${fix}`]),
-    ...(state === 'grey' && fix !== null && help !== undefined ? [`  Test key: ${help}`] : []),
+    ...helpRows(row),
   ]
 }
 

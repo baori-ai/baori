@@ -41,3 +41,32 @@ void test('AC-42: the cli page says a test-key CI release has no locks and when 
   assert.ok(words.includes(sentence), 'the page gives the sentence the command prints')
   assert.match(words, /needs the secret even if an outage follows/u)
 })
+
+/** The sentences the guard says of a local model, as its source writes them, with its blanks named as the docs do. */
+function localSentences(): string[] {
+  const client = read('runtime/internal/models/local/client.go')
+  const served = read('runtime/internal/models/local/served.go').replace(/"\s*\+\n\s*"/gu, '')
+  const unopened = /"(Nothing answers at )" \+ parsed\.Host \+ "([^"]+)"/u.exec(client)
+  const formats = [...served.matchAll(/Sprintf\("(%s does not have %s[^"]+)"/gu)].map(
+    (one) => one[1] ?? '',
+  )
+  const named = formats.map((format) =>
+    ['<host>', '<id>', '<names>', ''].reduce((text, blank) => text.replace('%s', blank), format),
+  )
+  return [`${unopened?.[1] ?? ''}<host>${unopened?.[2] ?? ''}`, ...named]
+}
+
+void test('AC-74: the pages on the local model give each case in the words of the code', () => {
+  const metadata = JSON.parse(read('packages/model-local/package.json')) as {
+    baori: { test_key_help: string }
+  }
+  const said = [metadata.baori.test_key_help, ...localSentences()]
+  assert.equal(said.length, 5)
+  for (const page of [
+    'packages/model-local/README.md',
+    'docs/instructions/drivers/README.md',
+    'docs/instructions/models/README.md',
+  ])
+    for (const sentence of said)
+      assert.ok(read(page).includes(`\`${sentence}\``), `${page} does not say: ${sentence}`)
+})

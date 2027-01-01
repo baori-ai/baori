@@ -14,8 +14,10 @@ export interface Health {
   readonly fix: string | null
   /** What a green row says in place of ready, for a connection whose tools the build compiles. */
   readonly note?: string
-  /** The connector package's test_key_help, verbatim: where a person gets a test key. Plain text, shown as outside text. */
+  /** The package's test_key_help, verbatim: where a person gets a test key. Plain text, shown as outside text. */
   readonly help?: string
+  /** For a model on this machine, its package's words on starting the server, in place of a test key. */
+  readonly start?: string
 }
 
 /**
@@ -30,8 +32,10 @@ export interface HealthInputs {
   readonly signed?: ReadonlySet<string>
   /** The connections a plan knowledge source names: granted, since the guard reads them with their key. */
   readonly sources?: ReadonlySet<string>
-  /** Each connector package's test_key_help, by driver and by package name, which an MCP connection names. */
+  /** Each package's test_key_help, by driver and by package name, which an MCP connection names. */
   readonly helps?: ReadonlyMap<string, string>
+  /** How to start the server of a model on this machine, by driver. */
+  readonly starts?: ReadonlyMap<string, string>
 }
 
 type Gap = ConnectorGap
@@ -80,14 +84,20 @@ function gapOf(name: string, connection: Connection, inputs: HealthInputs): Gap 
   }
 }
 
+/** What its package says of a connection's key, or of the server of a model on this machine. */
+function wordsOf(connection: Connection, inputs: HealthInputs): Pick<Health, 'help' | 'start'> {
+  const backing = connection.settings.package
+  const help = inputs.helps?.get(typeof backing === 'string' ? backing : connection.driver)
+  const start = inputs.starts?.get(connection.driver)
+  return { ...(help !== undefined && { help }), ...(start !== undefined && { start }) }
+}
+
 /** Each connection's state, sorted by name: the one check doctor and dev print from. */
 export function connectionHealth(connections: Connections, inputs: HealthInputs): Health[] {
   return Object.entries(connections.connections)
     .sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
     .map(([name, connection]) => {
       const gap = gapOf(name, connection, inputs)
-      const backing = connection.settings.package
-      const help = inputs.helps?.get(typeof backing === 'string' ? backing : connection.driver)
       return {
         name,
         driver: connection.driver,
@@ -97,7 +107,7 @@ export function connectionHealth(connections: Connections, inputs: HealthInputs)
           inputs.signed?.has(name) === true ||
           inputs.sources?.has(name) === true,
         ...gap,
-        ...(help === undefined ? {} : { help }),
+        ...wordsOf(connection, inputs),
       }
     })
 }

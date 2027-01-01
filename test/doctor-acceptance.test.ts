@@ -13,7 +13,10 @@ const environment = { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? ''
 const doctor = (cwd: string) =>
   spawnSync(process.execPath, [bin, 'doctor'], { cwd, encoding: 'utf8', env: environment })
 
-/** The test key help of the two connector packages (AC-201), printed under a grey row's Fix line. */
+/** The test key help of the model and connector packages (AC-201), printed under a grey row's Fix line. */
+const ANTHROPIC_TEST_KEY =
+  '  Test key: In the Claude Console open the API keys page and click Create key. Name it, choose a test workspace as ' +
+  'its scope, set a short expiry, and copy the key, which is shown once. Keep the workspace spend limit low.'
 const SLACK_TEST_KEY =
   '  Test key: Use a free workspace or developer sandbox. On the Slack apps page click Create New App, pick the ' +
   'workspace, open OAuth and Permissions, add only the Bot Token Scopes you need, click Install to Workspace, then ' +
@@ -65,6 +68,7 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
       'Connections, judged for live mode:',
       '○ grey  anthropic (anthropic, granted): ANTHROPIC_API_KEY not set',
       '  Fix: Set ANTHROPIC_API_KEY in .env or the environment, then run baori doctor again.',
+      ANTHROPIC_TEST_KEY,
       '○ grey  carrier (http, not granted): CARRIER_TOKEN not set',
       '  Fix: Set CARRIER_TOKEN in .env or the environment, then run baori doctor again.',
       '● green  drive (fakes, granted): ready',
@@ -95,7 +99,7 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
       rows[0],
       '● green  anthropic (anthropic, granted): ready',
       '● green  carrier (http, not granted): ready',
-      ...rows.slice(5, 11),
+      ...rows.slice(6, 12),
       '● green  zendesk (webhook, granted): ready',
       '● green  zendesk-tickets (zendesk, not granted): ready, and baori doctor lists which of its tools a live run calls',
       ...store,
