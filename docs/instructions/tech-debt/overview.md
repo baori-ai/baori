@@ -1,4 +1,6 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01MB8WXFBE41M5FEF9JDBQEG7V](TD-01MB8WXFBE41M5FEF9JDBQEG7V.md) (bug, low): A step inside a loop can read not run in the picture after its items ran
+- [TD-01MB8WXE9AEGFE348Q7B7XV925](TD-01MB8WXE9AEGFE348Q7B7XV925.md) (debt, low): A second guard on one store can take up a knowledge sync that is still running
 - [TD-01MB5TZ9VJKRJ33J4QB8PJEZ5H](TD-01MB5TZ9VJKRJ33J4QB8PJEZ5H.md) (debt, low): Each group that ends looks through every saved step of its run
 - [TD-01MB5TZ8JBN4XWFKSA6A5J8Q7B](TD-01MB5TZ8JBN4XWFKSA6A5J8Q7B.md) (bug, low): A person's word saved on a step but not on its write lists that write as open again
 - [TD-01MB5TZ76MCQW9JPN0K2V40R5P](TD-01MB5TZ76MCQW9JPN0K2V40R5P.md) (bug, low): A run whose store never takes the answer of a write runs on, and only the log says so
