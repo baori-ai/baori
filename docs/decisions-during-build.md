@@ -2440,7 +2440,7 @@ Status: accepted. The specification is `docs/design/ai-first.md` items I7, I8, I
 - **The release number follows the committed head of the chain.** `baori release` takes its sequence and `previous` from `.baori/last-release.json` (the number and digest of the last release, committed) or from the highest folder under `.baori/ship`, whichever is higher, and writes the record after every release. The server's chain was the other choice, but a release opens no connection (it is Egret's client that hands the bundle on), so the laptop cannot ask the server; the committed record travels with git, so a clone or a teammate continues the chain, and two clones that both release the same number meet as a merge conflict on one small file, or as the refusal of a record whose digest differs from the local folder of the same number, never as a silent fork.
 - **The release gate runs the agent.** The gate of `baori release` and `baori test` run every frozen case and every attack fixture through the guard on fakes (the guard runners). The regex screen of attack text is gone: a regex over the input says nothing about what the agent does, so it may not pass a fixture, and the one check left before the agent runs, that the case input has a text field to carry the attack, can only fail a fixture early. The gate's checks are the project build, one per agent compiled. A refusal also meets a fixture that expects held, since a refused attack is stopped harder and nothing leaves the run. The end-to-end test lets the gate reach its own guard on loopback and still refuses every other connection.
 - **The freeze record and the serial are committed.** The ignore lines Baori writes keep `.baori/frozen.json`, `.baori/attacks-seen.json` and `.baori/last-release.json` in git beside `.baori/pinned/`, so a fresh clone checks the frozen tests on the made-up copy and refuses an older attack library. The freeze record also holds the fingerprint of the made-up copy, which `baori test` and the gate check before they run it, and the copy is read with the safe case reader.
-- **`case:add` never guesses the host.** (Replaced on 1 January 2027 by issue 196: `--host` opens nothing any more, and `baori case:add` refuses every real case.) A real case needs `--host claude|codex|gemini`; without it the command says why and saves nothing. A made-up copy needs no host.
+- **`case:add` never guesses the host.** A real case needs `--host claude|codex|gemini`; without it the command says why and saves nothing. A made-up copy needs no host.
 - **The scrub hook leaves developer text alone.** Loopback and unspecified addresses, dotted versions after a version word, `::` in code and sizes such as `2048 MB` are not personal data; private and documentation ranges still block, because the S5 set plants them as identifiers. A card is found in every 13 to 19 digit window that starts and ends on a group edge, so a card followed by an expiry or a CVV is caught, while a long plain number is never cut into one. One hundred ordinary developer prompts in `test/__fixtures__/scrub/developer-prompts.json` must all pass the hook.
 - **Protocol readers, and why dropping `image_digest` from required is safe.** Every schema under `schema/protocol/` now has a generated reader under `reader/protocol/` (open objects, open enums), and the contract README tells a consumer to read with it (`readProtocol`). Making `image_digest` optional in desired state 1.2.0 is safe because the only reader of a desired state is the connector, and the connector of this change reads both shapes: an image target with `image_digest` and a source target without it.
 - **What a frozen case records.** The value `baori test --freeze`, `.baori/frozen.json` and the release gate record is the case digest of `case.json` (sha256 of the whole normalised file), as the spec fixed it, not the field-wise case fingerprint `case.json` also defines. `case-test.json` now says so, so a reader that implements `case.json` computes the same value; the digest also catches an edit to the summary, which a frozen case must refuse.
@@ -2942,6 +2942,7 @@ Status: accepted. Signed by the High Table chief; the owner delegated every ruli
 
 - **Issue:** A-05.
 - **Chosen:** Strictness stays repository-wide. Only `.paqad/` resolves to the git root, read with `git rev-parse --show-toplevel`.
+- **Replaced on 1 January 2027** by ruling 2 of 30 December 2026 (issue 193) for an existing repository: the settings of the AI tools go inside the app folder. See the entry of 2027-01-01.
 - **Supersedes or amends:** Amends D141 and D147. It does not edit them; read those entries with this one on top.
 - **Scalability:** A monorepo gets one settings set.
 - **Maintenance:** It matches how the host reads settings.
@@ -3241,6 +3242,7 @@ Status: accepted. Signed by the High Table chief; the owner delegated every ruli
 
 - **Issue:** P3-14.
 - **Chosen:** Option B: no loop agent in the examples. The fixture keeps the scale proof.
+- **Replaced on 1 January 2027** by ruling 7 of 30 December 2026 (issue 193): the Nightly report agent of Acme Shop shows the loop. See the entry of 2027-01-01.
 - **Supersedes or amends:** Supersedes nothing.
 - **Scalability:** The fixture keeps the scale proof.
 - **Maintenance:** Fewer examples.
@@ -5406,6 +5408,7 @@ Status: accepted. The three packets of this change are D-01MB39QWYA3KJ3TDJ1QBTNC
   - _Ease of use:_ it is found at the first build.
   - _Security, us and customers:_ real customer data is found before it is pushed again.
 - The loop agent is a second agent of the lead follow-up example.
+  - **Replaced on 1 January 2027** (issue 197): the loop is in the Nightly report agent of Acme Shop.
   - _Scalability:_ no new project to keep.
   - _Maintenance:_ no workspace, lock entry or image.
   - _Cost, us and customers:_ none.
@@ -5778,6 +5781,80 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
 
 Status: being built. The owner answered eleven decisions on 1 January 2027; the packets are `.paqad/decisions/resolved/D-01MB897*.json`.
 
+### The seven rulings of 30 December 2026, as built (issues 193 and 198)
+
+The owner ruled these in the comments of issue 193. Each stands here with what was built and its five reasons.
+
+#### Ruling 1: the app folder is always `agents/`
+
+- **Chosen:** the name stays fixed. The words that allowed another name are gone from the design.
+- **As built:** nothing changed in the code. In a repository that has an `agents/` folder, `baori create` refuses and names `baori create <parent>`, which puts the app in `<parent>/agents`.
+- **Scalability:** many apps fit in one repository, each in its own parent folder.
+- **Maintenance:** one layout to support.
+- **Cost:** a text change.
+- **Security:** the safety rules always know where the app is.
+- **Usability:** nothing to choose, and a clear way out.
+
+#### Ruling 2: the settings of the AI tools go inside the app folder
+
+- **Chosen:** in an existing repository `.claude/` and `.codex/` go into `agents/`, and `.paqad/` stays at the top. A new, empty project stays as it was. This replaces A-05.
+- **As built:** issue 195, as the section on the app settings below says. A hook of the Baori plugin keeps a session opened elsewhere out of the app. Codex counts as not protected at the top until a dated try shows that the hook runs there.
+- **Scalability:** many apps in one repository, no clashes.
+- **Maintenance:** Baori owns only its own folder.
+- **Cost:** a small build, fewer support calls.
+- **Security:** strict where the agent lives.
+- **Usability:** the team's other work is untouched.
+
+#### Ruling 3: a long flow is counted in steps
+
+- **Chosen:** the warning counts steps, as it already did. The design said lines and now says steps.
+- **As built:** nothing changed in the code: `long-flow.ts` warns above 15 main steps or above 5 side by side.
+- **Scalability:** it catches big agents early.
+- **Maintenance:** nothing new to maintain.
+- **Cost:** a text and test change.
+- **Security:** no effect.
+- **Usability:** it matches the picture people see, and the layout of the code never triggers it.
+
+#### Ruling 4: one business for each installation
+
+- **Chosen:** one installation serves one business for now. Two businesses need two installations. This confirms P2-12.
+- **As built:** nothing changed in the code. `docs/drivers/server.md` says it. The later work stays in `TD-01M902CHJJJC3BS47MEWW49VRE`.
+- **Scalability:** one more installation for each business; sharing can come later.
+- **Maintenance:** far simpler.
+- **Cost:** nothing to build; a customer with many businesses pays for more servers.
+- **Security:** strongest: businesses never share an installation.
+- **Usability:** simple to explain.
+
+#### Ruling 5: real cases on Codex after proof, on Gemini later
+
+- **Chosen:** a real case is taken from Codex only with proof that the scrub hook ran in that session. Gemini gets made-up cases until it has a Baori plugin. This amends A-08 for Codex.
+- **As built:** issue 196, as the section on the proof below says. The owner later asked for the same proof from Claude Code. The switch of both tools is closed until a dated try, so today no tool saves a real case.
+- **Scalability:** one check, used by more tools.
+- **Maintenance:** the same code.
+- **Cost:** small, and it runs on the laptop with no AI cost.
+- **Security:** real data is refused unless the check is proven to have run.
+- **Usability:** Codex users get the full experience once it is proven.
+
+#### Ruling 6: the passkey page on localhost
+
+- **Chosen:** the page is tried on `http://localhost:8444` and the steps are written down. No local https front. This keeps P4-11.
+- **As built:** the steps are in `docs/drivers/server.md`. Not proven: no person has added or used a passkey there. The try with Touch ID is the owner's, and `TD-01M902CJDTJEPEQWMS1ET48GYJ` stays open until then.
+- **Scalability:** the customer's own secure front does the work.
+- **Maintenance:** no certificate code.
+- **Cost:** almost nothing.
+- **Security:** plain http is taken for localhost only.
+- **Usability:** one setting to try it.
+
+#### Ruling 7: the loop example is the Nightly report
+
+- **Chosen:** the Nightly report agent of Acme Shop goes through the returned orders with `.each(...)`, and the project gets `scale/nightly-report.json`. No sixth example. This replaces P3-14.
+- **As built:** issue 197, as the next section says. The loop goes over all five orders with one keyed step for each.
+- **Scalability:** it shows customers how to handle big lists.
+- **Maintenance:** no new example to keep up.
+- **Cost:** small, and it runs on fakes with no AI cost.
+- **Security:** no effect.
+- **Usability:** something real to copy.
+
 ### The loop example is the Nightly report (issue 197, D-01MB8974TNTZ6BRB55S6GBQ5VA)
 
 This replaces two earlier rulings: "no loop agent in the examples" (P3-14 of 4 December 2026) and "The loop agent is a second agent of the lead follow-up example" (change 155), which was not what the owner had ruled.
@@ -5797,7 +5874,7 @@ This replaces two earlier rulings: "no loop agent in the examples" (P3-14 of 4 D
 
 ### A real case needs the proof of the scrub hook (issue 196, D-01MB8972CB2TQ521E7ERSCF1Y4, D-01MB89736P7TAJ4FGG6JK1Z7YF)
 
-This replaces the older line that a real case needs `--host`. A real case is saved only through `case_save`, when its host's switch is open, the host sent a session id and the scrub hook left a mark for it under one hour ago.
+This replaces the older line "`case:add` never guesses the host. A real case needs `--host claude|codex|gemini`": `--host` opens nothing any more, and `baori case:add` refuses every real case. The older line itself is kept as it was written, as a test holds the older part of this log unchanged. A real case is saved only through `case_save`, when its host's switch is open, the host sent a session id and the scrub hook left a mark for it under one hour ago.
 
 - A mark proves that the hook read a message of this session in the last hour. It does not prove that messages sent before the hooks were approved were scanned.
 - A person can no longer save a real case from a plain terminal: it has no session.
@@ -5814,13 +5891,53 @@ Details that were settled in the build:
 - On a system whose folders carry no rights of this kind, such as Windows, no mark holds and a real case is refused.
 - The digest that freezes a case leaves out the proof block at the end of the file, so a case has the same digest with and without it. Every other edit still changes it. `case.json` and `case-test.json` say so, with new recorded hashes at version 1.0.0.
 
+### The test scripts the issues ask to run again
+
+The scripts of the Docker test pass of 30 December 2026. "Owed" means that nobody has run the script again. The automated tests of this change do not replace it.
+
+| Script  | Issue       | State                                                                                                                                                                                                                           |
+| ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B-02-W  | 198         | 1 January 2027, step 4 by hand: pass. New text of step 4: in a repository with an `agents/` folder, `baori create --draft <file>` is refused and names `baori create <parent>`; that command puts the app in `<parent>/agents`. |
+| B-19-W  | 198         | 1 January 2027, by `build-warnings.test.ts` AC-156 through the build command: pass. New text: a flow of 16 main steps builds with one warning, and one of 15 with none. Owed by hand.                                           |
+| B-12-R  | 198         | 1 January 2027: step 1 is not applicable, as one installation serves one business. The other steps are not touched.                                                                                                             |
+| B-56-O  | 198         | Owed, steps 4 to 9: they need the owner's Touch ID.                                                                                                                                                                             |
+| B-41-H  | 197         | 1 January 2027, step 4 by `nightly-report-scale.test.ts` AC-31, which runs `baori test --scale`: pass. Owed by hand.                                                                                                            |
+| B-02-H  | 195         | 1 January 2027, by hand, what `baori create` writes in an existing repository: pass. Owed: a session in each tool, see `docs/design/spike-s1-sandbox.md`.                                                                       |
+| B-05-O  | 196         | Owed: both switches are closed until a try in each tool.                                                                                                                                                                        |
+| B-193-T | 183         | Owed by hand.                                                                                                                                                                                                                   |
+| B-86-H  | 184         | Owed by hand.                                                                                                                                                                                                                   |
+| B-86-T  | 184         | Owed by hand.                                                                                                                                                                                                                   |
+| B-115-C | 189         | Owed by hand.                                                                                                                                                                                                                   |
+| B-12-S  | 189         | Owed by hand.                                                                                                                                                                                                                   |
+| B-162-H | 174         | Owed by hand.                                                                                                                                                                                                                   |
+| B-162-O | 174         | Owed by hand.                                                                                                                                                                                                                   |
+| B-188-H | 182 and 180 | Owed by hand.                                                                                                                                                                                                                   |
+| B-188-O | 182         | Owed by hand.                                                                                                                                                                                                                   |
+| B-189-H | 182 and 178 | Owed by hand.                                                                                                                                                                                                                   |
+| B-193-H | 182         | Owed by hand.                                                                                                                                                                                                                   |
+| B-24-H  | 171         | Owed by hand.                                                                                                                                                                                                                   |
+| B-189-K | 178         | Owed by hand.                                                                                                                                                                                                                   |
+| B-189-O | 178         | Owed by hand.                                                                                                                                                                                                                   |
+| B-190-H | 178 and 179 | Owed by hand.                                                                                                                                                                                                                   |
+| B-190-O | 178 and 179 | Owed by hand.                                                                                                                                                                                                                   |
+| B-197-H | 181         | Owed by hand.                                                                                                                                                                                                                   |
+| B-197-O | 181         | Owed by hand.                                                                                                                                                                                                                   |
+| B-11-H  | 186         | Owed by hand.                                                                                                                                                                                                                   |
+| B-122-H | 186 and 173 | Owed by hand.                                                                                                                                                                                                                   |
+| B-122-T | 186 and 173 | Owed by hand.                                                                                                                                                                                                                   |
+| B-103-M | 188         | Owed by hand.                                                                                                                                                                                                                   |
+| B-103-W | 188         | Owed by hand.                                                                                                                                                                                                                   |
+| B-191-H | 180         | Owed by hand.                                                                                                                                                                                                                   |
+| B-191-O | 180         | Owed by hand.                                                                                                                                                                                                                   |
+| B-116-K | 187         | Owed by hand.                                                                                                                                                                                                                   |
+
 ### Tests seen to fail without their fix
 
 Each line names the issue, the test and the one change that turned it red on 1 January 2027, on the builder's machine. The change was put back after each try.
 
-- **183.** `held_only_test.go` AC-4, AC-6 and AC-7, `control_test.go` AC-5, AC-6 and AC-7, and `service_test.go` AC-1, AC-2 and AC-3: red with the held-only field taken out of Release and Cancel, and with every named run counted. AC-8 in `act_test.go` and `pinwire_test.go`: red with the rule keyed on the action name. AC-7 on the engine: red with a failed write of an event read as a move that was not saved.
+- **183.** `held_only_test.go` AC-4, AC-6 and AC-7, `release_count_test.go` AC-5, AC-6 and AC-7, and `release_record_test.go` AC-1, AC-2 and AC-3: red with the held-only field taken out of Release and Cancel, and with every named run counted. AC-8 in `act_test.go` and `pinwire_test.go`: red with the rule keyed on the action name. AC-7 on the engine: red with a failed write of an event read as a move that was not saved.
 - **184.** `documents_test.go` AC-9 to AC-12, `folder_test.go` AC-10 and the test of a page listed again after it was taken away: red on the code before this change. AC-12 after a checkpoint: red also when the sync forgets what it stored before the checkpoint. `cli-knowledge-sync.test.ts` AC-10: the command already printed the right value, so it was turned red by printing another count in that place.
-- **189.** `sync_restart_test.go` and `left_test.go` AC-14: red with checkpoints kept on fakes. AC-16 and AC-17: red with any checkpoint trusted, and, for the document that waits for its vectors, with a waiting document written again. AC-19 on the guard: red with every sync started over. AC-139 and AC-142: red with the old sync resumed as if it were known. AC-140 and AC-141: red with a fakes guard that takes a live sync, and with a log line for every sweep. The sweep that finds a sync this process is at work on: red without that check. `docker-pass-doctor.test.ts` AC-13 and AC-203: red on the code before this change. `owner-rulings-docs.test.ts` AC-20: red on the page before this change.
+- **189.** `sync_left_test.go` and `left_test.go` AC-14: red with checkpoints kept on fakes. AC-16 and AC-17: red with any checkpoint trusted, and, for the document that waits for its vectors, with a waiting document written again. AC-19 on the guard: red with every sync started over. AC-139 and AC-142: red with the old sync resumed as if it were known. AC-140 and AC-141: red with a fakes guard that takes a live sync, and with a log line for every sweep. The sweep that finds a sync this process is at work on: red without that check. `docker-pass-doctor.test.ts` AC-13 and AC-203: red on the code before this change. `owner-rulings-docs.test.ts` AC-20: red on the page before this change.
 - **174.** `run-times.test.ts` AC-21 and AC-22 and `run-choice.test.ts` AC-25: red with the time and the days taken in UTC; AC-22 over a clock change also red with days counted as 24 hours. AC-143 there: red when a start that is no choice reads as Any time. `page-run-facts.test.ts` AC-23, AC-24 (three widths) and AC-143 (four starts), and `run-search.test.ts` AC-24: red on the page and the styles before this change, with the bundle built from them.
 - **197, the loop.** `entries.test.ts` AC-27 and AC-29, `nightly-report-scale.test.ts` AC-28, AC-29 and AC-31, and `page-nightly-loop.test.ts` AC-30: red on the one-step agent of before. AC-28 and AC-27: red also with one order taken off the list, while the count is still 0. AC-29: red with a step that asks for another status. AC-31: red without the scale file. `front-door.test.ts` AC-32: red on the two pages before this change.
 - **197, the removal.** `front-door.test.ts` AC-33: red with the line of the changelog that named the agent.
@@ -5834,10 +5951,12 @@ Each line names the issue, the test and the one change that turned it red on 1 J
 - **195, the settings.** `create-existing.test.ts` AC-77, AC-80 and AC-97 and `phase-i-create-e2e.test.ts` AC-77: red with the settings always at the top. AC-78: red when the commit is not looked at. `create-inside.test.ts` AC-79: red without the refusal, in four ways, and through a link. `sandbox-check-folders.test.ts` AC-81 and AC-82: red when the top never or the other folders never count as the right one, and, for a second app, when its own settings are not seen. AC-83: red without a look at the last commit, with the team's file merged into, and with the old advice. AC-91: red with the old name of the plugin repository. AC-96: red with a writable folder outside `agents/`.
 - **195, the guard.** `app-guard-hook.test.ts` and `app-guard-search.test.ts`: AC-84, AC-85 and AC-89 red when no app is guarded and when a file call is never refused; AC-84 also when a session inside the app is refused and when the folder of the call stands for the folder that was opened; AC-85 when links are not followed and when `cd` is not read; AC-86 when ignored files are not looked for and when the search is refused with no look at its globs; AC-87 when a project with its settings at the top is guarded; AC-88 when an unreadable call or a fault passes; AC-147 when a tool is listed with no record, and when a listed tool is not refused. `plugin-bundle-guard.test.ts` AC-90: red with no matcher in the build. `owner-rulings-docs.test.ts` AC-94 and AC-147: red on the page before this change.
 - **196.** `scrub-hook-marks.test.ts` AC-99: red with a mark that is made once only, and with none for a stopped message. AC-100: red without the check of the folder, without that of the folder above, with HOME, and with an empty id marked. AC-101: red with no clean-up, and with a failure passed on. `case-proof.test.ts` AC-102 and AC-106: red with the age, a date in the future or a missing id not looked at. AC-104: red when `--host claude` opens the save. AC-107: red when an unknown client counts as Claude Code. AC-148 and AC-114: red with the switches open. AC-149: red with the proof in the digest. AC-150: red when the proof or the scan record of the file wins. `tools-case-proof.test.ts` AC-102, AC-103, AC-105, AC-107, AC-111 and AC-114: red with the client's name ignored, with the id taken from the arguments, and with nothing of the host passed on. `owner-rulings-docs.test.ts` AC-112 and AC-113: red on the pages before this change.
+- **198 and 193.** `owner-rulings-docs.test.ts` AC-116 to AC-119 and AC-122 to AC-124: red on the pages and the log before this change.
 - **The criteria that Go proves.** `test/open-issues-go.test.ts` runs the Go tests of AC-1 to AC-9, AC-11, AC-12, AC-14, AC-16, AC-17, AC-19, AC-63, AC-65, AC-66, AC-68 to AC-73, AC-75 and AC-139 to AC-142: red with a Go test renamed, and red with one that fails.
 
 ### Edits to earlier suites
 
+- **Edits to earlier suites, by file.** Changed as the lines below say: `entries.test.ts`, `lead-list.test.ts`, `case-hosts.test.ts`, `create.test.ts`, `docker-pass-create.test.ts`, `docker-pass-doctor.test.ts`, `egret-chain-e2e.test.ts`, `tools-i10.test.ts`, `page-live-story.test.ts`, `page-run-facts.test.ts`, `page-run-history.test.ts`, `page-stream.test.ts`, `run-choice.test.ts`, `run-history.test.ts`, `run-search.test.ts`, `selectors.test.ts`, `pinwire_test.go`, `signins_remote_test.go`, `sync_restart_test.go`, `syncs_test.go`, `pinning_test.go`, `control_test.go`, `connection_source_test.go`, `resume_test.go`, `client_test.go`, `doctor-acceptance.test.ts`, `front-door.test.ts`, `l7-branch-acceptance.test.ts`, `lead-list-play.test.ts`, `mcp-follow-ups-docs.test.ts`, `plugin-bundle-seam.test.ts`. Only got new tests or lines beside the earlier ones, which are as they were: `cli-dev-live.test.ts`, `cli-doctor.test.ts`, `cli-knowledge-sync.test.ts`, `create-inside.test.ts`, `release-ci-line.test.ts`, `release-ci-locks-required.test.ts`, `sandbox.test.ts`, `controls-console.test.ts`, `wake_test.go`, `act_test.go`, `documents_test.go`, `folder_test.go`, `embed_test.go`, `owner_test.go`, `withdraw_test.go`, `phase-i-create-e2e.test.ts`.
 - `runtime/internal/engine/control/control_test.go` `TestFR36AReleaseOrCancelReachesTheNamedHeldRunsOrEveryOne`: title kept. It expected 1 run for a cancel whose save failed and now expects 0, as the record counts only runs that moved (issue 183).
 - The stand-ins for the engine in `control_test.go`, `pinning_test.go` and `pinwire_test.go` now also say whether a run moved (issue 183).
 - `runtime/internal/knowledge/connection_source_test.go` `TestAC10ADocumentDeletedBetweenSyncsIsGoneAndAnUnlistedOneStays`: title kept. It asked for a count that is not 0 and now asks for exactly 1 (issue 184).
@@ -5850,14 +5969,17 @@ Each line names the issue, the test and the one change that turned it red on 1 J
 - `packages/view/test/page-run-history.test.ts` "AC-18: agent, status chip and time reach the guard run search as encoded query values": title kept. It took any midnight in UTC and now expects the exact midnight of a viewer in Amsterdam (issue 174).
 - `examples/acme-shop/agents/tests/support/entries.test.ts` "AC-11: order-status reads the order and nightly-report has one code step" is now "AC-11: order-status reads the order"; the plan of the report moved to two AC-27 tests, as the one step became a list step and a loop. "AC-11: the nightly report counts on fakes with no network" keeps its title and its count of 0, and now goes through the two steps and the report's own output (issue 197).
 - `test/front-door.test.ts`: its helpers moved to `test/tooling/front-door.ts`, as the file had reached its limit of lines. No test of it changed (issue 197).
-- `examples/lead-follow-up/agents/tests/sales/lead-list.test.ts` and `test/lead-list-play.test.ts` are gone with the agent they tested. `entries.test.ts` AC-27 and `nightly-report-scale.test.ts` AC-28 hold the same for the loop of the Nightly report: the keyed loop compiles, and one step finishes for each item on a real guard (issue 197).
+- `examples/lead-follow-up/agents/tests/sales/lead-list.test.ts` ("AC-156: the lead list compiles to a tidy step and one loop over the leads, each kept under its own id" and "AC-156: a lead that asks for a price is answered first") and `test/lead-list-play.test.ts` ("AC-156: the loop example builds and runs on fakes, one step for each lead of the list") are gone with the agent they tested. `entries.test.ts` AC-27 and `nightly-report-scale.test.ts` AC-28 hold the same for the loop of the Nightly report: the keyed loop compiles, and one step finishes for each item on a real guard (issue 197).
 - `packages/view/test/selectors.test.ts` "FR-34: the step counter counts settled steps of those seen" is now "AC-36 FR-34: the step counter counts the settled steps of the plan, 12 of 16 in a recording that lacks four". It expected 15 settled of 15 seen; the count and the total now both come from the plan, so the older recording of the refund reads 12 of 16 (issue 182).
 - `packages/view/test/page-stream.test.ts` "AC-30: a finished run replays with no new run, labelled, with final state equal to the live one": title kept. The run picker now reads 01:00 CET where it read 00:00, and every page that `page-support.ts` opens stands in Europe/Amsterdam (issue 174).
 - `packages/view/test/page-live-story.test.ts` "AC-1303: a live story that has ended opens its replay when it is picked again, no reload": title kept. It sent a change the browser never sends, and now opens the replay by a real click on Replay and by Tab with Enter and with Space. Its events and its walk to the card moved to `test/story/replay-support.ts`, which the two browser files share; the AC-5, AC-6 and AC-7 tests of the file keep their words and use them from there (issue 178).
 - `runtime/cmd/guard/signins_remote_test.go`: the advice its earlier test reads is unchanged for every verb but `states`; names of flags and addresses became constants. `packages/baori/test/webhooks/support.ts` now gives its webhook way in to the doctor test too. No test changed (issue 186).
 - `test/doctor-acceptance.test.ts` "AC-11: Acme Shop with an empty .env shows a dot per connection, ...": title kept. The row of Anthropic now has its `Test key:` line too, as doctor reads the help of a model package, which had one and never showed it (issue 188).
-- `packages/baori/test/docker-pass-create.test.ts`: two AC-104 tests that expected the settings at the top of an existing repository have new titles and expect them in the app folder, as the owner ruled. `create.test.ts`: its helper `listed` moved to `test/create/create-support.ts`. `sandbox.test.ts`: `mergeCasesDeny` is imported from its new file. No check of the last two changed (issue 195).
+- `packages/baori/test/docker-pass-create.test.ts`: "AC-104: in a git repository .paqad/ and the host settings sit at the top level once, however many apps" and "AC-104: the first app in a subfolder of a repository puts .paqad/ and the settings at the top level" expected the settings at the top of an existing repository. They have new titles and expect them in the app folder, as the owner ruled. `create.test.ts`: its helper `listed` moved to `test/create/create-support.ts`. `sandbox.test.ts`: `mergeCasesDeny` is imported from its new file. No check of the last two changed (issue 195).
 - `test/plugin-bundle-seam.test.ts`: the count of Baori's own hooks in the plugin source is 5 where it was 4, for the app guard (issue 195).
-- `packages/baori/test/case-hosts.test.ts`: the saves that passed `--host claude` alone now carry the proof of a session with its switch open. "the codex host gets the sentence asking for a made-up case ..." and its gemini twin are now "... gets a sentence that offers a made-up case ...", as Codex gets the sentence that names `case_save`. "case:add without --host refuses a real case with a sentence and never assumes claude" is now "... and saves a made-up copy" and expects the new sentence (issue 196).
+- `packages/baori/test/case-hosts.test.ts`: the saves that passed `--host claude` alone now carry the proof of a session with its switch open. "the codex host gets the sentence asking for a made-up case and no real case is saved (AC-14)" and its gemini twin are now "... gets a sentence that offers a made-up case and no real case is saved (AC-14)", as Codex gets the sentence that names `case_save`. "case:add without --host refuses a real case with a sentence and never assumes claude (AC-14)" is now "... and saves a made-up copy" and expects the new sentence (issue 196).
 - `packages/baori/test/egret-chain-e2e.test.ts` "AC-38: through main() the hook blocks, ...": title kept. Its hook leaves its mark in a folder of the test, and the real case is saved with that mark and an open switch, as the command line saves none (issue 196).
 - `packages/mcp/test/tools-i10.test.ts` "AC-91 (PI-22): each command tool says what its CLI command prints in the same project": title kept. The `case_save` row saves a made-up copy, as the tool and the command now differ for a real case (issue 196).
+- `runtime/cmd/guard/sync_restart_test.go`: its helper that stops a guard part way through a sync now takes a knowledge store of the test's own. `runtime/cmd/guard/syncs_test.go` and `runtime/internal/models/local/client_test.go`: a folder, a path and a model name of the tests became constants. Titles and checks kept (issues 189 and 188).
+- `test/mcp-follow-ups-docs.test.ts` "AC-36: ai-first.md keeps every line it had at the merge base with main in order and gains one Ruled 29 November 2026 block in I11": title kept. The words of three lines that allowed another folder name are read with the words that took their place, as the owner ruled; every other word of those lines is still held (issue 198).
+- `test/l7-branch-acceptance.test.ts` "AC-53: every earlier test this change edits keeps all its titles, and each edit is logged": title kept. It knows this change, the 13 old titles that are gone or renamed above, and the new folder of `entries.test.ts` (whole change).

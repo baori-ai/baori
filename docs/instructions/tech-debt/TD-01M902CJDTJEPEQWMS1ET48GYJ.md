@@ -27,3 +27,5 @@ docker/compose.peers.yaml
 ## Fix
 
 P4-11. TLS is the operator's front. The compose proof stays the proof for the connector, and the browser steps of script B-56-O need a real https origin. Nothing in Baori terminates TLS locally.
+
+**30 December 2026, ruled by the owner (ruling 6 of baori-ai/baori#193):** no local https front. The connector takes `http://localhost:8444` as its origin, and the steps are in `docs/drivers/server.md`. This entry stays open until a dated record in `docs/decisions-during-build.md` says that the owner added a passkey there and used it.

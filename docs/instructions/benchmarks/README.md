@@ -33,4 +33,4 @@ Targets come from `docs/requirements.md` (sections 12 and 14). Measured values a
 
 ## Visual debt
 
-A build warning when a flow grows past about fifteen lines or a parallel group past five children.
+A build warning when a flow has more than 15 main steps or more than 5 side by side. It counts steps, not rows of code.

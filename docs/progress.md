@@ -692,7 +692,7 @@ Change 01MB37BD0HW1KNX762YG2NNEKX. The rulings and their reasons are in `decisio
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | S68  | An opened approval sends one email, and the first submit of its link answers it                                                                                      | `runtime/internal/mailconfirm/send_and_answer_test.go`, `test/approval-mail-go-proof.test.ts` |
 | S69  | A failed step with `.orHandOver` tells its team once; `.orStop` puts its reason in the outcome                                                                       | `runtime/internal/engine/handover_failure_test.go`, `test/failed-step-go-proof.test.ts`       |
-| S70  | A flow over fifteen lines warns, a real case that git tracks is refused, and the loop example runs                                                                   | `packages/baori/test/build-warnings.test.ts`                                                  |
+| S70  | A flow over 15 main steps warns, a real case that git tracks is refused, and the loop example runs                                                                   | `packages/baori/test/build-warnings.test.ts`                                                  |
 | S71  | Five things come after launch, each with its debt entry: resume from a failed step, the shell in the image, the git hook, the paste page and seeing the change lines | `test/after-launch-debts.test.ts`                                                             |
 
 ### Proofs still owed

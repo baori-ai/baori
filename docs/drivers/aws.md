@@ -407,8 +407,8 @@ Since change 01M8DZFD8RPKMQGFRDA1JAXWTV (27 November 2026), `baori deploy` also 
 unless `--estimate`) and `--presence-key <file>` (needed only when no trust policy is held yet). It enrols the first trust
 policy, and the CLI passes `--first-policy-digest sha256:<64 hex>` to `runtime/cmd/deploy`. `--key` is gone too: the
 runtime pin is checked with Baori's release key embedded in deploy, so `--key`, `--image`, `--payload` and `--signature`
-are unknown options (`deploy-bad-flag`). `runtime-pin.json` and `release-key.pub` are placeholders the release pipeline
-fills before rc.2.
+are unknown options (`deploy-bad-flag`). `runtime-pin.json` and `release-key.pub` are filled: they hold the runtime this
+version installs and the public half of Baori's release keys.
 
 The connector settings are the same as on a server: `BAORI_TRUST_POLICY_DIGEST`, `BAORI_EGRET_ORIGIN`, `BAORI_BRAND` and
 `BAORI_RUN_LOG_DIR` (see [the server driver](server.md#server-settings)). On Lambda the run log folder is per instance.

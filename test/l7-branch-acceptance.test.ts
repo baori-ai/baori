@@ -53,6 +53,7 @@ const LATER = [
   '01MABJ7D9PDBRCZ313HMTZZXD8',
   '01MARMJ968GTET31T0WZCT3DKR',
   '01MB37BD0HW1KNX762YG2NNEKX',
+  '01MB879AMNYRFANMV0HW81BQHZ',
 ]
 const TEST_FILE = /(\.test\.[cm]?[jt]sx?|_test\.go)$/
 const PINS_REPLACED = new Set([
@@ -145,6 +146,29 @@ const PINS_REPLACED = new Set([
   'AC-16: the runtime folder absent stops dev with its sentence',
   // The parked card has a third action, Finish (01MB37BD0HW1KNX762YG2NNEKX), logged in docs/decisions-during-build.md.
   'AC-24: on the parked card a person reaches the field and both actions by keyboard, and a bad limit says why',
+  // The 20 open issues of tracker 199 (01MB879AMNYRFANMV0HW81BQHZ): the owner's rulings changed what these expect. Each
+  // old title, its new one and the reason is logged in docs/decisions-during-build.md.
+  'AC-26: a run reads one UTC time and the same Started by in the table and its drawer',
+  'AC-26: a start time says UTC, also on a phone, where the head that says it is hidden',
+  'AC-18: time choices map onto the guard search from filter',
+  'AC-23 AC-25: a run choice reads in plain words, with no guard status key, key kind or full run id',
+  'AC-11: order-status reads the order and nightly-report has one code step',
+  'AC-156: the lead list compiles to a tidy step and one loop over the leads, each kept under its own id',
+  'AC-156: a lead that asks for a price is answered first',
+  'AC-156: the loop example builds and runs on fakes, one step for each lead of the list',
+  'FR-34: the step counter counts settled steps of those seen',
+  'AC-104: in a git repository .paqad/ and the host settings sit at the top level once, however many apps',
+  'AC-104: the first app in a subfolder of a repository puts .paqad/ and the settings at the top level',
+  'the ${host} host gets the sentence asking for a made-up case and no real case is saved (AC-14)',
+  'case:add without --host refuses a real case with a sentence and never assumes claude (AC-14)',
+])
+
+/** Earlier test files that stand in another folder now, where their titles are looked for. */
+const MOVED = new Map([
+  [
+    'examples/acme-shop/tests/support/entries.test.ts',
+    'examples/acme-shop/agents/tests/support/entries.test.ts',
+  ],
 ])
 
 const titlesOf = (source: string): string[] => [
@@ -200,7 +224,7 @@ void test('AC-53: every earlier test this change edits keeps all its titles, and
   for (const file of earlier) {
     const before = git('show', `${BEFORE}:${file}`)
     assert.ok(before.ok, `${file} is not at ${BEFORE}`)
-    const now = new Set(titlesNow(file))
+    const now = new Set(titlesNow(MOVED.get(file) ?? file))
     const lost = titlesOf(before.out).filter(
       (title) => !now.has(title) && !PINS_REPLACED.has(title),
     )
