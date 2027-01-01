@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/models"
@@ -137,17 +138,33 @@ func TestAC73TheListIsNeverAskedAfterAnotherAnswer(t *testing.T) {
 	}
 }
 
-func TestAC73ASlowListIsLeftWhenTheTimeOfTheCallIsOver(t *testing.T) {
-	s := &shelf{status: http.StatusNotFound, list: func(_ http.ResponseWriter, r *http.Request) {
+// stuck answers a call with a 404 at once and its list never, until the time of the call is over.
+type stuck struct{}
+
+func (stuck) Do(r *http.Request) (*http.Response, error) {
+	if r.URL.Path == listPath {
 		<-r.Context().Done()
-	}}
-	address := s.start(t)
-	from := time.Now()
-	answer := called(t, address, 300*time.Millisecond)
-	if took := time.Since(from); took > 4*time.Second {
-		t.Errorf("AC-73 the list took %s, past the time of the call", took)
+		return nil, r.Context().Err()
 	}
-	if answer.Outcome != models.OutcomeRefused || answer.Reason != unsure(address) {
-		t.Fatalf("AC-71 AC-73 a slow list gave %+v", answer)
-	}
+	return &http.Response{StatusCode: http.StatusNotFound, Body: http.NoBody}, nil
+}
+
+func TestAC73ASlowListIsLeftWhenTheTimeOfTheCallIsOver(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		const address, within = "http://127.0.0.1:11434", 300 * time.Millisecond
+		client, err := local.New(address, sentinel, stuck{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithTimeout(t.Context(), within)
+		defer cancel()
+		from := time.Now()
+		answer := client.Call(ctx, request())
+		if took := time.Since(from); took != within {
+			t.Errorf("AC-73 the call took %s, want %s", took, within)
+		}
+		if answer.Outcome != models.OutcomeRefused || answer.Reason != unsure(address) {
+			t.Fatalf("AC-71 AC-73 a slow list gave %+v", answer)
+		}
+	})
 }
