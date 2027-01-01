@@ -5498,7 +5498,7 @@ export interface BaoriState {
  * Room for a product to add its own fields under a domain-qualified key, such as example.com/field. Open on purpose: the extension point of schema-common, the only place a writer may add a field without a new version.
  */
 /**
- * The case file: the person's own example of what the agent must handle, after the laptop scanner removed personal data. The case digest is sha256 of the file's normalised bytes (UTF-8, LF line endings, no byte-order mark). Case fingerprint rule: the fingerprint of a case is the sha256 of the case's fingerprint bytes, written as sha256:<64 lowercase hex>. The fingerprint bytes are the JSON of an object that holds, when present, the fields id, agent, input, amounts and expected, written as RFC 8785 writes JSON: UTF-8, object keys sorted by UTF-16 code unit at every level, no whitespace outside strings, no byte-order mark and no trailing newline. The summary, doc_type, by, scrub, created_at, updated_at, extensions and schema_version fields are outside the fingerprint, so editing them does not change it; an absent field is left out and never written as null or empty. The fingerprint is committed as one line in the test files, 'case-fingerprint: <case id> <fingerprint>'; it names the case and says nothing of its content. The real case file stays out of git (AF-D67); only the made-up copy and this line are committed.
+ * The case file: the person's own example of what the agent must handle, after the laptop scanner removed personal data. The case digest is sha256 of the file's normalised bytes (UTF-8, LF line endings, no byte-order mark), without the proof block that Baori writes at its end. Case fingerprint rule: the fingerprint of a case is the sha256 of the case's fingerprint bytes, written as sha256:<64 lowercase hex>. The fingerprint bytes are the JSON of an object that holds, when present, the fields id, agent, input, amounts and expected, written as RFC 8785 writes JSON: UTF-8, object keys sorted by UTF-16 code unit at every level, no whitespace outside strings, no byte-order mark and no trailing newline. The summary, doc_type, by, scrub, proof, created_at, updated_at, extensions and schema_version fields are outside the fingerprint, so editing them does not change it; an absent field is left out and never written as null or empty. The fingerprint is committed as one line in the test files, 'case-fingerprint: <case id> <fingerprint>'; it names the case and says nothing of its content. The real case file stays out of git (AF-D67); only the made-up copy and this line are committed.
  */
 export interface CaseFile {
   schema_version: string
@@ -5557,6 +5557,17 @@ export interface CaseFile {
         | 'other'
       count: number
     }[]
+  }
+  /**
+   * How Baori knew that its scrub hook ran in the session a real case comes from. Written by Baori when it saves a real case, never taken from the file. A made-up copy has none, and a case without it has no recorded proof.
+   */
+  proof?: {
+    kind: 'scrub_hook_mark'
+    /**
+     * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
+     */
+    hook_read_at: string
+    host: 'claude' | 'codex'
   }
   /**
    * A time in UTC ending in Z, checked by pattern and not by format. A client converts +00:00 to Z before writing.
@@ -5761,7 +5772,7 @@ export interface CaseTest {
    */
   agent: string
   /**
-   * The case digest of case.json: sha256 of the whole normalised bytes of the real case (UTF-8, LF line endings, no byte-order mark), written as sha256:<64 lowercase hex>. It is the digest, not the field-wise case fingerprint of case.json, so any edit to the case, its summary included, changes it and a frozen case refuses the edit.
+   * The case digest of case.json: sha256 of the whole normalised bytes of the real case (UTF-8, LF line endings, no byte-order mark), without the proof block that Baori writes at its end, written as sha256:<64 lowercase hex>. It is the digest, not the field-wise case fingerprint of case.json, so any edit to the case, its summary included, changes it and a frozen case refuses the edit.
    */
   fingerprint: string
   /**
