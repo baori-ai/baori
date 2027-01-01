@@ -17,7 +17,7 @@ const USER = 'ann-in-the-address'
 const PASSWORD = 'password-in-the-address'
 const withUser = (url: string): string => url.replace('//', `//${USER}:${PASSWORD}@`)
 
-const ONE_PERSON = /^● calendar: 1 (?:person|people) signed in$/mu
+const ONE_PERSON = /^● calendar: 1 person signed in$/mu
 const ADVICE =
   /does not answer at http:\/\/127\.0\.0\.1:4317; run (baori doctor --url http:\/\/127\.0\.0\.1:<port>) with the address baori dev printed$/mu
 
@@ -88,7 +88,7 @@ void test('AC-60: no output of doctor holds the key, or a user or password of an
     repeated: await doctor(['--url', withUser(repeating.url), ...key]),
   }
   await repeating.stop()
-  assert.match(said.table, /1 (?:person|people) signed in/u)
+  assert.match(said.table, /1 person signed in/u)
   assert.match(said.table, /https:\/\/guard\.example\/webhooks\/calendar/u)
   assert.match(said.json, /"people":1.*"publicAddress":"https:\/\/guard\.example"/u)
   assert.match(said.mistyped, /baori doctor has no flag --ulr/u)
@@ -110,4 +110,27 @@ void test('AC-61: a given address where nothing answers is named to check, and a
   assert.match(refused, /refused the key; give an operator key of that guard with --key$/mu)
   assert.ok(refused.includes(`the guard at ${guard.url} refused`), refused)
   assertReported(refused)
+})
+
+void test('AC-64: doctor counts two people, one and none as they withdraw, and names nobody', async () => {
+  const fresh = await calendarGuard()
+  const shown = () => doctor(['--url', fresh.url], '', fresh.root)
+  const said: string[] = []
+  try {
+    for (const actor of ['ann', 'bob']) await fresh.signIn(actor)
+    said.push(await shown())
+    for (const actor of ['ann', 'bob']) {
+      fresh.ask('withdraw', ['--connection', 'calendar', '--actor', actor])
+      said.push(await shown())
+    }
+  } finally {
+    await fresh.stop()
+  }
+  const rows = said.map((text) => /^● calendar: .*$/mu.exec(text)?.[0])
+  assert.deepEqual(rows, [
+    '● calendar: 2 people signed in',
+    '● calendar: 1 person signed in',
+    '● calendar: 0 people signed in',
+  ])
+  for (const text of said) assert.doesNotMatch(text, /\b(?:ann|bob)\b/u)
 })

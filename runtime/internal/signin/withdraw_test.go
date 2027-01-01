@@ -77,6 +77,32 @@ func TestAC43RemovingAConnectionOrErasingATenantWithdrawsEverySignIn(t *testing.
 	eventsNameWhoWhoseAndWhen(t, r)
 }
 
+func TestAC66ARemovedConnectionWithOnlyMarkedRowsIsCleanedUpOnce(t *testing.T) {
+	r := newRig(t)
+	r.signedIn(calendar, ann)
+	row, err := r.row(calendar, ann)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.store.MarkNeedsSignIn(calendar, tenant, ann, row.Sealed); err != nil {
+		t.Fatal(err)
+	}
+	kept := table()
+	delete(kept.Connections, calendar)
+	r.s = r.service(kept)
+	r.ownerAnswers("counts", `{}`, `{"connection":"calendar","people":0}`, nil)
+	if gone := r.s.Prune(context.Background(), tenant, "owner"); gone != 1 {
+		t.Fatalf("AC-66 the first clean-up removed %d rows, want 1", gone)
+	}
+	if _, err := r.row(calendar, ann); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("AC-66 the marked row must be gone, got %v", err)
+	}
+	r.ownerAnswers("counts", `{}`, `{"counts":[]}`, nil)
+	if gone := r.s.Prune(context.Background(), tenant, "owner"); gone != 0 {
+		t.Fatalf("AC-66 the second clean-up removed %d rows, want none", gone)
+	}
+}
+
 func eventsNameWhoWhoseAndWhen(t *testing.T, r *rig) {
 	t.Helper()
 	kinds := map[string]int{}

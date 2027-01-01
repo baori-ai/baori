@@ -27,13 +27,15 @@ export interface SignInsLine {
 /** Reads the sign-in states of a project. */
 export type SignInsReader = (root: string) => Promise<SignInsLine | undefined>
 
+const peopleOf = (count: number): string => `${String(count)} ${count === 1 ? 'person' : 'people'}`
+
 function rowOf(state: SignInState, redirect: string): string[] {
   const { connection } = state
   const rows = {
     'signed-in': `● ${connection}: signed in, its access token renews by ${state.expires ?? ''}`,
     expiring: `● ${connection}: expiring at ${state.expires ?? ''}, renewed at its next call`,
     'needs-sign-in': `○ ${connection}: needs sign-in, open ${state.address ?? ''} or run baori connect ${connection}`,
-    people: `● ${connection}: ${String(state.people ?? 0)} people signed in`,
+    people: `● ${connection}: ${peopleOf(state.people ?? 0)} signed in`,
   }
   const moved =
     state.redirectMismatch === true

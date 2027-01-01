@@ -27,10 +27,11 @@ func (s *SQL) ListSignIns(connection, tenant, after string, limit int) ([]store.
 	return found, rows.Err()
 }
 
-// CountSignIns gives the number of sign-ins of each connection in one tenant, by name.
+// CountSignIns counts the people signed in on each connection of one tenant, by name; one with only marked rows has 0.
 func (s *SQL) CountSignIns(tenant string) ([]store.SignInCount, error) {
 	rows, err := s.db.QueryContext(context.Background(),
-		s.q(`SELECT connection, COUNT(*) FROM sign_ins WHERE tenant = ? GROUP BY connection ORDER BY connection`), tenant)
+		s.q(`SELECT connection, COUNT(CASE WHEN needs_sign_in = 0 THEN 1 END) FROM sign_ins
+		WHERE tenant = ? GROUP BY connection ORDER BY connection`), tenant)
 	if err != nil {
 		return nil, fmt.Errorf("counting sign-ins: %w", err)
 	}
