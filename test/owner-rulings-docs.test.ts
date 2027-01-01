@@ -100,3 +100,48 @@ void test('AC-147: until a dated try shows the hook in Codex, the docs count Cod
   assert.equal(existingRepository().includes('Codex counts as not protected at the top'), !shown)
   assert.equal(record.includes('are not met for Codex'), !shown)
 })
+
+const debtPath = 'docs/instructions/tech-debt/TD-01M902CGKFCJ0XMA6NC1S6YDK0.md'
+
+/** The pages that say what the proof of a real case shows: the command, the log and the debt entry. */
+function proofPages(): readonly string[] {
+  const page = read('docs/modules/framework/features/cli/api.md')
+  const log = read('docs/decisions-during-build.md')
+  return [
+    page.split('## `baori case:add <file>')[1]?.split('\n## ')[0] ?? '',
+    log.split('### A real case needs the proof of the scrub hook')[1]?.split('\n### ')[0] ?? '',
+    read(debtPath),
+  ]
+}
+
+void test('AC-112: the pages say what the proof of a real case shows and what it does not', () => {
+  for (const words of proofPages()) {
+    for (const said of [
+      /the hook read a message of this session in the last hour/u,
+      /does not prove that messages sent before the hooks were approved were scanned/u,
+      /can no longer save a real case from a plain terminal/u,
+      /With no sandbox a command could forge a mark/u,
+      /is matched with the mark and is no secret/u,
+      /Shown by the tries of 1 January 2027/u,
+      /Still open: /u,
+    ])
+      assert.match(words, said)
+    assert.doesNotMatch(words, /protection is (?:now )?complete|fully protected|closes the gap/iu)
+  }
+  const older = lineOf(
+    read('docs/decisions-during-build.md'),
+    '**`case:add` never guesses the host.**',
+  )
+  assert.match(older, /Replaced on 1 January 2027 by issue 196/u)
+})
+
+void test('AC-113: the Codex half of the debt entry is open until the try shows a stopped message and a saved case', () => {
+  const record = read('docs/design/spike-s1-sandbox.md')
+  const stopped = lineOf(record, '| Hooks approved: is the message stopped before the AI?')
+  const debt = read(debtPath)
+  const shown = stopped.split('|')[2]?.trim() === 'shown'
+  assert.equal(shown, false, 'the try was made: close the Codex half and name Gemini only')
+  assert.match(debt, /^status: "open"$/mu)
+  assert.match(debt, /^title: "Codex and Gemini have no scrub hook/mu)
+  assert.match(debt, /The Codex half[\s\S]*stays open until the record/u)
+})

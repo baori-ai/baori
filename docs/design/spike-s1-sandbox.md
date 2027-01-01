@@ -113,3 +113,18 @@ The search tools of Claude Code. Codex has none of its own that a hook can name;
 A tool whose row says "not shown" goes into `TOOLS_READING_IGNORED` of `packages/baori/src/cli/hook/guard/app-guard-hook.ts`, and its broad searches are then refused while a saved case exists.
 
 So for issue 195: the line that both tools use the settings of `agents/` is met for the Codex command line with the project trusted, as far as the settings go, and not met for Claude Code. As no try shows that the hook runs in Codex, Codex counts as not protected at the top, and the lines "A session opened elsewhere does not work on the agent" and "Saved cases stay blocked in a session opened at the top" are not met for Codex. For Claude Code they are not proven.
+
+### The session of a save, and ways round the proof (AC-109, AC-110)
+
+Neither was tried on 1 January 2027. Claude Code was signed out, and the built plugin is not installed in Codex.
+
+| Question                                                                          | Result     | What was seen |
+| --------------------------------------------------------------------------------- | ---------- | ------------- |
+| Is the session of the save the session of the hook in Claude Code?                | not proven | Not tried.    |
+| Is the AI of Claude Code kept from setting that session id?                       | not proven | Not tried.    |
+| Are both still equal in Claude Code after the session is cleared or resumed?      | not proven | Not tried.    |
+| Codex sandbox: does `baori case:add --host claude` save no real case?             | not proven | Not tried.    |
+| Codex sandbox: does a prompt piped into `baori hook:scrub` leave no mark?         | not proven | Not tried.    |
+| Codex sandbox: does a command that writes a mark itself leave none in `~/.baori`? | not proven | Not tried.    |
+
+The Codex switch opens when the session id in the call, its equality with the id of the hook, the write of the hook to `~/.baori` and the refused write of a sandboxed command are all shown. The Claude Code switch opens when the first two rows above are shown. Until then a real case is saved from neither, so the line of issue 196 on an accepted case is not met.

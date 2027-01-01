@@ -5,7 +5,14 @@ import { parseArgs } from 'node:util'
 import type { CaseFile } from '@baori/contract'
 
 import { createCaseFiles } from '../../case/case-store.js'
-import { caseHosts, hasScrubHook, madeUpCaseSentence, type CaseHost } from '../../case/hosts.js'
+import {
+  proofOf,
+  stampOf,
+  type CaseCaller,
+  type CaseProof,
+  type ProofSeams,
+} from '../../case/host-proof.js'
+import { caseHosts, madeUpCaseSentence, type CaseHost } from '../../case/hosts.js'
 import { newCaseId } from '../../case/new-id.js'
 import { safeCaseYaml } from '../../case/safe-yaml.js'
 import { badFlag } from '../../errors/cli.js'
@@ -22,10 +29,11 @@ export interface CaseAddFlags {
   readonly host?: CaseHost
 }
 
-/** The boundaries of case:add: the scrub detectors and the clock. */
-export interface CaseAddSeams {
+/** The boundaries of case:add: the scrub detectors, the clock and what the proof of a real case is checked with. */
+export interface CaseAddSeams extends ProofSeams {
   readonly scanner: Scanner
-  readonly clock: () => Date
+  /** What the host said of itself beside a call of case_save. A terminal has none, and no flag sets it. */
+  readonly caller?: CaseCaller | undefined
 }
 
 const scrubber = 'baori-scrub'
@@ -58,18 +66,27 @@ export function caseAddFlagsOf(args: readonly string[]): CaseAddFlags {
   }
 }
 
-/** The case a person wrote, with the fields Baori fills in: id, schema version, doc type, record and time. */
-function completed(value: unknown, flags: CaseAddFlags, now: Date): CaseFile {
+/**
+ * The case a person wrote, with the fields Baori fills in: id, schema version, doc type and time. The record of the scan
+ * and the proof are Baori's own, so they come after the fields of the file, which cannot set them.
+ */
+function completed(
+  value: unknown,
+  flags: CaseAddFlags,
+  { now, proof }: { readonly now: Date; readonly proof: CaseProof | undefined },
+): CaseFile {
   const written = typeof value === 'object' && value !== null ? value : {}
-  const stamp = now.toISOString().replace(/\.\d+Z$/u, 'Z')
-  const id = flags.madeUpOf ?? (written as { id?: string }).id ?? newCaseId(now)
+  const fields: { id?: unknown; proof?: unknown } = { ...written }
+  delete fields.proof
+  const stamp = stampOf(now)
   return {
     schema_version: '1.0.0',
     doc_type: 'baori.case',
-    scrub: { scanned_at: stamp, scanner: scrubber, scanner_version: '1.0.0', replaced: [] },
     created_at: stamp,
-    ...written,
-    id,
+    ...fields,
+    id: flags.madeUpOf ?? fields.id ?? newCaseId(now),
+    scrub: { scanned_at: stamp, scanner: scrubber, scanner_version: '1.0.0', replaced: [] },
+    ...(proof === undefined ? {} : { proof }),
   } as unknown as CaseFile
 }
 
@@ -82,31 +99,39 @@ async function ignoreRealCases(root: string): Promise<void> {
   await appendFile(path, `${lead}.baori/cases/\n`)
 }
 
-/** What case:add says when a real case comes with no --host: Baori never guesses the host that scrubbed the words. */
-export const hostNeededSentence =
-  'Baori saves a real case only when it knows the agent host ran the scrub hook on your words. Run baori case:add again with --host claude, codex or gemini, or save a made-up copy with --made-up-of <case id>.'
+/** What baori case:add says to a real case: in a terminal nothing shows which session the words come from. */
+export const caseSaveSentence =
+  'baori case:add saves no real case, as it cannot tell which session the words come from. Save it with the tool case_save in a session with the Baori plugin, or save a made-up copy with --made-up-of <case id>.'
+
+/** The proof of a real case, or the sentence that refuses it. A made-up copy needs none and gets none. */
+function provenOf(
+  flags: CaseAddFlags,
+  seams: CaseAddSeams,
+): { readonly proof?: CaseProof; readonly refusal?: string } {
+  if (flags.madeUpOf !== undefined) return {}
+  if (seams.caller !== undefined) return proofOf(seams.caller, seams)
+  return { refusal: flags.host === 'gemini' ? madeUpCaseSentence : caseSaveSentence }
+}
 
 /**
- * baori case:add: saves the real case under .baori/cases (git-ignored) or, with --made-up-of, the committed
- * made-up copy. A real case needs --host; a host with no scrub hook gets the sentence asking for a made-up case instead of a real save.
+ * baori case:add and the tool case_save: save the real case under .baori/cases (git-ignored) or, with --made-up-of, the
+ * committed made-up copy. A real case needs the proof of the scrub hook, which only a call of case_save can carry; else
+ * one sentence says what is missing and nothing is saved. --host gives no right to anything.
  */
 export async function caseAddCommand(
   flags: CaseAddFlags,
   io: Io,
   seams: CaseAddSeams,
 ): Promise<number> {
-  if (flags.madeUpOf === undefined && flags.host === undefined) {
-    io.err(hostNeededSentence)
-    return 1
-  }
-  if (flags.madeUpOf === undefined && flags.host !== undefined && !hasScrubHook(flags.host)) {
-    io.err(madeUpCaseSentence)
+  const { proof, refusal } = provenOf(flags, seams)
+  if (refusal !== undefined) {
+    io.err(refusal)
     return 1
   }
   if (flags.madeUpOf !== undefined) casePathsOf(flags.madeUpOf)
   const text = await readFile(resolve(io.cwd, flags.file), 'utf8')
   normalisedBytes(text)
-  const file = completed(safeCaseYaml(text), flags, seams.clock())
+  const file = completed(safeCaseYaml(text), flags, { now: seams.clock(), proof })
   const copy = flags.madeUpOf === undefined ? 'real' : 'made-up'
   await createCaseFiles({ root: io.cwd, scanner: seams.scanner }).save(file, copy)
   const paths = casePathsOf(file.id)

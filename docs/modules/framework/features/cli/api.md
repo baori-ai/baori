@@ -176,7 +176,24 @@ Puts the project's signed trust policy on the customer's own runtime and prints 
 
 ## `baori case:add <file> [--made-up-of <case id>] [--host claude|codex|gemini]`
 
-Saves a real case under `.baori/cases/`, which it adds to the project's `.gitignore` when missing. With `--made-up-of` it saves the committed made-up copy of that case instead. A host with no scrub hook gets a sentence asking for a made-up case, not a real save.
+With `--made-up-of` it saves the committed made-up copy of a case, from any host and from a plain terminal. Without it the case is a real one, and `baori case:add` refuses every real case, whatever `--host` says: it names the tool `case_save` and `--made-up-of`.
+
+A real case is saved only by the tool `case_save` of the Baori MCP server, in `.baori/cases/`, which is added to the project's `.gitignore` when missing. It needs three things, and the refusal names the one that failed:
+
+1. The host is Claude Code or Codex, and a dated try has shown that the proof holds there. Each host has a switch in `hosts.ts`; both are closed today.
+2. The host says beside the call which session it comes from. No argument, flag or case file can set this.
+3. The scrub hook left a mark for that session under one hour ago. The hook renews the mark at each message it reads. It is an empty file in `~/.baori/scrub-marks`, named by a digest of the session id, and is removed after a day.
+
+The saved case records the kind of proof, the time the hook last read a message and the host, and holds no session id. Baori writes this and the record of its scan itself and takes neither from the file. A case saved before has no recorded proof and works as before.
+
+What this does and does not show:
+
+- A mark proves that the hook read a message of this session in the last hour. It does not prove that messages sent before the hooks were approved were scanned.
+- A person can no longer save a real case from a plain terminal: it has no session.
+- With no sandbox a command could forge a mark, and a command that can write in `.baori/cases/` can write a case file itself. The proof in a case is a record and no signature.
+- The session id is matched with the mark and is no secret.
+- Shown by the tries of 1 January 2027 on the Codex command line: a call carries the session id beside its arguments, and a command in the sandbox cannot write to `~/.baori`. With hooks that are not approved, the message reached the AI.
+- Still open: that a message is stopped in Codex with the hooks approved, that the id of the call is the id of the hook, that the hook can write to `~/.baori`, and everything in Claude Code. Until this is shown, real cases are refused from both and a made-up case is asked for.
 
 ## `baori erase case <case id> [--yes]`
 
