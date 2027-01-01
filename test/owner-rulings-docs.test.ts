@@ -253,7 +253,7 @@ void test('AC-123: the log holds the seven rulings with five reasons each, and m
   }
   assert.match(
     log,
-    /^- The loop agent is a second agent of the lead follow-up example\.\n {2}- \*\*Replaced on 1 January 2027\*\* \(issue 197\): the loop is in the Nightly report agent/mu,
+    /^- The loop agent is a second agent of the lead follow-up example\.\n(?: {2}- _.*\n){5} {2}- \*\*Replaced on 1 January 2027\*\* \(issue 197\): the loop is in the Nightly report agent/mu,
   )
 })
 

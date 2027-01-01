@@ -185,11 +185,12 @@ const RULED_OUT: readonly (readonly [string, string])[] = [
   ],
 ]
 
+/** The lines, without the blanks that fill the last cell of a table row: they follow from the other cells. */
+const linesOf = (text: string): string[] =>
+  text.split('\n').map((line) => line.replace(/ +\|$/u, ' |'))
+
 // @obligation AC-36
 void test('AC-36: ai-first.md keeps every line it had at the merge base with main in order and gains one Ruled 29 November 2026 block in I11', () => {
-  /** The lines, without the blanks that fill the last cell of a table row: they follow from the other cells. */
-  const linesOf = (text: string): string[] =>
-    text.split('\n').map((line) => line.replace(/ +\|$/u, ' |'))
   const before = linesOf(atBase('docs/design/ai-first.md'))
   const now = linesOf(read('docs/design/ai-first.md'))
   let at = 0
