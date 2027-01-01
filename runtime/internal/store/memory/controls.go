@@ -51,6 +51,7 @@ func (m *Store) RecordControl(record store.ControlRecord) error {
 func (m *Store) appendControl(record store.ControlRecord) {
 	kept := record
 	kept.Seq = int64(len(m.controls.records) + 1)
+	kept.Named = slices.Clone(record.Named)
 	m.controls.records = append(m.controls.records, kept)
 }
 

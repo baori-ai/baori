@@ -4528,9 +4528,15 @@ export interface ControlRecord {
    */
   why?: string
   /**
-   * How many runs a release or cancel acted on.
+   * How many held runs an applied release or cancel moved, 0 when it reached none.
    */
   runs?: number
+  /**
+   * The runs a release or cancel named, in the order given, held or not; of a request refused for its sender only the first 20. Left out when it was for every held run, and in a record written before names were kept.
+   *
+   * @minItems 1
+   */
+  named?: [string, ...string[]]
 }
 export interface ControlRun {
   id: string

@@ -1,7 +1,9 @@
 package controls_test
 
 import (
+	"encoding/json"
 	"log/slog"
+	"slices"
 	"strings"
 	"testing"
 
@@ -71,7 +73,20 @@ func recorded(
 	if got.Action != action || got.Outcome != store.ControlApplied || got.Who != operator || got.At.IsZero() {
 		t.Errorf("the record of %s is %+v", action, got)
 	}
+	if !slices.Equal(got.Named, ids) {
+		t.Errorf("the record of %s names %v, want %v", action, got.Named, ids)
+	}
 	return got
+}
+
+// written is a record as the controls answer and the stores write it.
+func written(t *testing.T, record store.ControlRecord) string {
+	t.Helper()
+	text, err := json.Marshal(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(text)
 }
 
 // AC-1 AC-2: a second release or cancel of the same run is a success for the person, and its record says 0 runs.
@@ -84,8 +99,49 @@ func TestAC1AC2ASecondReleaseOrCancelRecordsNoRun(t *testing.T) {
 			}
 			if got := recorded(t, s, kept, action, held...); got.Runs != 0 {
 				t.Errorf("the second %s recorded %d runs, want 0", action, got.Runs)
+			} else if text := written(t, got); !strings.Contains(text, `"runs":0,"named":["`+held[0]+`"]`) {
+				t.Errorf("the second %s is written as %s, want its 0 and the named run", action, text)
 			}
 		})
+	}
+}
+
+// AC-1: a release or cancel of every held run names none, so its record differs from one that named runs.
+func TestAC1AControlOfEveryHeldRunNamesNone(t *testing.T) {
+	for _, action := range []string{store.ControlRelease, store.ControlCancel} {
+		t.Run(action, func(t *testing.T) {
+			s, kept, _, _ := waitingRuns(t, 2)
+			for _, want := range []int{2, 0} {
+				got := recorded(t, s, kept, action)
+				if text := written(t, got); got.Runs != want || strings.Contains(text, "named") {
+					t.Errorf("%s of every held run is %s, want %d runs and no name", action, text, want)
+				}
+			}
+		})
+	}
+}
+
+// AC-1: a refused release says which runs it named, and no count. A person with no right to it names a few at most.
+func TestAC1ARefusedReleaseKeepsTheRunsItNamed(t *testing.T) {
+	s, kept, held, _ := waitingRuns(t, 1)
+	if err := apply(t, s, store.ControlEmergencyStop); err != nil {
+		t.Fatal(err)
+	}
+	named := append([]string{"run_\x1b[2J"}, slices.Repeat(held, 30)...)
+	req := controls.Request{Action: store.ControlRelease, Who: operator, Revision: -1, Runs: named}
+	if _, err := s.Apply(req); err == nil {
+		t.Fatal("a release under Emergency stop passed")
+	}
+	if err := s.Refuse(req, "not yours"); err == nil {
+		t.Fatal("a refusal gave no error")
+	}
+	records, err := kept.ControlRecords(2)
+	if err != nil || len(records) != 2 || len(records[0].Named) != 20 || len(records[1].Named) != 31 {
+		t.Fatalf("the refused releases are %+v (%v), want 20 and 31 names", records, err)
+	}
+	text := written(t, records[1])
+	if !strings.Contains(text, `"named":["run_[2J","`+held[0]+`"`) || strings.Contains(text, `"runs"`) {
+		t.Errorf("a refused release is written as %s, want the names without control characters and no count", text)
 	}
 }
 

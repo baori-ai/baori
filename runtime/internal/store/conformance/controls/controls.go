@@ -5,6 +5,7 @@ package controls
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -33,6 +34,7 @@ func On(t suite.T, h Harness) {
 	t.Run("AC-26 a control set on one handle is read at once on another", func(t suite.T) { shared(t, h) })
 	t.Run("AC-27 AC-22 a write from a stale revision is refused and writes nothing", func(t suite.T) { stale(t, h) })
 	t.Run("AC-27 records are appended and listed newest first", func(t suite.T) { appended(t, h) })
+	t.Run("AC-1 a record keeps the runs it named, none of them and its count", func(t suite.T) { named(t, h) })
 	t.Run("AC-30 a held run's approval times move on by the time held", func(t suite.T) { shifted(t, h) })
 	t.Run("AC-8 a stopped run's approval closes whatever its deadline", func(t suite.T) { closed(t, h) })
 	if h.StepDown != nil {
@@ -114,6 +116,35 @@ func appended(t suite.T, h Harness) {
 	}
 	if records[0].Seq <= records[1].Seq || records[0].Who != operator || !records[0].At.Equal(noon()) {
 		t.Fatalf("the records are not newest first with who and when: %+v", records)
+	}
+}
+
+// named checks a release that named runs and reached none, and one of every held run, through a second handle.
+func named(t suite.T, h Harness) {
+	t.Helper()
+	one, two := pair(t, h)
+	record := store.ControlRecord{
+		Action: store.ControlRelease, Outcome: store.ControlApplied, Who: operator, At: noon(), Before: store.ControlNone,
+	}
+	ids := []string{"run_held", "run_waiting"}
+	record.Named = slices.Clone(ids)
+	if err := one.RecordControl(record); err != nil {
+		t.Fatalf("appending a release that names runs: %v", err)
+	}
+	record.Named[0] = "run_other"
+	record.Named, record.Runs = nil, 2
+	if err := one.RecordControl(record); err != nil {
+		t.Fatalf("appending a release of every held run: %v", err)
+	}
+	records, err := two.ControlRecords(2)
+	if err != nil || len(records) != 2 {
+		t.Fatalf("the two releases are %+v (%v)", records, err)
+	}
+	if got := records[1]; !slices.Equal(got.Named, ids) || got.Runs != 0 {
+		t.Errorf("the release that named two runs reads as %+v", got)
+	}
+	if got := records[0]; len(got.Named) != 0 || got.Runs != 2 {
+		t.Errorf("the release of every held run reads as %+v", got)
 	}
 }
 

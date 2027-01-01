@@ -76,7 +76,8 @@
       "who": "ops@acme.example",
       "at": "2026-11-18T12:08:00Z",
       "before": "none",
-      "runs": 1
+      "runs": 0,
+      "named": ["run_held0"]
     },
     {
       "seq": 8,
