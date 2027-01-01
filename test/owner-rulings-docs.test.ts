@@ -268,3 +268,42 @@ void test('AC-124: each script to run again has a dated result in the log or is 
   assert.match(stateOf('B-19-W'), /a flow of 16 main steps builds with one warning/u)
   assert.match(stateOf('B-12-R'), /step 1 is not applicable/u)
 })
+
+/** The earlier tests whose expected values changed: the file, its old title or the value it held, and the issue. */
+const CHANGED_TESTS: readonly (readonly [string, string, number])[] = [
+  ['control_test.go', 'TestFR36AReleaseOrCancelReachesTheNamedHeldRunsOrEveryOne', 183],
+  ['selectors.test.ts', 'FR-34: the step counter counts settled steps of those seen', 182],
+  ['docker-pass-doctor.test.ts', 'AC-203: on fakes the memory and knowledge rows', 189],
+  ['page-run-facts.test.ts', 'AC-26: a run reads one UTC time and the same Started by', 174],
+  ['run-search.test.ts', 'AC-26: a start time says UTC, also on a phone', 174],
+  ['run-history.test.ts', 'AC-18: time choices map onto the guard search from filter', 174],
+  ['run-choice.test.ts', 'AC-23 AC-25: a run choice reads in plain words', 174],
+  ['case-hosts.test.ts', 'the codex host gets the sentence asking for a made-up case', 196],
+  ['case-hosts.test.ts', 'case:add without --host refuses a real case with a sentence', 196],
+  ['case-hosts.test.ts', 'passed `--host claude` alone', 196],
+  ['egret-chain-e2e.test.ts', 'AC-38: through main() the hook blocks', 196],
+  ['checks-shards.test.ts', 'expected 10 slices of tooling and 2 of the view', 122],
+  ['workflow-guard.test.ts', 'AC-63: the release gate runs as parallel slices', 122],
+  ['lead-list.test.ts', 'AC-156: the lead list compiles to a tidy step and one loop', 197],
+  ['lead-list-play.test.ts', 'AC-156: the loop example builds and runs on fakes', 197],
+]
+
+void test('AC-137: the log names each earlier test that now expects something else, with its old title and the issue that is the reason', () => {
+  const log = read('docs/decisions-during-build.md')
+  const lines = log.slice(log.lastIndexOf('### Edits to earlier suites')).split('\n')
+  for (const [file, was, issue] of CHANGED_TESTS) {
+    const line = lines.find((one) => one.includes(file) && one.includes(was))
+    assert.ok(line !== undefined, `${file}: ${was}`)
+    assert.match(line, new RegExp(`issues? (?:\\d+ and )?${String(issue)}\\b`, 'u'), was)
+  }
+})
+
+void test('AC-137: each test of a start time fixes the zone it reads it in', () => {
+  const view = 'packages/view/test/'
+  for (const name of ['run-times', 'run-choice', 'run-history'])
+    assert.match(read(`${view}${name}.test.ts`), /\binZone\(/u, name)
+  for (const name of ['page-run-facts', 'page-run-history'])
+    assert.match(read(`${view}${name}.test.ts`), /\bzone: '[A-Z]\w+\/\w+'/u, name)
+  assert.match(read(`${view}page-support.ts`), /timezoneId: PAGE_ZONE/u)
+  assert.match(read(`${view}console-support.ts`), /timezoneId: options\.zone/u)
+})

@@ -161,6 +161,7 @@ void test('AC-63: two release workflows, one build', () => {
   })
 })
 
+// @obligation AC-131
 void test('AC-63: the release gate runs as parallel slices of about ten minutes, and verify waits for every one', () => {
   const release = workflow(NPM_RELEASE)
   const slices = ['workspaces', 'framework', 'view', 'tooling', 'go']
@@ -183,7 +184,7 @@ void test('AC-63: the release gate runs as parallel slices of about ten minutes,
   assert.equal(shards('framework')?.length, 4)
   assert.equal(shards('tooling')?.length, 8)
   assert.equal(shards('go')?.length, 2)
-  assert.equal(jobOf(workflow(CI), 'tooling').strategy?.matrix?.shard?.length, 10)
+  assert.equal(jobOf(workflow(CI), 'tooling').strategy?.matrix?.shard?.length, 12)
 })
 
 // @obligation AC-57
