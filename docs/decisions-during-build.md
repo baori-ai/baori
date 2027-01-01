@@ -5797,6 +5797,7 @@ Each line names the issue, the test and the one change that turned it red on 1 J
 - **197, the loop.** `entries.test.ts` AC-27 and AC-29, `nightly-report-scale.test.ts` AC-28, AC-29 and AC-31, and `page-nightly-loop.test.ts` AC-30: red on the one-step agent of before. AC-28 and AC-27: red also with one order taken off the list, while the count is still 0. AC-29: red with a step that asks for another status. AC-31: red without the scale file. `front-door.test.ts` AC-32: red on the two pages before this change.
 - **197, the removal.** `front-door.test.ts` AC-33: red with the line of the changelog that named the agent.
 - **182.** `selectors.test.ts` AC-34, AC-35 and FR-34: red with every settled step of the run counted, as before. AC-35 on the loop: red also when a step inside a loop is looked up at its own path. `controls-console.test.ts` AC-37: the card already said the right thing (change 155), so it was turned red by putting the old sentence back.
+- **171.** `release-ci-locks-required.test.ts` AC-38 and AC-39: red with the two new fields taken off the line. AC-40 there and in `release-ci-line.test.ts`: red with the field on every line. AC-41: red with the lock secret asked for later. `owner-rulings-docs.test.ts` AC-42: red on the page before this change.
 
 ### Edits to earlier suites
 

@@ -29,3 +29,15 @@ void test('AC-20: the sync page says what becomes of a killed sync on each store
   assert.match(older, /ends the old one as failed/u)
   assert.match(older, /start it again in live mode/u)
 })
+
+void test('AC-42: the cli page says a test-key CI release has no locks and when the lock secret is asked for', () => {
+  const page = read('docs/modules/framework/features/cli/api.md')
+  const words = lineOf(page, '`baori release --ci` needs')
+  assert.match(words, /A release signed with the test key has no locks/u)
+  assert.match(words, /`locks: "none"`/u)
+  const note = /reason[\s\S]*?const noReleaseLocks =\s*'([^']+)'/u
+  const source = read('packages/baori/src/release/ci/ci-line.ts')
+  const sentence = note.exec(source)?.[1] ?? 'no sentence in the source'
+  assert.ok(words.includes(sentence), 'the page gives the sentence the command prints')
+  assert.match(words, /needs the secret even if an outage follows/u)
+})
