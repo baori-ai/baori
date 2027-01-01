@@ -14,6 +14,17 @@ Makes a new project and prints the next commands. The app lands in `agents/` und
 
 `npm create baori` runs the same command with the same arguments. With no flag, outside an earlier Baori project, it makes the `support-triage` example, in the folder named or in a new folder `support-triage`. Put `--` before the flags: `npm create baori my-app -- --example support-triage`. Below Node 25 it refuses and writes nothing.
 
+### In an existing repository
+
+A repository with at least one commit keeps its own settings. There `baori create` adds only `.paqad/` and `agents/` at the top, and puts the Claude Code and Codex settings of the app inside `agents/`. Open `agents/` in your AI tool to work on the agent. In an empty folder, or one with a fresh `git init`, the settings stand at the top as before. Inside a Baori project `baori create` refuses and names the folder to work in.
+
+- **A session at the top of the repository has none of the protection of the app settings:** no sandbox, no refusal of `git push`, no list of hosts and no hidden keys from Baori.
+- **The app guard, a hook of the Baori plugin, keeps such a session out of `agents/`.** It refuses a file, search or shell call that names the app folder, and says which folder to open. It works only with the Baori plugin on and, in Codex, only after you approved its hooks. Without it nothing can block saved cases in a session at the top.
+- **While a saved case exists, a search that also reads files git ignores is refused,** such as `grep -r` or `rg --no-ignore` over the whole repository, with the same search in a form that skips them. `rg`, `git grep` and a search in a folder of your own code pass. The forms it knows are a short list kept by hand.
+- **The guard reads the words of a call and no more.** A script that opens files by itself is missed, and a miss leaves no record.
+- **A session opened in a folder below `agents/`** gets one sentence from the session check that names the right folder, and no refusal of the hook.
+- **Codex counts as not protected at the top.** No dated try has shown yet that the hook runs there, and for Claude Code it is not proven either. The tries are in [the sandbox record](../../../../design/spike-s1-sandbox.md).
+
 ## `baori build`
 
 Loads the project from the current directory and writes one `.baori/plans/<agent>.json` per agent.

@@ -70,3 +70,33 @@ void test('AC-74: the pages on the local model give each case in the words of th
     for (const sentence of said)
       assert.ok(read(page).includes(`\`${sentence}\``), `${page} does not say: ${sentence}`)
 })
+
+/** What the cli page says of an existing repository. */
+const existingRepository = (): string => {
+  const page = read('docs/modules/framework/features/cli/api.md')
+  return page.split('### In an existing repository\n')[1]?.split('\n## ')[0] ?? ''
+}
+
+void test('AC-94: the cli page says what protects a session outside agents/ and what does not', () => {
+  const words = existingRepository()
+  for (const said of [
+    /session at the top of the repository has none of the protection of the app settings/u,
+    /only with the Baori plugin on and, in Codex, only after you approved its hooks/u,
+    /Without it nothing can block saved cases/u,
+    /The forms it knows are a short list kept by hand/u,
+    /A script that opens files by itself is missed, and a miss leaves no record/u,
+    /below `agents\/`\*\* gets one sentence from the session check[^.]*, and no refusal of the hook/u,
+  ])
+    assert.match(words, said)
+})
+
+void test('AC-147: until a dated try shows the hook in Codex, the docs count Codex as not protected at the top', () => {
+  const record = read('docs/design/spike-s1-sandbox.md')
+  const calls = [
+    ...record.matchAll(/^\| Does the hook run before a \w+ call\? .*\| ([a-z ]+?) +\|$/gmu),
+  ]
+  assert.equal(calls.length, 3)
+  const shown = calls.every((row) => row[1] === 'shown')
+  assert.equal(existingRepository().includes('Codex counts as not protected at the top'), !shown)
+  assert.equal(record.includes('are not met for Codex'), !shown)
+})

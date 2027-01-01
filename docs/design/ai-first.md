@@ -343,6 +343,7 @@ These add to [the remaining build](remaining-build.md) section 3. Where a word t
   - _Trace:_ AF-D165 (extends AF-D147) · the owner's ruling of 27 November 2026 · section 6 question 21.
 - **Amended 4 December 2026 (the Docker test pass).**
   - `baori create` has no flag for the app folder and always writes `agents/`. To place the app in another folder, run `baori create <parent>`.
+  - **Replaced on 1 January 2027 for an existing repository (issue 195, D-01MB897411D96AN6M4GD21EVYQ):** there the `.claude` and `.codex` settings stand in the app folder, and only `.paqad/` at the top. A hook of the Baori plugin keeps a session opened elsewhere out of the app. The next point holds for a new, empty project.
   - The sandbox and the git push deny are set once for the whole repository. `.paqad/` and the `.claude` and `.codex` settings sit at the git top level (`git rev-parse --show-toplevel`). A second app adds none of them.
   - `baori create` exits 1 when the sandbox gate fails. The files stay written, and `baori sandbox:check` runs at every session start.
   - The AI may not read, edit or write `**/.baori/cases/**`. `sandbox:check` adds the deny rule to older projects.
