@@ -16,11 +16,12 @@ import (
 
 // applyRun applies a planned sync as its run's documents loop, one item per document, and writes the loop's
 // checkpoints in batches to the book under the run, never per document, so a guard that dies part way goes on from the
-// last one when it starts again. With no book or no run it keeps none.
+// last one when it starts again. With no book, no run or a store that keeps nothing past a restart it keeps none: such
+// a checkpoint would name documents the next guard does not hold.
 func (s *Service) applyRun(
 	ctx context.Context, run store.Run, planned knowledge.Planned, embed knowledge.Embedder, from *loop.Resume, count int,
 ) (knowledge.Applied, error) {
-	if s.Book == nil || run.ID == "" {
+	if s.Book == nil || run.ID == "" || !s.Driver.Declare().Durable {
 		return planned.ApplyFrom(ctx, embed, knowledge.Progress{Resume: from})
 	}
 	batches := (&loop.Batches{
@@ -53,9 +54,19 @@ func (s *Service) checkpoint(ctx context.Context, runID string, saved loop.Saved
 	return nil
 }
 
+// startFrom is where a sync found running goes on: at its checkpoint when it ran on this guard's store, or else at the
+// beginning, with this store recorded on its run.
+func (s *Service) startFrom(ctx context.Context, run *store.Run) (*loop.Resume, int, error) {
+	if own := s.Driver.Declare().Driver; run.KnowledgeStore != own {
+		run.KnowledgeStore = own
+		return nil, 0, s.startOver(ctx, *run)
+	}
+	return s.resumeFrom(ctx, run.ID)
+}
+
 // resumeFrom reads a sync run's checkpoint back: nil and zero for a run that kept none.
 func (s *Service) resumeFrom(ctx context.Context, runID string) (*loop.Resume, int, error) {
-	if s.Book == nil {
+	if s.Book == nil || !s.Driver.Declare().Durable {
 		return nil, 0, nil
 	}
 	cp, ok, err := s.Book.Checkpoint(ctx, runID, DocumentsStep)
@@ -79,17 +90,32 @@ func (s *Service) Owns(ctx context.Context, run store.Run) bool {
 	if s.Runs == nil || !strings.HasPrefix(run.Agent, AgentPrefix) || run.Mode != modeSync {
 		return false
 	}
-	_, _ = s.Resume(ctx, run)
+	if s.leaves(ctx, run) {
+		return true
+	}
+	letGo, mine := s.takeUp(run)
+	if !mine {
+		return true
+	}
+	defer letGo()
+	if found, _, err := s.Runs.LoadRun(run.ID); err == nil && found.Status == run.Status && ctx.Err() == nil {
+		_, _ = s.Resume(ctx, found)
+	}
 	return true
 }
 
 // Resume goes on with a sync run a guard process left running, from its last checkpoint: the pages after its bookmark
 // are read again, and a document written after that checkpoint is found unchanged, so none is written twice. A resumed
 // sync embeds nothing, as the yes before money is spent was given to the process that died: its documents are kept
-// for search by words and wait for the next sync, as a declined go-ahead leaves them. A sync it cannot resume ends its
-// run failed with the sentence.
+// for search by words and wait for the next sync, as a declined go-ahead leaves them. A sync that ran on another store,
+// or on one an older guard did not record, has no checkpoint this store can trust: it starts from the beginning, and on
+// a store that keeps nothing a sync of an unknown store is made good by a new one. A sync it cannot resume ends its run
+// failed with the sentence.
 func (s *Service) Resume(ctx context.Context, run store.Run) (Applied, error) {
 	name := nameOf(run.Agent)
+	if run.KnowledgeStore == "" && !s.Driver.Declare().Durable {
+		return s.replaced(ctx, run)
+	}
 	set, err := s.lock(name)
 	if err != nil {
 		s.end(run, knowledge.Applied{}, err)
@@ -99,7 +125,7 @@ func (s *Service) Resume(ctx context.Context, run store.Run) (Applied, error) {
 	s.track(name, run.ID)
 	planned := knowledge.Resumed(s.Driver, set, s.sourcesOf(set), s.pricingOf(set))
 	var applied knowledge.Applied
-	from, count, err := s.resumeFrom(ctx, run.ID)
+	from, count, err := s.startFrom(ctx, &run)
 	if err == nil {
 		applied, err = s.applyRun(ctx, run, planned, nil, from, count)
 	}

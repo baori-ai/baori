@@ -35,9 +35,11 @@ type entry struct {
 	// held says the set held a deleted document before this sync, so its removal counts.
 	held bool
 	// fresh says a stored document is one the set did not hold before this sync.
-	fresh  bool
-	doc    wire.Document
-	embed  bool
+	fresh bool
+	doc   wire.Document
+	embed bool
+	// waits says the set holds this very text already, for search by words.
+	waits  bool
 	whole  bool
 	marker string
 	reason string
@@ -250,6 +252,7 @@ func (d *Documents) sort(at int, doc wire.Document, held map[string]string) entr
 		d.report.Unchanged++
 		return entry{kind: ItemUnchanged, at: at, source: doc.Source, name: doc.Document}
 	default:
+		item.waits = true
 		d.report.Waiting = append(d.report.Waiting, doc.Document)
 	}
 	if d.embeds {
@@ -318,6 +321,9 @@ func (d *Documents) keep(ctx context.Context, embed Embedder, model string, item
 				done.Embedded = len(doc.Passages)
 			}
 		}
+	}
+	if item.waits && done.Embedded == 0 {
+		return nil
 	}
 	if _, _, err := d.driver.StoreDocument(ctx, Tenant, stored); err != nil {
 		return fmt.Errorf("the knowledge store could not keep %s: %w", doc.Document, err)

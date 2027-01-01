@@ -73,6 +73,8 @@ func (b *lockedBuffer) String() string {
 // serve and guard wake give, with a recorder in place of the driver and a clock the test moves, and that guard wake
 // then runs on with serve stopped.
 type wakeGuard struct {
+	// stop ends the guard inMode started last.
+	stop     func()
 	t        *testing.T
 	options  serveOptions
 	clock    *scheduler.ManualClock

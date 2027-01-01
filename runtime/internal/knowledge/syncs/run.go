@@ -51,11 +51,13 @@ func (s *Service) begin(name, trigger string) (store.Run, error) {
 	run := store.Run{
 		ID: "run_" + hex.EncodeToString(random), Agent: AgentOf(name), Mode: modeSync, Status: store.RunRunning,
 		Plan: encoded, Created: s.now(), Actor: events.Actor{Kind: "system", Name: trigger}, Entry: trigger,
-	}
-	if err := s.Runs.CreateRun(run); err != nil {
-		return store.Run{}, fmt.Errorf("recording the sync run of %s: %w", name, err)
+		KnowledgeStore: s.Driver.Declare().Driver,
 	}
 	s.track(name, run.ID)
+	if err := s.Runs.CreateRun(run); err != nil {
+		s.forget(run)
+		return store.Run{}, fmt.Errorf("recording the sync run of %s: %w", name, err)
+	}
 	return run, nil
 }
 
@@ -75,6 +77,7 @@ func (s *Service) end(run store.Run, applied knowledge.Applied, failure error) {
 	if run.ID == "" {
 		return
 	}
+	defer s.forget(run)
 	status, sentence := store.RunCompleted, ""
 	if failure != nil {
 		status, sentence = store.RunFailed, failure.Error()
@@ -89,9 +92,15 @@ func (s *Service) end(run store.Run, applied knowledge.Applied, failure error) {
 	})
 	run.Status, run.Reason, run.Result = status, sentence, counts
 	_ = s.Runs.UpdateRun(run)
+}
+
+// forget is track undone, unless another run of the set is at work by now.
+func (s *Service) forget(run store.Run) {
 	s.mu.Lock()
-	delete(s.runIDs, nameOf(run.Agent))
-	s.mu.Unlock()
+	defer s.mu.Unlock()
+	if name := nameOf(run.Agent); s.runIDs[name] == run.ID {
+		delete(s.runIDs, name)
+	}
 }
 
 func stepStatus(failure error) string {

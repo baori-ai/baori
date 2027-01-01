@@ -9,3 +9,11 @@
 | `knowledge.synced` audit line                                             | `set`, `documents`, `passages`, `removed`, `unstructured`, `possiblyPersonal`, `notRead`, `embedded`, `waiting`, `outcome`, for a scheduled sync `trigger`, `overBudget` and `reason`, and for a re-read `reReadTo` and `switched`. Never a passage text, a question or a subject id. |
 
 **The number of deleted documents.** The report line, the `Synced` line and the `removed` value of the audit line give the same number. It counts documents, not their passages. A document counts once for each sync, and only when the set held it before that sync: one that was never held, was refused, or came and went within the same sync counts 0.
+
+**A sync whose guard was killed.** The next guard that starts goes on with it. What that means depends on the store the sync wrote to, which its run records.
+
+- **A store that keeps its documents, in live mode** (embedded or Postgres) also keeps checkpoints. A live guard on that store goes on from the last one, and writes no document twice.
+- **Fakes** keep nothing past a restart, so a sync on fakes keeps no checkpoint. The next guard on fakes reads every document again.
+- **A live sync, and a guard on fakes starts first.** That guard leaves the sync as it is and says so in its log, once for each start. The sync stays shown as running until a guard in live mode finishes it.
+- **A fakes sync, and a live guard starts first.** That guard runs the sync from the beginning against the live sources and the live store. It embeds nothing, so a document that changed is found by its words at once and waits for its vectors until the next sync. A document with the same text is not written again.
+- **A sync an older Baori left**, which records no store. A live guard ignores its checkpoint and reads from the beginning. A guard on fakes starts a new sync of the same set on fakes and then ends the old one as failed. If the old one was live, start it again in live mode; documents that are already there are not written again.
