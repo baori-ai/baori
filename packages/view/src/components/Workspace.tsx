@@ -65,6 +65,16 @@ const playerOf = ({ story, presenter, save }: AppModel): ReactNode =>
 const watchedOnly = ({ presenter, story }: AppModel): boolean =>
   presenter.on && story.player !== undefined
 
+/** The shelves stand outside the picture that is out of reach on the big screen, so the mouse can still scroll them. */
+const shelvesOf = ({ state, reel }: AppModel, still: boolean): ReactNode =>
+  state.panel === undefined ? (
+    <Shelves
+      run={state.run}
+      rehearsal={reel !== undefined || state.run.mode !== 'live'}
+      still={still}
+    />
+  ) : null
+
 const stageOf = (model: AppModel, parts: readonly Part[] | undefined): ReactNode => {
   const { state, dispatch, graph, sentences, spot } = model
   if (graph === undefined) return null
@@ -72,7 +82,7 @@ const stageOf = (model: AppModel, parts: readonly Part[] | undefined): ReactNode
   const still = watchedOnly(model)
   return (
     <div className={rail === null ? 'stage-wrap' : 'stage-wrap has-rail'}>
-      <div className="stage-room">
+      <div className="stage-room" data-stage-room="yes">
         <div className="stage-picture" inert={still}>
           <Stage
             graph={graph}
@@ -88,14 +98,9 @@ const stageOf = (model: AppModel, parts: readonly Part[] | undefined): ReactNode
             playing={model.story.playing}
             parts={parts}
           />
-          {state.panel === undefined ? (
-            <Shelves
-              run={state.run}
-              rehearsal={model.reel !== undefined || state.run.mode !== 'live'}
-            />
-          ) : null}
         </div>
-        <StageOverlays model={model} />
+        <StageOverlays model={model} still={still} />
+        {shelvesOf(model, still)}
       </div>
       {rail === null ? null : (
         <div className="stage-picture" inert={still}>

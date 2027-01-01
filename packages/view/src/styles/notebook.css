@@ -5,7 +5,7 @@
   flex: none;
   flex-direction: column;
   gap: var(--space-3);
-  inline-size: min(20rem, 32%);
+  inline-size: var(--shelves-size);
   overflow: auto;
   padding: var(--space-4);
 }
@@ -110,4 +110,63 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+/* A card on the stage stands to the left of the shelves, in the same share of the room that is left, and the scrim
+   stops at them. The title and closing cards keep the middle of the whole stage. */
+.stage-card:not(.stage-frame):has(~ .shelves) {
+  inline-size: min(34rem, (100% - var(--shelves-size)) * 0.56);
+  inset-inline-end: calc(var(--shelves-size) + var(--space-6));
+}
+
+.stage-card.stage-receipt:has(~ .shelves) {
+  inline-size: min(28rem, (100% - var(--shelves-size)) * 0.56);
+}
+
+.stage-scrim:has(~ .stage-card:not(.stage-frame) ~ .shelves) {
+  inset-inline-end: var(--shelves-size);
+}
+
+/* The pace and the cost stay over the picture, so the first line of the shelves can be read. */
+@container stage (inline-size >= 48rem) {
+  .story-honest:has(~ .shelves) {
+    inset-inline-end: calc(var(--shelves-size) + var(--space-4));
+  }
+}
+
+/* A stage too narrow for both side by side: the card takes the upper half and the shelves the lower one while the
+   card is there, and each scrolls in its own box. */
+@container stage (inline-size < 48rem) {
+  .stage-card:not(.stage-frame):has(~ .shelves) {
+    inline-size: auto;
+    inset-block: var(--space-3) calc(50% + var(--space-5));
+    inset-inline: var(--space-4);
+    margin-block: 0;
+    max-block-size: calc(50% - var(--space-5) - var(--space-3));
+  }
+
+  .stage-card:not(.stage-frame):has(~ .shelves) > .card-stamp {
+    inset-block-end: var(--space-2);
+    inset-inline-end: var(--space-3);
+  }
+
+  .stage-card:not(.stage-frame) ~ .shelves {
+    background: var(--color-background);
+    border-block-start: var(--border-thin) solid var(--color-line);
+    border-inline-start: 0;
+    inline-size: auto;
+    inset-block: 50% 0;
+    inset-inline: 0;
+    position: absolute;
+  }
+
+  .stage-scrim:has(~ .stage-card:not(.stage-frame) ~ .shelves) {
+    inset-block-end: 50%;
+    inset-inline-end: 0;
+  }
+}
+
+/* On the big screen the player lies over the foot of the stage, so the last line can be scrolled clear of it. */
+.app.is-presenting .shelves {
+  padding-block-end: calc(var(--space-8) * 2);
 }
