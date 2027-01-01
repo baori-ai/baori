@@ -10,11 +10,26 @@ import { test } from 'node:test'
 const runtime = join(import.meta.dirname, '..', 'runtime')
 const modulePrefix = 'github.com/baori-ai/baori/runtime/'
 
-/** What each criterion says, and the Go tests that prove it, by package. */
+/**
+ * What each criterion says, and the Go tests that prove it, by package. A title here comes from the table, so an
+ * @obligation tag for each criterion beside its row links the criterion to this file.
+ */
 const criteria: readonly (readonly [string, Readonly<Record<string, readonly string[]>>])[] = [
   [
-    'AC-1 AC-2: a second Release or Cancel of a held run records 0 runs',
-    { 'internal/controls': ['TestAC1AC2ASecondReleaseOrCancelRecordsNoRun'] },
+    'AC-1 AC-2: a second Release or Cancel of a held run records 0 runs and the run that was named',
+    {
+      'internal/controls': [
+        'TestAC1AC2ASecondReleaseOrCancelRecordsNoRun',
+        'TestAC1AControlOfEveryHeldRunNamesNone',
+        'TestAC1ARefusedReleaseKeepsTheRunsItNamed',
+      ],
+      'internal/store/memory': [
+        'TestAC26ControlsConformanceOnTheMemoryStore/AC-1_a_record_keeps_the_runs_it_named,_none_of_them_and_its_count',
+      ],
+      'internal/store/sqlstore/controltable': [
+        'TestAC1ARecordWrittenBeforeRunsWereNamedStillReads',
+      ],
+    },
   ],
   [
     'AC-3: a list counts its held run once and not the other',
@@ -102,14 +117,17 @@ const criteria: readonly (readonly [string, Readonly<Record<string, readonly str
       ],
     },
   ],
+  // @obligation AC-65
   [
     'AC-65: a live sign-in whose renewal was refused is not counted',
     { 'internal/signin': ['TestAC65ALiveSignInWhoseRenewalWasRefusedIsNotCounted'] },
   ],
+  // @obligation AC-66
   [
     'AC-66: a removed connection with only marked rows is cleaned up once',
     { 'internal/signin': ['TestAC66ARemovedConnectionWithOnlyMarkedRowsIsCleanedUpOnce'] },
   ],
+  // @obligation AC-68
   [
     'AC-68: only a connection that cannot be opened says that nothing answers',
     {
@@ -120,6 +138,8 @@ const criteria: readonly (readonly [string, Readonly<Record<string, readonly str
       ],
     },
   ],
+  // @obligation AC-70
+  // @obligation AC-72
   [
     'AC-69 AC-70 AC-72: the models a server has are named, cleaned and limited in number',
     {
@@ -129,10 +149,12 @@ const criteria: readonly (readonly [string, Readonly<Record<string, readonly str
       ],
     },
   ],
+  // @obligation AC-71
   [
     'AC-71: a 404 with no usable list says to check the model and the address',
     { 'internal/models/local': ['TestAC71A404WithNoUsableListSaysToCheckTheModelAndTheAddress'] },
   ],
+  // @obligation AC-73
   [
     'AC-73: the list of models is asked once, after a 404 only, at the same address',
     {
@@ -143,10 +165,13 @@ const criteria: readonly (readonly [string, Readonly<Record<string, readonly str
       ],
     },
   ],
+  // @obligation AC-75
   [
     "AC-75: no sentence of a failed call holds the server's text or the key",
     { 'internal/models/local': ['TestAC75NoSentenceHoldsTheServersTextOrTheKey'] },
   ],
+  // @obligation AC-139
+  // @obligation AC-142
   [
     'AC-139 AC-142: an older sync on fakes ends failed and names the sync that read every document',
     {
@@ -159,6 +184,8 @@ const criteria: readonly (readonly [string, Readonly<Record<string, readonly str
       ],
     },
   ],
+  // @obligation AC-140
+  // @obligation AC-141
   [
     'AC-140 AC-141: a guard on fakes leaves a live sync for a live guard, which finishes it',
     {
