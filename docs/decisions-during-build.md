@@ -5875,6 +5875,7 @@ This replaces two earlier rulings: "no loop agent in the examples" (P3-14 of 4 D
   - `git checkout agents/<file>` also brings back a committed file that is gone from the disk, so for this command the index of git is asked too.
   - After `--`, after `<commit>:` and after options such as `-F` and `--output` a word is always a file.
   - The names of `gh` (`--branch`, `--label` and their like, and the branch after `gh pr checkout`), `-n` of `kubectl` and `helm`, a target of `make` with no slash, and `-k` and `-m` of `pytest` pass. In any other program, and in a git alias, a bare `agents` is still the folder and is refused; the page for users says so.
+- Known limit: `git clean -fdx` at the top names no folder, so it passes the guard, and it deletes the saved cases, which git ignores, and an app that is not committed yet. The guard keeps the AI from reading and changing the app by name and is no backup. The page for users says it and gives `git clean -fdx -e agents`.
 - Known ways past the guard: a copy of the whole repository (`cp -R`, `tar`, `rsync`), a script that opens files by itself, a name built from variables or odd quoting, and a search program that is not in the list. None of them leaves a record.
 - Codex counts as not protected at the top, and the lines of issue 195 on such a session are not met for Codex, until a dated try shows that the hook runs there.
 
