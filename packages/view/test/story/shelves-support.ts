@@ -1,12 +1,11 @@
-import assert from 'node:assert/strict'
-
 import type { Browser, Locator, Page } from 'playwright'
 
 import type { Event } from '@baori/contract'
 
 import { custom, made, stepRef } from '../events-support.js'
 import { clocked, heldRow, pendingRow, started, type Opened } from '../page-support.js'
-import { answered, toTheCard } from './replay-support.js'
+import { playsUntil } from './clock-support.js'
+import { answered, approves, toTheCard } from './replay-support.js'
 
 const recalled = (seq: number): Event =>
   custom(seq, 'memory.recalled', {
@@ -86,22 +85,13 @@ export const atTheCard = async (
 }
 
 /** Answers the held card and plays on until the receipt is on the stage. */
-export const toTheReceipt = async (
-  { page, guard }: Opened,
-  events: readonly Event[],
-): Promise<void> => {
-  await page
-    .locator('[data-stage-card]')
-    .getByRole('button', { name: 'Approve', exact: true })
-    .click()
-  await page.clock.runFor(1000)
+export const toTheReceipt = async (open: Opened, events: readonly Event[]): Promise<void> => {
+  const { page, guard } = open
+  await approves(open)
   guard.set({ approvals: [] })
   for (const event of answeredAfter(events)) guard.push(event)
   const receipt = page.locator('[data-receipt-card]')
-  for (let ran = 0; (await receipt.count()) === 0; ran += 250) {
-    assert.ok(ran < 30_000, 'the receipt never came')
-    await page.clock.runFor(250)
-  }
+  await playsUntil(page, receipt, { never: 'the receipt never came', step: 250 })
   await page.clock.runFor(1000)
 }
 

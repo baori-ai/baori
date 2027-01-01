@@ -24,12 +24,14 @@ import {
 } from './page-support.js'
 import {
   answered,
+  approves,
   endedStory,
   held,
   replayButton,
   replaysByClick,
   replaysByKey,
   toTheCard,
+  toTheCredits,
 } from './story/replay-support.js'
 import { captionIs, playButton } from './story-page-support.js'
 import { openBrowser } from './walk-support.js'
@@ -81,23 +83,20 @@ void test('AC-5: a live story on fakes holds the card on the stage until the rea
 })
 
 void test('AC-6: answering on the stage card sends one answer, and the story plays on to its finish', async () => {
-  const { page, guard, done } = await openHeld('fakes')
+  const open = await openHeld('fakes')
+  const { page, guard, done } = open
   try {
     await toTheHold(page)
-    await page
-      .locator('[data-stage-card]')
-      .getByRole('button', { name: 'Approve', exact: true })
-      .click()
-    await page.clock.runFor(1000)
-    assert.equal(answerPosts(guard), 1)
+    await approves(open)
     for (const event of answered) guard.push(event)
     const story = buildStory(plan, [...held, ...answered], {
       pace: PACES.normal,
       reduced: false,
       real: true,
     })
-    await page.clock.runFor(60_000)
+    await toTheCredits(page)
     await captionIs(page, story.beats.at(-1)?.caption ?? '')
+    assert.equal(answerPosts(guard), 1)
   } finally {
     await done()
   }

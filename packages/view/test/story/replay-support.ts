@@ -1,14 +1,25 @@
 import assert from 'node:assert/strict'
 
 import type { Browser, Locator, Page } from 'playwright'
+import { expect } from 'playwright/test'
 
 import type { Event } from '@baori/contract'
 
 import { buildStory } from '../../src/state/story/story.js'
 import { PACES } from '../../src/state/story/timing.js'
 import { custom, made, stepRef } from '../events-support.js'
-import { asked, clocked, heldRow, pendingRow, plan, started, type Opened } from '../page-support.js'
+import {
+  answerPosts,
+  asked,
+  clocked,
+  heldRow,
+  pendingRow,
+  plan,
+  started,
+  type Opened,
+} from '../page-support.js'
 import { captionIs, playButton } from '../story-page-support.js'
+import { HANG_LIMIT_MS, playsUntil, runsFor } from './clock-support.js'
 
 const approval = stepRef('largeRefund', 'approval')
 
@@ -35,15 +46,27 @@ const finishedRow = { ...heldRow, state: 'completed', pendingApprovals: 0 }
 export const replayButton = (page: Page): Locator =>
   page.getByRole('button', { name: 'Replay', exact: true })
 
-/** Moves the story on until the approval card holds the stage with its real buttons. */
-export const toTheCard = async (page: Page): Promise<void> => {
-  const approve = page
+const approveOnStage = (page: Page): Locator =>
+  page
     .locator('[data-stage-card]')
     .getByRole('button', { name: 'Approve', exact: true, disabled: false })
-  for (let ran = 0; (await approve.count()) === 0; ran += 500) {
-    assert.ok(ran < 10_000, 'the card never held on the stage')
-    await page.clock.runFor(500)
-  }
+
+/** Moves the story on until the approval card holds the stage with its real buttons. */
+export const toTheCard = (page: Page): Promise<void> =>
+  playsUntil(page, approveOnStage(page), { never: 'the card never held on the stage', step: 500 })
+
+/** Approves on the stage card with a real click, and waits until the guard has the one answer. */
+export const approves = async ({ page, guard }: Opened): Promise<void> => {
+  await approveOnStage(page).click()
+  await page.clock.runFor(1000)
+  await expect.poll(() => answerPosts(guard), { timeout: HANG_LIMIT_MS }).toBe(1)
+}
+
+/** Plays on to the credits, and past the next read of the run list. */
+export const toTheCredits = async (page: Page): Promise<void> => {
+  const credits = page.locator('[data-card="credits"]')
+  await playsUntil(page, credits, { never: 'the credits never came', step: 500 })
+  await runsFor(page, 3000)
 }
 
 /**
@@ -63,15 +86,10 @@ export const endedStory = async (
   const { page, guard } = open
   await toTheCard(page)
   assert.equal(await replayButton(page).count(), 0, 'no Replay while the run waits')
-  await page
-    .locator('[data-stage-card]')
-    .getByRole('button', { name: 'Approve', exact: true })
-    .click()
-  await page.clock.runFor(1000)
+  await approves(open)
   guard.set({ runs: [listed], approvals: [] })
   for (const event of answered) guard.push(event)
-  await page.clock.runFor(60_000)
-  await page.locator('[data-card="credits"]').waitFor()
+  await toTheCredits(page)
   return open
 }
 

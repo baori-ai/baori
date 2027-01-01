@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 
 import type { Browser, Locator, Page } from 'playwright'
+import { expect } from 'playwright/test'
 
 import { buildStory } from '../src/state/story/story.js'
 import { PACES } from '../src/state/story/timing.js'
@@ -9,7 +10,8 @@ import { requireFreshBundle } from './bundle-support.js'
 import { emulateMotion } from './console-support.js'
 import { answerPosts, clocked, heldRow, plan, type Opened } from './page-support.js'
 import { blurFocus, onTitle, settled } from './story-page-support.js'
-import { held } from './story/replay-support.js'
+import { HANG_LIMIT_MS, playsUntil } from './story/clock-support.js'
+import { approves, held } from './story/replay-support.js'
 import {
   answeredAfter,
   atTheCard,
@@ -65,15 +67,12 @@ const bothShelves = (page: Page): readonly Locator[] => [
 ]
 
 /** The stamp of the answer, held on the card: the story stands at the beat where it lands. */
-const toTheStamp = async ({ page, guard }: Opened, events: ReturnType<typeof shelved>) => {
-  await decision(page).getByRole('button', { name: 'Approve', exact: true }).click()
-  await page.clock.runFor(500)
+const toTheStamp = async (open: Opened, events: ReturnType<typeof shelved>) => {
+  const { page, guard } = open
+  await approves(open)
   for (const event of answeredAfter(events)) guard.push(event)
   const stamp = page.locator('[data-stamp]')
-  for (let ran = 0; (await stamp.count()) === 0; ran += 100) {
-    assert.ok(ran < 10_000, 'the stamp never landed')
-    await page.clock.runFor(100)
-  }
+  await playsUntil(page, stamp, { never: 'the stamp never landed', step: 100 })
   return stamp
 }
 
@@ -141,10 +140,9 @@ const longShows = Object.fromEntries(
 /** Brings the end of a box into sight with the End key alone, and waits until its last part is inside. */
 const scrolledToEnd = async (page: Page, box: Locator, last: Locator): Promise<void> => {
   await page.keyboard.press('End')
-  for (let tries = 0; !within(await boxOf(last), await boxOf(box)); tries += 1) {
-    assert.ok(tries < 100, 'the last part never came into sight')
-    await settled(page)
-  }
+  await expect
+    .poll(async () => within(await boxOf(last), await boxOf(box)), { timeout: HANG_LIMIT_MS })
+    .toBe(true)
 }
 
 /** Presses Tab until the box has focus. */
@@ -264,8 +262,9 @@ const strokeOver = async (page: Page, by: 'mouse' | 'touch'): Promise<void> => {
 const scrolledBy = async (page: Page, by: 'mouse' | 'touch'): Promise<void> => {
   const atEnd = (): Promise<boolean> =>
     shelves(page).evaluate((box) => box.scrollTop + box.clientHeight >= box.scrollHeight - 1)
-  for (let strokes = 0; !(await atEnd()); strokes += 1) {
-    assert.ok(strokes < 40, `the shelves do not scroll by ${by}`)
+  const end = performance.now() + HANG_LIMIT_MS
+  while (!(await atEnd())) {
+    assert.ok(performance.now() < end, `the shelves do not scroll by ${by}`)
     await strokeOver(page, by)
   }
 }

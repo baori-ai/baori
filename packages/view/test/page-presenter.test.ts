@@ -5,16 +5,8 @@ import type { Browser, Page } from 'playwright'
 
 import { requireFreshBundle } from './bundle-support.js'
 import { refundEvents } from './events-support.js'
-import {
-  asked,
-  clocked,
-  heldRow,
-  opened,
-  pendingRow,
-  plan,
-  started,
-  pickRun,
-} from './page-support.js'
+import { clocked, heldRow, opened, pendingRow, plan, pickRun } from './page-support.js'
+import { held, toTheCard } from './story/replay-support.js'
 import { captionIs, onTitle, settled } from './story-page-support.js'
 import { buildStory } from '../src/state/story/story.js'
 import { PACES } from '../src/state/story/timing.js'
@@ -214,11 +206,11 @@ void test('AC-8: a live story has no player bar, and F still presents it', async
     mode: 'fakes',
     runs: [heldRow],
     approvals: [pendingRow],
-    events: [started(), asked(3)],
+    events: held,
   })
   try {
     await pickRun(page, 'run_fake')
-    await page.clock.runFor(3000)
+    await toTheCard(page)
     await settled(page)
     assert.equal(await page.getByRole('region', { name: 'Story player' }).count(), 0)
     await page.evaluate(() => {
