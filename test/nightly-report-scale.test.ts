@@ -60,18 +60,51 @@ void test('AC-29: with one of the five orders returned, only its step answers tr
   assert.deepEqual(played.result, { returned: 1 })
 })
 
-/** The checks that judge this agent, each with the words of its pass. */
-const MUST_PASS = {
-  '4': /lanes shuffled match the in-order result/u,
-  '16': /no hidden dependency and no repeated action/u,
+interface Check {
+  readonly status: string
+  readonly reason: string
 }
-/** The kill in the middle of a batch: five items may end before a checkpoint is kept with items still to go. */
-const MAY_SKIP = { '6': /never killed mid-batch/u, '7': /never killed mid-batch/u }
-/** What does not apply to this agent or is proved elsewhere, so it is skipped for every loop like this one. */
-const NOT_ITS_OWN = {
-  '5': /the agent has no reduce loop/u,
-  '8': /run-folder-acceptance/u,
-  '20': /a knowledge sync is not an agent's loop/u,
+type Expected = Readonly<Record<string, readonly [status: string, reason: RegExp]>>
+
+/** What reads the same however fast the machine is: the checks that judge this agent, and those that never do. */
+const ALWAYS: Expected = {
+  '4': ['pass', /^lanes shuffled match the in-order result in /u],
+  '5': ['skipped', /^the agent has no reduce loop$/u],
+  '8': ['skipped', /run-folder-acceptance/u],
+  '16': ['pass', /^no hidden dependency and no repeated action$/u],
+  '20': ['skipped', /^a knowledge sync is not an agent's loop; /u],
+}
+const NEVER_KILLED =
+  /^the run ended before any loop kept a checkpoint with items still to go, so the guard was never killed mid-batch; /u
+/** A fast machine ends the five items before the loop keeps a checkpoint, so nothing is killed. */
+const NOT_KILLED: Expected = { '6': ['skipped', NEVER_KILLED], '7': ['skipped', NEVER_KILLED] }
+/** A slow machine reaches the checkpoint first. The report sends no outside action, so only the restart is judged. */
+const KILLED: Expected = {
+  '6': [
+    'skipped',
+    /^the run had sent no outside action when the guard was killed mid-batch, so none could be sent twice$/u,
+  ],
+  '7': [
+    'pass',
+    /^killed mid-batch, the run continued from its last checkpoint to the in-order result$/u,
+  ],
+}
+
+/** Holds the lines of one scale run to the one of the two honest outcomes that its acceptance 7 names. */
+function holdToOutcome(said: string): void {
+  const checks = new Map<string, Check>(
+    [...said.matchAll(/^nightly-report: acceptance (\d+) (\w+): (.*)$/gmu)].map(
+      ([, id = '', status = '', reason = '']) => [id, { status, reason }],
+    ),
+  )
+  const killed = checks.get('7')?.status !== 'skipped'
+  const expected = { ...ALWAYS, ...(killed ? KILLED : NOT_KILLED) }
+  assert.deepEqual([...checks.keys()].sort(), Object.keys(expected).sort(), said)
+  for (const [id, { status, reason }] of checks) {
+    const [wanted, words] = expected[id] ?? ['missing', /^$/u]
+    assert.equal(status, wanted, `acceptance ${id}: ${reason}`)
+    assert.match(reason, words, `acceptance ${id}`)
+  }
 }
 
 void test('AC-31: baori test --scale passes acceptance 4 and 16 for the Nightly report on fakes, and of its own checks only the kill in the middle of a batch may be skipped', () => {
@@ -81,18 +114,55 @@ void test('AC-31: baori test --scale passes acceptance 4 and 16 for the Nightly 
   })
   const said = `${ran.stdout}${ran.stderr}`
   assert.equal(ran.status, 0, said)
-  const checks = new Map(
-    [...said.matchAll(/^nightly-report: acceptance (\d+) (\w+): (.*)$/gmu)].map(
-      ([, id = '', status = '', reason = '']) => [id, { status, reason }],
-    ),
-  )
-  const known = { ...MUST_PASS, ...MAY_SKIP, ...NOT_ITS_OWN }
-  assert.deepEqual([...checks.keys()].sort(), Object.keys(known).sort(), said)
-  for (const [id, words] of Object.entries(known)) {
-    const { status, reason } = checks.get(id) ?? { status: 'missing', reason: '' }
-    if (id in MUST_PASS) assert.equal(status, 'pass', `acceptance ${id}: ${reason}`)
-    if (id in NOT_ITS_OWN) assert.equal(status, 'skipped', `acceptance ${id}: ${reason}`)
-    if (status === 'skipped' || id in MUST_PASS) assert.match(reason, words)
-    else assert.equal(status, 'pass', `acceptance ${id}: ${reason}`)
+  holdToOutcome(said)
+})
+
+const SKIPPED_6 =
+  'acceptance 6 skipped: the run had sent no outside action when the guard was killed mid-batch, so none could be sent twice'
+const PASSED_7 =
+  'acceptance 7 pass: killed mid-batch, the run continued from its last checkpoint to the in-order result'
+const skippedUnkilled = (id: string): string =>
+  `acceptance ${id} skipped: the run ended before any loop kept a checkpoint with items still to go, so the guard was never killed mid-batch; a loop checkpoints every 500 items or 5s under test-fast, so give it more items`
+
+/** What two real runs printed on 1 January 2027, the second with fakes that answer after 5.5 and 9 seconds. */
+const printed = (six: string, seven: string): string =>
+  [
+    'acceptance 4 pass: lanes shuffled match the in-order result in 2.18s',
+    'acceptance 5 skipped: the agent has no reduce loop',
+    six,
+    seven,
+    'acceptance 8 skipped: INDEX.md against the run database is proved by test/run-folder-acceptance.test.ts; the scale mode does not read run folders',
+    'acceptance 16 pass: no hidden dependency and no repeated action',
+    "acceptance 20 skipped: a knowledge sync is not an agent's loop; acceptance 20 is test/sync-run-acceptance.test.ts",
+  ]
+    .map((line) => `nightly-report: ${line}\n`)
+    .join('')
+
+void test('AC-31: a run that ended before the kill and a run that was killed are each held to their own words, and nothing else is let through', () => {
+  holdToOutcome(printed(skippedUnkilled('6'), skippedUnkilled('7')))
+  holdToOutcome(printed(SKIPPED_6, PASSED_7))
+  const refused: Readonly<Record<string, readonly [six: string, seven: string]>> = {
+    'killed, and 7 does not pass': [SKIPPED_6, skippedUnkilled('7')],
+    'killed, and 7 failed': [SKIPPED_6, PASSED_7.replace(' pass:', ' fail:')],
+    'killed, and 7 skipped for the reason of 6': [
+      SKIPPED_6,
+      SKIPPED_6.replace('acceptance 6', 'acceptance 7'),
+    ],
+    'killed, and 6 says it was not': [skippedUnkilled('6'), PASSED_7],
+    'killed, and 6 repeated an action': [
+      'acceptance 6 fail: repeated action after the forced restart at checked',
+      PASSED_7,
+    ],
+    '6 skipped for another reason': ['acceptance 6 skipped: not tried', skippedUnkilled('7')],
+    '7 skipped for another reason': [skippedUnkilled('6'), 'acceptance 7 skipped: not tried'],
+    '6 is not printed': ['', skippedUnkilled('7')],
   }
+  for (const [name, [six, seven]] of Object.entries(refused))
+    assert.throws(
+      () => {
+        holdToOutcome(printed(six, seven))
+      },
+      assert.AssertionError,
+      name,
+    )
 })

@@ -43,7 +43,7 @@ To try the loop under load, from `agents/`:
 npx baori test --scale
 ```
 
-It takes its input from `scale/nightly-report.json`, plays the report on fakes in order and then shuffled in lanes, and prints a line for each check. The checks that stop the guard in the middle of a batch (acceptance 6 and 7) may read `skipped`: with five items the run can end before the loop keeps a checkpoint. Acceptance 5, 8 and 20 do not judge this agent and always read `skipped`, each with its reason.
+It takes its input from `scale/nightly-report.json`, plays the report on fakes in order and then shuffled in lanes, and prints a line for each check. The checks that stop the guard in the middle of a batch (acceptance 6 and 7) may read `skipped`: with five items the run can end before the loop keeps a checkpoint. On a slow machine the loop can keep one first and the guard is stopped: acceptance 7 then reads `pass`, and acceptance 6 still reads `skipped`, as the report sends no outside action. Acceptance 5, 8 and 20 do not judge this agent and always read `skipped`, each with its reason.
 
 ## Docs
 

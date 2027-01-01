@@ -29,7 +29,7 @@ The root `npm run dev` runs this workspace's `dev`.
 
 ## Its loop
 
-The nightly report goes through a list with a loop: `ListOrders` lists the five orders, `.each` runs `CheckReturned` once for each, kept by the order id with `.keyedBy('id')`, and the output counts the orders that came back, 0 on the fakes. A run that is cut off goes on with the orders left. `npx baori test --scale`, run from `agents/`, plays it from `scale/nightly-report.json` on fakes, in order and shuffled in lanes. Its checks that stop the guard in the middle of a batch (acceptance 6 and 7) may read `skipped` with five items, as the run can end before the loop keeps a checkpoint. `test/nightly-report-scale.test.ts` holds both, and `packages/view/test/page-nightly-loop.test.ts` the loop on the page.
+The nightly report goes through a list with a loop: `ListOrders` lists the five orders, `.each` runs `CheckReturned` once for each, kept by the order id with `.keyedBy('id')`, and the output counts the orders that came back, 0 on the fakes. A run that is cut off goes on with the orders left. `npx baori test --scale`, run from `agents/`, plays it from `scale/nightly-report.json` on fakes, in order and shuffled in lanes. Its checks that stop the guard in the middle of a batch (acceptance 6 and 7) may read `skipped` with five items, as the run can end before the loop keeps a checkpoint. On a slow machine the loop can keep one first and the guard is stopped: acceptance 7 then reads `pass`, and acceptance 6 still reads `skipped`, as the report sends no outside action. `test/nightly-report-scale.test.ts` holds both, and `packages/view/test/page-nightly-loop.test.ts` the loop on the page.
 
 ## Its memory and knowledge
 
