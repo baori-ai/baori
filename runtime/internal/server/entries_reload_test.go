@@ -13,6 +13,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/keys"
 	"github.com/baori-ai/baori/runtime/internal/server"
+	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/storetest"
 )
 
 // routedRefund is the shared routes fixture of the server tests: refund on http and mcp in the support group.
@@ -83,6 +85,12 @@ func routedSite(t *testing.T) (*site, *entries.Source, string) {
 // routedSiteIn is routedSite on a guard in live mode or fakes mode.
 func routedSiteIn(t *testing.T, live bool) (*site, *entries.Source, string) {
 	t.Helper()
+	return routedSiteOn(t, storetest.Open(t), live)
+}
+
+// routedSiteOn is routedSiteIn on the store it is given.
+func routedSiteOn(t *testing.T, kept store.Store, live bool) (*site, *entries.Source, string) {
+	t.Helper()
 	folder := t.TempDir()
 	if err := os.WriteFile(filepath.Join(folder, "entries.json"), []byte(routedRefund), 0o600); err != nil {
 		t.Fatal(err)
@@ -95,7 +103,7 @@ func routedSiteIn(t *testing.T, live bool) (*site, *entries.Source, string) {
 	}
 	source.Set(table)
 	keyPath, made := keysFile(t, folder)
-	s := newSiteWith(t, func(options *server.Options) {
+	s := newSiteOn(t, kept, func(options *server.Options) {
 		options.Entries = source
 		options.Door = &door.Door{Keys: keys.NewStore(keyPath), Limiter: door.NewLimiter(), Live: live}
 	})

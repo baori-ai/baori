@@ -175,20 +175,19 @@ interface GoEvent {
 }
 
 /** The last word of each Go test that ran, by package and name, and what the run said on stderr. */
-function ran(): Promise<{
+interface Ran {
   readonly results: ReadonlyMap<string, string>
   readonly stderr: string
-}> {
-  const proving = criteria.map(([, tests]) => tests)
-  const packages = [...new Set(proving.flatMap(Object.keys))].map((path) => `./${path}`)
-  const tops = proving
-    .flatMap(Object.values)
-    .flat()
-    .map((name: string) => name.split('/')[0] ?? '')
-  const args = ['test', '-race', '-count=1', '-json', '-run', `^(${[...new Set(tops)].join('|')})$`]
+}
+
+/** Runs the Go tests a pattern picks in some packages, on the store BAORI_TEST_STORE names or on none chosen. */
+function ranGo(pattern: string, packages: readonly string[], store?: string): Promise<Ran> {
+  const args = ['test', '-race', '-count=1', '-json', '-run', pattern]
+  const env = { ...process.env, BAORI_TEST_STORE: store }
   return new Promise((resolve) => {
-    const settings = { cwd: runtime, maxBuffer: 256 * 1024 * 1024 }
-    execFile('go', [...args, ...packages], settings, (_error, stdout, stderr) => {
+    const settings = { cwd: runtime, env, maxBuffer: 256 * 1024 * 1024 }
+    const folders = packages.map((path) => `./${path}`)
+    execFile('go', [...args, ...folders], settings, (_error, stdout, stderr) => {
       const results = new Map<string, string>()
       for (const line of stdout.split('\n').filter((one) => one.startsWith('{'))) {
         const { Action = '', Package = '', Test } = JSON.parse(line) as GoEvent
@@ -200,16 +199,48 @@ function ran(): Promise<{
   })
 }
 
-const run = ran()
+const passed = ({ results, stderr }: Ran, name: string): void => {
+  assert.equal(results.get(name), 'pass', `${name} did not run and pass. ${stderr}`)
+}
+
+const proving = criteria.map(([, tests]) => tests)
+const tops = proving
+  .flatMap(Object.values)
+  .flat()
+  .map((name: string) => name.split('/')[0] ?? '')
+const run = ranGo(`^(${[...new Set(tops)].join('|')})$`, [...new Set(proving.flatMap(Object.keys))])
 
 for (const [title, tests] of criteria)
   void test(title, async () => {
-    const { results, stderr } = await run
+    const all = await run
     for (const [path, names] of Object.entries(tests))
-      for (const name of names)
-        assert.equal(
-          results.get(`${path}/${name}`),
-          'pass',
-          `${path}/${name} did not run and pass. ${stderr}`,
-        )
+      for (const name of names) passed(all, `${path}/${name}`)
   })
+
+const SYNC_RUN = 'TestAC1001AKnowledgeSyncRunIsFoundByItsAgentNameAndStillOnlyByWhoMaySeeIt'
+
+void test('AC-129: the run search of the server finds a sync run on the memory store and on the embedded SQL store, whatever BAORI_TEST_STORE says', async () => {
+  for (const store of [undefined, 'embedded']) {
+    const both = await ranGo(`^${SYNC_RUN}$`, ['internal/server'], store)
+    for (const kept of ['memory', 'embedded_SQL'])
+      passed(both, `internal/server/${SYNC_RUN}/AC-129_on_the_${kept}_store`)
+  }
+})
+
+/** The stores that run the shared store test with no server to start. Postgres runs the same test in its own job. */
+const SHARED: readonly (readonly [string, string])[] = [
+  ['internal/store/memory', 'TestStoreConformanceOnTheMemoryStore'],
+  ['internal/store/sqlstore', 'TestAC1TheSharedSQLStorePassesTheStoreSuite'],
+  ['internal/store/embedded', 'TestAC1StoreConformanceOnTheEmbeddedStore'],
+]
+const FOUND_AT_ONCE =
+  '43_AC-24_a_run_is_found_by_its_agent_once_it_is_created,_before_any_event,_with_the_same_row_unfiltered'
+
+void test('AC-130: the shared store test finds a sync run by its agent before its first event, with the row of the unfiltered list', async () => {
+  const names = SHARED.map(([, name]) => name)
+  const each = await ranGo(
+    `^(${names.join('|')})$/^43_AC-24`,
+    SHARED.map(([path]) => path),
+  )
+  for (const [path, name] of SHARED) passed(each, `${path}/${name}/${FOUND_AT_ONCE}`)
+})

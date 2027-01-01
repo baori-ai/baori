@@ -29,6 +29,30 @@ func TestTheVariableChoosesAFreshEmbeddedFile(t *testing.T) {
 	}
 }
 
+func TestANameChoosesTheStoreWhateverTheVariableSays(t *testing.T) {
+	t.Setenv(Variable, Embedded)
+	if _, isMemory := OpenNamed(t, Memory).(*memory.Store); !isMemory {
+		t.Fatal("the name did not give the memory store")
+	}
+	t.Setenv(Variable, "")
+	if _, isFile := OpenNamed(t, Embedded).(*embedded.Store); !isFile {
+		t.Fatal("the name did not give the embedded store")
+	}
+}
+
+func TestANameNoStoreHasFailsTheTest(t *testing.T) {
+	refused := &refusing{TB: t}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		OpenNamed(refused, "other")
+	}()
+	<-done
+	if !strings.Contains(refused.reason, "no test store named \"other\"") {
+		t.Fatalf("the failure said %q", refused.reason)
+	}
+}
+
 // refusing is a test whose folder cannot hold the store, and whose Fatalf records the reason and stops the call.
 type refusing struct {
 	testing.TB
