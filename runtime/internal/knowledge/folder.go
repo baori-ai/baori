@@ -83,6 +83,7 @@ func store(ctx context.Context, driver wire.Driver, docs []wire.Document, synced
 	return nil
 }
 
+// removeGone removes the documents of a folder whose file is gone, and gives how many documents went.
 func removeGone(ctx context.Context, driver wire.Driver, scope wire.Scope, kept []wire.Document) (int, error) {
 	held, err := driver.ListDocuments(ctx, scope)
 	if err != nil {
@@ -93,11 +94,10 @@ func removeGone(ctx context.Context, driver wire.Driver, scope wire.Scope, kept 
 		if slices.ContainsFunc(kept, func(doc wire.Document) bool { return doc.Document == ref.Document }) {
 			continue
 		}
-		n, err := driver.DeleteDocument(ctx, scope, ref.Document)
-		if err != nil {
+		if _, err := driver.DeleteDocument(ctx, scope, ref.Document); err != nil {
 			return removed, fmt.Errorf("the knowledge store could not remove %s: %w", ref.Document, err)
 		}
-		removed += n
+		removed++
 	}
 	return removed, nil
 }

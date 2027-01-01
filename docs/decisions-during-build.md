@@ -5783,8 +5783,10 @@ Status: being built. The owner answered eleven decisions on 1 January 2027; the 
 Each line names the issue, the test and the one change that turned it red on 1 January 2027, on the builder's machine. The change was put back after each try.
 
 - **183.** `held_only_test.go` AC-4, AC-6 and AC-7, `control_test.go` AC-5, AC-6 and AC-7, and `service_test.go` AC-1, AC-2 and AC-3: red with the held-only field taken out of Release and Cancel, and with every named run counted. AC-8 in `act_test.go` and `pinwire_test.go`: red with the rule keyed on the action name. AC-7 on the engine: red with a failed write of an event read as a move that was not saved.
+- **184.** `documents_test.go` AC-9 to AC-12, `folder_test.go` AC-10 and the test of a page listed again after it was taken away: red on the code before this change. AC-12 after a checkpoint: red also when the sync forgets what it stored before the checkpoint. `cli-knowledge-sync.test.ts` AC-10: the command already printed the right value, so it was turned red by printing another count in that place.
 
 ### Edits to earlier suites
 
 - `runtime/internal/engine/control/control_test.go` `TestFR36AReleaseOrCancelReachesTheNamedHeldRunsOrEveryOne`: title kept. It expected 1 run for a cancel whose save failed and now expects 0, as the record counts only runs that moved (issue 183).
 - The stand-ins for the engine in `control_test.go`, `pinning_test.go` and `pinwire_test.go` now also say whether a run moved (issue 183).
+- `runtime/internal/knowledge/connection_source_test.go` `TestAC10ADocumentDeletedBetweenSyncsIsGoneAndAnUnlistedOneStays`: title kept. It asked for a count that is not 0 and now asks for exactly 1 (issue 184).
