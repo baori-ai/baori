@@ -284,8 +284,8 @@ const CHANGED_TESTS: readonly (readonly [string, string, number])[] = [
   ['egret-chain-e2e.test.ts', 'AC-38: through main() the hook blocks', 196],
   ['checks-shards.test.ts', 'expected 10 slices of tooling and 2 of the view', 122],
   ['workflow-guard.test.ts', 'AC-63: the release gate runs as parallel slices', 122],
-  ['lead-list.test.ts', 'AC-156: the lead list compiles to a tidy step and one loop', 197],
-  ['lead-list-play.test.ts', 'AC-156: the loop example builds and runs on fakes', 197],
+  ['examples/lead-follow-up', 'AC-156: the lead list compiles to a tidy step and one loop', 197],
+  ['examples/lead-follow-up', 'AC-156: the loop example builds and runs on fakes', 197],
 ]
 
 void test('AC-137: the log names each earlier test that now expects something else, with its old title and the issue that is the reason', () => {

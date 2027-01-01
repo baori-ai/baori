@@ -5408,12 +5408,12 @@ Status: accepted. The three packets of this change are D-01MB39QWYA3KJ3TDJ1QBTNC
   - _Ease of use:_ it is found at the first build.
   - _Security, us and customers:_ real customer data is found before it is pushed again.
 - The loop agent is a second agent of the lead follow-up example.
-  - **Replaced on 1 January 2027** (issue 197): the loop is in the Nightly report agent of Acme Shop.
   - _Scalability:_ no new project to keep.
   - _Maintenance:_ no workspace, lock entry or image.
   - _Cost, us and customers:_ none.
   - _Ease of use:_ it stands beside a flow people know.
   - _Security, us and customers:_ each result is kept under the lead's id, never the address.
+  - **Replaced on 1 January 2027** (issue 197): the loop is in the Nightly report agent of Acme Shop.
 
 ### Earlier suites
 
@@ -5999,7 +5999,7 @@ Each line names the issue, the test and the one change that turned it red on 1 J
 - `packages/baori/test/egret-chain-e2e.test.ts` "AC-38: through main() the hook blocks, ...": title kept. Its hook leaves its mark in a folder of the test, and the real case is saved with that mark and an open switch, as the command line saves none (issue 196).
 - `packages/mcp/test/tools-i10.test.ts` "AC-91 (PI-22): each command tool says what its CLI command prints in the same project": title kept. The `case_save` row saves a made-up copy, as the tool and the command now differ for a real case (issue 196).
 - `runtime/cmd/guard/sync_restart_test.go`: its helper that stops a guard part way through a sync now takes a knowledge store of the test's own. `runtime/cmd/guard/syncs_test.go` and `runtime/internal/models/local/client_test.go`: a folder, a path and a model name of the tests became constants. Titles and checks kept (issues 189 and 188).
-- `test/mcp-follow-ups-docs.test.ts` "AC-36: ai-first.md keeps every line it had at the merge base with main in order and gains one Ruled 29 November 2026 block in I11": title kept. The words of three lines that allowed another folder name are read with the words that took their place, as the owner ruled; every other word of those lines is still held (issue 198).
+- `test/mcp-follow-ups-docs.test.ts` "AC-36: ai-first.md keeps every line it had at the merge base with main in order and gains one Ruled 29 November 2026 block in I11": title kept. The words of three lines that allowed another folder name are read with the words that took their place, as the owner ruled; every other word of those lines is still held, and the blanks that fill a table cell are not counted (issue 198).
 - `test/l7-branch-acceptance.test.ts` "AC-53: every earlier test this change edits keeps all its titles, and each edit is logged": title kept. It knows this change, the 13 old titles that are gone or renamed above, and the new folder of `entries.test.ts` (whole change).
 - `packages/view/test/page-story-step-box.test.ts` and `page-story-step-box-firefox.test.ts`, AC-28: titles kept and what they check kept. Their shared body in `packages/view/test/story/step-box-support.ts` now takes the story, its plan and its check, so that the AC-127 tests walk the same pictures (issue 180).
 - `runtime/internal/server/run_list_test.go` `TestAC1001AKnowledgeSyncRunIsFoundByItsAgentNameAndStillOnlyByWhoMaySeeIt`: title kept. It ran once, on the store that BAORI_TEST_STORE chose, and now runs as two named cases, on the memory store and on the embedded SQL store. `storetest.go` can open a named store for it, and the sites of `server_test.go` and `entries_reload_test.go` take a store (issue 187).
