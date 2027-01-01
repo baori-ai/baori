@@ -100,6 +100,10 @@ Change 01M9A721SEN6ABMQN9MXP6G845 (8 December 2026): before launch (`PRE_LAUNCH`
 
 Change 01M99A06WQKJFJACHJSSXE0XX1 (8 December 2026, swappable cryptography): the contract holds the crypto suite (`crypto/`), the vendor list, the crypto report schema, the sealed-value format and the conformance vectors for signed requests that carry the suite version and key id. See [the crypto suite](../features/crypto-suite/technical.md).
 
+## The proof in a case file (change 01MB879AMNYRFANMV0HW81BQHZ, 1 January 2027)
+
+`case.json` has an optional `proof` block: `kind` (`scrub_hook_mark`), `hook_read_at` and `host` (`claude` or `codex`). Baori writes it when it saves a real case and never takes it from the file. It holds no session id and is outside the case digest and the fingerprint. A made-up copy has none, and an older case without it stays valid. The version stays 1.0.0, with new sha256 rows in `schema-versions.json`.
+
 ## Egret asks build list (change 01M9BD4ZR4N0XEXZV89D5YHNS5, 8 December 2026)
 
 Versions stay 1.0.0 (ruling D-01M9BEBR5MPW2V5BG20ED8WK0J); only the sha256 rows changed. `protocol/observed-state.json` gains optional `trust_policy.expires_at`, `refused_releases`, `approvals` (role codes only, no person), `audit_confirmation`, `asleep_at` and `settings_schema_version`; `protocol/sync-call.json` report takes the same fields by `$ref`; `protocol/sync-reply.json` gains the optional `audit` batch (`egret.audit.batch.v1`, ULIDs in either case per D-01M9BEDJ7TNQAH1BNDHSN0BYWY). `location-upload.json` adds `location-role-missing` and `location-role-refused` to create and attach, and `action-off-list` and `retry-next-sync` to deploy; `examples/location-upload/refusals.json` holds one example per route code. Readers and the Go schema copies are regenerated. New conformance samples: `observed-state-egret-asks.json`, `sync-reply-audit.json` and a fail sample for an approval naming a person.

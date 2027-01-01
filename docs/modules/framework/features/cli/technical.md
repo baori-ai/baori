@@ -110,3 +110,10 @@ One lookup in `src/cli/program/` serves every command that needs a program: the 
 Before each start the file is hashed and compared with `runtime-digests.json`, which the release writes into the published `baori`. The check finds a changed, cut or mixed-version file. It does not protect against a taken-over npm account or CI, nor against someone who can already write to `node_modules`.
 
 `node scripts/clean-machine/container.mjs` and `node scripts/clean-machine/host.mjs` prove all this on the packed release: they install it as a new person does, with no Go, and walk it to a finished run on fakes.
+
+## The app guard and the proof of a real case
+
+- **Where the settings are.** `src/create/settings-home.ts` decides where `baori create` puts the host settings: inside `agents/` in an existing repository, else at the top. `src/sandbox/app-home.ts` finds that folder again for the session check `baori sandbox:check` and the app guard. `create` in a folder inside a Baori project is refused (`create_inside_project`).
+- **The app guard.** `baori hook:app-guard <host>` (`src/cli/hook/guard/`) is a `PreToolUse` hook of the Baori plugin. It reads the call the host is about to run and refuses it only in a session opened outside an app that holds its own settings. A call it cannot read there is refused too.
+- **The mark.** `baori hook:scrub` renews the mark of the session (`src/case/session-marks.ts`) after its decision, also for a message it stopped. The home folder comes from the user record of the system and not from `HOME`.
+- **The proof.** The MCP server passes on the name the client gave when it connected and the session id in the call's `_meta`, and takes neither from the arguments. `proofOf` (`src/case/host-proof.ts`) checks the host, its switch in `src/case/hosts.ts`, the session id and the mark, in that order. What people see is in [api.md](api.md).

@@ -86,6 +86,8 @@ A connection is green when its driver is known, every key it reads without a fal
 
 - It exits 1 when a connection an agent grants is grey, and 0 otherwise. `--fakes` only reports, and exits 0.
 - `--json` prints one object: `{ doctor: 1, mode, ready, connections: [{ name, driver, state, granted, missing, fix }] }`. `doctor` is the shape's version.
+- `--url` and `--key` name a running guard and an operator key for the sign-in rows; see [the CLI](../../modules/framework/features/cli/api.md).
+- For a model on this machine whose address is not set, a `Local model:` line says how to start its server.
 - `baori dev` prints the same table after its build, for information only, as it runs on fakes.
 
 ## Moving from baori.config.ts
