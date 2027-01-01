@@ -76,7 +76,7 @@ void test('FR-34: the clock runs from the first event until the run ends, read f
   assert.equal(clockText(65_000), '01:05')
 })
 
-void test('FR-34: the step counter counts the settled steps of the plan, 12 of 16 in a recording that lacks four', () => {
+void test('AC-36 FR-34: the step counter counts the settled steps of the plan, 12 of 16 in a recording that lacks four', () => {
   const run = reduceAll(refundEvents())
   assert.deepEqual(stepCount(run, refundPlan().steps), { settled: 12, total: 16 })
   assert.deepEqual(stepCount(emptyRun, refundPlan().steps), { settled: 0, total: 16 })
