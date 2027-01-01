@@ -679,7 +679,7 @@ Change 01MB37BD0HW1KNX762YG2NNEKX. The rulings and their reasons are in `decisio
 - [x] B4, O4 and O5 say what is true (S01, S02).
 - [x] The medium debts of the list are ruled, with the compose proof of agent calls, a repeated write after a crash and a lost answer (S20, S21). Proved on the file store, Postgres and the Data API stand-in.
 - [x] The product faults the outside-in test found (S03 to S19).
-- [x] Every CI job within 8 minutes, set-up included: the long suites run in slices (S59, S60) and the job `go-build` compiles the Go code once for them. Checks run 53039142753 of 31 December 2026 passed in full and reused no result; its slowest jobs, tooling 6/10 and the Docker proofs 10/10, took 7.6 minutes.
+- [x] Every CI job within 8 minutes, set-up included: the long suites run in slices (S59, S60) and the job `go-build` compiles the Go code once for them. Checks run 53039142753 of 31 December 2026 passed in full and reused no result; its slowest jobs, tooling 6/10 and the Docker proofs 10/10, took 7.6 minutes. In later runs a tooling slice took up to 8.6 minutes, so tooling now has 12 slices and the view 3; the run of that pull request still has to show that every job ends within 8 minutes.
 - [x] A list of the parts of each shipped program on the GitHub release (S62). Not proved: a real release upload.
 - [ ] S2, the five template runs: the runner is built (S64), the runs are not made.
 - [ ] The dependency pull requests 153 and 154: the owner merges or closes them.

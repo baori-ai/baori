@@ -23,7 +23,7 @@ A knowledge set is the one name an agent searches: `.search(Policies).for(questi
 
 ## Phase C changes
 
-Each `knowledge:sync` is recorded as a run with its own budget line, and the report prints its run id. The sync reads a source page by page, one item per document, checkpoints its documents and resumes from its bookmark after a restart. It reports a document as deleted only when the set held it or this sync listed it. A run another part of the guard owns is handed to it when found running. A set can be asked at its sources from the knowledge step, reading only what matched (declared on the Drive and Notion packages).
+Each `knowledge:sync` is recorded as a run with its own budget line, and the report prints its run id. The sync reads a source page by page, one item per document, checkpoints its documents and resumes from its bookmark after a restart when it wrote to a store that keeps its documents, on a guard with that same store. It counts a document as deleted once, and only when the set held it before the sync. What a guard on fakes, a live guard and a sync of an older Baori do is in [the sync](../features/sync/api.md). A run another part of the guard owns is handed to it when found running. A set can be asked at its sources from the knowledge step, reading only what matched (declared on the Drive and Notion packages).
 
 ## Where a set's learned entries live (change 01M804BX743JSRJZK9P7MTRT0E)
 
