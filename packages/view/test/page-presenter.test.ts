@@ -101,6 +101,7 @@ const tabCycle = async (page: Page): Promise<readonly string[]> => {
   throw new Error(`Tab never came round: ${reached.join(', ')}`)
 }
 
+// @obligation AC-126
 for (const width of [1440, 1024]) {
   void test(`AC-5: presenter mode takes the sidebar away and Tab stays in the player (${String(width)})`, async () => {
     const { page, done } = await openReplay()
@@ -131,6 +132,41 @@ for (const width of [1440, 1024]) {
       await page.locator('[data-sidebar]').waitFor()
       assert.equal(await presenting(page), 0)
       await captionIs(page, story.beats[1]?.caption ?? '')
+    } finally {
+      await done()
+    }
+  })
+}
+
+const WINDOWS = [
+  { shape: 'usual', width: 1440, height: 900 },
+  { shape: 'smaller', width: 1024, height: 900 },
+  { shape: 'wide and low', width: 1600, height: 480 },
+  { shape: 'tall and narrow', width: 600, height: 1200 },
+]
+
+/** How far a stage is past each edge of its window, in pixels; below zero is inside. */
+const pastTheWindow = (page: Page) =>
+  page.getByRole('main').evaluate((main) => {
+    const { left, top, right, bottom, width, height } = main.getBoundingClientRect()
+    const past = [-left, -top, right - innerWidth, bottom - innerHeight]
+    return { past, sized: width > 0 && height > 0 }
+  })
+
+for (const { shape, width, height } of WINDOWS) {
+  void test(`AC-125: in a ${shape} window presenter mode shows the whole stage (${String(width)} x ${String(height)})`, async () => {
+    const { page, done } = await openReplay()
+    try {
+      await page.setViewportSize({ width, height })
+      await page.keyboard.press('f')
+      assert.equal(await presenting(page), 1)
+      const { past, sized } = await pastTheWindow(page)
+      assert.ok(sized, 'the stage has a size')
+      assert.deepEqual(
+        past.filter((by) => by > 1),
+        [],
+        `left, top, right, bottom: ${past.join(', ')}`,
+      )
     } finally {
       await done()
     }
