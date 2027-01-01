@@ -3,7 +3,7 @@ import type { Step } from '@baori/contract'
 import type { Box, Shape } from './compose.js'
 import { grouped, joined } from './plan-steps.js'
 import type { Point, PlacedNode } from './layout.js'
-import { SIZES } from './sizes.js'
+import { sizeOf } from './sizes.js'
 
 type NodeKind = 'entry' | 'step' | 'lanes' | 'frame' | 'tool' | 'channel' | 'output'
 type EdgeKind = 'flow' | 'tool' | 'notify'
@@ -51,10 +51,10 @@ export interface PlanGraph {
 export const ENTRY = 'entry'
 export const OUTPUT = 'output'
 
-const sizeOf = (step: Step): { width: number; height: number } => {
-  if (step.kind === 'approval') return SIZES.approval
-  if (step.kind === 'gate') return SIZES.gate
-  return step.kind === 'wait' || step.kind === 'waitFor' ? SIZES.small : SIZES.step
+/** How a plan is drawn: the small agents that stand open, and the room a step's box gets on top of its own size. */
+export interface Drawing {
+  readonly expanded: ReadonlySet<string>
+  readonly room?: ((step: Step) => number) | undefined
 }
 
 const innerOf = (
@@ -64,16 +64,16 @@ const innerOf = (
 ): readonly Step[] | undefined =>
   step.kind === 'agent' && expanded.has(path) ? step.plan.steps : undefined
 
-export const shapeOf = (step: Step, prefix: string, expanded: ReadonlySet<string>): Shape => {
+export const shapeOf = (step: Step, prefix: string, drawing: Drawing): Shape => {
   const path = joined(prefix, step.id)
   const lanes = grouped(step)
-  const frame = innerOf(step, expanded, path)
+  const frame = innerOf(step, drawing.expanded, path)
   if (frame !== undefined) {
     return {
       kind: 'chain',
       id: path,
       framed: true,
-      children: frame.map((inner) => shapeOf(inner, path, expanded)),
+      children: frame.map((inner) => shapeOf(inner, path, drawing)),
     }
   }
   if (lanes !== undefined) {
@@ -81,10 +81,11 @@ export const shapeOf = (step: Step, prefix: string, expanded: ReadonlySet<string
       kind: step.kind === 'parallel' || step.kind === 'each' ? 'lanes' : 'chain',
       id: path,
       framed: true,
-      children: lanes.map((inner) => shapeOf(inner, path, expanded)),
+      children: lanes.map((inner) => shapeOf(inner, path, drawing)),
     }
   }
-  return { kind: 'leaf', id: path, ...sizeOf(step) }
+  const { width, height } = sizeOf(step)
+  return { kind: 'leaf', id: path, width, height: height + (drawing.room?.(step) ?? 0) }
 }
 
 export interface Known {

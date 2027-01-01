@@ -11,14 +11,15 @@ import {
   place,
   shapeOf,
   walkKnown,
+  type Drawing,
   type GraphEdge,
   type GraphNode,
   type Known,
   type PlanGraph,
 } from './plan-graph.js'
 
-const composedChain = (plan: Plan, expanded: ReadonlySet<string>): Box => {
-  const steps = plan.steps.map((step) => shapeOf(step, '', expanded))
+const composedChain = (plan: Plan, drawing: Drawing): Box => {
+  const steps = plan.steps.map((step) => shapeOf(step, '', drawing))
   const entry = { kind: 'leaf', id: ENTRY, ...SIZES.entry } as const
   return absolute(composeShape({ kind: 'chain', id: 'chain', children: [entry, ...steps] }))
 }
@@ -64,10 +65,14 @@ const columnTop = (chain: Box, rows: readonly EndRow[]): number => {
 }
 
 /** Our own pass: the chain from dagre, then the right edge column under it, then the output past it. */
-export function planGraph(plan: Plan, expanded: ReadonlySet<string> = new Set()): PlanGraph {
+export function planGraph(
+  plan: Plan,
+  expanded: ReadonlySet<string> = new Set(),
+  room?: Drawing['room'],
+): PlanGraph {
   const seen = new Map<string, Known>()
   walkKnown(plan.steps, { expanded, seen })
-  const chain = composedChain(plan, expanded)
+  const chain = composedChain(plan, { expanded, room })
   const boxes = allBoxes(chain).filter((box) => box !== chain)
   const nodes = boxes.map((box): GraphNode => {
     const node = place(box, seen)

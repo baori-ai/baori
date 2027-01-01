@@ -9,6 +9,7 @@ import { sentencesOf, type Sentences } from '../diagram/explain.js'
 import { agentPaths } from '../diagram/journey/journey-graph.js'
 import type { Spot } from '../diagram/journey/spot.js'
 import type { PlanGraph } from '../diagram/plan-graph.js'
+import { fallbackRoom } from '../diagram/journey/fallback-room.js'
 import { planGraph } from '../diagram/plan-picture.js'
 import type { DraftView } from '../state/draft/draft-status.js'
 import { drawnPlan, reduceView, type ViewAction } from '../state/reduce-view.js'
@@ -100,8 +101,9 @@ const useGraph = (
     [open, story, plan],
   )
   return useMemo(
-    () => (plan === undefined ? undefined : planGraph(plan, expanded)),
-    [plan, expanded],
+    () =>
+      plan === undefined ? undefined : planGraph(plan, expanded, story ? fallbackRoom : undefined),
+    [plan, expanded, story],
   )
 }
 
