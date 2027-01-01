@@ -38,13 +38,13 @@ export const runsFor = async (page: Page, step: number): Promise<void> => {
   await page.clock.runFor(step)
 }
 
+/** The count decides after the short wait, so a closed page or a broken selector still fails at once. */
 const lands = (part: Locator): Promise<boolean> =>
-  part
-    .first()
-    .waitFor({ state: 'attached', timeout: LANDING_MS })
+  expect(part)
+    .not.toHaveCount(0, { timeout: LANDING_MS })
     .then(
       () => true,
-      () => false,
+      async () => (await part.count()) > 0,
     )
 
 interface Going {
