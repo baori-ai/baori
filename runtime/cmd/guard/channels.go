@@ -18,6 +18,7 @@ import (
 	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
 	"github.com/baori-ai/baori/runtime/internal/approvers"
+	"github.com/baori-ai/baori/runtime/internal/callers/console"
 	"github.com/baori-ai/baori/runtime/internal/channels"
 	"github.com/baori-ai/baori/runtime/internal/channels/slack"
 	"github.com/baori-ai/baori/runtime/internal/channels/teams"
@@ -318,4 +319,12 @@ func refuseOpenRemote(s serving, routes *entries.Source) error {
 			"since a proxy on this machine makes outside callers look local; remove .public() and build again")
 	}
 	return nil
+}
+
+// paneOriginOf is Egret's product origin the console sign-in names, or none when the console is not configured.
+func paneOriginOf(signedIn *console.Service) string {
+	if signedIn == nil {
+		return ""
+	}
+	return signedIn.PaneOrigin()
 }

@@ -1,5 +1,5 @@
-import { appGuard, type GuardSettings } from '../src/cli/hook/guard/app-guard-hook.js'
-import type { Repo } from './create/repo-kinds.js'
+import { appGuard, type GuardSettings } from '../../src/cli/hook/guard/app-guard-hook.js'
+import type { Repo } from '../create/repo-kinds.js'
 
 /** The id of the saved case the tests use, made up. */
 export const savedCase = 'C-01M89HTRXP29V1Q0SWGP814FR5'

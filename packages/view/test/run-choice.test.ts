@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import type { RailRow } from '../src/state/run-rows.js'
 import { startedAt } from '../src/state/search/run-times.js'
 import { runChoiceWords, shortRunId } from '../src/state/shell/run-choice.js'
-import { inZone } from './zone-support.js'
+import { inZone } from './support/zone-support.js'
 
 const row = (more: Partial<RailRow> = {}): RailRow => ({
   id: 'run_01JX8Z4K2M7QABCDEF',

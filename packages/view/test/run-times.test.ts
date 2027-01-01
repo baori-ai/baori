@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { fromOf, startedAt, timeShown } from '../src/state/search/run-times.js'
-import { inZone } from './zone-support.js'
+import { inZone } from './support/zone-support.js'
 
 void test('AC-21: a start reads in the zone of the viewer, with the zone named, hours from 00 to 23', () => {
   inZone('Europe/Amsterdam', () => {

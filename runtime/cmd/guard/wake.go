@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
 	"github.com/baori-ai/baori/runtime/cmd/guard/compiled"
 	"github.com/baori-ai/baori/runtime/cmd/guard/deliverywire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/serveflags"
@@ -308,4 +309,12 @@ func checkWakes(options serveOptions) error {
 		return errors.New("guard serve: --dev is for baori dev on this machine, never with --allow-remote or --wakes")
 	}
 	return nil
+}
+
+// clockNow is the time the guard reads: its clock, or the guard's own when none is set.
+func (s serving) clockNow() func() time.Time {
+	if s.clock != nil {
+		return s.clock.Now
+	}
+	return guardclock.Guard().Now
 }

@@ -3,8 +3,8 @@
  * kept by hand: a program or an option that is not in it passes, and a miss leaves no record.
  */
 import { findSearch } from './find-search.js'
-import { ignoreGlob, takesIn } from './ignore-glob.js'
-import { parsed, type Program, programOf } from './programs.js'
+import { ignoreGlob, takesIn } from '../ignore-glob.js'
+import { parsed, type Program, programOf } from '../programs.js'
 import {
   gitGrep,
   has,
@@ -17,7 +17,7 @@ import {
   valuesOf,
   written,
 } from './search-parts.js'
-import type { SimpleCommand } from './simple-command.js'
+import type { SimpleCommand } from '../simple-command.js'
 
 const grepValued = set(
   `${valuedByAll} d D directories devices label include exclude exclude-dir exclude-from binary-files`,

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { ignoreGlob, takesIn } from '../src/cli/hook/guard/ignore-glob.js'
-import { called, ran, refusalOf, savedCase, withCase } from './app-guard-support.js'
+import { called, ran, refusalOf, savedCase, withCase } from './app-guard/app-guard-support.js'
 import { existingRepo, type Repo, withRepo } from './create/repo-kinds.js'
 
 const said = (repo: Repo, safe: string): string =>

@@ -7,7 +7,7 @@ import { topOf } from '../../../sandbox/app-home.js'
 import { ignoreGlob } from './ignore-glob.js'
 import { everyCommand, programOf } from './programs.js'
 import { placeOf, type Reach, type Reached } from './reach.js'
-import { searchOf } from './searches.js'
+import { searchOf } from './search/searches.js'
 import { UNKNOWN } from './shell-words.js'
 import type { SimpleCommand } from './simple-command.js'
 

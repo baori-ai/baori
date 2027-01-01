@@ -5,7 +5,7 @@ import { takesIn } from './ignore-glob.js'
 import { foldersAt, namedIn } from './named.js'
 import type { Reach } from './reach.js'
 import { closed, readsCases, typed } from './refusals.js'
-import { searchOf } from './searches.js'
+import { searchOf } from './search/searches.js'
 import type { SimpleCommand } from './simple-command.js'
 import type { Asked } from './tool-call.js'
 

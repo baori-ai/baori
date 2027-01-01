@@ -1,5 +1,5 @@
 /** What the readers of a search command share: its options, its paths and the same search by git. */
-import type { Option, Parsed } from './programs.js'
+import type { Option, Parsed } from '../programs.js'
 
 /** One search: the words that name files or folders, and, when it reads files git ignores, how. */
 export interface Search {

@@ -21,7 +21,7 @@ import { startedAt } from '../src/state/search/run-times.js'
 import { stepSquares } from '../src/state/search/step-squares.js'
 import { made, refundEvents, stepRef } from './events-support.js'
 import { plan } from './page-support.js'
-import { inZone } from './zone-support.js'
+import { inZone } from './support/zone-support.js'
 
 const row = (id: string, created: string, more: Partial<HistoryRow> = {}): HistoryRow => ({
   id,

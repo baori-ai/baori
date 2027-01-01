@@ -1,6 +1,6 @@
 /** find and fd: they only list names, unless something then reads or changes the files they found. */
-import { ignoreGlob } from './ignore-glob.js'
-import { parsed, type Program } from './programs.js'
+import { ignoreGlob } from '../ignore-glob.js'
+import { parsed, type Program } from '../programs.js'
 import { gitFiles, has, type Search, set, startsOf } from './search-parts.js'
 
 const fdValued = set('e E d t c j S extension exclude max-depth min-depth type color threads size')

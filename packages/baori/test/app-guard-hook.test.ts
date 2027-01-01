@@ -7,7 +7,7 @@ import { test } from 'node:test'
 
 import { TOOLS_READING_IGNORED } from '../src/cli/hook/guard/app-guard-hook.js'
 import { main } from '../src/cli/main.js'
-import { called, ran, refusalOf, savedCase, withCase } from './app-guard-support.js'
+import { called, ran, refusalOf, savedCase, withCase } from './app-guard/app-guard-support.js'
 import { keep } from './cli-support.js'
 import { existingRepo, newProject, olderProject, type Repo, withRepo } from './create/repo-kinds.js'
 

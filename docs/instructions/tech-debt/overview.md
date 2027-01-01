@@ -172,7 +172,7 @@ Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 163 open,
 | -------- | ---- |
 | high     | 2    |
 | medium   | 27   |
-| low      | 135  |
+| low      | 134  |
 
 ## Re-rated as features
 
