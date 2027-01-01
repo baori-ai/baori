@@ -5778,6 +5778,14 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
 
 Status: being built. The owner answered eleven decisions on 1 January 2027; the packets are `.paqad/decisions/resolved/D-01MB897*.json`.
 
+### The loop example is the Nightly report (issue 197, D-01MB8974TNTZ6BRB55S6GBQ5VA)
+
+This replaces two earlier rulings: "no loop agent in the examples" (P3-14 of 4 December 2026) and "The loop agent is a second agent of the lead follow-up example" (change 155), which was not what the owner had ruled.
+
+- Commit `79c73425`: the Nightly report of Acme Shop goes through the five orders with a keyed loop. Its compile test (`entries.test.ts` AC-27) and its play test (`nightly-report-scale.test.ts` AC-28) pass there, with `lead-list` still in place.
+- A later commit removes `lead-list`, its steps, its schema and its tests, so at no commit is a keyed loop without a test that plays it.
+- There are still five example projects. The answered decision packet and this log are the only records that name `lead-list`.
+
 ### Tests seen to fail without their fix
 
 Each line names the issue, the test and the one change that turned it red on 1 January 2027, on the builder's machine. The change was put back after each try.
@@ -5787,6 +5795,7 @@ Each line names the issue, the test and the one change that turned it red on 1 J
 - **189.** `sync_restart_test.go` and `left_test.go` AC-14: red with checkpoints kept on fakes. AC-16 and AC-17: red with any checkpoint trusted, and, for the document that waits for its vectors, with a waiting document written again. AC-19 on the guard: red with every sync started over. AC-139 and AC-142: red with the old sync resumed as if it were known. AC-140 and AC-141: red with a fakes guard that takes a live sync, and with a log line for every sweep. The sweep that finds a sync this process is at work on: red without that check. `docker-pass-doctor.test.ts` AC-13 and AC-203: red on the code before this change. `owner-rulings-docs.test.ts` AC-20: red on the page before this change.
 - **174.** `run-times.test.ts` AC-21 and AC-22 and `run-choice.test.ts` AC-25: red with the time and the days taken in UTC; AC-22 over a clock change also red with days counted as 24 hours. AC-143 there: red when a start that is no choice reads as Any time. `page-run-facts.test.ts` AC-23, AC-24 (three widths) and AC-143 (four starts), and `run-search.test.ts` AC-24: red on the page and the styles before this change, with the bundle built from them.
 - **197, the loop.** `entries.test.ts` AC-27 and AC-29, `nightly-report-scale.test.ts` AC-28, AC-29 and AC-31, and `page-nightly-loop.test.ts` AC-30: red on the one-step agent of before. AC-28 and AC-27: red also with one order taken off the list, while the count is still 0. AC-29: red with a step that asks for another status. AC-31: red without the scale file. `front-door.test.ts` AC-32: red on the two pages before this change.
+- **197, the removal.** `front-door.test.ts` AC-33: red with the line of the changelog that named the agent.
 
 ### Edits to earlier suites
 
@@ -5802,3 +5811,4 @@ Each line names the issue, the test and the one change that turned it red on 1 J
 - `packages/view/test/page-run-history.test.ts` "AC-18: agent, status chip and time reach the guard run search as encoded query values": title kept. It took any midnight in UTC and now expects the exact midnight of a viewer in Amsterdam (issue 174).
 - `examples/acme-shop/agents/tests/support/entries.test.ts` "AC-11: order-status reads the order and nightly-report has one code step" is now "AC-11: order-status reads the order"; the plan of the report moved to two AC-27 tests, as the one step became a list step and a loop. "AC-11: the nightly report counts on fakes with no network" keeps its title and its count of 0, and now goes through the two steps and the report's own output (issue 197).
 - `test/front-door.test.ts`: its helpers moved to `test/tooling/front-door.ts`, as the file had reached its limit of lines. No test of it changed (issue 197).
+- `examples/lead-follow-up/agents/tests/sales/lead-list.test.ts` and `test/lead-list-play.test.ts` are gone with the agent they tested. `entries.test.ts` AC-27 and `nightly-report-scale.test.ts` AC-28 hold the same for the loop of the Nightly report: the keyed loop compiles, and one step finishes for each item on a real guard (issue 197).

@@ -1,7 +1,7 @@
 // Keeps the repository's front door true (issue 155 part B): the readme, the contributor guide, the security policy,
 // the changelog, the code owners, the issue forms and the pull request template. It reads files only.
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
@@ -306,4 +306,22 @@ void test('AC-32: the Acme Shop readme and its module page say what the loop doe
     assert.match(text, /npx baori test --scale/u, file)
     assert.match(text, /in the middle of a batch.* may read `skipped`.* with five items/u, file)
   }
+})
+
+// @obligation AC-33
+void test('AC-33: the same five examples ship, and the loop agent that left the lead follow-up is named only in the log of decisions', async () => {
+  assert.deepEqual([...(await shipped())].sort(), [
+    'acme-shop',
+    'ask-the-handbook',
+    'lead-follow-up',
+    'meeting-follow-up',
+    'support-triage',
+  ])
+  const gone = 'lead-?list|sort-?lead|tidy-?list|sorted-?leads|listed-?lead'
+  const records = [':!docs/decisions-during-build.md', ':!.paqad', ':!test/front-door.test.ts']
+  const named = spawnSync('git', ['grep', '-liE', gone, '--', '.', ...records], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+  assert.equal(named.stdout, '')
 })

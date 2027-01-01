@@ -169,7 +169,6 @@
       "test/launch-seams-go-acceptance.test.ts": 5,
       "test/lead-follow-up-acceptance.test.ts": 25,
       "test/lead-follow-up-play.test.ts": 71,
-      "test/lead-list-play.test.ts": 11,
       "test/learning-hooks-acceptance.test.ts": 24,
       "test/licence-clock-go-proof.test.ts": 6,
       "test/licence-feed-go-proof.test.ts": 5,
