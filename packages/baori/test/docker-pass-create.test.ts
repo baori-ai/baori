@@ -140,7 +140,7 @@ void test('AC-103: a create stopped before agents/ finishes on the rerun, and a 
   }
 })
 
-void test('AC-104: in a git repository .paqad/ and the host settings sit at the top level once, however many apps', async () => {
+void test('AC-104: a second app in a new git repository leaves .paqad/ and the settings at the top as they are and takes its own settings in its agents/', async () => {
   const dir = scratch()
   try {
     gitRepo(dir.root)
@@ -152,6 +152,8 @@ void test('AC-104: in a git repository .paqad/ and the host settings sit at the 
     for (const folder of ['.paqad', '.claude', '.codex'])
       assert.equal(existsSync(join(sub, folder)), false, folder)
     assert.ok(made.written.every((path) => path.startsWith('agents/')))
+    for (const file of ['.claude/settings.json', '.codex/config.toml'])
+      assert.ok(existsSync(join(sub, 'agents', file)), file)
     for (const [path, text] of Object.entries(before))
       assert.equal(readFileSync(join(dir.root, path), 'utf8'), text, path)
     assert.match(readFileSync(join(dir.root, '.claude', 'settings.json'), 'utf8'), /git push/)
@@ -160,14 +162,15 @@ void test('AC-104: in a git repository .paqad/ and the host settings sit at the 
   }
 })
 
-void test('AC-104: the first app in a subfolder of a repository puts .paqad/ and the settings at the top level', async () => {
+void test('AC-104: the first app in a subfolder of a repository puts .paqad/ at the top level and the settings in its agents/', async () => {
   const dir = scratch()
   try {
     gitRepo(dir.root)
     const sub = join(dir.root, 'services', 'billing')
     await createProject(sub, second as never, seams())
     assert.ok(existsSync(join(dir.root, '.paqad', 'configs', 'bundle.yaml')))
-    assert.ok(existsSync(join(dir.root, '.claude', 'settings.json')))
+    assert.equal(existsSync(join(dir.root, '.claude')), false)
+    assert.ok(existsSync(join(sub, 'agents', '.claude', 'settings.json')))
     assert.equal(existsSync(join(sub, '.paqad')), false)
     assert.equal(existsSync(join(sub, '.claude')), false)
   } finally {

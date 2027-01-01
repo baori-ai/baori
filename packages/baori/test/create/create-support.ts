@@ -24,6 +24,32 @@ export const draft = {
   connections: [{ name: 'shop', driver: '@baori/connector-shopify' }],
 }
 
+/** Every file create writes for that draft in a new project. */
+export const listed = [
+  '.claude/settings.json',
+  '.codex/config.toml',
+  '.paqad/configs/bundle.yaml',
+  '.paqad/configs/models.yaml',
+  '.paqad/configs/paqad.yaml',
+  '.paqad/project-profile.yaml',
+  'agents/.baori/draft.json',
+  'agents/.baori/step-tests.json',
+  'agents/.gitattributes',
+  'agents/.gitignore',
+  'agents/AGENTS.md',
+  'agents/CLAUDE.md',
+  'agents/app/refund-helper/agents/refund-helper/RefundHelper.ts',
+  'agents/app/refund-helper/agents/refund-helper/agent.yaml',
+  'agents/app/refund-helper/steps/Approve.ts',
+  'agents/app/refund-helper/steps/FindOrder.ts',
+  'agents/app/refund-helper/steps/ReadRequest.ts',
+  'agents/baori.config.ts',
+  'agents/config/connections.ts',
+  'agents/entries/agents.ts',
+  'agents/package.json',
+  'agents/tsconfig.json',
+]
+
 /** A scratch folder in the OS temp folder, removed by drop. */
 export function scratch(prefix = 'baori-create-'): { root: string; drop: () => void } {
   const root = mkdtempSync(join(tmpdir(), prefix))

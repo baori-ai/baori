@@ -9,11 +9,12 @@ import { agentsExists, conflicts, projectExists } from './errors.js'
 import { moveInto, type Rename } from './move.js'
 import { bundleFile } from './bundle-file.js'
 import { type HookResult, gitTopOf, installPreCommit, paqadFiles } from './checker-files.js'
+import { inExistingRepository } from './settings-home.js'
 
 /** What baori create wrote: the app folder, every file relative to the folder it ran in, and the step count. */
 export interface Created {
   readonly app: string
-  /** The folder holding the host settings and .paqad/: the git top level when there is one, else the folder create ran in. */
+  /** The folder holding .paqad/: the git top level when there is one, else the folder create ran in. */
   readonly root: string
   readonly written: readonly string[]
   readonly steps: number
@@ -21,6 +22,8 @@ export interface Created {
   readonly bundleOnly?: true
   /** True when the project already had the bundle file, so create changed nothing. */
   readonly unchanged?: true
+  /** True when the host settings are in the app folder, so that is the folder to open; else they are in root. */
+  readonly settingsInApp?: true
   /** What happened to the pre-commit hook that keeps saved cases out of git. */
   readonly hook?: HookResult
 }
@@ -103,20 +106,27 @@ function settle(placed: readonly Placed[], target: string): string[] {
   return kept
 }
 
-/** Where every written file goes and waits: the app under the target, Paqad's files and the settings under the root. */
+/** Where every written file goes and waits: the app under the target, Paqad's files under the root, the settings in theirs. */
 function placedFiles(all: {
   appList: readonly CreatedFile[]
   rootList: readonly CreatedFile[]
+  /** The settings files, and whether they go inside the app folder. */
   written: readonly string[]
+  inApp: boolean
   target: string
   root: string
   out: string
   rootOut: string
 }): Placed[] {
   const { target, root } = all
-  const rootPaths = [...all.rootList.map((file) => file.path), ...all.written]
+  const paqad = all.rootList.map((file) => file.path)
+  const appPaths = [
+    ...all.appList.map((file) => file.path),
+    ...(all.inApp ? all.written.map((path) => `${APP_FOLDER}/${path}`) : []),
+  ]
+  const rootPaths = all.inApp ? paqad : [...paqad, ...all.written]
   return [
-    ...all.appList.map((file) => ({ goesTo: target, waits: all.out, shown: file.path })),
+    ...appPaths.map((path) => ({ goesTo: target, waits: all.out, shown: path })),
     ...rootPaths.map((path) => ({
       goesTo: root,
       waits: all.rootOut,
@@ -126,9 +136,9 @@ function placedFiles(all: {
 }
 
 /**
- * Writes a new project from a checked draft description (I5, AF-D165): the app under agents/, Paqad's files
- * and the host sandbox settings at the git top level (the folder itself outside git), and the pre-commit hook
- * that keeps saved cases out of git. Everything is written in a temp folder first and moved into place, so an
+ * Writes a new project from a checked draft description (I5, AF-D165): the app under agents/, Paqad's files at the
+ * git top level (the folder itself outside git), the host sandbox settings beside them or, in an existing repository,
+ * inside agents/ (issue 195), and the pre-commit hook that keeps saved cases out of git. Everything is written in a temp folder first and moved into place, so an
  * interrupted create leaves no half-written agents/ and never overwrites. A file already there with the same
  * bytes is skipped, so a rerun after a stop finishes; one with other bytes stops it. In a project an earlier
  * baori create made, it adds only a missing .paqad/configs/bundle.yaml and nothing else.
@@ -142,6 +152,7 @@ export async function createProject(
   if (added !== undefined && added.unchanged !== true) return added
   refuseExisting(target)
   const root = gitTopOf(target) ?? target
+  const inApp = inExistingRepository(target)
   const temp = await seams.tempDir()
   const out = join(temp, 'project')
   const rootOut = root === target ? out : join(temp, 'root')
@@ -149,9 +160,11 @@ export async function createProject(
     const appList = appFiles(draft)
     const rootList = checkerFiles(root, draft)
     writeAll(out, appList)
+    mkdirSync(rootOut, { recursive: true })
     writeAll(rootOut, rootList)
-    const { written } = await seams.sandbox.write(rootOut, ['claude-code', 'codex'])
-    const placed = placedFiles({ appList, rootList, written, target, root, out, rootOut })
+    const settingsOut = inApp ? join(out, APP_FOLDER) : rootOut
+    const { written } = await seams.sandbox.write(settingsOut, ['claude-code', 'codex'])
+    const placed = placedFiles({ appList, rootList, written, inApp, target, root, out, rootOut })
     const kept = settle(placed, target)
     mkdirSync(root, { recursive: true })
     if (rootOut !== out) moveInto(rootOut, root, seams.rename)
@@ -163,6 +176,7 @@ export async function createProject(
       written: kept.sort(),
       steps: draft.steps.length,
       hook: installPreCommit(target),
+      ...(inApp ? { settingsInApp: true as const } : {}),
     }
   } finally {
     rmSync(temp, { recursive: true, force: true })

@@ -15,32 +15,7 @@ import { createProject } from '../src/create/create.js'
 import { CreateRefusal } from '../src/create/errors.js'
 import { camelCase } from '../src/names.js'
 import { keep } from './cli-support.js'
-import { draft, draftFile, scratch, seams, tree } from './create/create-support.js'
-
-const listed = [
-  '.claude/settings.json',
-  '.codex/config.toml',
-  '.paqad/configs/bundle.yaml',
-  '.paqad/configs/models.yaml',
-  '.paqad/configs/paqad.yaml',
-  '.paqad/project-profile.yaml',
-  'agents/.baori/draft.json',
-  'agents/.baori/step-tests.json',
-  'agents/.gitattributes',
-  'agents/.gitignore',
-  'agents/AGENTS.md',
-  'agents/CLAUDE.md',
-  'agents/app/refund-helper/agents/refund-helper/RefundHelper.ts',
-  'agents/app/refund-helper/agents/refund-helper/agent.yaml',
-  'agents/app/refund-helper/steps/Approve.ts',
-  'agents/app/refund-helper/steps/FindOrder.ts',
-  'agents/app/refund-helper/steps/ReadRequest.ts',
-  'agents/baori.config.ts',
-  'agents/config/connections.ts',
-  'agents/entries/agents.ts',
-  'agents/package.json',
-  'agents/tsconfig.json',
-]
+import { draft, draftFile, listed, scratch, seams, tree } from './create/create-support.js'
 
 async function created(folder: string, at: string) {
   const io = keep(at)
