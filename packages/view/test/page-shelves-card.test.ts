@@ -155,7 +155,10 @@ const tabOnto = async (page: Page, box: Locator): Promise<void> => {
   }
 }
 
-const lastLine = (page: Page): Locator => shelves(page).getByText(LAST_LINE, { exact: true }).last()
+const lastLine = (page: Page): Locator => shelves(page).getByText(LAST_LINE, { exact: true })
+
+/** The last row of the receipt, which is its real time. */
+const lastRow = (page: Page): Locator => ending(page).locator('dt:text-is("Real time") + dd')
 
 const upperAndLower = async (page: Page, card: Locator): Promise<void> => {
   const [upper, lower] = await standApart(page, [card, shelves(page)])
@@ -179,7 +182,7 @@ for (const { name, size, make } of small) {
       assert.equal(answerPosts(guard), 1)
       await upperAndLower(page, ending(page))
       await tabOnto(page, ending(page))
-      await scrolledToEnd(page, ending(page), ending(page).locator('dd').last())
+      await scrolledToEnd(page, ending(page), lastRow(page))
     } finally {
       await done()
     }
