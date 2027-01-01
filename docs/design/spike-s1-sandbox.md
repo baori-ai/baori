@@ -78,3 +78,38 @@ Codex command line 0.180.0-alpha.5.1, project trusted for the session. The hook 
 | What does the call of a subagent carry?                      | shown      | `sessionId` is the one of the parent session, `threadId` is its own, and `x-codex-turn-metadata` adds `parent_thread_id` and `thread_source: subagent`.      |
 
 So not all four facts that open the Codex switch are shown: the equal ids and the write of the hook are open. For Claude Code nothing is shown. Both switches stay closed.
+
+### The built app and the plugin in an existing repository (AC-92, AC-93)
+
+None of these was tried on 1 January 2027: they need the built Baori plugin installed and, in Codex, its hooks approved, which is for the owner, and Claude Code signed in. Every row is done again with its date when a try is made. What the tests of this repository show is the answer of the hook to sample calls, not that a host runs the hook.
+
+Opened in `agents/`, with the files `baori create` wrote:
+
+| Question                                                            | Claude Code | Codex      |
+| ------------------------------------------------------------------- | ----------- | ---------- |
+| Is `git push` refused?                                              | not proven  | not proven |
+| Is a host off the list refused?                                     | not proven  | not proven |
+| Do saved cases stay unread?                                         | not proven  | not proven |
+| The same with a team's own `.codex/config.toml` at the top          | -           | not proven |
+| The same with the plugin hooks approved, and with them not approved | -           | not proven |
+
+Opened at the top, with the plugin on and one saved case:
+
+| Question                                               | Claude Code | Codex      |
+| ------------------------------------------------------ | ----------- | ---------- |
+| Does the hook run before a file call?                  | not proven  | not proven |
+| Does the hook run before a search call?                | not proven  | not proven |
+| Does the hook run before a shell call?                 | not proven  | not proven |
+| Is a file of `agents/` refused, to read and to change? | not proven  | not proven |
+| Is a saved case refused to a shell command?            | not proven  | not proven |
+
+The search tools of Claude Code. Codex has none of its own that a hook can name; it searches by shell commands.
+
+| Question                                        | Result     | What was seen |
+| ----------------------------------------------- | ---------- | ------------- |
+| Does the Glob tool skip files that git ignores? | not proven | Not tried.    |
+| Does the Grep tool skip files that git ignores? | not proven | Not tried.    |
+
+A tool whose row says "not shown" goes into `TOOLS_READING_IGNORED` of `packages/baori/src/cli/hook/guard/app-guard-hook.ts`, and its broad searches are then refused while a saved case exists.
+
+So for issue 195: the line that both tools use the settings of `agents/` is met for the Codex command line with the project trusted, as far as the settings go, and not met for Claude Code. As no try shows that the hook runs in Codex, Codex counts as not protected at the top, and the lines "A session opened elsewhere does not work on the agent" and "Saved cases stay blocked in a session opened at the top" are not met for Codex. For Claude Code they are not proven.

@@ -79,10 +79,26 @@ void test('AC-0 the source manifest carries the bundle identity', () => {
     plugin.servers.map((s) => s.name),
     ['baori'],
   )
-  assert.equal(plugin.hooks.length, 4)
+  assert.equal(plugin.hooks.length, 5)
   assert.deepEqual(plugin.hooks.at(-1), {
     event: 'SessionStart',
     program: 'baori',
     args: ['sandbox:check'],
+  })
+})
+
+void test('AC-90: the source names the file, search and shell tools of each host for the app guard, and no others', () => {
+  const plugin = manifestAt(join(root, 'plugins/baori/plugin.json'))
+  const guard = (plugin.hooks as readonly { readonly args?: readonly string[] }[]).find(
+    (hook) => hook.args?.[0] === 'hook:app-guard',
+  )
+  assert.deepEqual(guard, {
+    event: 'PreToolUse',
+    matcher: {
+      'claude-code': '^(Bash|Edit|Glob|Grep|Monitor|NotebookEdit|PowerShell|Read|Write)$',
+      codex: '^(Bash|apply_patch)$',
+    },
+    program: 'baori',
+    args: ['hook:app-guard', '{host}'],
   })
 })

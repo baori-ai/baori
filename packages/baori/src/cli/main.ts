@@ -37,6 +37,7 @@ import type { CaseSeams } from './test/case-mode.js'
 import type { EvalSeams } from './test/eval-mode.js'
 import { caseAddCommand, caseAddFlagsOf } from './case/case-add-command.js'
 import { captureFlagsOf, evalCaptureCommand } from './case/eval-capture-command.js'
+import { appGuardCommand } from './hook/guard/app-guard-command.js'
 import { runScrubHook } from './hook/scrub-hook-entry.js'
 import { presenceCommand, presenceFlagsOf, type PresenceHome } from './key/presence-command.js'
 import { aiFirstCommands } from './ai-first/commands.js'
@@ -134,6 +135,7 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ],
   ...aiFirstCommands(),
   ['hook:scrub', (_rest, io, seams) => runScrubHook(seams.stdin ?? process.stdin, writerOf(io))],
+  ['hook:app-guard', (rest, io, seams) => appGuardCommand(rest, io, seams.stdin ?? process.stdin)],
   ['policy:send', (rest, io) => policySendCommand(policySendFlagsOf(rest), io)],
   ['policy:remove-limits', (rest, io) => removeLimitsCommand(removeLimitsFlagsOf(rest), io)],
   ['crypto', (rest, io) => cryptoRun(rest, io)],
