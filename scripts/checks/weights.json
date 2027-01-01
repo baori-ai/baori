@@ -208,6 +208,7 @@
       "test/model-modes-acceptance.test.ts": 7,
       "test/momo-acceptance-go-proof.test.ts": 5,
       "test/month-spend-acceptance.test.ts": 8,
+      "test/nightly-report-scale.test.ts": 25,
       "test/npm-release-publish.test.ts": 6,
       "test/npm-release-stage.test.ts": 10,
       "test/npm-release.test.ts": 9,

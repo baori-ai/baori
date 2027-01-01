@@ -2,16 +2,14 @@
 // the changelog, the code owners, the issue forms and the pull request template. It reads files only.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import * as prettier from 'prettier'
 import { parse } from 'yaml'
 
-const root = fileURLToPath(new URL('..', import.meta.url))
-const read = (file: string): string => readFileSync(join(root, file), 'utf8')
+import { approvalsOf, read, root, section, shipped } from './tooling/front-door.js'
 
 const README = 'README.md'
 const CONTRIBUTING = 'CONTRIBUTING.md'
@@ -35,21 +33,6 @@ const headings = (text: string): string[] =>
 /** The targets of the Markdown links in the text. */
 const links = (text: string): string[] =>
   [...text.matchAll(/\]\(([^)\s]+)\)/gu)].map((match) => match[1] ?? '')
-
-/** The section of the text under the level-two heading, up to the next one. */
-const section = (text: string, heading: string): string => {
-  const start = text.indexOf(`\n## ${heading}\n`)
-  assert.ok(start >= 0, `no "## ${heading}" section`)
-  const end = text.indexOf('\n## ', start + 1)
-  return text.slice(start, end < 0 ? undefined : end)
-}
-
-const shipped = async (): Promise<string[]> =>
-  (
-    (await import(pathToFileURL(join(root, 'packages/baori/scripts/ship-examples.mjs')).href)) as {
-      examples: string[]
-    }
-  ).examples
 
 void test('AC-1: the readme says what is released and no longer that nothing is', () => {
   const readme = read(README)
@@ -280,23 +263,6 @@ void test('AC-18: every front-door file is formatted as prettier formats it', as
   }
 })
 
-interface ApprovalOf {
-  readonly approvers: readonly string[]
-}
-
-/** The approvals of an example's agents, by key, as its agent.yaml files declare them. */
-const approvalsOf = (example: string): Map<string, ApprovalOf> => {
-  const files = execFileSync('git', ['ls-files', `examples/${example}/agents/app/**/agent.yaml`], {
-    cwd: root,
-    encoding: 'utf8',
-  })
-  const declared = files
-    .split('\n')
-    .filter((file) => file !== '')
-    .map((file) => parse(read(file)) as { approvals?: Record<string, ApprovalOf> })
-  return new Map(declared.flatMap(({ approvals }) => Object.entries(approvals ?? {})))
-}
-
 // @obligation AC-4
 void test('AC-4: no shipped example readme holds the repository-only build line, and each says how to get the guard', async () => {
   for (const example of await shipped()) {
@@ -325,4 +291,19 @@ void test('AC-4: each approver an example readme names can answer the approval i
     assert.doesNotMatch(text, /in this demo/u, example)
   }
   assert.deepEqual(named, ['sara largeRefund', 'sara fourEyes', 'maya fourEyes'])
+})
+
+// @obligation AC-32
+void test('AC-32: the Acme Shop readme and its module page say what the loop does, how to run it at scale and what may read skipped', () => {
+  for (const [file, heading] of [
+    ['examples/acme-shop/README.md', 'A loop over the orders'],
+    ['docs/modules/acme-shop/index/summary.md', 'Its loop'],
+  ] as const) {
+    const text = section(read(file), heading)
+    assert.match(text, /lists the five orders/u, file)
+    assert.match(text, /`\.each` runs .*`CheckReturned`/u, file)
+    assert.match(text, /counts the orders that came back/u, file)
+    assert.match(text, /npx baori test --scale/u, file)
+    assert.match(text, /in the middle of a batch.* may read `skipped`.* with five items/u, file)
+  }
 })

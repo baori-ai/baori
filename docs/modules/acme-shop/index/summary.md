@@ -27,6 +27,10 @@ The root `npm run dev` runs this workspace's `dev`.
 
 `entries/agents.ts` routes three agents: the refund on http at `/support/refunds` and on mcp, in the `support` group with an api-key and a limit of 60 a minute; the order status on http at `/order-status`, open on localhost only; and the nightly report on a schedule, daily at 6 in Europe/Amsterdam. Each manifest declares only the kinds it is routed by, so the demo builds with no warnings. See [entries](../../../instructions/entries/README.md).
 
+## Its loop
+
+The nightly report goes through a list with a loop: `ListOrders` lists the five orders, `.each` runs `CheckReturned` once for each, kept by the order id with `.keyedBy('id')`, and the output counts the orders that came back, 0 on the fakes. A run that is cut off goes on with the orders left. `npx baori test --scale`, run from `agents/`, plays it from `scale/nightly-report.json` on fakes, in order and shuffled in lanes. Its checks that stop the guard in the middle of a batch (acceptance 6 and 7) may read `skipped` with five items, as the run can end before the loop keeps a checkpoint. `test/nightly-report-scale.test.ts` holds both, and `packages/view/test/page-nightly-loop.test.ts` the loop on the page.
+
 ## Its memory and knowledge
 
 The refund agent recalls `CustomerNotes` (`app/support/memory/`), what it knows about a returning customer for 365 days, and remembers after its reply. It searches `Policies` (`app/support/knowledge/`), read from `knowledge/policies/` and a Drive folder, and cites the passages in its reply. Its `agent.yaml` grants `customer-notes:read`, `customer-notes:write` and `policies:read`. See [memory and knowledge](../../../design/memory-and-knowledge.md).
