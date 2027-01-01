@@ -3,8 +3,9 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { checkCaseFile } from '@baori/contract'
 import { parse } from 'yaml'
+
+import { checkCaseFile } from '@baori/contract'
 
 import { loadAttacks } from '../src/case-test/attacks.js'
 import { freezeCase, verifyFrozen } from '../src/case-test/freeze.js'

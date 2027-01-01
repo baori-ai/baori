@@ -5,7 +5,7 @@ import { ShellReader } from './shell-words.js'
 import type { Known, SimpleCommand } from './simple-command.js'
 
 /** The simple commands of a command line, in the order they stand, those of its substitutions among them. */
-export function commandsIn(text: string, known: Known = {}): readonly SimpleCommand[] {
+function commandsIn(text: string, known: Known = {}): readonly SimpleCommand[] {
   const reader = new ShellReader(text, known)
   reader.read(false)
   return reader.commands.filter(

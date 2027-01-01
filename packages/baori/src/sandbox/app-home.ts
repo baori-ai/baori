@@ -19,7 +19,7 @@ const marks = ['.baori/set-aside', 'Baori keeps Codex sandboxed']
 const marked = (text: string): boolean => marks.some((mark) => text.includes(mark))
 
 /** A folder and every folder above it, nearest first. */
-export function upFrom(folder: string): string[] {
+function upFrom(folder: string): string[] {
   const all = [folder]
   for (let at = folder; dirname(at) !== at; at = dirname(at)) all.push(dirname(at))
   return all
