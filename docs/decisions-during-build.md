@@ -5783,7 +5783,7 @@ Status: being built. The owner answered eleven decisions on 1 January 2027; the 
 This replaces two earlier rulings: "no loop agent in the examples" (P3-14 of 4 December 2026) and "The loop agent is a second agent of the lead follow-up example" (change 155), which was not what the owner had ruled.
 
 - Commit `79c73425`: the Nightly report of Acme Shop goes through the five orders with a keyed loop. Its compile test (`entries.test.ts` AC-27) and its play test (`nightly-report-scale.test.ts` AC-28) pass there, with `lead-list` still in place.
-- A later commit removes `lead-list`, its steps, its schema and its tests, so at no commit is a keyed loop without a test that plays it.
+- The later commit `a5580926` removes `lead-list`, its steps, its schema and its tests, so at no commit is a keyed loop without a test that plays it.
 - There are still five example projects. The answered decision packet and this log are the only records that name `lead-list`.
 
 ### Tests seen to fail without their fix
@@ -5796,6 +5796,7 @@ Each line names the issue, the test and the one change that turned it red on 1 J
 - **174.** `run-times.test.ts` AC-21 and AC-22 and `run-choice.test.ts` AC-25: red with the time and the days taken in UTC; AC-22 over a clock change also red with days counted as 24 hours. AC-143 there: red when a start that is no choice reads as Any time. `page-run-facts.test.ts` AC-23, AC-24 (three widths) and AC-143 (four starts), and `run-search.test.ts` AC-24: red on the page and the styles before this change, with the bundle built from them.
 - **197, the loop.** `entries.test.ts` AC-27 and AC-29, `nightly-report-scale.test.ts` AC-28, AC-29 and AC-31, and `page-nightly-loop.test.ts` AC-30: red on the one-step agent of before. AC-28 and AC-27: red also with one order taken off the list, while the count is still 0. AC-29: red with a step that asks for another status. AC-31: red without the scale file. `front-door.test.ts` AC-32: red on the two pages before this change.
 - **197, the removal.** `front-door.test.ts` AC-33: red with the line of the changelog that named the agent.
+- **182.** `selectors.test.ts` AC-34, AC-35 and FR-34: red with every settled step of the run counted, as before. AC-35 on the loop: red also when a step inside a loop is looked up at its own path. `controls-console.test.ts` AC-37: the card already said the right thing (change 155), so it was turned red by putting the old sentence back.
 
 ### Edits to earlier suites
 
@@ -5812,3 +5813,4 @@ Each line names the issue, the test and the one change that turned it red on 1 J
 - `examples/acme-shop/agents/tests/support/entries.test.ts` "AC-11: order-status reads the order and nightly-report has one code step" is now "AC-11: order-status reads the order"; the plan of the report moved to two AC-27 tests, as the one step became a list step and a loop. "AC-11: the nightly report counts on fakes with no network" keeps its title and its count of 0, and now goes through the two steps and the report's own output (issue 197).
 - `test/front-door.test.ts`: its helpers moved to `test/tooling/front-door.ts`, as the file had reached its limit of lines. No test of it changed (issue 197).
 - `examples/lead-follow-up/agents/tests/sales/lead-list.test.ts` and `test/lead-list-play.test.ts` are gone with the agent they tested. `entries.test.ts` AC-27 and `nightly-report-scale.test.ts` AC-28 hold the same for the loop of the Nightly report: the keyed loop compiles, and one step finishes for each item on a real guard (issue 197).
+- `packages/view/test/selectors.test.ts` "FR-34: the step counter counts settled steps of those seen" is now "FR-34: the step counter counts the settled steps of the plan, 12 of 16 in a recording that lacks four". It expected 15 settled of 15 seen; the count and the total now both come from the plan, so the older recording of the refund reads 12 of 16 (issue 182).
