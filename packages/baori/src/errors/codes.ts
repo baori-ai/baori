@@ -7,11 +7,13 @@ import { connectorCodes } from './connectors/codes.js'
 import { deployCodes } from './deploy/deploy-errors.js'
 import { keyCodes } from './keys.js'
 import { memoryCodes } from './memory/codes.js'
+import { storyCodes } from './story/story-errors.js'
 import { planCodes, workerCodes } from './worker.js'
 import { brainCodes } from '../brain/errors.js'
 import { learningCodes } from '../learning/errors.js'
 import { laptopCodes } from '../release/release-errors.js'
 import { usageCodes } from '../usage/errors.js'
+import { madeCodes } from './make/codes.js'
 import { programCodes } from './programs/codes.js'
 
 /** The catalog entries that loading the project and an agent and building its plan raise. */
@@ -70,11 +72,8 @@ export const declarationCodes = [
   'denied',
 ] as const
 
-/** The catalog entries that fakes, the commands and entries raise. */
+/** The catalog entries that the commands and entries raise. */
 const commandCodes = [
-  'fake-nameless-class',
-  'fake-function-from-test',
-  'fake-after-worker-start',
   'bad-command',
   'bad-flag',
   'bad-port',
@@ -86,11 +85,6 @@ const commandCodes = [
   'explain-no-plan',
   'explain-unknown-agent',
   'explain-bad-plan',
-  'story-no-guard',
-  'story-not-fakes',
-  'story-unknown-run',
-  'story-run-open',
-  'story-no-template',
   'model-bundled',
   'image-unsigned',
   'bad-number-flag',
@@ -117,8 +111,10 @@ const commandCodes = [
 export const catalogCodes: readonly [
   ...typeof declarationCodes,
   ...typeof planCodes,
+  ...typeof storyCodes,
   ...typeof workerCodes,
   ...typeof commandCodes,
+  ...typeof madeCodes,
   ...typeof programCodes,
   ...typeof webhookCodes,
   ...typeof configCodes,
@@ -136,8 +132,10 @@ export const catalogCodes: readonly [
 ] = [
   ...declarationCodes,
   ...planCodes,
+  ...storyCodes,
   ...workerCodes,
   ...commandCodes,
+  ...madeCodes,
   ...programCodes,
   ...webhookCodes,
   ...configCodes,

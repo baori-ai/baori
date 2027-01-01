@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivertest"
@@ -65,17 +66,14 @@ func TestRemoveRefusesWhilePinnedAndStopsNothing(t *testing.T) {
 	if _, err := failing.driver.Remove(ctx, ref); err == nil {
 		t.Fatal("a pin store that cannot be read let the remove through")
 	}
-	if _, err := failing.driver.Rollback(ctx, ref); err == nil {
-		t.Fatal("a pin store that cannot be read let the rollback through")
-	}
 }
 
 func mustPinErr(t *testing.T, url string) *driver.Driver {
 	t.Helper()
 	made, err := driver.New(driver.Config{
 		Env: env(url), Credentials: drivers.Credentials{Source: source},
-		Pinned: func(context.Context, drivers.EnvironmentRef) ([]string, error) {
-			return nil, errors.New("the run database is asleep")
+		Pinned: func(context.Context, drivers.EnvironmentRef) (contract.PinnedRuns, error) {
+			return contract.PinnedRuns{}, errors.New("the run database is asleep")
 		},
 	})
 	if err != nil {
@@ -91,16 +89,9 @@ func TestReadsReportAFailedFunctionAndRefusedCalls(t *testing.T) {
 	if _, err := h.driver.Metrics(ctx, ref); err == nil {
 		t.Fatal("a refused lanes read went unnoticed")
 	}
-	fake.answers["GET 2015-03-31 functions versions"] = []int{http.StatusForbidden, http.StatusForbidden}
+	fake.answers[opVersions] = []int{http.StatusForbidden}
 	if _, err := h.driver.Current(ctx, ref); err == nil {
 		t.Fatal("a refused versions read went unnoticed")
-	}
-	if _, err := h.driver.Rollback(ctx, ref); err == nil {
-		t.Fatal("a refused versions read let the rollback through")
-	}
-	fake.answers["GET 2015-03-31 functions aliases"] = []int{http.StatusForbidden}
-	if _, err := h.driver.Rollback(ctx, ref); err == nil {
-		t.Fatal("a refused alias read let the rollback through")
 	}
 	fake.functions[ref.ID].alias = "99"
 	if current, err := h.driver.Current(ctx, ref); err != nil || current != "" {

@@ -23,7 +23,11 @@ void test('AC-16: a run with no end has the title first and no credits', () => {
   const parked = [
     started(),
     begin(2, 'refund'),
-    custom(3, 'run.parked', { step: stepRef('refund'), reason: 'no answer' }),
+    custom(3, 'run.parked', {
+      step: stepRef('refund'),
+      reason: 'unknown-write',
+      sentence: 'no answer',
+    }),
   ]
   const told = kinds(refundPlan(), parked)
   assert.equal(told[0], 'title')

@@ -10,7 +10,11 @@ import (
 	"testing/fstest"
 )
 
-const conformanceDir = "../../../packages/contract/conformance"
+const (
+	conformanceDir = "../../../packages/contract/conformance"
+	passSide       = "pass"
+	failSide       = "fail"
+)
 
 type expectation struct {
 	Writer bool    `json:"writer"`
@@ -34,27 +38,44 @@ func readFile(t *testing.T, path string) []byte {
 }
 
 // verdict checks one fixture file with one checker and returns whether the schema accepted it. A trust policy's
-// writer verdict also holds the C10 rules beside the schema; a reader reads by the schema alone.
+// writer verdict also holds the C10 rules beside the schema, and a gate request's its window; a reader reads by the
+// schema alone.
 func verdict(t *testing.T, c *Checker, name string, raw []byte) bool {
 	t.Helper()
-	if name == "trust-policy" && c.kind == Writer {
-		if c.CheckBytes(name, "", raw) != nil {
-			return false
+	if name == "common" {
+		var f commonFixture
+		if err := json.NewDecoder(bytes.NewReader(raw)).Decode(&f); err != nil {
+			t.Fatalf("the common fixture is not {def, value}: %v", err)
 		}
+		return c.Check(name, f.Def, f.Value) == nil
+	}
+	if c.CheckBytes(name, "", raw) != nil {
+		return false
+	}
+	return c.kind != Writer || rulesBeside(t, name, raw)
+}
+
+func rulesBeside(t *testing.T, name string, raw []byte) bool {
+	t.Helper()
+	switch name {
+	case "trust-policy":
 		var policy TrustPolicy
-		if err := json.Unmarshal(raw, &policy); err != nil {
-			t.Fatalf("a policy the schema accepts must decode: %v", err)
-		}
+		decodeAccepted(t, raw, &policy)
 		return len(PolicyRuleProblems(policy)) == 0
+	case gateRequest:
+		var request GateRequest
+		decodeAccepted(t, raw, &request)
+		_, _, ok := request.Window()
+		return ok
 	}
-	if name != "common" {
-		return c.CheckBytes(name, "", raw) == nil
+	return true
+}
+
+func decodeAccepted(t *testing.T, raw []byte, into any) {
+	t.Helper()
+	if err := json.Unmarshal(raw, into); err != nil {
+		t.Fatalf("a document the schema accepts must decode: %v", err)
 	}
-	var f commonFixture
-	if err := json.NewDecoder(bytes.NewReader(raw)).Decode(&f); err != nil {
-		t.Fatalf("the common fixture is not {def, value}: %v", err)
-	}
-	return c.Check(name, f.Def, f.Value) == nil
 }
 
 // @obligation AC-7
@@ -74,7 +95,7 @@ func TestEveryConformanceFixtureGetsItsExpectedWriterAndReaderResult(t *testing.
 	}
 	total := 0
 	for _, name := range Names() {
-		for _, side := range []string{"pass", "fail"} {
+		for _, side := range []string{passSide, failSide} {
 			for _, file := range fixtures(t, name, side) {
 				total++
 				runFixture(t, checkers, name, side, file)
@@ -110,10 +131,10 @@ func runFixture(t *testing.T, checkers map[Kind]*Checker, name, side, file strin
 		if err := json.Unmarshal(readFile(t, expectFile), &want); err != nil {
 			t.Fatalf("the expect file %s is not valid: %v", expectFile, err)
 		}
-		if side == "pass" && (!want.Writer || !want.Reader) {
+		if side == passSide && (!want.Writer || !want.Reader) {
 			t.Fatalf("a pass fixture must expect both to accept: %s", expectFile)
 		}
-		if side == "fail" && want.Writer {
+		if side == failSide && want.Writer {
 			t.Fatalf("a fail fixture must expect the writer to refuse: %s", expectFile)
 		}
 		raw := readFile(t, file)
@@ -163,6 +184,10 @@ func researchExamples() [][2]string {
 		{configUpload, "signed-config"},
 		{"location-request", "staging-and-production"},
 		{locationUpload, "attach-environment"},
+		{"slice-policy", "default"},
+		{gateRequest, "sleep-set"},
+		{gateUpload, "ask-operation"},
+		{"pinned-runs", "one-version"},
 	}
 }
 

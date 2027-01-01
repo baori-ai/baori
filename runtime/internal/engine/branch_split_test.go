@@ -156,7 +156,11 @@ func awayOf(t *testing.T, e *Engine) []bool {
 		t.Fatal(err)
 	}
 	group := branching{acting: acting{r}, a: at{step: r.stepAt("both"), path: "both"}}
-	return branchrun.SendAway(context.Background(), group)
+	away, err := branchrun.SendAway(context.Background(), group)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return away
 }
 
 // A branch whose wake cannot be started through the invocation seam is not away: it runs in the group's own

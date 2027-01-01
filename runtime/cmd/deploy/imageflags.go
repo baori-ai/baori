@@ -1,8 +1,12 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
+	"regexp"
+
+	"github.com/baori-ai/baori/runtime/internal/drivers"
 )
 
 func imageFlags(set *flag.FlagSet, f *Flags) {
@@ -74,4 +78,60 @@ func imageFiles(f Flags) bool {
 		return given == 0
 	}
 	return given == 3
+}
+
+var applicationName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
+
+func ownerFlags(set *flag.FlagSet, f *Flags) {
+	set.StringVar(&f.Application, "application", "", "the application the environment belongs to, when a company has more")
+	set.StringVar(&f.Owner, "owner", "", "the project the environment belongs to; --project unless given")
+	set.BoolVar(&f.Claim, "claim-environment", false, "take an environment made before environments had an owner")
+}
+
+// ownerProblem refuses an application name no cloud takes in a tag, and a claim beside one: what is claimed is the
+// environment that names no application.
+func ownerProblem(f Flags) error {
+	switch {
+	case f.Application != "" && !applicationName.MatchString(f.Application):
+		return refuse(StepFlags, CodeBadFlag, "Give --application a name of up to 63 lowercase letters, digits and "+
+			"hyphens.", errors.New("--application is not a plain lowercase name"))
+	case f.Application != "" && f.Claim:
+		return refuse(StepFlags, CodeBadFlag, "Give --claim-environment without --application.",
+			errors.New("--claim-environment takes the environment made with no application"))
+	}
+	return nil
+}
+
+func locationOf(f Flags) drivers.Location {
+	return drivers.Location{Account: f.Account, Region: f.Region, Tags: map[string]string{"baori.company": f.Company}}
+}
+
+func environmentOf(f Flags, name string) drivers.Environment {
+	return drivers.Environment{
+		Name: name, Company: f.Company, Application: f.Application, Project: f.Owner, Claim: f.Claim,
+	}
+}
+
+// checkOwner asks the driver whose the environment is, before the first write.
+func checkOwner(ctx context.Context, driver drivers.Driver, f Flags, name string) error {
+	checker, ok := driver.(drivers.OwnerChecker)
+	if !ok {
+		return nil
+	}
+	return ownerRefusal(checker.CheckOwner(ctx, locationOf(f), environmentOf(f, name)))
+}
+
+// ownerRefusal is the refusal of an attach that failed, with the flag that settles whose the environment is.
+func ownerRefusal(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, drivers.ErrOtherOwner):
+		return refuse(StepReach, CodeOtherOwner, "Give --application <name>: the application this environment belongs "+
+			"to, or a new name for an environment of your own. Then run deploy again.", err)
+	case errors.Is(err, drivers.ErrUnclaimed):
+		return refuse(StepReach, CodeUnclaimed, "If this environment is yours, run the same command once with "+
+			"--claim-environment. If it is not, give --application <name> for an environment of your own.", err)
+	}
+	return refuse(StepReach, CodeFailed, rerun, err)
 }

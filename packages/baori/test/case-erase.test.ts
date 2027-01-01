@@ -171,3 +171,17 @@ void test('erase case keeps a shared test naming other cases and lists it, lists
   )
   assert.equal(existsSync(join(root, 'tests/big.fixture.bin')), false)
 })
+
+void test('AC-15: a case only a signed bundle names is answered with that bundle, not case-not-found (B-173-R)', async () => {
+  const root = projectFolder()
+  put(root, '.baori/ship/1/release.json', `{"case_id": "${caseId}"}`)
+  const result = await erase(root, ['case', caseId, '--yes'])
+  assert.equal(result.code, 0)
+  assert.match(
+    result.out,
+    /A signed release still names the case: \.baori\/ship\/1\/release\.json/u,
+  )
+  assert.match(result.out, /No file outside signed releases names case/u)
+  assert.doesNotMatch(result.out, /Erased case/u)
+  assert.ok(existsSync(join(root, '.baori/ship/1/release.json')))
+})

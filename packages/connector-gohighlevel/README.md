@@ -8,10 +8,10 @@ The HTTP executor on HighLevel's API v2. HighLevel's own MCP server serves only 
 
 ## Install
 
-It is a workspace of this repository and private for now. A project lists it in its `dependencies`, and installing at the root links it:
+Install it in your project:
 
 ```sh
-npm install
+npm install @baori/connector-gohighlevel
 ```
 
 Then name a connection of driver `gohighlevel`, with the token read from the environment and `account` set to the sub-account's location id:

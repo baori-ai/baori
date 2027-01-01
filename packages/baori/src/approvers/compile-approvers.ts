@@ -20,6 +20,9 @@ const idSources: Readonly<Record<string, string>> = {
   teams: "Copy the person's object id from Microsoft Entra, in lowercase",
 }
 
+/** One plain address: no display name and no list. */
+const ADDRESS = /^[^\s@<>",;]+@[^\s@<>",;]+$/u
+
 const NAME = /^[a-z][a-z0-9-]*$/u
 
 /** What approvers are checked against: the compiled connections and the connector packages. */
@@ -27,6 +30,9 @@ export interface ApproverSources {
   readonly connections: Connections
   readonly packages: readonly ConnectorPackage[]
 }
+
+/** The channel of a mail connection, whose people are reached at an address. */
+const EMAIL = 'email'
 
 function channelOf(sources: ApproverSources, identity: string, connection: string): string {
   const declared = sources.connections.connections[connection]
@@ -37,7 +43,7 @@ function channelOf(sources: ApproverSources, identity: string, connection: strin
     )
   }
   const pack = sources.packages.find(({ block }) => block.driver === declared.driver)
-  const channel = pack?.block.approvals?.channel
+  const channel = pack?.block.transport === 'mail' ? EMAIL : pack?.block.approvals?.channel
   if (channel === undefined) {
     throw badApprover(
       identity,
@@ -63,6 +69,15 @@ function checkId({ identity, connection, id }: Given, channel: string): string {
   )
 }
 
+function checkAddress({ identity, connection, id }: Given): string {
+  if (typeof id === 'string' && id.length <= 254 && ADDRESS.test(id)) return id
+  throw badApprover(
+    identity,
+    `gives ${connection} the value ${JSON.stringify(id)}, which is not one plain email address. ` +
+      'Write the address alone, like sara@shop.example',
+  )
+}
+
 /** A subject at an issuer: the issuer's own id for the person, never an email. */
 function usersOf(identity: string, users: unknown): Record<string, string> {
   const given = Object.entries((users ?? {}) as Record<string, unknown>)
@@ -79,40 +94,71 @@ function usersOf(identity: string, users: unknown): Record<string, string> {
   return Object.fromEntries(given.sort(([a], [b]) => (a < b ? -1 : 1))) as Record<string, string>
 }
 
+/** The marks a person carries: each is kept only when it is true. */
+function marksOf(identity: string, given: Record<string, unknown>): Record<string, true> {
+  const marks = Object.entries(given).filter(([, value]) => value !== undefined)
+  for (const [mark, value] of marks) {
+    if (typeof value === 'boolean') continue
+    throw badApprover(
+      identity,
+      `gives ${mark} a value that is not true or false. Write ${mark}: true`,
+    )
+  }
+  return Object.fromEntries(
+    marks.filter(([, value]) => value === true).map(([mark]) => [mark, true]),
+  )
+}
+
+/** Where a person is reached: their user id in each channel, and their address in each mail connection. */
+function reachedAt(
+  sources: ApproverSources,
+  identity: string,
+  named: Record<string, unknown>,
+): { channels: Record<string, string>; emails: Record<string, string> } {
+  const channels: Record<string, string> = {}
+  const emails: Record<string, string> = {}
+  for (const [connection, id] of Object.entries(named).sort(([a], [b]) =>
+    a < b ? -1 : Number(a > b),
+  )) {
+    const channel = channelOf(sources, identity, connection)
+    const given = { identity, connection, id }
+    if (channel === EMAIL) emails[connection] = checkAddress(given)
+    else channels[connection] = checkId(given, channel)
+  }
+  return { channels, emails }
+}
+
 function personOf(sources: ApproverSources, identity: string, spec: ApproverSpec): Person {
   if (!NAME.test(identity)) {
     throw badApprover(identity, 'is not an identity name. Name it in kebab-case, like support-lead')
   }
-  const { roles = [], users, operator, ...named } = spec
+  const { roles = [], users, operator, personalData, ...named } = spec
   const people = usersOf(identity, users)
-  if (operator !== undefined && typeof operator !== 'boolean') {
-    throw badApprover(
-      identity,
-      'gives operator a value that is not true or false. Write operator: true',
-    )
+  const marked = marksOf(identity, { operator, personalData })
+  const { channels, emails } = reachedAt(sources, identity, named)
+  return {
+    roles: [...roles],
+    channels,
+    ...(Object.keys(emails).length > 0 && { emails }),
+    ...(Object.keys(people).length > 0 && { users: people }),
+    ...marked,
   }
-  const marked = operator === true ? { operator: true } : {}
-  const channels = Object.entries(named)
-    .sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
-    .map(([connection, id]) => [
-      connection,
-      checkId({ identity, connection, id }, channelOf(sources, identity, connection)),
-    ])
-  const channelIds = Object.fromEntries(channels) as Record<string, string>
-  if (Object.keys(people).length === 0)
-    return { roles: [...roles], channels: channelIds, ...marked }
-  return { roles: [...roles], channels: channelIds, users: people, ...marked }
 }
 
 function checkUnique(people: readonly [string, Person][]): void {
   const seen = new Map<string, string>()
   for (const [identity, person] of people) {
-    for (const [connection, id] of Object.entries(person.channels)) {
-      const first = seen.get(`${connection}:${id}`)
+    for (const [connection, id] of Object.entries({
+      ...person.channels,
+      ...person.emails,
+    })) {
+      const key = `${connection}:${id.toLowerCase()}`
+      const first = seen.get(key)
       if (first !== undefined) {
-        throw badApprover(identity, `gives ${connection} the user id ${id}, which ${first} has too`)
+        const what = connection in person.channels ? 'user id' : 'address'
+        throw badApprover(identity, `gives ${connection} the ${what} ${id}, which ${first} has too`)
       }
-      seen.set(`${connection}:${id}`, identity)
+      seen.set(key, identity)
     }
   }
 }

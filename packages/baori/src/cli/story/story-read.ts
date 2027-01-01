@@ -1,6 +1,12 @@
 import type { Event, Plan } from '@baori/contract'
 
-import { storyNoGuard, storyNotFakes, storyRunOpen, storyUnknownRun } from '../../errors/cli.js'
+import {
+  storyNoGuard,
+  storyNotFakes,
+  storyRealModel,
+  storyRunOpen,
+  storyUnknownRun,
+} from '../../errors/story/story-errors.js'
 import { devBearer } from '../dev/dev-key.js'
 
 /** One run's row in the guard's list, as the view shows it. */
@@ -9,6 +15,8 @@ interface StoryRow {
   readonly agent: string
   readonly state: string
   readonly pendingApprovals: number
+  /** The guard's sum of the run's own model calls; called is true once a real model was called. */
+  readonly cost?: { readonly called: boolean }
 }
 
 export interface StoryRead {
@@ -73,15 +81,21 @@ const endedRow = (rows: readonly StoryRow[], run: string): StoryRow => {
   return row
 }
 
-/** Reads one ended run on fakes from a running guard: its row, its plan and its stored events. */
+const realCall = (event: Event): boolean =>
+  event.type === 'CUSTOM' && event.name === 'model.attempt'
+
+/** Reads one ended run on fakes from a running guard: its row, its plan and its stored events, with no real call. */
 export async function readRun(url: string, run: string): Promise<StoryRead> {
   const { mode } = await answerOf<{ readonly mode: string }>(url, '/api/agents')
   if (mode !== 'fakes') throw storyNotFakes(mode)
   const { runs } = await answerOf<{ readonly runs: readonly StoryRow[] }>(url, '/api/runs')
   const row = endedRow(runs, run)
+  if (row.cost?.called === true) throw storyRealModel()
   const { plan } = await answerOf<{ readonly plan: Plan }>(
     url,
     `/api/runs/${encodeURIComponent(run)}`,
   )
-  return { agent: row.agent, run: row, plan, events: await storedEvents(url, run) }
+  const events = await storedEvents(url, run)
+  if (events.some(realCall)) throw storyRealModel()
+  return { agent: row.agent, run: row, plan, events }
 }

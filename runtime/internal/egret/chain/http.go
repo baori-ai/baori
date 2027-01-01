@@ -12,6 +12,9 @@ type refusalBody struct {
 	Code      string `json:"code"`
 	Sentence  string `json:"sentence"`
 	ChainCode string `json:"chain_code,omitempty"`
+	// WaitingRuns and Oldest are the runs that hold an operation back (gate-upload.json).
+	WaitingRuns int64  `json:"waiting_runs,omitempty"`
+	Oldest      string `json:"oldest_started_at,omitempty"`
 }
 
 // WriteRefusal answers a refusal with its status and the JSON body {code, sentence, chain_code}. A chain refusal's
@@ -21,10 +24,16 @@ func WriteRefusal(w http.ResponseWriter, refused Refused) {
 	if refused.ChainCode != "" {
 		sentence = Sentence(refused.ChainCode)
 	}
+	if refused.Sentence != "" {
+		sentence = refused.Sentence
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(refused.Status)
-	_ = json.NewEncoder(w).Encode(refusalBody{Code: refused.Code, Sentence: sentence, ChainCode: refused.ChainCode})
+	_ = json.NewEncoder(w).Encode(refusalBody{
+		Code: refused.Code, Sentence: sentence, ChainCode: refused.ChainCode,
+		WaitingRuns: refused.WaitingRuns, Oldest: refused.Oldest,
+	})
 }
 
 // BodyLimit refuses a request whose Content-Length is over the route's limit with body-too-large before the handler

@@ -61,9 +61,23 @@ export const trustPolicy = (account, githubRepo) => {
   return document(operator, github)
 }
 
+/** What the measures over many samples read: the starts in the functions' logs and the objects of the lifecycle bucket. */
+const measureRights = ({ region, account }) => [
+  allow(
+    'FunctionStarts',
+    'logs:FilterLogEvents',
+    `arn:aws:logs:${region}:${account}:log-group:${LOG_PREFIX}*`,
+  ),
+  allow(
+    'LifecycleObjects',
+    ['s3:PutObject', 's3:GetObject'],
+    `arn:aws:s3:::${PREFIX}sandbox-lifecycle-${account}/*`,
+  ),
+]
+
 /** The rights only the test harness needs: the one cluster's Data API, its one secret, the account settings and the
  * function addresses of the baori- functions, and the item rights and table delete the front desk suite uses on its
- * baori-sandbox-desk-* tables only. */
+ * baori-sandbox-desk-* tables only. The measures add their own. */
 export const harnessPolicy = (inputs, secretArn) =>
   document(
     allow(
@@ -81,9 +95,10 @@ export const harnessPolicy = (inputs, secretArn) =>
     allow('AccountSettings', 'lambda:GetAccountSettings', '*'),
     allow(
       'FunctionAddress',
-      'lambda:InvokeFunctionUrl',
+      ['lambda:InvokeFunctionUrl', 'lambda:GetProvisionedConcurrencyConfig'],
       `arn:aws:lambda:${inputs.region}:${inputs.account}:function:${PREFIX}*`,
     ),
+    ...measureRights(inputs),
     allow(
       'SandboxDeskItems',
       ['dynamodb:PutItem', 'dynamodb:GetItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteTable'],

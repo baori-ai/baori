@@ -1,0 +1,14 @@
+{
+  "entries": 1,
+  "routes": [
+    {
+      "kind": "http",
+      "address": "/support/refunds",
+      "agent": "refund",
+      "file": "entries/agents.ts",
+      "group": "support",
+      "auth": { "kind": "api-key", "scope": "support" },
+      "public": false
+    }
+  ]
+}

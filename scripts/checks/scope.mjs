@@ -12,16 +12,17 @@ const EVERYTHING = [
   /^\.paqad\/configs\//u,
   /^runtime\/go\.(mod|sum)$/u,
 ]
+// A Go test holds the policy in the AWS guide to the command that prints it, so the guide needs the Go checks too.
 const AREAS = [
-  ['go', /^runtime\//u],
-  ['docker', /^(runtime\/|docker\/|scripts\/dockerproofs)/u],
+  ['go', /^(runtime\/|docs\/drivers\/aws\.md$)/u],
+  ['docker', /^(runtime\/|docker\/|scripts\/(dockerproofs|docker-extra-ca|spike-s14))/u],
   [
     'ts',
     /^(packages|test|scripts|examples|plugins)\/|\.(ts|tsx|mjs|js)$|^(eslint|knip|\.jscpd|\.prettier)/u,
   ],
   [
     'release',
-    /^((packages|runtime|examples)\/|scripts\/(npm-release|clean-machine|runtime-binaries|after-release|contract-pack\/tag|deploy-pin\/)|plugins\/build\/)/u,
+    /^((packages|runtime|examples)\/|scripts\/(npm-release|clean-machine|docker-extra-ca|runtime-binaries|runtime-sbom|presence\/sbom|after-release|contract-pack\/tag|deploy-pin\/)|plugins\/build\/)/u,
   ],
   [
     'listing',

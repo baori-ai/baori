@@ -1,6 +1,7 @@
 package road
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -44,7 +45,10 @@ type DesiredOptions struct {
 	Keyless func(keyless.Identity) gate.Keyless
 	// Walls keep each environment's releases apart (I23 rule 4): a test environment over its daily quota or with
 	// every slot busy is refused at once and never holds up production. Nil applies none.
-	Walls   *gate.Walls
+	Walls *gate.Walls
+	// Check is the mounting route's own check, run beside the server's and before the sequence. Nil is a plain server,
+	// which refuses a desired state that names a location.
+	Check   seams.DesiredCheck
 	Now     seams.Now
 	Limiter *chain.Limiter
 }
@@ -79,10 +83,11 @@ type desiredBody struct {
 // ServeHTTP checks, in this order and before anything is stored: the path environment, the media type, the body's
 // shape, the desired state's signature under a key of the current policy (desired-outside-policy), its closed shape
 // (a body carrying company_state is bad-bundle), that it names the path environment and this server
-// (desired-other-environment, desired-other-server), that its release was not pulled (desired-release-pulled), and a
-// sequence strictly above the last for the environment (desired-old-sequence). Then the plan limits apply, progress
-// reads received, and the upload goes to the runner. A live run answers 201, a production release waiting for its Go
-// live confirmation 202, and a refused run 409 with the runner's code.
+// (desired-other-environment, desired-other-server), the location or the mounting route's own check, that its release
+// was not pulled (desired-release-pulled), and a sequence strictly above the last for the environment
+// (desired-old-sequence). Then the plan limits apply, progress reads received, and the upload goes to the runner. A
+// live run answers 201, a production release waiting for its Go live confirmation 202, and a refused run 409 with the
+// runner's code.
 func (h desiredHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	route := chain.DesiredRoute()
 	environment, ok := route.Environment(r)
@@ -148,7 +153,7 @@ func (h desiredHandler) upload(r *http.Request, environment string) (seams.Desir
 		return seams.DesiredUpload{}, code
 	}
 	var body desiredBody
-	if !shaped("desired-upload", "DesiredUpload", raw) || !strict(raw, &body) {
+	if !shaped("desired-upload", "DesiredUpload", raw) || !Strict(raw, &body) {
 		return seams.DesiredUpload{}, chain.CodeBadBundle
 	}
 	release, approval, ok := body.bundles()
@@ -162,10 +167,10 @@ func (h desiredHandler) upload(r *http.Request, environment string) (seams.Desir
 		return seams.DesiredUpload{}, code
 	}
 	var desired egret.DesiredState
-	if !strict(payload, &desired) {
+	if !Strict(payload, &desired) {
 		return seams.DesiredUpload{}, chain.CodeBadBundle
 	}
-	if code := h.names(desired, environment); code != "" {
+	if code := h.names(r.Context(), desired, environment); code != "" {
 		return seams.DesiredUpload{}, code
 	}
 	return seams.DesiredUpload{
@@ -193,13 +198,21 @@ func (h desiredHandler) signedBy(r *http.Request, body desiredBody, bundle, payl
 }
 
 // names gives the refusal of a desired state that names another environment or another server than this one, or
-// nothing when it names both. A server that does not know its own id takes none.
-func (h desiredHandler) names(desired egret.DesiredState, environment string) string {
+// nothing when it names both and the mounting route's own check has nothing against it. A server that does not know its
+// own id takes none. A route with no check of its own is a plain server's, which refuses a desired state for a location
+// gate (desired-other-location).
+func (h desiredHandler) names(ctx context.Context, desired egret.DesiredState, environment string) string {
 	if desired.Environment != environment {
 		return chain.CodeDesiredOtherEnvironment
 	}
 	if h.o.Server == nil || desired.Server == "" || desired.Server != h.o.Server() {
 		return chain.CodeDesiredOtherServer
+	}
+	if h.o.Check != nil {
+		return h.o.Check(ctx, desired)
+	}
+	if desired.Location != "" {
+		return chain.CodeDesiredOtherLocation
 	}
 	return ""
 }
@@ -215,8 +228,12 @@ func (b desiredBody) bundles() ([]byte, []byte, bool) {
 }
 
 // signerCode is the code a signer refusal answers: the route's own code for a signature outside the policy or no
-// policy at all, and state-not-writable when the policy in force could not be read.
+// policy at all, signer-not-trusted for a key Egret signs gate requests with, and state-not-writable when the policy in
+// force could not be read.
 func signerCode(err error, outside string) string {
+	if errors.Is(err, seams.ErrGateKey) {
+		return chain.CodeSignerNotTrusted
+	}
 	var refusal egret.Refusal
 	if !errors.As(err, &refusal) {
 		return chain.CodeStateNotWritable

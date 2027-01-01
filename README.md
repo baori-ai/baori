@@ -8,11 +8,11 @@ A baori is a stepwell: steps that lead people down to something powerful and ess
 
 ## Status
 
-Baori 0.1.1 is on npm. It was the first release, and its public install does not work. Baori 0.1.2, the next release, is the first with a public install that works. `npm view baori version` prints the version npm has now. The contract's release tag stays `contract-v1.0.0-rc.4` until it is frozen, and its npm package, `@baori/contract`, carries the version of each Baori release. [The changelog](CHANGELOG.md) says what each release holds.
+Baori 0.1.1 is on npm. It was the first release, and its public install does not work. Baori 0.2.0, the next release, is the first with a public install that works. `npm view baori version` prints the version npm has now. The contract's release tag stays `contract-v1.0.0-rc.4` until it is frozen, and its npm package, `@baori/contract`, carries the version of each Baori release. [The changelog](CHANGELOG.md) says what each release holds.
 
 ## Install
 
-You need Node 25 or later on macOS or Linux, and nothing else. This works from Baori 0.1.2 on; `npm view baori version` prints the version npm has now. With an earlier one, [try it from a clone](#try-it-from-a-clone).
+You need Node 25 or later on macOS or Linux, and nothing else. This works from Baori 0.2.0 on; `npm view baori version` prints the version npm has now. With an earlier one, [try it from a clone](#try-it-from-a-clone).
 
 ```bash
 npm create baori my-app -- --example support-triage

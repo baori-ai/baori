@@ -37,12 +37,28 @@ export function northstarFlagsOf(rest: readonly string[]): NorthstarFlags {
   }
 }
 
+/** The JSON of the facts file, or one sentence that names the file as the person typed it and what is wrong. */
+async function jsonOf(file: string, io: Io): Promise<unknown> {
+  const again = 'then run the command again.'
+  const raw = await readFile(resolve(io.cwd, file), 'utf8').catch(() => {
+    throw new Error(
+      `The release facts file ${file} cannot be read. Check the path after --facts, ${again}`,
+    )
+  })
+  try {
+    return JSON.parse(raw) as unknown
+  } catch {
+    throw new Error(
+      `The release facts file ${file} is not valid JSON. Write it as one JSON object, ${again}`,
+    )
+  }
+}
+
 async function factsOf(flags: NorthstarFlags, io: Io): Promise<ReleaseFacts> {
   if (flags.facts === undefined) {
     throw new Error('No release facts were given. Run the command with --facts <file>.')
   }
-  const raw = await readFile(resolve(io.cwd, flags.facts), 'utf8')
-  return readFacts(JSON.parse(raw))
+  return readFacts(await jsonOf(flags.facts, io))
 }
 
 function off(io: Io, flag: string): number {

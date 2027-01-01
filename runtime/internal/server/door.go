@@ -18,6 +18,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/entries"
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/keys"
+	"github.com/baori-ai/baori/runtime/internal/server/waking"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -26,6 +27,11 @@ func (s *Server) now() time.Time {
 		return s.options.Clock.Now()
 	}
 	return time.Now()
+}
+
+// awake holds an admitted caller while the run database wakes, and answers it and says false when that takes too long.
+func (s *Server) awake(w http.ResponseWriter, r *http.Request) bool {
+	return waking.Pass(w, r, s.options.Awake, writeSentence, s.options.Logger)
 }
 
 func (s *Server) callOf(r *http.Request) door.Call {
@@ -60,6 +66,9 @@ func (s *Server) front(w http.ResponseWriter, r *http.Request) {
 	verdict := s.options.Door.Admit(route, s.callOf(r))
 	if !verdict.Passed() {
 		s.refuse(w, r, verdict)
+		return
+	}
+	if !s.awake(w, r) {
 		return
 	}
 	deliver, picked := s.deliverTo(w, r)
@@ -118,7 +127,7 @@ func (s *Server) answerStarted(
 		w.Header().Set(door.Replayed, "true")
 	}
 	if run, waited := s.waitFor(r, runID); waited {
-		writeJSON(w, http.StatusOK, entrywait.Answer(run))
+		writeJSON(w, http.StatusOK, answerOf(run))
 		return
 	}
 	writeJSON(w, http.StatusAccepted, entrywait.Accepted(runID))
@@ -165,6 +174,9 @@ func (s *Server) webhook(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, got.Answer())
 		return
 	}
+	if !s.awake(w, r) {
+		return
+	}
 	repeat := door.DeliveryRepeat(route, door.Repeatable{Key: got.DeliveryID, Body: got.RepeatBody(body), Now: s.now()})
 	s.answerOnce(w, r, repeat, func() (string, error) {
 		return s.startThrough(route, door.WebhookActor(route), runRequest{Agent: route.Agent, Input: got.Input})
@@ -184,6 +196,9 @@ func (s *Server) webhookEvents(w http.ResponseWriter, r *http.Request, routes []
 	}, routes)
 	if !plan.Passed() {
 		s.refuseDelivery(w, routes[0], plan.Received)
+		return
+	}
+	if !s.awake(w, r) {
 		return
 	}
 	started := s.options.Door.Repeats.StartAll(plan.Runs, func(run door.Planned) (string, error) {
@@ -258,7 +273,7 @@ type caller struct {
 
 // full says the caller passes every /api/ route but the subject routes: the dev key in fakes mode, a key holding
 // operator, or a console session whose person approvers.json marks as an operator, signed in inside the window. The
-// subject routes take only a key holding personal-data, or the dev key in fakes mode (personalDataOf).
+// subject routes ask personalDataOf instead.
 func (c caller) full() bool {
 	return c.verdict.Dev || c.verdict.Key.Holds(keys.Operator) || c.operator
 }
@@ -299,6 +314,9 @@ func (s *Server) locked(next http.Handler) http.Handler {
 		}
 		if door.OperatorOnly(r.URL.Path) && !who.full() {
 			s.refuse(w, r, door.Verdict{Status: http.StatusForbidden, Sentence: door.NotForKey, Key: verdict.Key})
+			return
+		}
+		if waking.Reads(r.URL.Path) && !s.awake(w, r) {
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), callerKey{}, who)))

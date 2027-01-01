@@ -1,8 +1,14 @@
 import type { ReactElement } from 'react'
 
 import type { RunHistoryModel } from '../../hooks/runs/use-run-history.js'
+import { actorWords } from '../../state/actor.js'
 import { durationText } from '../../state/selectors.js'
-import { watchWord, whyStopped, type HistoryRow } from '../../state/search/run-history.js'
+import {
+  startedAt,
+  watchWord,
+  whyStopped,
+  type HistoryRow,
+} from '../../state/search/run-history.js'
 import { StepSquares } from './StepSquares.js'
 
 export interface RunDrawerProps {
@@ -21,6 +27,10 @@ export const RunDrawer = ({ row, history, description, onWatch }: RunDrawerProps
     <dl className="run-facts">
       <dt>Status</dt>
       <dd>{row.status}</dd>
+      <dt>Started (UTC)</dt>
+      <dd data-run-started="yes">{startedAt(row.created)}</dd>
+      <dt>Started by</dt>
+      <dd data-run-actor="yes">{actorWords(row.actor)}</dd>
       {row.durationMs === undefined ? null : (
         <>
           <dt>Took</dt>

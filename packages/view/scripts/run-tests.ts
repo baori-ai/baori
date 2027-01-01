@@ -1,4 +1,7 @@
 import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 const SCREEN = '--test-reporter=spec'
 const NAMED = /(?:^|\s)--test-reporter(-destination)?[=\s](\S+)/g
@@ -53,16 +56,43 @@ export function coverageUnread(status: number | null, output: string): boolean {
 const runOnce = (
   args: readonly string[],
   nodeOptions: string,
+  raw: string | undefined,
 ): { status: number | null; output: string } => {
   const run = spawnSync('tsx', args, {
     stdio: ['inherit', 'pipe', 'pipe'],
     encoding: 'utf8',
     maxBuffer: 512 * 1024 * 1024,
-    env: { ...process.env, NODE_OPTIONS: nodeOptions },
+    env: {
+      ...process.env,
+      NODE_OPTIONS: nodeOptions,
+      ...(raw === undefined ? {} : { NODE_V8_COVERAGE: raw }),
+    },
   })
   process.stdout.write(run.stdout)
   process.stderr.write(run.stderr)
   return { status: run.status, output: `${run.stdout}\n${run.stderr}` }
+}
+
+const MERGE = join(import.meta.dirname, '../../../scripts/coverage-merge.mjs')
+
+/** Judges the coverage the finished run left, without the half written file, so no test runs a second time. */
+const judgeKept = (raw: string): number =>
+  spawnSync('node', [MERGE, '--raw', raw, '--workspace', process.cwd()], { stdio: 'inherit' })
+    .status ?? 1
+
+/** Runs the suite once and keeps its raw coverage until the floor is judged. */
+const runKept = (args: readonly string[], nodeOptions: string): number => {
+  const raw = mkdtempSync(join(tmpdir(), 'baori-view-raw-'))
+  try {
+    const run = runOnce(args, nodeOptions, raw)
+    if (!coverageUnread(run.status, run.output)) return run.status ?? 1
+    process.stderr.write(
+      'Every test passed but Node could not read one coverage file, so the floor is judged on the others.\n',
+    )
+    return judgeKept(raw)
+  } finally {
+    rmSync(raw, { recursive: true, force: true })
+  }
 }
 
 if (process.argv[1]?.endsWith('run-tests.ts') === true) {
@@ -70,12 +100,9 @@ if (process.argv[1]?.endsWith('run-tests.ts') === true) {
     forBrowser(process.argv.slice(2)),
     process.env.NODE_OPTIONS ?? '',
   )
-  let run = runOnce(args, nodeOptions)
-  if (coverageUnread(run.status, run.output)) {
-    process.stderr.write(
-      'Every test passed but Node could not read its own coverage file, so the suite runs once more.\n',
-    )
-    run = runOnce(args, nodeOptions)
-  }
-  process.exitCode = run.status ?? 1
+  const whole =
+    args.includes('--experimental-test-coverage') && process.env.BAORI_COVERAGE_RAW === undefined
+  process.exitCode = whole
+    ? runKept(args, nodeOptions)
+    : (runOnce(args, nodeOptions, undefined).status ?? 1)
 }

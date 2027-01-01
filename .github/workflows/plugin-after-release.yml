@@ -1,0 +1,33 @@
+name: plugin-after-release
+
+# After a finished npm release: starts plugin-publish on the tag of that release, and does nothing else. A run that
+# another workflow sets off belongs to main, so nothing of the release is checked out, installed or built here. It may
+# start a workflow and no more, and only after a push to this repository, never after a pull request; plugin-publish itself checks the tag, and its switches say which jobs are on.
+on:
+  workflow_run:
+    workflows: [npm-release]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    if: github.repository == 'baori-ai/baori' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start plugin-publish on the tag of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          form='^v[0-9]+\.[0-9]+\.[0-9]+$'
+          if [[ ! "$TAG" =~ $form ]]; then
+            echo "::error::\"$TAG\" is not of the form v<major>.<minor>.<patch>."
+            exit 1
+          fi
+          gh workflow run plugin-publish.yml --ref "$TAG" -f dry_run=false

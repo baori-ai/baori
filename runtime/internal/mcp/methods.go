@@ -77,8 +77,7 @@ func start(w http.ResponseWriter, r *http.Request, c call) {
 	}
 	if len(params.Task) > 0 {
 		answer, _ := standing(r, c, runID)
-		status, _ := answer["status"].(string)
-		write(w, c.req.ID, map[string]any{"task": newTask(runID, status)}, nil)
+		write(w, c.req.ID, map[string]any{"task": newTask(runID, answer)}, nil)
 		return
 	}
 	text := `{"runId":` + strconv.Quote(runID) + `}`

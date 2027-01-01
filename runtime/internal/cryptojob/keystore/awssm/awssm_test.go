@@ -55,6 +55,9 @@ func backend(t *testing.T) (*fakeSecrets, *awssm.Secrets) {
 }
 
 // @obligation AC-32
+// keptID is the key the tests keep.
+const keptID = "s1:k"
+
 func TestAC32TheSecretsManagerBackendPassesTheConformanceSuite(t *testing.T) {
 	keystoretest.Run(t, func(t *testing.T) keystore.Backend {
 		t.Helper()
@@ -123,13 +126,13 @@ func TestAC34ARefusedCallNamesTheKeyIDOnly(t *testing.T) {
 	for _, operation := range []string{opCreate, opTag, opGet, opList} {
 		fake, b := backend(t)
 		if operation != opCreate {
-			if err := b.Create(ctx, "s1:k", material); err != nil {
+			if err := b.Create(ctx, keptID, material); err != nil {
 				t.Fatal(err)
 			}
 		}
 		fake.fail = operation
-		errs := []error{b.Create(ctx, "s1:k", material), b.Append(ctx, "s1:k", []byte("{}"))}
-		_, _, err := b.Read(ctx, "s1:k")
+		errs := []error{b.Create(ctx, keptID, material), b.Append(ctx, keptID, []byte("{}"))}
+		_, _, err := b.Read(ctx, keptID)
 		errs = append(errs, err)
 		_, err = b.IDs(ctx)
 		errs = append(errs, err)
@@ -222,4 +225,23 @@ func list(v any) []string {
 		return out
 	}
 	return nil
+}
+
+// @obligation AC-30
+func TestAC30AFolderSaysWhichNamedKeysItLacks(t *testing.T) {
+	fake, b := backend(t)
+	if err := b.Create(t.Context(), keptID, keystoretest.Material(t)); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.Check(t.Context(), []cryptojob.KeyID{keptID}); err != nil {
+		t.Fatalf("AC-30 a folder with each named key gave %v", err)
+	}
+	err := b.Check(t.Context(), []cryptojob.KeyID{keptID, "s1:gone", "s1:older"})
+	if !errors.Is(err, awssm.ErrSecrets) || !strings.Contains(err.Error(), "no key s1:gone, s1:older under ") {
+		t.Fatalf("AC-30 two missing keys gave %v", err)
+	}
+	fake.fail = opGet
+	if err := b.Check(t.Context(), []cryptojob.KeyID{keptID}); err == nil || strings.Contains(err.Error(), "no key") {
+		t.Fatalf("AC-30 a folder that cannot be read gave %v", err)
+	}
 }

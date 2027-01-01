@@ -14,15 +14,19 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
+	awsdriver "github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/location"
 )
 
-// The facts of the success-path tests: the company the
-// environments belong to and the WebAuthn bits the wired passkey writes.
+// The facts of the success-path tests: the company the environments belong to, the id of their location, the
+// header that names a body, and the WebAuthn bits the wired passkey writes.
 const (
 	placeCompany   = "acme"
+	placeRegion    = "eu-west-1"
+	testPlaceID    = "123456789012:" + placeRegion
+	typeHeader     = "Content-Type"
 	wiredMapMajor  = 5
 	wiredByteMajor = 2
 	wiredTextMajor = 3
@@ -47,17 +51,23 @@ func (d *placeDriver) AttachEnvironment(_ context.Context, place drivers.Locatio
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.attached = append(d.attached, environment)
-	return drivers.EnvironmentRef{Location: place, ID: "baori-" + environment.Name}, nil
+	return drivers.EnvironmentRef{Location: place, ID: awsdriver.EnvironmentID(place, environment)}, nil
 }
 
 // locationRequestWith is the location request with its own nonce, so two calls are two requests.
 func locationRequestWith(t *testing.T, nonce string) []byte {
 	t.Helper()
+	return locationRequestAt(t, placeName, nonce)
+}
+
+// locationRequestAt is the location request of a location, with its own nonce.
+func locationRequestAt(t *testing.T, place, nonce string) []byte {
+	t.Helper()
 	var request map[string]any
 	if err := json.Unmarshal(locationRequest(), &request); err != nil {
 		t.Fatal(err)
 	}
-	request[docNonce] = nonce
+	request[docNonce], request["location"] = nonce, place
 	raw, err := json.Marshal(request)
 	if err != nil {
 		t.Fatal(err)
@@ -69,8 +79,23 @@ func locationRequestWith(t *testing.T, nonce string) []byte {
 // bound to driver, served on a test server.
 func drivenMux(t *testing.T, r *unblockRig, driver drivers.Driver) *httptest.Server {
 	t.Helper()
+	w, on, err := gateParts(t, r, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	on.road.driver = driver
+	server := httptest.NewServer(w.publicMux(on))
+	t.Cleanup(server.Close)
+	return server
+}
+
+// gateParts wires the connector again over the rig's folder and settings, with more settings over them, as a restart
+// does; the error is the road's, which stops the start.
+func gateParts(t *testing.T, r *unblockRig, more map[string]string) (wiring, public, error) {
+	t.Helper()
 	values := maps.Clone(r.env)
 	values[locationCompanySetting] = placeCompany
+	maps.Copy(values, more)
 	env := envFrom(values)
 	w := wiring{clock: chainClock{}, log: &bytes.Buffer{}, ctx: t.Context()}
 	parts, err := w.chainOf(env, r.dir)
@@ -79,17 +104,14 @@ func drivenMux(t *testing.T, r *unblockRig, driver drivers.Driver) *httptest.Ser
 	}
 	roads, err := w.roadOf(env, r.dir, parts)
 	if err != nil {
-		t.Fatal(err)
+		return w, public{}, err
 	}
-	roads.driver = driver
 	s := egret.Settings{Env: env, Store: r.store, Environment: stagingEnv}
 	pipe, _, err := w.pipeline(s, egret.Pinned{}, parts, roads)
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := httptest.NewServer(w.publicMux(public{chain: parts, road: roads, pipe: pipe, settings: s}))
-	t.Cleanup(server.Close)
-	return server
+	return w, public{chain: parts, road: roads, pipe: pipe, settings: s}, nil
 }
 
 // sendTo sends one request to a server with the headers given and reads the answer.
@@ -144,7 +166,7 @@ func TestAC90ASignedLocationCallCreatesAndAttachesThroughTheMountedMux(t *testin
 	r := newUnblockRig(t, nil)
 	driver := &placeDriver{}
 	server := drivenMux(t, r, driver)
-	headers := map[string]string{"Content-Type": dsse.BundleMediaType}
+	headers := map[string]string{typeHeader: dsse.BundleMediaType}
 	created := sendTo(t, server.URL, http.MethodPut, locationPath, headers,
 		bundleOf(dsse.PayloadTypeLocationRequest, locationRequestWith(t, "Zx8q2v7mF0xYp3LkT9wZcrea"), r.one))
 	if created.status != http.StatusCreated || !hasResource(resourcesOf(t, created), location.KindLocation, placeName) {
@@ -166,15 +188,47 @@ func TestAC90ASignedLocationCallCreatesAndAttachesThroughTheMountedMux(t *testin
 func checkAttached(t *testing.T, attached reply, driver *placeDriver) {
 	t.Helper()
 	resources := resourcesOf(t, attached)
-	if attached.status != http.StatusCreated || !hasResource(resources, location.KindSecretsPath, "baori/"+stagingEnv) ||
-		!hasResource(resources, "front-desk", "baori-"+stagingEnv+"-desk") || strings.Contains(attached.body, "arn:") {
+	id := awsdriver.EnvironmentID(drivers.LocationRef{ID: testPlaceID}, drivers.Environment{
+		Name: stagingEnv, Company: placeCompany, Application: placeName,
+	})
+	if attached.status != http.StatusCreated || hasResource(resources, location.KindSecretsPath, "baori/"+stagingEnv) ||
+		!hasResource(resources, location.KindSecretsPath, "baori/"+id) ||
+		!hasResource(resources, "front-desk", id+"-desk") || strings.Contains(attached.body, "arn:") {
 		t.Fatalf("the attach answered %d %s", attached.status, attached.body)
 	}
 	driver.mu.Lock()
 	defer driver.mu.Unlock()
 	if len(driver.attached) != 1 || driver.attached[0].Company != placeCompany ||
-		driver.attached[0].Name != stagingEnv {
+		driver.attached[0].Name != stagingEnv || driver.attached[0].Application != placeName {
 		t.Fatalf("the driver was asked to attach %+v", driver.attached)
+	}
+}
+
+// @obligation AC-47
+func TestAC47TwoLocationsEachAnswerTheirOwnRealSecretsPath(t *testing.T) {
+	r := newUnblockRig(t, nil)
+	driver := &placeDriver{}
+	server := drivenMux(t, r, driver)
+	paths := map[string]string{}
+	for at, place := range []string{placeName, "eu-other"} {
+		got := sendTo(t, server.URL, http.MethodPut, "/_baori/v1/locations/"+place+"/environments/"+stagingEnv,
+			map[string]string{typeHeader: dsse.BundleMediaType}, bundleOf(dsse.PayloadTypeLocationRequest,
+				locationRequestAt(t, place, "Zx8q2v7mF0xYp3LkT9wZtwo"+string(rune('a'+at))), r.one))
+		if got.status != http.StatusCreated {
+			t.Fatalf("AC-47 attaching %s answered %d %s", place, got.status, got.body)
+		}
+		for _, one := range resourcesOf(t, got) {
+			if one.Kind == location.KindSecretsPath {
+				paths[place] += one.Name
+			}
+		}
+		id := awsdriver.EnvironmentID(drivers.LocationRef{ID: testPlaceID}, driver.attached[at])
+		if paths[place] != "baori/"+id {
+			t.Errorf("AC-47 %s answered the secrets path %q, want baori/%s alone", place, paths[place], id)
+		}
+	}
+	if paths[placeName] == paths["eu-other"] {
+		t.Errorf("AC-47 both locations answered %q", paths[placeName])
 	}
 }
 

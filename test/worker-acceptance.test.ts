@@ -142,6 +142,7 @@ const withoutStartInput = (line: string): string => {
   if (!line.includes('"type":"RUN_STARTED"')) return line
   const started = JSON.parse(line) as Record<string, unknown>
   delete started.input
+  delete started.disclosure
   return JSON.stringify(started)
 }
 const withoutActor = (line: string): string =>
@@ -156,7 +157,7 @@ const withoutKept = (lines: string[]): string[] =>
   lines
     .filter((line) => !keptLine.test(line))
     .map((line) =>
-      line.replaceAll(/hmac-sha256:[0-9a-f]{64}/g, 'c-77').replaceAll(/(op|apr)_\d+/g, '$1'),
+      line.replaceAll(/hmac-sha256:[0-9a-f]{64}/g, 'c-77').replaceAll(/(op|apr)_[0-9a-f]+/g, '$1'),
     )
 /**
  * A captured stream as one compact line per event, keys in the order the file has them. The file on main and the one

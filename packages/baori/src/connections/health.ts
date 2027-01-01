@@ -30,7 +30,7 @@ export interface HealthInputs {
   readonly signed?: ReadonlySet<string>
   /** The connections a plan knowledge source names: granted, since the guard reads them with their key. */
   readonly sources?: ReadonlySet<string>
-  /** Each connector package's test_key_help, by driver. */
+  /** Each connector package's test_key_help, by driver and by package name, which an MCP connection names. */
   readonly helps?: ReadonlyMap<string, string>
 }
 
@@ -86,7 +86,8 @@ export function connectionHealth(connections: Connections, inputs: HealthInputs)
     .sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
     .map(([name, connection]) => {
       const gap = gapOf(name, connection, inputs)
-      const help = inputs.helps?.get(connection.driver)
+      const backing = connection.settings.package
+      const help = inputs.helps?.get(typeof backing === 'string' ? backing : connection.driver)
       return {
         name,
         driver: connection.driver,

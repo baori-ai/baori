@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/baori-ai/baori/runtime/internal/models"
+	"github.com/baori-ai/baori/runtime/internal/ratelimit"
 )
 
 type embedBody struct {
@@ -52,6 +53,7 @@ func (e *Embedder) Embed(ctx context.Context, req models.EmbedRequest) models.Em
 	id := response.Header.Get("x-request-id")
 	if response.StatusCode != http.StatusOK {
 		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, mostBody))
+		ratelimit.Answered(ctx, response.StatusCode)
 		classified := call.classify(response.StatusCode, response.Header)
 		return models.Embedded{
 			Outcome: classified.Outcome, Reason: classified.Reason, RetryAfter: classified.RetryAfter, RequestID: id,

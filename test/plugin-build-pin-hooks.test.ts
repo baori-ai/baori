@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
+import { pathToFileURL } from 'node:url'
 import { build, fakePackages, packStandIn, pinFileOf, pinOf, repo } from './plugin-build/harness.js'
 
 interface Hook {
@@ -65,6 +66,29 @@ void test('AC-40 runtime/baori carries the pin and release key byte-equal to the
     )
     assert.deepEqual(readdirSync(outDir), ['kept.txt'])
   }
+})
+
+void test('AC-123: the plugin holds the examples made from their sources, with no earlier pack and never what one left', async () => {
+  const shipped = (outDir: string) =>
+    ['claude-code', 'codex'].map((host) =>
+      readdirSync(join(outDir, host, 'runtime/baori/examples')).sort(),
+    )
+  const packagesDir = fakePackages(scratch)
+  const baori = join(packagesDir, 'baori')
+  const manifest = { name: 'baori', version: '1.2.3', files: ['bin', 'dist', 'examples'] }
+  writeFileSync(join(baori, 'package.json'), JSON.stringify(manifest))
+  const { examples } = (await import(
+    pathToFileURL(join(repo, 'packages/baori/scripts/ship-examples.mjs')).href
+  )) as { examples: string[] }
+  assert.deepEqual(shipped(await built(packagesDir)), [examples, examples])
+  mkdirSync(join(baori, 'examples/left-behind'), { recursive: true })
+  const outDir = await built(packagesDir)
+  assert.deepEqual(shipped(outDir), [examples, examples])
+  const agents = join(outDir, 'codex/runtime/baori/examples/acme-shop/agents/package.json')
+  const { dependencies } = JSON.parse(readFileSync(agents, 'utf8')) as {
+    dependencies: Record<string, string>
+  }
+  assert.equal(dependencies.baori, '1.2.3')
 })
 
 // @obligation AC-41

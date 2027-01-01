@@ -9,12 +9,21 @@ import { constants, createPublicKey, verify } from 'node:crypto'
 import type { KeyObject } from 'node:crypto'
 
 import { checkConfigVersion, checkSignerReply, checkSignerRequest } from '@baori/contract'
-import type { SignerHelperReply } from '@baori/contract'
+import type { SignerHelperKeyStore, SignerHelperReply } from '@baori/contract'
 
-import { signerCancelled, signerHelperKeyMismatch, signerHelperReply } from './errors.ts'
+import {
+  signerCancelled,
+  signerHelperDeviceFailed,
+  signerHelperKeyMismatch,
+  signerHelperNoKey,
+  signerHelperReply,
+  signerHelperTestBuild,
+  signerHelperTimeout,
+  type SignerRefusal,
+} from './errors.ts'
 import type { ProjectRef, Signer, SignerScheme } from './types.ts'
-import { resolveHelper } from './helper-path.ts'
-import { runHelper } from './helper-run.ts'
+import { resolveHelper } from './helper/path.ts'
+import { runHelper } from './helper/run.ts'
 import { keyIdOf } from './local-key.ts'
 import type { Laptop } from './places.ts'
 
@@ -46,7 +55,8 @@ const schemeOf = (key: KeyObject): SignerScheme | undefined => {
   return undefined
 }
 
-function expectedOf(presence: PresenceKey): Expected {
+/** The key as the policy names it, or signer-helper-key-mismatch when it is not one a presence helper may hold. */
+export function expectedOf(presence: PresenceKey): Expected {
   const spki = Buffer.from(presence.publicKey, 'base64')
   if (keyIdOf(spki) !== presence.keyid) throw signerHelperKeyMismatch()
   let key: KeyObject
@@ -121,6 +131,22 @@ export function replyOf(output: Buffer): SignerHelperReply {
   throw signerHelperReply()
 }
 
+const refusals: ReadonlyMap<string, () => SignerRefusal> = new Map([
+  ['cancelled', signerCancelled],
+  ['no-key', signerHelperNoKey],
+  ['device-failed', signerHelperDeviceFailed],
+  ['timed-out', signerHelperTimeout],
+])
+
+/** What a reply that says no means to the person; a code Baori does not know is a reply it cannot read. */
+export const refusedAs = (code: string): SignerRefusal =>
+  (refusals.get(code) ?? signerHelperReply)()
+
+/** Refuses the answer of a test build, whose key sits in software and counts for nobody's presence. */
+export function realStore(store: SignerHelperKeyStore | undefined): void {
+  if (store === 'software') throw signerHelperTestBuild()
+}
+
 const verified = (expected: Expected, pae: Uint8Array, sig: Buffer): boolean => {
   if (expected.scheme === 'ecdsa-p256-sha256')
     return verify('sha256', pae, { key: expected.key, dsaEncoding: 'der' }, sig)
@@ -128,8 +154,9 @@ const verified = (expected: Expected, pae: Uint8Array, sig: Buffer): boolean => 
 }
 
 function signatureOf(reply: SignerHelperReply, expected: Expected, pae: Uint8Array): Uint8Array {
-  if (!reply.ok) throw reply.code === 'cancelled' ? signerCancelled() : signerHelperReply()
+  if (!reply.ok) throw refusedAs(reply.code)
   if (!('signature_base64' in reply)) throw signerHelperReply()
+  realStore(reply.store)
   if (reply.key_id !== expected.keyid || reply.scheme !== expected.scheme)
     throw signerHelperKeyMismatch()
   const sig = Buffer.from(reply.signature_base64, 'base64')

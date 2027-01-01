@@ -245,3 +245,24 @@ func (s *Secrets) IDs(ctx context.Context) ([]cryptojob.KeyID, error) {
 	slices.Sort(ids)
 	return ids, nil
 }
+
+// Check is the start-up check (FR-18): the folder must hold every key id the stored data names, such as the ids in the
+// re-lock progress record. It answers in one sentence, which says what to do.
+func (s *Secrets) Check(ctx context.Context, named []cryptojob.KeyID) error {
+	missing := []string{}
+	for _, id := range named {
+		_, _, err := s.Read(ctx, id)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		if err != nil {
+			missing = append(missing, string(id))
+		}
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+	return fmt.Errorf("%w: Secrets Manager holds no key %s under %s, and stored data was sealed or signed under it; "+
+		"before starting, copy the secret of each such key there from the folder it was made in, which is %s for an "+
+		"environment that had no folder of its own", ErrSecrets, strings.Join(missing, ", "), s.prefix, Prefix)
+}

@@ -36,6 +36,11 @@ export interface BaoriConfig {
    */
   readonly deliveries?: Readonly<Record<string, DeliveryAddress>>
   /**
+   * How an agent tells people it is an AI, in the project's own words: one sentence per language, such as
+   * { en: '...', nl: '...' }. Each one is said, in this order. Left out, baori says its own sentence.
+   */
+  readonly disclosure?: Readonly<Record<string, string>>
+  /**
    * A stricter cryptography setting: a higher floor, two locks on request signatures, shorter key change
    * periods. It can only be stricter than the one baori ships; a weaker value stops the build.
    */

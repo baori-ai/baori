@@ -71,10 +71,11 @@
             }
           },
           "409": {
-            "description": "Another environment, another server, an old sequence, over the plan limit, or a pulled release.",
+            "description": "Another environment, another server, a document for a location, an old sequence, over the plan limit, or a pulled release.",
             "x-baori-refusals": [
               "desired-other-environment",
               "desired-other-server",
+              "desired-other-location",
               "desired-old-sequence",
               "plan-limit-environments",
               "desired-release-pulled"
@@ -188,6 +189,7 @@
               "key-paused-removal",
               "desired-other-environment",
               "desired-other-server",
+              "desired-other-location",
               "desired-old-sequence",
               "plan-limit-environments",
               "desired-release-pulled",

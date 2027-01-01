@@ -147,7 +147,25 @@ change, so give the token these too and the first attach finds a gap: `app:creat
 `project:create`, `project:update`, `project:assign_resource`, `database:create`, `database:update`, `registry:create`
 and `registry:update`. Source: https://docs.digitalocean.com/reference/api/scopes/.
 
+## After an upgrade
+
+An environment deployed before environments had an owner is refused as `deploy-environment-unclaimed` on its next deploy,
+and nothing is changed. If it is yours, run the same `baori deploy` command once with `--claim-environment`, and without
+`--application`. Its id, runs and secrets stay. See [whose environment it is](aws.md#whose-environment-it-is).
+
+## Live mode
+
+A deployed image serves on fakes until `BAORI_GUARD_MODE=live` is set in its environment: no model and no vendor is
+called, and nothing real is sent or changed. No deploy sets it, and `baori deploy` has no flag for it. The guard's start
+line says which mode it serves in (`mode=fakes` or `mode=live`), so read it in the log before you trust an answer.
+
+Set it as an environment variable of the `agent` service in the app's settings, with the scope run time. DigitalOcean
+makes a new deployment with it. A later deploy sends the app's spec back with only the image changed, so the variable
+stays. A rollback goes back to an earlier deployment, so look at the variable again after one.
+
 ## Deploy, pinned versions and rollback
+
+Only the plan is pinned. A waiting run keeps the plan it started with, but its next step runs on the code of the release that is live then. Continuing on the version a run started on works on AWS alone ([TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y](../instructions/tech-debt/TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y.md)).
 
 A deploy checks the image first with `runtime/internal/imagesig`: an image named by tag only, an unsigned image, one
 signed with another key, or a payload naming another digest is refused before the driver sends a single call. Then the

@@ -2,9 +2,12 @@ package branchrun
 
 import (
 	"context"
+	"errors"
+	"fmt"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
 	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 type focusKey struct{}
@@ -55,21 +58,34 @@ func WatchOf(ctx context.Context) *Watch {
 	return found
 }
 
-// Stopped tells whether a sibling ended the group the context runs under.
-func Stopped(ctx context.Context) bool {
+// Stopped tells whether a sibling ended the group the context runs under, with an error when that cannot be read.
+func Stopped(ctx context.Context) (bool, error) {
 	w := WatchOf(ctx)
-	return w != nil && w.Ended()
+	if w == nil {
+		return false, nil
+	}
+	return w.Ended()
 }
 
-// Ended tells whether a sibling ended the group, raising the group's fence when one did.
-func (w *Watch) Ended() bool {
+// Ended tells whether a sibling ended the group, raising the group's fence when one did. A sibling whose end cannot be
+// read may have ended it, so with none known to have done so that is an error, and the caller starts nothing more.
+func (w *Watch) Ended() (bool, error) {
+	var unread error
 	for i := range w.steps {
 		s := &w.steps[i]
 		res, err := w.store.Step(w.run, plan.Join(w.group, s.ID))
 		if err == nil && EndsGroup(s, res) {
 			w.fence.Raise(s.ID)
-			return true
+			return true, nil
+		}
+		if err != nil && !errors.Is(err, store.ErrNotFound) {
+			unread = unreadEnd(plan.Join(w.group, s.ID), err)
 		}
 	}
-	return false
+	return false, unread
+}
+
+// unreadEnd says that the saved end of a branch could not be read.
+func unreadEnd(path string, err error) error {
+	return fmt.Errorf("reading the end of branch %s: %w", path, err)
 }

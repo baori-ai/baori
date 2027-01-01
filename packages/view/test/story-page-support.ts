@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { setTimeout as pause } from 'node:timers/promises'
 
-import type { Locator, Page } from 'playwright'
+import type { Download, Locator, Page } from 'playwright'
 
 import type { Plan } from '@baori/contract'
 
@@ -53,6 +54,43 @@ export const playStory = async (page: Page): Promise<void> => {
 
 export const playButton = (page: Page): Locator =>
   page.getByRole('button', { name: 'Play the story', exact: true })
+
+/**
+ * Saving covers the click, the redraw, the page's reads and the download. On a busy CI machine the page alone can take
+ * most of the usual 10 seconds before it handles the click, so a save has a longer limit of its own.
+ */
+const SAVE_LIMIT_MS = 30_000
+
+export const saveButton = (page: Page): Locator =>
+  page.getByRole('button', { name: 'Save the story', exact: true })
+
+/** Reading the page has no limit in Playwright, and a page too busy to save may be too busy to answer. */
+const NOTICE_LIMIT_MS = 3_000
+
+/** What the page's notices say, or nothing when it does not answer in time. */
+const noticesOf = (page: Page): Promise<readonly string[]> =>
+  Promise.race([
+    page
+      .locator('[data-notice="attention"]')
+      .allTextContents()
+      .catch(() => []),
+    pause(NOTICE_LIMIT_MS, [], { ref: false }),
+  ])
+
+/** Clicks Save the story and waits for its file. A failure carries what the page's notices say. */
+export const saveStory = async (page: Page): Promise<Download> => {
+  try {
+    const [download] = await Promise.all([
+      page.waitForEvent('download', { timeout: SAVE_LIMIT_MS }),
+      saveButton(page).click({ timeout: SAVE_LIMIT_MS }),
+    ])
+    return download
+  } catch (error) {
+    const notices = await noticesOf(page)
+    if (notices.length === 0) throw error
+    throw new Error(`No story file came. The page says: ${notices.join(' ')}`, { cause: error })
+  }
+}
 
 /** Opens a stored run and waits on its title card. */
 export const onTitle = async (page: Page, run: string, title: string): Promise<void> => {

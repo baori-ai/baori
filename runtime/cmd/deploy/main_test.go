@@ -244,7 +244,10 @@ func TestDeployTargetsThatCannotDoEverything(t *testing.T) {
 		b.deps.Targets[name] = func(Options) (drivers.Driver, error) { return grants{accessible}, nil }
 	}
 	for name := range shapes {
-		args := []string{targetFlag, name, estimate}
+		args := []string{targetFlag, name}
+		if name == "no-estimate" {
+			args = append(args, estimate)
+		}
 		if result, code, _ := b.run(t, b.args(args...)); code != exitRefused || result.Code == "" {
 			t.Errorf("%v gave %d %+v, want a named refusal", args, code, result)
 		}

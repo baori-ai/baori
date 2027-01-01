@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -7,8 +8,10 @@ import { fileURLToPath } from 'node:url'
 import { runTool } from '../src/cli/build/image/run-tool.js'
 import { deployCommand, type RunDeploy } from '../src/cli/deploy/deploy-command.js'
 import { deployFlagsOf } from '../src/cli/deploy/deploy-flags.js'
+import { goArgsOf } from '../src/cli/deploy/go-args.js'
 import { main } from '../src/cli/main.js'
 import { keep } from './cli-support.js'
+import { folder } from './ship/release-support.js'
 
 const runtimeFolder = fileURLToPath(new URL('../../../runtime', import.meta.url))
 const planted = 'planted-secret-access-key'
@@ -66,6 +69,12 @@ interface Parsed {
   readonly Region: string
   readonly Credentials: string
   readonly Estimate: boolean
+  readonly Lanes: number
+  readonly Reserved: number
+  readonly MemoryMB: number
+  readonly Application: string
+  readonly Owner: string
+  readonly Claim: boolean
 }
 
 /** Runs the argument list through runtime/cmd/deploy's own flag parser, in a Go test that prints what it read. */
@@ -98,6 +107,53 @@ void test('AC-27 AC-30: the CLI argument list for --target aws goes through the 
       ['aws', '123456789012', 'eu-west-3', credentials, true],
     )
   }
+})
+
+// @obligation AC-48
+void test('AC-48: the project name goes to the Go command as the owner, beside any --application or --claim-environment', async () => {
+  const f = folder()
+  try {
+    const parsedOf = (...more: string[]): Promise<Parsed> =>
+      goParsed(
+        goArgsOf({ flags: deployFlagsOf(awsArgs('env', ...more).slice(1)), io: keep(f.root) }),
+      )
+    writeFileSync(join(f.root, 'package.json'), '{"name":"@acme/shop"}')
+    const plain = await parsedOf()
+    assert.deepEqual([plain.Application, plain.Owner, plain.Claim], ['', 'shop', false])
+    mkdirSync(join(f.root, '.baori/pinned'), { recursive: true })
+    writeFileSync(
+      join(f.root, '.baori/pinned/project.json'),
+      '{"id":"P-01M8C40D2S6ANM5SDXQ5VNPSYS","name":"first-name"}',
+    )
+    const named = await parsedOf('--application', 'desk')
+    assert.deepEqual([named.Application, named.Owner, named.Claim], ['desk', 'first-name', false])
+    assert.equal((await parsedOf('--claim-environment')).Claim, true)
+  } finally {
+    f.drop()
+  }
+})
+
+void test('AC-18: an estimate passes --lanes, --reserved and --memory-mb to the Go command, and a wrong size is refused by name', async () => {
+  const size = ['--lanes', '4', '--reserved', '0', '--memory-mb', '2048']
+  const ran = await deploy(awsArgs('env', ...size))
+  assert.equal(ran.code, 0, ran.printed)
+  const parsed = await goParsed(ran.sent[0] ?? [])
+  assert.deepEqual([parsed.Lanes, parsed.Reserved, parsed.MemoryMB], [4, 0, 2048])
+  for (const [flag, value] of [
+    ['lanes', '0'],
+    ['reserved', '1.5'],
+    ['memory-mb', 'many'],
+    ['lanes', ''],
+  ] as const) {
+    const refused = await deploy(awsArgs('env', `--${flag}=${value}`))
+    assert.equal(refused.code, 1)
+    assert.match(refused.printed, new RegExp(`--${flag} takes a whole number`, 'u'))
+    assert.equal(refused.sent.length, 0)
+  }
+  const installing = awsArgs('env', '--lanes', '4').filter((arg) => arg !== '--estimate')
+  const refused = await deploy([...installing, '--to', 'https://agents.example'])
+  assert.match(refused.printed, /--lanes sizes an estimate, so it needs --estimate/u)
+  assert.equal(refused.sent.length, 0)
 })
 
 // @obligation AC-28

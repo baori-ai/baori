@@ -27,6 +27,8 @@ export interface NextWorkerStage {
   readonly samples: string
   readonly io: Io
   readonly start?: typeof startWorker
+  /** Starts the guard again beside the new worker, in place of a swap, when the guard must read its files anew. */
+  readonly restart?: (worker: RunningWorker) => Promise<void>
   readonly onSwapped: (worker: RunningWorker, generation: number) => void
 }
 
@@ -65,6 +67,9 @@ async function swapped(guardUrl: string, worker: string, digests: LandedPlans['d
   })
 }
 
+/** The errors whose own sentence is the whole story: with the guard gone, no old plans stay. */
+const saidWhole: ReadonlySet<string> = new Set(['rebuild-kept', 'guard-stopped'])
+
 const sentenceOf = (error: unknown): string =>
   (error instanceof Error ? error.message : String(error)).split('\n')[0] ?? ''
 
@@ -82,6 +87,17 @@ function keepSamples({ io, samples }: NextWorkerStage, held: ProjectSamples): vo
   }
 }
 
+const exchanged =
+  'Rebuilt: new runs use the new plans, and runs under way keep the worker they started on.'
+const restarted =
+  'Rebuilt: the guard started again on the new config, and runs under way go on from their record.'
+
+function landedOn(stage: NextWorkerStage, samples: ProjectSamples, said: string): void {
+  keepSamples(stage, samples)
+  stage.io.out(said)
+  for (const line of waysBlock(builtEntries(stage.root))) stage.io.out(line)
+}
+
 async function offer(
   stage: NextWorkerStage,
   landed: LandedPlans & { readonly samples: ProjectSamples },
@@ -93,6 +109,14 @@ async function offer(
   }
   const start = stage.start ?? startWorker
   const worker = await start({ root, plans: landed.plans, port: 0, onLog })
+  if (stage.restart !== undefined) {
+    await stage.restart(worker).catch(async (error: unknown) => {
+      await worker.stop()
+      throw error
+    })
+    landedOn(stage, landed.samples, restarted)
+    return 'done'
+  }
   const answer = await swapped(guardUrl, worker.url, landed.digests).catch(
     async (error: unknown) => {
       await worker.stop()
@@ -102,11 +126,7 @@ async function offer(
   if (answer.ok) {
     const { generation } = (await answer.json()) as { generation: number }
     stage.onSwapped(worker, generation)
-    keepSamples(stage, landed.samples)
-    io.out(
-      'Rebuilt: new runs use the new plans, and runs under way keep the worker they started on.',
-    )
-    for (const line of waysBlock(builtEntries(root))) io.out(line)
+    landedOn(stage, landed.samples, exchanged)
     return 'done'
   }
   await worker.stop()
@@ -129,7 +149,7 @@ export async function nextWorker(
     return await offer(stage, { ...landed, samples }, lastTry)
   } catch (error) {
     const kept =
-      error instanceof BuildError && error.code === 'rebuild-kept'
+      error instanceof BuildError && saidWhole.has(error.code)
         ? error
         : rebuildKept(sentenceOf(error))
     stage.io.err(kept.message)

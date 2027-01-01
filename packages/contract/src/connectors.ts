@@ -12,6 +12,7 @@ export type {
   PackageTool,
   Pages,
   Addresses,
+  Says,
   Sender,
   VerifiedPackages,
   VerifiedEntry,

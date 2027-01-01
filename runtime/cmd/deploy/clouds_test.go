@@ -14,6 +14,12 @@ import (
 // The literals the deploy tests share.
 const (
 	flagAccount     = "--account"
+	appFlag         = "--application"
+	ownerFlag       = "--owner"
+	claimFlag       = "--claim-environment"
+	printPinFlag    = "--print-pin"
+	otherApp        = "desk"
+	ownProject      = "acme-app"
 	flagRegion      = "--region"
 	flagCredentials = "--credentials"
 	companyName     = "acme"

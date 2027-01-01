@@ -3,6 +3,7 @@
 package engine
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -11,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/disclosure"
 	"github.com/baori-ai/baori/runtime/internal/engine/admitted"
 	"github.com/baori-ai/baori/runtime/internal/engine/check"
 	"github.com/baori-ai/baori/runtime/internal/engine/control"
@@ -30,7 +32,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
-	"github.com/baori-ai/baori/runtime/internal/worker/wire"
 )
 
 // The modes a guard runs in.
@@ -76,14 +77,9 @@ type Holders = seams.Holders
 
 // The notes the engine gives approval channels.
 const (
-	NoteRequested = "requested"
-	NoteAnswered  = "answered"
-	NoteReopened  = "reopened"
-	NoteExpired   = "expired"
-	NoteReminded  = "reminded"
-	NoteEscalated = "escalated"
-	// NoteHandedOver tells one person a gate handed its run to a team they belong to; it carries no approval.
-	NoteHandedOver = "handedOver"
+	NoteRequested, NoteAnswered, NoteReopened = seams.NoteRequested, seams.NoteAnswered, seams.NoteReopened
+	NoteExpired, NoteReminded, NoteEscalated  = seams.NoteExpired, seams.NoteReminded, seams.NoteEscalated
+	NoteHandedOver                            = seams.NoteHandedOver
 )
 
 // Channels is the outbound seam to approval channels; see seams.Channels.
@@ -116,6 +112,8 @@ type Engine struct {
 	started time.Time
 	// others drives the runs another part of the guard owns, such as knowledge syncs; nil hands none off.
 	others atomic.Pointer[Others]
+	// foreign says which runs another version of the guard started; nil says none.
+	foreign atomic.Pointer[func(store.Run) bool]
 	// stopping is set once Close began: a run cut off by it writes nothing more and resumes at the next start.
 	stopping atomic.Bool
 	// resumedAt is when the expiry sweep last looked for running runs whose lease lapsed, in Unix nanoseconds.
@@ -135,14 +133,19 @@ func (e *Engine) open(runID string) (acting, error) {
 	return acting{r}, err
 }
 
-// handedOff gives a run another part of the guard owns to it, and says whether it did.
+// handedOff gives a run another part of the guard owns to it, and says whether it did. A run that cannot be read may be
+// another part's, so it counts as handed off: a later sweep finds it.
 func (e *Engine) handedOff(ctx context.Context, runID string) bool {
 	others := e.others.Load()
 	if others == nil {
 		return false
 	}
 	run, _, err := e.options.Store.LoadRun(runID)
-	return err == nil && !finalStatus(run.Status) && (*others)(ctx, run)
+	if err != nil {
+		e.failedLater(runID, "a run could not be read, so nobody goes on with it before the next sweep", err)
+		return true
+	}
+	return !finalStatus(run.Status) && (*others)(ctx, run)
 }
 
 // New returns an engine with the narrower default for every option left empty.
@@ -207,10 +210,10 @@ func (e *Engine) Check(p *plan.Plan) error {
 	if e.options.Mode == ModeLive {
 		guard.Live = &check.Live{Models: e.options.Models != nil, Memory: e.options.Memory, Tools: e.options.Tools}
 	}
-	if err := guard.Plan(p); err != nil {
+	if err := cmp.Or(guard.Plan(p), check.GroupSkips(p)); err != nil {
 		return fmt.Errorf("%w: %w", ErrRefused, err)
 	}
-	return conditionalGroupBinding(p)
+	return nil
 }
 
 // StartRequest says what to run.
@@ -252,6 +255,7 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 		Actor: req.Actor.OrNone(),
 	})
 	run.Delivery = store.NewDelivery(run.ID, req.Deliver)
+	run.Disclosure = e.teller().Opening(req.Plan, run)
 	if queued {
 		defer e.runs.Lock(run.ID)()
 	}
@@ -265,14 +269,23 @@ func (e *Engine) Start(req StartRequest) (string, error) {
 	r.append(events.Event{
 		Type: events.TypeRunStarted, ThreadID: run.ThreadID, Agent: req.Plan.Agent, Version: req.Plan.Version,
 		Mode: run.Mode, Entry: req.Entry, Actor: &run.Actor, Input: req.Plan.Started(req.Input),
+		Disclosure: run.Disclosure,
 	}, r.rootTrace())
 	if err := r.failed(); err != nil {
+		r.setStatus(store.RunFailed)
 		return "", err
 	}
 	if !queued {
 		e.resume(run.ID)
 	}
 	return run.ID, nil
+}
+
+// teller says to people that they talk to an AI agent, once per conversation.
+func (e *Engine) teller() disclosure.Teller {
+	return disclosure.Teller{
+		Store: e.options.Store, Tools: e.options.Tools, Now: e.options.Clock.Now, Logger: e.options.Logger,
+	}
 }
 
 func (e *Engine) resume(runID string) {
@@ -287,19 +300,6 @@ func (e *Engine) resume(runID string) {
 		}
 		e.failedLater(runID, "a held ticket answer could not be given to its run", e.answering().Redeliver(runID))
 	})
-}
-
-// failureFlow is a failure that came from no step's result, such as asking for an agent's output. It carries the same
-// mark as failureOf: the mark only ranks endings inside a group, so a run's own cancel stays a failed run.
-func failureFlow(err error) flow {
-	failed := flow{kind: flowFail, message: err.Error(), cutOff: errors.Is(err, context.Canceled)}
-	switch {
-	case errors.Is(err, wire.ErrUnreachable):
-		failed.code = codeWorker
-	case !failed.cutOff:
-		failed.code = codeOutputFailed
-	}
-	return failed
 }
 
 // expireTickets is the sweep's turn at a waiting run whose ticket deadline passed, or whose deadline is not known yet
@@ -362,10 +362,12 @@ func (e *Engine) Act(runID string, verdict seams.Verdict) error {
 }
 
 // ResumeLapsed resumes every running run no guard process drives, from its record, gives every waiting run its kept
-// ticket answers again, and finishes what a control left, such as runs queued for later with no control in force.
-// Guard start, serve and wake all call it.
+// ticket answers again, goes on with each waiting run whose approval is answered, and finishes what a control left,
+// such as runs queued for later with no control in force.
+// Guard start, serve and wake all call it. One run that cannot be read or written is logged and left to the next sweep,
+// so it never stops a start; a list of runs that cannot be read does.
 func (e *Engine) ResumeLapsed() error {
-	return errors.Join(e.Effects().Sweep(), e.answering().Resume())
+	return errors.Join(e.Effects().Telling(e.leftToSweep).Sweep(), e.answering().Resume(), e.unheard().Pass())
 }
 
 // Effects brings waiting, parked, queued and held runs in line with the control in force, and releases or cancels held

@@ -6,7 +6,11 @@
   "title": "Solo",
   "risk": "low",
   "manifest": {
-    "job": "A fixture agent for the layout tests."
+    "job": "A fixture agent for the layout tests.",
+    "disclosure": {
+      "on": true,
+      "sentence": "This is an AI agent, not a person."
+    }
   },
   "input": {
     "type": "object",

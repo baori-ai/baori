@@ -18,6 +18,7 @@ const defsOf = (path: string): Record<string, Node> => json(path).$defs as Recor
 const names = ['code-settings.json', 'config-version.json'] as const
 const configType = 'application/vnd.baori.config-version.v1+json'
 const locationType = 'application/vnd.baori.location-request.v1+json'
+const gateType = 'application/vnd.baori.gate-request.v1+json'
 const exportType = 'application/vnd.baori.crypto-export.v1+json'
 
 /** Compiles one definition of a contract schema, writer or reader, with common.json beside it. */
@@ -55,8 +56,8 @@ void test('AC-1: the code settings and config version schemas are draft 2020-12,
   assert.equal(common.settingValue?.additionalProperties, false)
 })
 
-void test('AC-1: both schemas are published rows with their sha256, and the guard counts 73 schemas', () => {
-  assert.equal(versionedSchemas.length, 73)
+void test('AC-1: both schemas are published rows with their sha256, and the guard counts 77 schemas', () => {
+  assert.equal(versionedSchemas.length, 77)
   for (const name of [...names, 'common.json']) {
     assert.deepEqual(schemaVersions[name], {
       version: '1.0.0',
@@ -77,18 +78,19 @@ void test('AC-1: the README lists both schemas in the published set', () => {
   assert.ok(list.includes('`config-version`'))
 })
 
-void test('AC-2: the payload type list holds the config version type before the location request and the key export, in TS as in common.json', () => {
+void test('AC-2: the payload type list holds the config version type before the location request, the gate request and the key export, in TS as in common.json', () => {
   const listed = (defsOf('schema/common.json').payloadType?.enum ?? []) as string[]
-  assert.equal(listed.at(-3), configType)
-  assert.equal(listed.at(-2), locationType)
+  assert.equal(listed.at(-4), configType)
+  assert.equal(listed.at(-3), locationType)
+  assert.equal(listed.at(-2), gateType)
   assert.equal(listed.at(-1), exportType)
-  assert.equal(listed.indexOf(configType), listed.length - 3)
+  assert.equal(listed.indexOf(configType), listed.length - 4)
   assert.deepEqual([...payloadTypes], listed)
   const reader = defsOf('reader/common.json').payloadType?.['x-known-values'] as string[]
   assert.deepEqual(reader, listed)
 })
 
-void test('AC-2: Go names the config version payload type before the location request and the key export, in the order of common.json', () => {
+void test('AC-2: Go names the config version payload type before the location request, the gate request and the key export, in the order of common.json', () => {
   const bundle = read('../../runtime/internal/dsse/bundle.go')
   assert.match(
     bundle,
@@ -99,8 +101,9 @@ void test('AC-2: Go names the config version payload type before the location re
     goTest,
   )
   const listed = (order?.[1] ?? '').split(',').map((name) => name.trim())
-  assert.equal(listed.at(-3), 'dsse.PayloadTypeConfigVersion')
-  assert.equal(listed.at(-2), 'dsse.PayloadTypeLocationRequest')
+  assert.equal(listed.at(-4), 'dsse.PayloadTypeConfigVersion')
+  assert.equal(listed.at(-3), 'dsse.PayloadTypeLocationRequest')
+  assert.equal(listed.at(-2), 'dsse.PayloadTypeGateRequest')
   assert.equal(listed.at(-1), 'dsse.PayloadTypeCryptoExport')
   assert.equal(listed.length, payloadTypes.length)
   for (const dir of ['writer', 'reader'] as const) {

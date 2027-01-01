@@ -21,6 +21,10 @@ type Store interface {
 	CreateRun(Run) error
 	UpdateRun(Run) error
 	Runs(status string) ([]Run, error)
+	// PinnedRuns counts the runs that are not finished by the release they started on.
+	PinnedRuns() (PinnedRuns, error)
+	// RunsOn lists the runs that are not finished and started on a release, by id, after an id and at most limit.
+	RunsOn(digest, after string, limit int) ([]string, error)
 	SaveStep(runID, path string, r StepResult) error
 	LoadRun(runID string) (Run, []StepResult, error)
 	// Step reads one step result of a run by its path, and only it; a missing run or step is not found.
@@ -29,11 +33,19 @@ type Store interface {
 	Events(runID string, from int) ([]Event, error)
 	CreateOperation(Operation) error
 	UpdateOperation(id string, outcome Outcome) error
+	// Operation reads one operation whatever its status, with the answer it kept; a missing one is not found.
+	Operation(id string) (Operation, error)
 	Unresolved(runID string) ([]Operation, error)
+	// Unanswered lists a run's operations that are done with no kept answer: rows an older guard wrote, or erased ones.
+	Unanswered(runID string) ([]Operation, error)
 	ClaimUnique(tool string, key []string, opID string) (bool, error)
 	CreateApproval(Approval) error
 	AnswerApproval(id string, a Answer) (Approval, error)
 	PendingApprovals() ([]Approval, error)
+	// AnsweredApprovals lists a page of the approvals that are no longer pending of waiting runs whose run lease lapsed
+	// by now or that hold none, in the order they were created, after the position given, at most limit. It gives the
+	// position of the last one listed.
+	AnsweredApprovals(now time.Time, after int64, limit int) ([]Approval, int64, error)
 	// Approval reads one approval whatever its status.
 	Approval(id string) (Approval, error)
 	ExpireApproval(id string, at time.Time) (Approval, bool, error)

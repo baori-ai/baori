@@ -24,6 +24,18 @@ type Attachment struct {
 	Region        string `json:"region"`
 	LocationID    string `json:"location_id"`
 	EnvironmentID string `json:"environment_id"`
+	// Location names the location that holds the attachment. One kept before this field was added has none.
+	Location string `json:"location,omitempty"`
+	// Environment is the environment's name. One kept before this field was added has none.
+	Environment string `json:"environment,omitempty"`
+	// Production is what the attach request called the environment. One kept before this field was added has none, and
+	// neither has one a present person never spoke for since.
+	Production *bool `json:"production,omitempty"`
+}
+
+// production says whether the environment is, or may be, production: one nobody said is a test environment counts.
+func (a Attachment) production() bool {
+	return a.Environment == Production || a.Production == nil || *a.Production
 }
 
 // Ref is the environment reference Driver.Deploy is called on.
@@ -35,7 +47,17 @@ func (a Attachment) Ref() drivers.EnvironmentRef {
 type Attached interface {
 	Mark(location, environment string, attachment Attachment) error
 	Of(location, environment string) (Attachment, bool, error)
+	Forget(location, environment string) error
+	Sharing(attachment Attachment) ([]Attachment, error)
+	Named(environment string) ([]Attachment, error)
+	All() ([]Attachment, error)
 }
+
+// The folders of what the gate keeps of each environment: its attachment, and the release live in it.
+const (
+	attachedFolder = "location-attached"
+	deployedFolder = "location-deployed"
+)
 
 // AttachedFiles is the Attached of the connector: each attachment in <Dir>/location-attached/<sha256 hex>, mode 0600.
 type AttachedFiles struct {
@@ -43,11 +65,16 @@ type AttachedFiles struct {
 	mu  sync.Mutex
 }
 
-// Mark keeps an attachment, replacing an earlier one of the same environment in one step.
+// Mark keeps an attachment, replacing an earlier one of the same environment in one step. The first one of a gate opens
+// Egret's access; a record of it that is gone later is never made again here, so it refuses Egret.
 func (a *AttachedFiles) Mark(location, environment string, attachment Attachment) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	attachment.Location, attachment.Environment = location, environment
 	raw, err := json.Marshal(attachment)
+	if err == nil {
+		err = a.openFirst()
+	}
 	if err == nil {
 		err = writeKept(a.path(location, environment), raw)
 	}
@@ -55,6 +82,23 @@ func (a *AttachedFiles) Mark(location, environment string, attachment Attachment
 		return errors.New("location: the attachment could not be kept; check the connector folder can be written")
 	}
 	return nil
+}
+
+// openFirst writes that Egret may ask, when the gate holds no environment and no such record yet.
+func (a *AttachedFiles) openFirst() error {
+	held, err := filepath.Glob(filepath.Join(a.Dir, attachedFolder, "*"))
+	if err != nil || len(held) > 0 {
+		return err
+	}
+	path := filepath.Join(a.Dir, accessFolder, accessRecord)
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	raw, err := json.Marshal(access{State: accessOpen})
+	if err != nil {
+		return err
+	}
+	return writeKept(path, raw)
 }
 
 // Of gives the attachment of an environment, and false when the gate never attached it.
@@ -72,8 +116,23 @@ func (a *AttachedFiles) Of(location, environment string) (Attachment, bool, erro
 	return attachment, err == nil, err
 }
 
+// Forget drops what the gate keeps of an environment that was removed: which release was live in it, then its
+// attachment. One already dropped is fine.
+func (a *AttachedFiles) Forget(location, environment string) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, path := range []string{
+		filepath.Join(a.Dir, deployedFolder, keyOf(location, environment)), a.path(location, environment),
+	} {
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return errors.New("location: the attachment could not be dropped; check the connector folder can be written")
+		}
+	}
+	return nil
+}
+
 func (a *AttachedFiles) path(location, environment string) string {
-	return filepath.Join(a.Dir, "location-attached", keyOf(location, environment))
+	return filepath.Join(a.Dir, attachedFolder, keyOf(location, environment))
 }
 
 // writeKept writes a kept file in one step: a 0600 file beside it, synced, then renamed over it, so a restart reads
@@ -131,7 +190,7 @@ type memo struct {
 func (m *memo) of(key string) (live, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if value, ok := m.kept[key]; ok {
+	if value, ok := m.kept[key]; ok && !m.dropped(key) {
 		return value, true
 	}
 	if m.dir == "" {
@@ -144,6 +203,15 @@ func (m *memo) of(key string) (live, bool) {
 	}
 	m.hold(key, value)
 	return value, true
+}
+
+// dropped says that the file of an environment is gone, as after AttachedFiles.Forget, so its memory does not count.
+func (m *memo) dropped(key string) bool {
+	if m.dir == "" {
+		return false
+	}
+	_, err := os.Stat(m.path(key))
+	return errors.Is(err, os.ErrNotExist)
 }
 
 // put keeps the release now live in an environment, in memory first: the deploy already ran. A file that cannot be
@@ -177,7 +245,7 @@ func (m *memo) hold(key string, value live) {
 	}
 }
 
-func (m *memo) path(key string) string { return filepath.Join(m.dir, "location-deployed", key) }
+func (m *memo) path(key string) string { return filepath.Join(m.dir, deployedFolder, key) }
 
 // RoleDriver is the Options.DriverFor of a cloud driver: each gate call assumes the customer's role (assume.Role) in
 // the location's region, with the location as the session name, and build makes the driver over the reader the

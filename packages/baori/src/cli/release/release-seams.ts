@@ -6,21 +6,23 @@
  */
 import { policyStrictKey, signerChoice, thisLaptop, type Signer } from '@baori/signer'
 
+import { judgeEvals } from '../../case-test/evals/gate-evals.js'
 import { localGateOf } from '../../case-test/local-gate.js'
 import type { LocalGate, ReleaseSeams } from '../../seams/release.js'
 import { scanText } from '../../scrub/index.js'
-import { BuildError } from '../../errors/BuildError.js'
-import type { CatalogCode } from '../../errors/codes.js'
 import type { Io } from '../io.js'
 import type { CliSeams } from '../main.js'
+import { asBuildError } from '../key/signer-refusal.js'
+import { evalFlagsOf } from '../test/eval-flags.js'
+import { evalMode } from '../test/eval-mode.js'
 import { guardRunners } from '../test/guard-runners.js'
 import { testCommand, testFlagsOf } from '../test/test-command.js'
 
-/** A refusal of the signer package as the CLI's own BuildError, with the same code and sentence. */
-function asBuildError(error: unknown): unknown {
-  if (error instanceof Error && error.name === 'SignerRefusal' && 'code' in error)
-    return new BuildError(error.code as CatalogCode, error.message, { cause: error })
-  return error
+/** The public key a test key signer carries as PEM, hidden as it is there, so a release signed by it can be checked. */
+function withPublicKey(signer: Signer, from: Signer): Signer {
+  const { publicKeyPem } = from as Signer & { readonly publicKeyPem?: unknown }
+  if (publicKeyPem === undefined) return signer
+  return Object.defineProperty(signer, 'publicKeyPem', { value: publicKeyPem, enumerable: false })
 }
 
 /** The signers of @baori/signer, their refusals turned into BuildErrors on the way out. */
@@ -34,7 +36,7 @@ function refusingAsBuildError(
     } catch (error) {
       throw asBuildError(error)
     }
-    return {
+    const wrapped: Signer = {
       keyid: signer.keyid,
       scheme: signer.scheme,
       presence: signer.presence,
@@ -46,6 +48,7 @@ function refusingAsBuildError(
         }
       },
     }
+    return withPublicKey(wrapped, signer)
   }
 }
 
@@ -54,8 +57,13 @@ function laptopGate(seams: CliSeams, io: Io, clock: () => Date): LocalGate {
   return async (root) => {
     const runners = guardRunners({ root, buildGuard: seams.buildGuard, say: io.err })
     try {
-      const { runCase, runAttack, checks } = runners
-      return await localGateOf({ checks, clock, runCase, runAttack })(root)
+      const { runCase, runAttack, checks, built } = runners
+      const evals = async () => {
+        const verdicts = await judgeEvals(await built())
+        for (const line of verdicts.flatMap(({ lines }) => lines)) io.err(line)
+        return verdicts
+      }
+      return await localGateOf({ checks, clock, runCase, runAttack, evals })(root)
     } finally {
       await runners.stop()
     }
@@ -97,5 +105,6 @@ export function testThroughGuard(
   io: Io,
   seams: CliSeams,
 ): Promise<number> {
+  if (rest.includes('--evals')) return evalMode(evalFlagsOf(rest), io, seams)
   return testCommand(testFlagsOf(rest), io, seams)
 }

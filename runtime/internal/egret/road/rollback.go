@@ -160,7 +160,7 @@ func (h rollbackHandler) request(r *http.Request, environment string) (rollback,
 		return rollback{}, chain.CodeRollbackNotPerson
 	}
 	var request contract.RollbackRequest
-	if !shaped("rollback-request", "", payload) || !strict(payload, &request) || request.Environment != environment {
+	if !shaped("rollback-request", "", payload) || !Strict(payload, &request) || request.Environment != environment {
 		return rollback{}, chain.CodeBadBundle
 	}
 	switch {

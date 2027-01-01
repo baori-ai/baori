@@ -1,0 +1,9 @@
+[
+  {
+    "name": "customer-held-keys",
+    "algorithm": "ecdsa-p256-sha256",
+    "kind": "protocol",
+    "reason": "Only the one file of the Linux presence helper that checks the hardware key may stand here, never another file of a helper.",
+    "files": ["helpers/presence/linux/main.go"]
+  }
+]

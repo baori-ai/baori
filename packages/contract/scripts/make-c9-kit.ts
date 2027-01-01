@@ -88,6 +88,11 @@ const wrongType = JSON.stringify(signEnvelope(snapshotType, Buffer.from('not jso
 
 const cases = [
   { name: 'valid', input: signed(base), verdict: 'accept' },
+  {
+    name: 'valid-for-a-location',
+    input: signed({ ...base, location: 'eu-main' }),
+    verdict: 'accept',
+  },
   refused('wrong-key', signed(base, stranger), signature('wrong-key')),
   refused(
     'wrong-signature',
@@ -98,6 +103,7 @@ const cases = [
   refused('wrong-payload-type', wrongType, signature('wrong-payload-type')),
   { ...jws, verdict: 'refuse', ...signature('jws-refused') },
   document('document-shape', { extra: true }, inDocument('document-shape')),
+  document('location-shape', { location: '../eu-main' }, inDocument('document-shape')),
   document(
     'off-list-action',
     { actions: ['pull', 'shell'] },

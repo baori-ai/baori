@@ -2,9 +2,12 @@ package azure
 
 import (
 	"context"
+	"maps"
 	"net/http"
+	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/drivers/rest"
 )
 
@@ -111,4 +114,46 @@ func (d *Driver) Metrics(ctx context.Context, environment drivers.EnvironmentRef
 		}
 	}
 	return metrics, nil
+}
+
+var _ drivers.OwnerChecker = (*Driver)(nil)
+
+// CheckOwner reads whose the environment is, and writes nothing.
+func (d *Driver) CheckOwner(ctx context.Context, location drivers.Location, environment drivers.Environment) error {
+	_, _, err := d.owned(ctx, drivers.LocationRef{ID: location.Account + ":" + location.Region}, environment)
+	return err
+}
+
+// owned checks the environment's owner on the tags of the location's resources. A location that is not made yet holds
+// none.
+func (d *Driver) owned(ctx context.Context, location drivers.LocationRef, environment drivers.Environment) (
+	drivercommon.Settled, names, error,
+) {
+	items, err := d.Inventory(ctx, location)
+	if err != nil && !rest.IsStatus(err, http.StatusNotFound) {
+		return drivercommon.Settled{}, names{}, err
+	}
+	return drivercommon.SettleNamed(items, location, environment, drivercommon.Naming[names]{
+		ID: EnvironmentID, Names: namesOf,
+	})
+}
+
+// claim puts the owner's tags beside the ones the environment's database server carries, when the person claimed it. A
+// server not made yet is made with them.
+func (d *Driver) claim(ctx context.Context, settled drivercommon.Settled) error {
+	if !settled.Claim {
+		return nil
+	}
+	for _, item := range settled.Held {
+		if !strings.EqualFold(item.Kind, "Microsoft.DBforPostgreSQL/flexibleServers") {
+			continue
+		}
+		tags := maps.Clone(item.Tags)
+		maps.Copy(tags, drivercommon.OwnerTags(settled.Environment))
+		_, err := d.send(ctx, rest.Request{
+			Method: http.MethodPatch, Path: item.ID, Query: query(versionServer), JSON: map[string]any{keyTags: tags},
+		})
+		return err
+	}
+	return nil
 }

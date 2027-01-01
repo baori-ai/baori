@@ -1,4 +1,5 @@
 import type { Actor } from './actor.js'
+import type { RunCost } from './search/run-search.js'
 
 export interface RunRow {
   readonly id: string
@@ -11,6 +12,13 @@ export interface RunRow {
   readonly pendingApprovals: number
   readonly actor?: Actor
   readonly reason?: string
+  /** The guard's sum of the run's own model calls: called is true once a real model was called. */
+  readonly cost?: RunCost
+}
+
+/** Whether the run itself records that a real model was called; a run on fakes only records none. */
+export function calledModel(run: RunRow | undefined): boolean {
+  return run?.cost?.called === true
 }
 
 export interface PendingRow {

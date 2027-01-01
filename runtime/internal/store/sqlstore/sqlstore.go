@@ -43,11 +43,17 @@ type Dialect struct {
 	BeforeMigrate func(ctx context.Context, found int) error
 	// HexScopes keeps a repeat scope as hex, for an engine whose text refuses the NUL a scope holds.
 	HexScopes bool
+	// Field is the expression that takes one field out of a row's document inside the database, as JSON text, and empty
+	// text when the document has no such field or cannot be read. With none, no field is read.
+	Field func(name string) string
 	// Words is how the knowledge driver searches passages by words.
 	Words Words
 	// Meaning is how it searches by meaning; nil searches by words only.
 	Meaning *Meaning
 }
+
+// releaseField is the field of a run's document that names the release it started on.
+const releaseField = "releaseDigest"
 
 // Store is a store.Store over one database.
 type Store struct {
@@ -66,6 +72,9 @@ var ErrWrite = errors.New("the store could not save it")
 // New brings the database's schema to this guard's version and gives the store over it. A schema ahead of this guard
 // is refused with a sentence and left as it is.
 func New(ctx context.Context, db *sql.DB, name string, d Dialect) (*Store, error) {
+	if d.Field == nil {
+		d.Field = func(string) string { return `''` }
+	}
 	s := &Store{db: db, d: d, name: name}
 	if err := s.migrate(ctx); err != nil {
 		return nil, err
@@ -263,26 +272,37 @@ func columnsOf(ctx context.Context, tx *sql.Tx, table string) ([]string, error) 
 	return columns, nil
 }
 
-// keptTenant gives a run that names no tenant the tenant its record was created under, so an update never moves a run
-// to another tenant and its record and its row agree.
-func (s *Store) keptTenant(tx *sql.Tx, run *store.Run) error {
-	if run.Tenant != "" {
-		return nil
-	}
+// keptCreation gives a run what its record was created with: its tenant, when it names none, and what it started on,
+// so an update never moves a run to another tenant or release and its record and its row agree.
+func (s *Store) keptCreation(tx *sql.Tx, run *store.Run) error {
 	var doc string
 	err := tx.QueryRowContext(s.ctx(), s.q(`SELECT doc FROM runs WHERE id = ?`), run.ID).Scan(&doc)
 	if errors.Is(err, sql.ErrNoRows) {
 		return fmt.Errorf("run %s: %w", run.ID, store.ErrNotFound)
 	}
 	if err != nil {
-		return fmt.Errorf("%w: reading the tenant of run %s: %w", ErrWrite, run.ID, err)
+		return fmt.Errorf("%w: reading the creation of run %s: %w", ErrWrite, run.ID, err)
 	}
 	var kept struct {
 		Tenant string `json:"tenant"`
+		store.Origin
 	}
 	_ = json.Unmarshal([]byte(doc), &kept)
-	run.Tenant = tenantOf(kept.Tenant)
+	run.Origin = kept.Origin
+	if run.Tenant == "" {
+		run.Tenant = tenantOf(kept.Tenant)
+	}
 	return nil
+}
+
+func (s *Store) replaceRun(tx *sql.Tx, run store.Run, only string, args ...any) error {
+	doc, err := s.encodeRun(run)
+	if err != nil {
+		return err
+	}
+	args = append([]any{run.Status, doc, string(run.Plan), run.ID}, args...)
+	result, err := tx.ExecContext(s.ctx(), s.q(`UPDATE runs SET status = ?, doc = ?, plan = ? WHERE id = ?`+only), args...)
+	return changed(result, err, "run", run.ID)
 }
 
 // tenantOf is the tenant a run is kept and read under: its own, or the default tenant when it names none, as a run

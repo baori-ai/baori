@@ -41,30 +41,48 @@ func (m *Store) UpdateOperation(id string, outcome store.Outcome) error {
 	if !ok {
 		return fmt.Errorf("operation %s: %w", id, store.ErrNotFound)
 	}
-	if op.Status == store.OpDone || op.Status == store.OpFailed {
-		return fmt.Errorf("operation %s: %w", id, store.ErrSettled)
+	return op.Take(outcome)
+}
+
+// Operation reads one operation whatever its status, with the answer it kept.
+func (m *Store) Operation(id string) (store.Operation, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	op, ok := m.ops[id]
+	if !ok {
+		return store.Operation{}, fmt.Errorf("operation %s: %w", id, store.ErrNotFound)
 	}
-	op.Status = outcome.Status
-	if outcome.Answer != nil {
-		op.Answer = slices.Clone(outcome.Answer)
-	}
-	return nil
+	copied := *op
+	copied.Key = slices.Clone(op.Key)
+	return copied, nil
 }
 
 // Unresolved lists a run's operations that were sent and have no recorded answer.
 func (m *Store) Unresolved(runID string) ([]store.Operation, error) {
+	return m.opsWhere(runID, func(op *store.Operation) bool {
+		return op.Status == store.OpSent || op.Status == store.OpUnknown
+	}), nil
+}
+
+// Unanswered lists a run's operations that are done with no kept answer.
+func (m *Store) Unanswered(runID string) ([]store.Operation, error) {
+	return m.opsWhere(runID, func(op *store.Operation) bool {
+		return op.Status == store.OpDone && op.Answer == nil
+	}), nil
+}
+
+func (m *Store) opsWhere(runID string, holds func(*store.Operation) bool) []store.Operation {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	found := []store.Operation{}
 	for _, id := range m.opOrder {
-		op := m.ops[id]
-		if op.RunID == runID && (op.Status == store.OpSent || op.Status == store.OpUnknown) {
+		if op := m.ops[id]; op.RunID == runID && holds(op) {
 			copied := *op
 			copied.Key = slices.Clone(op.Key)
 			found = append(found, copied)
 		}
 	}
-	return found, nil
+	return found
 }
 
 // ClaimUnique gives a key to one operation, ever: the holder may claim it again, anyone else is told no.

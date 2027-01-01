@@ -133,6 +133,7 @@ func (h *harness) setup(t drivertest.T) drivertest.Setup {
 		Driver:      h.driver,
 		Location:    drivers.Location{Account: subscription, Region: region, Tags: map[string]string{"owner": company}},
 		Environment: drivers.Environment{Name: "prod", Company: company, Tags: map[string]string{"tier": "p"}},
+		PresentID:   "baori-acme-produc-77fe5159",
 		Repository:  "acme.azurecr.io/agent", Trusted: h.signer, Other: drivertest.NewSigner(t),
 		Pin: func(digest string) { h.pin(digest, true) }, Unpin: func(digest string) { h.pin(digest, false) },
 		Rollback: h.driver.Rollback,

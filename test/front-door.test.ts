@@ -23,6 +23,7 @@ const FEATURE_FORM = '.github/ISSUE_TEMPLATE/feature_request.yml'
 const FORMS_CONFIG = '.github/ISSUE_TEMPLATE/config.yml'
 const PRIVATE_REPORTING = 'https://github.com/baori-ai/baori/security/advisories/new'
 const DISCUSSIONS = 'https://github.com/baori-ai/baori/discussions'
+const RELEASES = 'https://github.com/baori-ai/baori/releases'
 const TRACING_GUIDE = 'docs/instructions/telemetry/README.md'
 const MAINTAINER = '@HLasani'
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/u
@@ -55,7 +56,7 @@ void test('AC-1: the readme says what is released and no longer that nothing is'
   assert.doesNotMatch(readme, /Nothing here is released yet/u)
   const status = section(readme, 'Status')
   assert.match(status, /0\.1\.1 is on npm/u)
-  assert.match(status, /0\.1\.2, the next release, is the first with a public install that works/u)
+  assert.match(status, /0\.2\.0, the next release, is the first with a public install that works/u)
   assert.match(status, /`npm view baori version`/u)
 })
 
@@ -110,7 +111,7 @@ void test('AC-4: every relative link of the front door resolves to a file', () =
     assert.ok(links(readme).includes(linked), `the readme does not link ${linked}`)
 })
 
-void test('AC-5: the readme keeps the clone route for a version before 0.1.2', () => {
+void test('AC-5: the readme keeps the clone route for a version before 0.2.0', () => {
   const readme = read(README)
   assert.match(readme, /^#{2,3} Try it from a clone$/mu)
   assert.ok(section(readme, 'Install').includes('(#try-it-from-a-clone)'))
@@ -118,7 +119,11 @@ void test('AC-5: the readme keeps the clone route for a version before 0.1.2', (
 
 void test('AC-6: the security policy gives one private route, a 72-hour acknowledgement and no address', () => {
   const policy = read(SECURITY)
-  assert.ok(policy.includes(PRIVATE_REPORTING), 'no link to private vulnerability reporting')
+  assert.deepEqual(
+    links(policy).filter((link) => /^[a-z]+:/u.test(link)),
+    [PRIVATE_REPORTING],
+    'the one route is not private vulnerability reporting',
+  )
   assert.match(policy, /72 hours/u)
   assert.match(policy, /Never put a vulnerability in a public issue/u)
   for (const file of [SECURITY, BUG_FORM, FEATURE_FORM, FORMS_CONFIG])
@@ -242,12 +247,15 @@ void test('AC-12: the pull request template asks What, Why, How verified, Risk a
   assert.match(template, /^Closes #$/mu)
 })
 
-void test('AC-13: the changelog holds 0.1.2, then 0.1.1 of 17 December 2026, and points to the releases', () => {
+void test('AC-13: the changelog holds 0.2.0, then 0.1.1 of 17 December 2026, and points to the releases', () => {
   const changelog = read(CHANGELOG)
-  const next = changelog.search(/^## 0\.1\.2\b/mu)
+  const next = changelog.search(/^## 0\.2\.0\b/mu)
   const first = changelog.search(/^## 0\.1\.1, 17 December 2026$/mu)
-  assert.ok(next >= 0 && first > next, 'the 0.1.2 section does not come before the 0.1.1 one')
-  assert.ok(changelog.includes('https://github.com/baori-ai/baori/releases'))
+  assert.ok(next >= 0 && first > next, 'the 0.2.0 section does not come before the 0.1.1 one')
+  assert.ok(
+    links(changelog).some((link) => link === RELEASES),
+    'no link to the releases',
+  )
 })
 
 void test('AC-18: every front-door file is formatted as prettier formats it', async () => {
@@ -270,4 +278,51 @@ void test('AC-18: every front-door file is formatted as prettier formats it', as
       `${file} is not formatted`,
     )
   }
+})
+
+interface ApprovalOf {
+  readonly approvers: readonly string[]
+}
+
+/** The approvals of an example's agents, by key, as its agent.yaml files declare them. */
+const approvalsOf = (example: string): Map<string, ApprovalOf> => {
+  const files = execFileSync('git', ['ls-files', `examples/${example}/agents/app/**/agent.yaml`], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+  const declared = files
+    .split('\n')
+    .filter((file) => file !== '')
+    .map((file) => parse(read(file)) as { approvals?: Record<string, ApprovalOf> })
+  return new Map(declared.flatMap(({ approvals }) => Object.entries(approvals ?? {})))
+}
+
+// @obligation AC-4
+void test('AC-4: no shipped example readme holds the repository-only build line, and each says how to get the guard', async () => {
+  for (const example of await shipped()) {
+    const text = read(`examples/${example}/README.md`)
+    assert.doesNotMatch(text, /`npm run build` at the repository root builds/u, example)
+    assert.match(section(text, 'Install'), /The guard comes ready with `npm install`/u, example)
+  }
+})
+
+// @obligation AC-4
+void test('AC-4: each approver an example readme names can answer the approval it is shown for', async () => {
+  const named: string[] = []
+  for (const example of await shipped()) {
+    const text = read(`examples/${example}/README.md`)
+    const approvals = approvalsOf(example)
+    for (const [, person = '', key = ''] of text.matchAll(/`(\w+)` can answer `(\w+)`/gu)) {
+      const people = read(`examples/${example}/agents/config/approvers.ts`)
+      const roles = new RegExp(`${person}: \\{ roles: \\[([^\\]]*)\\]`, 'u').exec(people)?.[1] ?? ''
+      const slots = approvals.get(key)?.approvers ?? []
+      assert.ok(
+        slots.some((slot) => roles.includes(`'${slot}'`)),
+        `${example}: ${person} cannot answer ${key}`,
+      )
+      named.push(`${person} ${key}`)
+    }
+    assert.doesNotMatch(text, /in this demo/u, example)
+  }
+  assert.deepEqual(named, ['sara largeRefund', 'sara fourEyes', 'maya fourEyes'])
 })

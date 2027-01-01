@@ -36,6 +36,9 @@ type Group[F any] interface {
 	Joined(ctx context.Context, outcomes []F) F
 	// Away is the pause the group gives while a branch runs in its own invocation; the run stays running.
 	Away() F
+	// Unread is the pause the group gives when the end or the claim of a branch cannot be read; the run is woken to read
+	// it again.
+	Unread(ctx context.Context, err error) F
 }
 
 // branchIn is where one branch of a group runs in the group's own invocation: the group's context, which a sibling's
@@ -60,7 +63,10 @@ func Parallel[F any](ctx context.Context, h Group[F]) F {
 		return driveFocus(ctx, h, focused)
 	}
 	steps := step.Steps
-	away := SendAway(ctx, h)
+	away, err := SendAway(ctx, h)
+	if err != nil {
+		return h.Unread(ctx, err)
+	}
 	outcomes := make([]F, len(steps))
 	sentAway := slices.Contains(away, true)
 	watching := ctx
@@ -111,21 +117,33 @@ func (in branchIn[F]) run(i int) F {
 }
 
 // SendAway arms a branch wake for each awayable branch without a saved end, once per run, group and branch, and says
-// which branches are away. A branch whose wake could not be armed runs here.
-func SendAway(ctx context.Context, h Entered) []bool {
+// which branches are away. A branch whose wake could not be started runs here. One whose end or claim cannot be read
+// may have ended or be away, so that is an error and no branch runs here.
+func SendAway(ctx context.Context, h Entered) ([]bool, error) {
 	g := groupOf(h)
 	away := make([]bool, len(g.step.Steps))
 	arms := h.Arms()
 	if !SplitsAway(h.Top(), g.path, arms.Invoker != nil) {
-		return away
+		return away, nil
 	}
 	holder := "arm_" + arms.IDs.Hex(8)
 	for i := range g.step.Steps {
-		if awayable(h, g, i) && !Ended(h, plan.Join(g.path, g.step.Steps[i].ID)) {
-			away[i] = arms.arm(ctx, wakes.BranchKey{Run: h.Record().ID, Group: g.path, Branch: i}, holder)
+		if !awayable(h, g, i) {
+			continue
+		}
+		ended, err := Ended(h, plan.Join(g.path, g.step.Steps[i].ID))
+		if err != nil {
+			return nil, err
+		}
+		if ended {
+			continue
+		}
+		away[i], err = arms.arm(ctx, wakes.BranchKey{Run: h.Record().ID, Group: g.path, Branch: i}, holder)
+		if err != nil {
+			return nil, err
 		}
 	}
-	return away
+	return away, nil
 }
 
 // groupOf is the group a drive entered.
@@ -138,7 +156,11 @@ func groupOf(h Entered) group {
 // settles them from their saved ends and ends as any group does; else it pauses, and the last branch to end arms the
 // continue wake.
 func joinAway[F any](ctx context.Context, h Group[F], away []bool, outcomes []F) F {
-	if !awayEnded(h, groupOf(h)) {
+	ended, err := awayEnded(h, groupOf(h))
+	if err != nil {
+		return h.Unread(ctx, err)
+	}
+	if !ended {
 		return h.Away()
 	}
 	settled := slices.Clone(outcomes)

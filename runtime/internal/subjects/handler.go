@@ -16,7 +16,7 @@ const maxAsked = 4 << 10
 
 // Refused is the sentence a caller without personal-data reads, before any record is read.
 const Refused = "showing, erasing or correcting a subject needs a key holding personal-data, " +
-	"or the dev key in fakes mode"
+	"a signed-in person approvers.json marks with personalData, or the dev key in fakes mode"
 
 // Caller names who sent a request and says whether that caller may handle personal data: a key holding
 // personal-data, or the dev key in fakes mode. Operator never does.
@@ -72,7 +72,8 @@ func statusOf(err error) int {
 		return http.StatusBadRequest
 	case errors.Is(err, ErrNoRecord):
 		return http.StatusNotFound
-	case errors.Is(err, ErrNoKey), errors.Is(err, memorystep.ErrNoStore), errors.Is(err, ErrNoSalt):
+	case errors.Is(err, ErrNoKey), errors.Is(err, memorystep.ErrNoStore), errors.Is(err, ErrNoSalt),
+		errors.Is(err, ErrChanged):
 		return http.StatusConflict
 	default:
 		return http.StatusInternalServerError

@@ -83,7 +83,7 @@ func TestAMapInAnEventTakesFreeFormContent(t *testing.T) {
 		event string
 	}{
 		{"snapshot", `{"type":"STATE_SNAPSHOT","timestamp":1,"runId":"r","snapshot":{"any":{"thing":1}}}`},
-		{"a custom value with no shape", `{"type":"CUSTOM","timestamp":1,"runId":"r","name":"run.parked",` +
+		{"a custom value with no shape", `{"type":"CUSTOM","timestamp":1,"runId":"r","name":"approval.skipped",` +
 			`"value":{"any":{"thing":1}}}`},
 		{"shows", `{"type":"CUSTOM","timestamp":1,"runId":"r","name":"approval.requested","value":{"approvalId":"p",` +
 			`"step":` + step + `,"approvers":["a"],"count":1,"shows":{"any":{"thing":1}}}}`},

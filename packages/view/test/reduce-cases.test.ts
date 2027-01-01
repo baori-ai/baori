@@ -83,7 +83,12 @@ void test('AC-4: a failed step holds its stated sentence', () => {
 void test('AC-4: a parked run holds the reason, the operation and the unknown outcome', () => {
   const run = reduceAll([
     custom(1, 'write.sent', { step, operationId: 'op1', outcome: 'sent' }),
-    custom(2, 'run.parked', { step, operationId: 'op1', reason: 'nobody knows\nat z' }),
+    custom(2, 'run.parked', {
+      step,
+      operationId: 'op1',
+      reason: 'unknown-write',
+      sentence: 'nobody knows\nat z',
+    }),
     made(3, {
       type: 'STEP_FINISHED',
       stepName: 's',
@@ -223,4 +228,18 @@ void test('FR-27: a step reference with only a path, and values of the wrong sha
   assert.deepEqual(approvalOf(run, 'p')?.shows, {})
   assert.equal(stepOf(run, 'p')?.kind, 'unknown')
   assert.equal(stepOf(run, 'p')?.id, 'p')
+})
+
+void test('AC-69: a park for a version that is gone is no unknown write and no budget wait', () => {
+  const run = reduceAll([
+    custom(1, 'run.parked', {
+      step,
+      reason: 'version-unavailable',
+      sentence: 'version 3 of this agent is no longer here',
+    }),
+  ])
+  assert.equal(run.status, 'parked')
+  assert.equal(run.sentence, 'version 3 of this agent is no longer here')
+  assert.equal(run.budget, undefined)
+  assert.notEqual(stepOf(run, 's')?.status, 'unknown')
 })

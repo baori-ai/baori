@@ -18,7 +18,7 @@ interface Heard {
 let open: Server | undefined
 
 const refused =
-  'showing, erasing or correcting a subject needs a key holding personal-data, or the dev key in fakes mode'
+  'showing, erasing or correcting a subject needs a key holding personal-data, a signed-in person approvers.json marks with personalData, or the dev key in fakes mode'
 
 afterEach(() => {
   open?.close()

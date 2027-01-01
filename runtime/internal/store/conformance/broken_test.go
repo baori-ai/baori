@@ -50,6 +50,7 @@ func calls() []string {
 		"CreateOperation",
 		"UpdateOperation",
 		"Unresolved",
+		"Unanswered",
 		"ClaimUnique",
 		"CreateApproval",
 		"AnswerApproval",
@@ -134,6 +135,13 @@ func (b *broken) UpdateOperation(id string, outcome store.Outcome) error {
 		return err
 	}
 	return b.Store.UpdateOperation(id, outcome)
+}
+
+func (b *broken) Unanswered(runID string) ([]store.Operation, error) {
+	if broke, err := b.hit("Unanswered"); broke {
+		return nil, err
+	}
+	return b.Store.Unanswered(runID)
 }
 
 func (b *broken) Unresolved(runID string) ([]store.Operation, error) {

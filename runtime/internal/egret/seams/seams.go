@@ -65,7 +65,13 @@ type SignedBy struct {
 // PolicySigners verifies a DSSE bundle of payload type pt under the keys of the current trust policy.
 // Implemented by policyapi.Signers(store chain.PolicyStore) in policyapi/summary.go (W0E), so slice B never edits
 // handler.go.
+//
+// It gives ErrGateKey for a document a key Egret signs gate requests with signed.
 type PolicySigners func(ctx context.Context, bundle []byte, pt dsse.PayloadType) (SignedBy, error)
+
+// ErrGateKey is a document signed with a key Egret signs gate requests with. That key is trusted for the operations
+// route of the location gate and for nothing else, whatever the trust policy lists.
+var ErrGateKey = errors.New("signed with a key that is trusted for gate requests alone")
 
 // PeopleDocument is one signed people document as the server stores it.
 type PeopleDocument struct {
@@ -251,6 +257,10 @@ type Outcome struct {
 	// production waiting for the Go live confirmation
 	Pending bool
 }
+
+// DesiredCheck gives the refusal code of a desired state whose signer, environment and server are checked, before its
+// sequence is taken, or nothing.
+type DesiredCheck func(ctx context.Context, desired egret.DesiredState) string
 
 // DesiredRunner runs the verify, check, admit, reconcile, gate and execute pipeline for one desired upload.
 type DesiredRunner interface {

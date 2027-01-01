@@ -9,9 +9,9 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
-// Columns is the list a search reads, in Scan's order.
+// Columns is the list a search reads, in Scan's order; who started the run follows it.
 const Columns = `id, COALESCE(agent, ''), status, COALESCE(error_code, ''), created, COALESCE(finished, 0),
-	cost_amount, COALESCE(currency, ''), tokens, cost_called, cost_unknown, ord`
+	cost_amount, COALESCE(currency, ''), tokens, cost_called, cost_unknown, ord, `
 
 // Steps is schema version 6: the runs columns a search reads and one index per filter ending in the sort key.
 // Older runs are marked unfilled, for the background fill.
@@ -99,8 +99,8 @@ func Fill(row store.RunRow) Change {
 }
 
 // Search is the query of one search page: every filter a bound parameter, newest first by (created, ord), one row
-// more than the page so the store knows a next page exists.
-func Search(q store.RunQuery) (string, []any, error) {
+// more than the page so the store knows a next page exists. actor is the expression that reads who started the run.
+func Search(q store.RunQuery, actor string) (string, []any, error) {
 	where, args := []string{"1 = 1"}, []any{}
 	add := func(clause string, values ...any) {
 		where = append(where, clause)
@@ -130,7 +130,7 @@ func Search(q store.RunQuery) (string, []any, error) {
 		add("(created < ? OR (created = ? AND ord < ?))", created, created, order)
 	}
 	args = append(args, q.Size()+1)
-	return `SELECT ` + Columns + ` FROM runs WHERE ` + strings.Join(where, " AND ") +
+	return `SELECT ` + Columns + actor + ` FROM runs WHERE ` + strings.Join(where, " AND ") +
 		` ORDER BY created DESC, ord DESC LIMIT ?`, args, nil
 }
 

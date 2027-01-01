@@ -30,6 +30,8 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/knowledge/syncs"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/server/guarded"
+	"github.com/baori-ai/baori/runtime/internal/server/waking"
+	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/stream"
 	"github.com/baori-ai/baori/runtime/internal/subjects"
@@ -37,6 +39,12 @@ import (
 
 // maxBodySize bounds every JSON request body.
 const maxBodySize = 1 << 20
+
+// SignIns is the guard's hosted sign-in as a guard mounts it: the pages a person opens, and the owner's commands.
+type SignIns interface {
+	Handler() http.Handler
+	Owner(caller signin.Caller) http.Handler
+}
 
 // Options wires a server.
 type Options struct {
@@ -90,6 +98,8 @@ type Options struct {
 	// most. WaitLimit is how many callers may wait at once; zero takes the default.
 	WaitCap   time.Duration
 	WaitLimit int
+	// Awake waits for a run database that pauses when idle, before a call that needs it. Nil is one that never sleeps.
+	Awake waking.Awake
 	// Controls is Pause, Stop and Emergency stop and their API. Nil serves no controls.
 	Controls *controls.Service
 	// Broadcast publishes live updates beside the built-in SSE. Nil means the built-in SSE only.
@@ -223,7 +233,7 @@ func (s *Server) Handler() http.Handler {
 	s.mounts(mux)
 	s.mountAll(mux)
 	mux.HandleFunc("/", s.front)
-	return s.protect(refuseLeaving(s.locked(mux.ServeMux)))
+	return waking.Arrived(s.protect(refuseLeaving(s.locked(mux.ServeMux))), s.now)
 }
 
 // routeMux is the mux Handler serves on, telling registered of each pattern it is given.
@@ -319,6 +329,7 @@ func statusOf(err error) int {
 		{approvers.ErrStarter, http.StatusForbidden},
 		{engine.ErrReconfirm, http.StatusForbidden},
 		{engine.ErrRaise, http.StatusBadRequest},
+		{engine.ErrFinish, http.StatusBadRequest},
 		{store.ErrNoSuchSlot, http.StatusBadRequest},
 		{store.ErrNotChangeable, http.StatusBadRequest},
 		{store.ErrRaised, http.StatusBadRequest},
@@ -340,6 +351,8 @@ func statusOf(err error) int {
 	return http.StatusInternalServerError
 }
 
+// writeError answers an error with its status and sentence. A plan the guard will not run, such as one that needs a key
+// nobody set, carries the code plan_refused beside it: no agent ran.
 func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	status := statusOf(err)
 	if status == http.StatusInternalServerError {
@@ -352,6 +365,10 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 		writeSentence(w, status, err.Error(), "signIn", console.StartPath+"?fresh=1")
 		return
 	}
+	if errors.Is(err, engine.ErrRefused) || errors.Is(err, plan.ErrVersion) || errors.Is(err, plan.ErrInvalid) {
+		writeSentence(w, status, ruleOf(err), "code", "plan_refused")
+		return
+	}
 	writeSentence(w, status, ruleOf(err))
 }
 
@@ -359,8 +376,8 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 // they say where the error came from and not what to do. Every other error reads as it is.
 func ruleOf(err error) string {
 	rules := []error{
-		engine.ErrRaise, store.ErrRaised, store.ErrNotChangeable, store.ErrNoSuchSlot, store.ErrStaleRevision,
-		store.ErrAlreadyAnswered, approvers.ErrIneligible, approvers.ErrStarter,
+		engine.ErrRaise, engine.ErrFinish, store.ErrRaised, store.ErrNotChangeable, store.ErrNoSuchSlot,
+		store.ErrStaleRevision, store.ErrAlreadyAnswered, approvers.ErrIneligible, approvers.ErrStarter,
 	}
 	text := err.Error()
 	for _, rule := range rules {

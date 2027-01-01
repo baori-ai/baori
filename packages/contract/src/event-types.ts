@@ -15,3 +15,5 @@ export const eventTypes = [
   'STATE_SNAPSHOT',
   'CUSTOM',
 ] as const
+
+export { customEventNames, parkReasons, type CustomEventName, type ParkReason } from './types.js'

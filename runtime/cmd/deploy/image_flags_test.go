@@ -24,7 +24,7 @@ const seamImage = "123456789012.dkr.ecr.eu-west-1.amazonaws.com/agent@sha256:" +
 	"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
 func TestAC1TheAgentImageFlagsParse(t *testing.T) {
-	f, err := parse([]string{targetFlag, seamAWS, "--print-pin"})
+	f, err := parse([]string{targetFlag, seamAWS, printPinFlag})
 	if err != nil || !f.PrintPin {
 		t.Fatalf("--print-pin: %+v, %v", f, err)
 	}
@@ -45,7 +45,7 @@ func TestAC1TheAgentImageFlagsParse(t *testing.T) {
 func TestAC1AgentImageFlagsThatDoNotGoTogetherAreRefused(t *testing.T) {
 	files := []string{seamPayloadFlag, seamPayloadFile, seamSigFlag, seamSigFile, seamKeyFlag, seamKeyFile}
 	for _, args := range [][]string{
-		{"--print-pin", seamPushFlag, seamLocal},
+		{printPinFlag, seamPushFlag, seamLocal},
 		append([]string{seamPushFlag, seamLocal, seamImageFlag, seamImage}, files...),
 		append([]string{seamImageFlag, "repo/agent:latest"}, files...),
 		{seamImageFlag, seamImage, seamPayloadFlag, seamPayloadFile},

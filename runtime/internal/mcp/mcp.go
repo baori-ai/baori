@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"time"
 )
 
 // ProtocolVersion is the MCP version this guard speaks.
@@ -33,11 +34,15 @@ type Tool struct {
 }
 
 // Backend is what the guard lends the adapter. Each call writes its own refusal and says false when it refused.
-// Finish, when set, gives what a started call answers: the run id, and its output when the caller waited for it.
+// Finish, when set, gives what a started call answers: the run id, and its output when the caller waited for it. Asked
+// by a task status read (Probing), it also gives when the run was created and last moved on, under KeyCreatedAt and
+// KeyLastUpdatedAt.
 type Backend struct {
 	List   func(w http.ResponseWriter, r *http.Request) ([]Tool, bool)
 	Start  func(w http.ResponseWriter, r *http.Request, name string, input any) (string, bool)
 	Finish func(r *http.Request, runID string) any
+	// Now is the time a task's ttl is held to; nil is the machine's.
+	Now func() time.Time
 }
 
 type request struct {

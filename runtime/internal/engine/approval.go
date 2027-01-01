@@ -2,24 +2,26 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
-	"maps"
 	"strings"
-
-	"github.com/baori-ai/baori/runtime/internal/engine/approved"
-	"github.com/baori-ai/baori/runtime/internal/engine/expiry"
-	"github.com/baori-ai/baori/runtime/internal/engine/listening"
-	"github.com/baori-ai/baori/runtime/internal/engine/scope"
-	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
-	"github.com/baori-ai/baori/runtime/internal/wakes"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/bind"
-	"github.com/baori-ai/baori/runtime/internal/connections"
+	"github.com/baori-ai/baori/runtime/internal/engine/approved"
+	"github.com/baori-ai/baori/runtime/internal/engine/cards"
+	"github.com/baori-ai/baori/runtime/internal/engine/expiry"
+	"github.com/baori-ai/baori/runtime/internal/engine/handover"
+	"github.com/baori-ai/baori/runtime/internal/engine/listening"
+	"github.com/baori-ai/baori/runtime/internal/engine/outbox"
+	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
+	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/unheard"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/store"
-	"github.com/baori-ai/baori/runtime/internal/worker/wire"
+	"github.com/baori-ai/baori/runtime/internal/wakes"
 )
 
 // contextFor gives the full context a worker call carries for a step on the scope: every value set so far. It is the
@@ -54,122 +56,9 @@ func (r *runner) runApproval(ctx context.Context, a at) store.StepResult {
 	}
 	r.e.armApproval(approval)
 	r.custom(a, events.NameApprovalRequested, r.requestedValue(a, approval, read.failed))
-	r.tellChannels(a, r.outboxOnly(a.step.Via), requestText(a, approval, read.failed))
+	r.tellChannels(a, r.outboxOnly(a.step.Via), approved.RequestText(a.step, approval, read.failed))
 	r.tellCards(a, NoteRequested, approval)
 	return store.StepResult{Status: events.StatusWaiting, Attempt: 1, Binding: binding}
-}
-
-// bindWrite maps the bound write with this approval's shown values in the context, since its mapping reads them.
-func (r *runner) bindWrite(ctx context.Context, a at, shown map[string]any) (*store.Binding, *store.StepResult) {
-	if a.step.Binds == "" {
-		return nil, nil
-	}
-	mapContext := r.contextFor(a.frame.scope)
-	mapContext[a.key] = shown
-	binding, failure := r.mapBound(ctx, a, mapContext)
-	if failure != nil {
-		return nil, failure
-	}
-	binding.OperationID = r.operationFor(binding.Path)
-	return binding, nil
-}
-
-// mapBound maps the one write an approval binds on the given context and digests the input: the one binding path of an
-// answered approval and a skipped one.
-func (r *runner) mapBound(ctx context.Context, a at, mapContext map[string]any) (*store.Binding, *store.StepResult) {
-	path := r.boundPath(a)
-	if path == "" {
-		failure := failureOf(fmt.Errorf("step %s binds %s, and no one write by that id is in reach", a.path, a.step.Binds), 1)
-		return nil, &failure
-	}
-	proposed, failure := r.proposedInput(ctx, a, wire.MapRequest{Agent: r.top.Agent, Path: path, Context: mapContext})
-	if failure != nil {
-		return nil, failure
-	}
-	digest, err := bind.Digest(proposed)
-	if err != nil {
-		failed := failureOf(err, 1)
-		return nil, &failed
-	}
-	return &store.Binding{Path: path, Digest: digest, Input: proposed}, nil
-}
-
-// boundPath is the one write an approval binds, or nothing when it has none or cannot tell which it is.
-func (r *runner) boundPath(a at) string {
-	candidates := r.boundCandidates(a.path, a.step.Binds)
-	if len(candidates) == 1 {
-		return candidates[0]
-	}
-	return ""
-}
-
-func (r *runner) proposedInput(
-	ctx context.Context, a at, req wire.MapRequest,
-) (map[string]any, *store.StepResult) {
-	var proposed map[string]any
-	res := r.retrying(ctx, a, func(ctx context.Context, _ int) (store.StepResult, error) {
-		answer, err := r.worker().Map(ctx, req)
-		if err != nil {
-			return store.StepResult{}, err
-		}
-		object, ok := r.e.options.Tools.Filled(r.stepAt(req.Path), answer.Input).(map[string]any)
-		if !ok {
-			return store.StepResult{}, fmt.Errorf("step %s binds a write whose input is not an object", a.path)
-		}
-		proposed = object
-		return store.StepResult{Status: events.StatusDone}, nil
-	})
-	if res.Status != events.StatusDone {
-		return nil, &res
-	}
-	return proposed, nil
-}
-
-func (r *runner) newApproval(a at, shown map[string]any, binding *store.Binding) store.Approval {
-	approval := store.Approval{
-		ID: "apr_" + r.e.options.IDs.Hex(stepplan.IDSize), RunID: r.run.ID, Path: a.path, Approvers: a.step.Approvers,
-		Count: max(a.step.Count, 1), CanChange: a.step.CanChange, Status: store.ApprovalPending, Shows: shown,
-		ChangeKinds: maps.Clone(a.step.ChangeKinds),
-	}
-	now := r.e.options.Clock.Now()
-	approval.ExpiresAt, approval.RemindAt = approved.Due(now, a.step.Within), approved.Due(now, a.step.RemindAfter)
-	approval.EscalateAt = approved.Due(now, a.step.EscalateAfter)
-	approval.RemindAgainAt = approved.Due(now, a.step.RemindAgainAfter)
-	if binding != nil {
-		approval.Binds = binding.Path
-		approval.OperationID = binding.OperationID
-		approval.Digest = binding.Digest
-		approval.Proposed = binding.Input
-		senders := connections.Senders{Table: r.e.options.Connections, Person: r.run.Actor.Person()}
-		approval.Shows = r.e.options.Tools.Addressed(r.stepAt(binding.Path), shown, binding.Input, senders)
-	}
-	return approval
-}
-
-func (r *runner) requestedValue(a at, approval store.Approval, failed []store.FailedStep) map[string]any {
-	value := map[string]any{
-		keyApproval: approval.ID, keyStep: ref(a), "approvers": approval.Approvers, "count": approval.Count,
-		"via": a.step.Via, "policyVersion": r.top.Agent + "@" + r.top.Version,
-	}
-	bound := r.stepAt(approval.Binds)
-	labelled := r.e.options.Tools.Labelled(bound, showsWithReasons(approval, failed), approval.Proposed)
-	if approval.Shows != nil || len(labelled) > 0 {
-		value["shows"] = labelled
-	}
-	if len(approval.CanChange) > 0 {
-		value["canChange"] = approval.CanChange
-	}
-	if !a.step.Within.IsZero() {
-		value["within"] = a.step.Within.Value.Milliseconds()
-		value[keyExpiresAt] = approval.ExpiresAt.UnixMilli()
-	}
-	if approval.Binds != "" {
-		maps.Copy(value, map[string]any{
-			"binds": r.boundRef(approval.Binds), keyOperation: approval.OperationID,
-			keyDigest: approval.Digest, "proposed": approval.Proposed,
-		})
-	}
-	return value
 }
 
 func (r *runner) boundRef(path string) *events.StepRef {
@@ -246,8 +135,6 @@ func (r *runner) bound(a at, saved store.StepResult, answer boundAnswer) store.S
 	return res
 }
 
-const keyExpiresAt = "expiresAt"
-
 func approvalText(a at) string { return approved.Text(a.step, a.path) }
 
 func deadlineWords(approval store.Approval) string { return approved.DeadlineWords(approval) }
@@ -261,7 +148,7 @@ func (e *Engine) armApproval(approval store.Approval) {
 func (e *Engine) settler() expiry.Settler {
 	return expiry.Settler{
 		Store: e.options.Store, Board: &e.board, Runs: e.runs, Clock: e.options.Clock, Logger: e.options.Logger,
-		Write: e.writeHanded, Resume: e.resume, Spawn: e.spawn, Lapsed: e.answering().ResumeRunning, Pace: e.resumedAt,
+		Write: e.writeHanded, Resume: e.resume, Spawn: e.spawn, Lapsed: e.resumeLapsed, Pace: e.resumedAt,
 	}
 }
 
@@ -354,4 +241,138 @@ func (r *runner) noteNudge(a at, h listening.Handed) {
 	r.custom(a, name, value)
 	r.tellChannels(a, r.outboxOnly(a.step.Via), words+approvalText(a)+deadlineWords(h.Approval))
 	r.tellCards(a, note, h.Approval)
+}
+
+// approvalsOf gives the approvals with an operation id for a write path. A skip's record has none: the id is minted at
+// the send, so a skip disturbs no id of the stream.
+func (r *runner) approvalsOf(path string) []store.StepResult {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return approved.Binding(r.saved, path)
+}
+
+// checkApprovals is the execute-time check. A write is held to the approvals that bind it, and a fallback also to those
+// of every write it falls back from, for the fields that write has (D-01M6JQ19F2MB7MHMPYA86068XM), and after a skip to
+// the line that cleared it. Only a write's own fallback lies under its path, and a group has no approvals, so going up
+// the path finds exactly those. A write that names an approval must also be bound by it.
+func (w *writer) checkApprovals() error {
+	if err := w.boundByTheNamedApproval(); err != nil {
+		return err
+	}
+	if err := w.heldToTheLinesAround(); err != nil {
+		return err
+	}
+	if err := w.heldTo(w.a.path, bind.Check); err != nil {
+		return err
+	}
+	for origin := parentPath(w.a.path); origin != ""; origin = parentPath(origin) {
+		if err := w.heldTo(origin, bind.CheckCarried); err != nil {
+			return err
+		}
+		if err := w.refusedAfterASkip(origin); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// boundByTheNamedApproval holds a write to the approval it names: one by that id must bind the write or a write it
+// falls back from. Whether that approval has been answered is for heldTo to say.
+func (w *writer) boundByTheNamedApproval() error {
+	named := w.a.step.Approval
+	if named == "" || planpath.NamesItsApproval(w.r.top, w.a.path, named) {
+		return nil
+	}
+	return fmt.Errorf("step %s names the approval %s, and no approval by that id binds it", w.a.path, named)
+}
+
+// heldTo walks the plan rather than the saved results, so an approval that failed or never ran still counts: each one
+// that binds the write path must have a finished answer or a recorded skip, and the input must be what that holds.
+func (w *writer) heldTo(writePath string, check func(map[string]any, any) error) error {
+	return approved.HeldTo(w.r.approvalsBinding(writePath), w.r.result, w.a.input, check)
+}
+
+// tellCards tells the approval channels of a note, with the approval as the store holds it now. They show it away
+// from the run's lock, and cards.Recorder writes notify.sent for each card they report while the approval is pending.
+func (r *runner) tellCards(a at, kind string, given store.Approval) {
+	if r.e.options.Channels == nil {
+		return
+	}
+	approval := given
+	if current, err := r.e.options.Store.Approval(given.ID); err == nil {
+		approval = current
+	}
+	note := ChannelNote{
+		Kind: kind, Approval: approval, Agent: r.top.Agent, Title: approvalText(a), Risk: r.top.Risk, Via: a.step.Via,
+	}
+	shown := cards.Shown{
+		RunID: r.run.ID, Step: ref(a), Trace: r.stepTrace(a), ApprovalID: approval.ID,
+		Settled: approval.Status != store.ApprovalPending,
+	}
+	r.e.options.Channels.Send(note, func(sent []CardSent) { r.e.cardRecorder().Record(shown, sent) })
+}
+
+// cardRecorder is the engine as a channel's reports of the cards it showed reach it.
+func (e *Engine) cardRecorder() cards.Recorder {
+	o := e.options
+	return cards.Recorder{Store: o.Store, Lock: e.runs.Lock, Now: o.Clock.Now, Logger: o.Logger, Hub: o.Hub}
+}
+
+// tellChannels writes one outbox message per channel and emits notify.sent for each.
+func (r *runner) tellChannels(a at, via map[string]any, text string) []any {
+	sent := make([]any, 0, len(via))
+	for _, channel := range r.saveOutbox(via, a.path, text) {
+		to, _ := via[channel].(string)
+		r.custom(a, events.NameNotifySent, map[string]any{
+			keyStep: ref(a), "channel": channel, "to": to, "preview": text, "outbox": true,
+		})
+		sent = append(sent, channel)
+	}
+	return sent
+}
+
+// outboxOnly leaves out of an approval's via the keys that name an approval channel's connection: those show a card
+// there instead, so they are no outbox target.
+func (r *runner) outboxOnly(via map[string]any) map[string]any {
+	if r.e.options.Channels == nil {
+		return via
+	}
+	return handover.OutboxOnly(via, r.e.options.Channels.Holds)
+}
+
+func (r *runner) saveOutbox(via map[string]any, path, text string) []string {
+	message := store.Message{RunID: r.run.ID, Path: path, Text: text}
+	return outbox.Save(r.e.options.Store.SaveOutbox, r.e.options.Clock.Now, message, via, func(err error) {
+		r.fail(fmt.Errorf("writing to the outbox: %w", err))
+	})
+}
+
+// KeepTo keeps the engine off every run another version of the guard started, whichever way it is asked to drive one.
+// Call it before ResumeLapsed.
+func (e *Engine) KeepTo(foreign func(run store.Run) bool) { e.foreign.Store(&foreign) }
+
+// anothers says whether another version of the guard started the run, and tells the log a drive of it was refused.
+func (e *Engine) anothers(run store.Run) bool {
+	foreign := e.foreign.Load()
+	if foreign == nil || !(*foreign)(run) {
+		return false
+	}
+	e.options.Logger.Error("a run of another version is not driven here, the next sweep hands it over",
+		slog.String("runId", run.ID), slog.String("version", run.FunctionVersion))
+	return true
+}
+
+// unheard is the pass over the waiting runs that never heard of their answer.
+func (e *Engine) unheard() unheard.Sweep {
+	return unheard.Sweep{
+		Store: e.options.Store, Now: e.options.Clock.Now, Keeps: e.control.Keeps, Busy: e.runs.Busy, Resume: e.resume,
+		Expire: func(a store.Approval) error { return e.settler().Settle(listening.Handed{Approval: a}) },
+		Record: e.recordAnswer, Failed: e.leftToSweep,
+	}
+}
+
+// resumeLapsed is what the expiry sweep resumes at its slower pace: the running runs whose lease lapsed by now, and the
+// waiting ones whose approval is answered.
+func (e *Engine) resumeLapsed(now time.Time) error {
+	return errors.Join(e.answering().ResumeRunning(now), e.unheard().Pass())
 }

@@ -135,7 +135,8 @@ export async function eraseCase(root: string, id: string): Promise<EraseReport> 
     }
   }
   const froze = await dropFreezeEntry(root, id)
-  if (removed.length === 0 && stillNaming.length === 0 && !froze) throw caseNotFound(id)
+  const named = removed.length + stillNaming.length + inBundles.length
+  if (named === 0 && !froze) throw caseNotFound(id)
   return {
     removed: removed.sort(),
     froze,

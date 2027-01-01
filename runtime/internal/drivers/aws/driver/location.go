@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/s3"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/secrets"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/sqs"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 )
 
 // CreateLocation creates the location's two roles, the one the function runs as and the one the scheduler invokes
@@ -73,15 +74,17 @@ func productionOf(environment drivers.Environment) bool {
 // front door and WebSocket API and its schedule group, all tagged. The log group is made before the function, so no
 // log is ever kept without a retention. Running it again makes nothing twice and never replaces the memory key. When
 // a step fails it gives the environment's reference with the error and undoes nothing, since a re-run attach may be
-// on a working environment: Remove on that reference stops whatever the attach made.
+// on a working environment: Remove on that reference stops whatever the attach made. Before its first write it checks
+// whose the environment is (drivercommon.Settle), and an environment already attached keeps its id.
 func (d *Driver) AttachEnvironment(
 	ctx context.Context, location drivers.LocationRef, environment drivers.Environment,
 ) (drivers.EnvironmentRef, error) {
-	ref := drivers.EnvironmentRef{Location: location, ID: EnvironmentID(location, environment)}
-	n, err := namesOf(ref)
+	settled, n, err := d.settle(ctx, location, environment)
 	if err != nil {
 		return drivers.EnvironmentRef{}, err
 	}
+	environment = settled.Environment
+	ref := drivers.EnvironmentRef{Location: location, ID: settled.ID}
 	production := productionOf(environment)
 	days, err := logs.Retention(environment.Tags[TagLogRetentionDays], production)
 	if err != nil {
@@ -105,7 +108,7 @@ func (d *Driver) AttachEnvironment(
 			logs.FunctionGroup(n.function()), days, tags)
 	}
 	for _, step := range []func(context.Context, names, map[string]string) error{
-		d.makeEnvironmentRole, d.store, database, d.queues, groups, compute, d.doors, d.group,
+		d.ownRole(settled), d.store, database, d.queues, groups, compute, d.doors, d.group,
 	} {
 		if err := step(ctx, n, tags); err != nil {
 			return ref, err
@@ -124,7 +127,7 @@ func (d *Driver) environmentTags(ctx context.Context, n names, environment drive
 	}
 	tags := tagsOf(n, environment)
 	for key, value := range located {
-		if _, set := tags[key]; !set {
+		if _, set := tags[key]; !set && !drivercommon.IsOwnerTag(key) {
 			tags[key] = value
 		}
 	}
@@ -230,12 +233,13 @@ func (d *Driver) store(ctx context.Context, n names, tags map[string]string) err
 	return vault.EnsureMemoryKey(ctx, secrets.MemoryKeyID(n.secrets()), d.cfg.MemoryKey, tags)
 }
 
-// Settings are the environment variables the function reads its own resources from.
+// Settings are the environment variables the function reads its own resources from. The keys path is the folder its
+// guard keeps its own keys in (cryptowire.KeysPathSetting), so two environments of one account and region share none.
 func Settings(n names) map[string]string {
 	return map[string]string{
 		"BAORI_FRONT_DESK_TABLE": n.table(), "BAORI_BUCKET": n.bucket(), "BAORI_SECRETS_PATH": n.secrets(),
 		"BAORI_WAKES_GROUP": n.group(), "BAORI_WAKES_TARGET_ARN": n.liveARN(),
-		"BAORI_WAKES_ROLE_ARN": n.roleARN(RoleScheduler), "BAORI_TARGET": "aws",
+		"BAORI_WAKES_ROLE_ARN": n.roleARN(RoleScheduler), "BAORI_TARGET": "aws", "BAORI_KEYS_PATH": n.keys(),
 	}
 }
 

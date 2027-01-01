@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 import type { ConnectorMetadata, ConnectorTool } from '@baori/contract'
 
-import { requireAccount } from '../src/connectors/package/package-allow.js'
+import { requireAccount } from '../src/connectors/package/account/package-account.js'
 import { toolsOfPackage } from '../src/connectors/package/package-tools.js'
 import { EnvironmentsRefusal } from '../src/environments/names.js'
 import { ciRefusalLine } from '../src/release/ci/ci-line.js'
@@ -60,11 +60,12 @@ void test('AC-1803: a GoHighLevel connection whose account is not a real locatio
   const block = metadataOf('connector-gohighlevel')
   requireAccount(block, 'crm', { account: 'abc123LocationId' })
   requireAccount(block, 'crm', {})
-  for (const bad of [{ account: '<location id>' }, { account: '' }]) {
-    assert.throws(() => {
-      requireAccount(block, 'crm', bad)
-    }, /needs account/u)
-  }
+  assert.throws(() => {
+    requireAccount(block, 'crm', { account: '<location id>' })
+  }, /has an account that is not a plain vendor id/u)
+  assert.throws(() => {
+    requireAccount(block, 'crm', { account: '' })
+  }, /needs account/u)
 })
 
 // @obligation AC-1804

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/baori-ai/baori/runtime/cmd/deploy/agentimage"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	awsdriver "github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
@@ -21,9 +20,10 @@ const TrustPolicyKey = "BAORI_TRUST_POLICY_DIGEST"
 // connectorSuffix names the connector's environment beside the runtime's on the server.
 const connectorSuffix = "-connector"
 
-// fatal tells the needs without which a deploy cannot go on. A removal installs nothing, so it needs no image key.
-func fatal(missing string, removing bool) bool {
-	return missing == "container engine" || (missing == "trusted image key" && !removing)
+// fatal tells the needs without which a deploy cannot go on. A removal and the image report
+// install nothing, so they need no image key.
+func fatal(missing string, installsNothing bool) bool {
+	return missing == "container engine" || (missing == "trusted image key" && !installsNothing)
 }
 
 // installation is one pinned image and the environment it is installed into. key, when set, is the key the target
@@ -101,38 +101,54 @@ func settingsOf(f Flags) map[string]string {
 	return map[string]string{TrustPolicyKey: f.FirstPolicyDigest}
 }
 
-func reach(ctx context.Context, target Target, o Options, name string,
-	settings map[string]string,
-) (drivers.Driver, drivers.EnvironmentRef, error) {
+// allowed gives the target's driver once its access check passes. It creates and attaches nothing.
+func allowed(ctx context.Context, target Target, o Options) (drivers.Driver, error) {
 	driver, err := target(o)
 	if errors.Is(err, errNoEngine) {
-		return nil, drivers.EnvironmentRef{}, refuse(StepReach, CodeNoEngine, "Use a deploy command built with the "+
+		return nil, refuse(StepReach, CodeNoEngine, "Use a deploy command built with the "+
 			"container engine, or start the runtime with docker compose.", err)
 	}
 	if err != nil {
-		return nil, drivers.EnvironmentRef{}, refuse(StepReach, CodeAccess, rerun, err)
+		return nil, refuse(StepReach, CodeAccess, rerun, err)
 	}
 	access, err := driver.VerifyAccess(ctx, drivers.Credentials{Source: o.Flags.Credentials})
 	if err != nil {
-		return nil, drivers.EnvironmentRef{}, refuse(StepReach, CodeAccess, rerun, err)
+		return nil, refuse(StepReach, CodeAccess, rerun, err)
 	}
 	for _, missing := range access.Missing {
-		if fatal(missing, o.Flags.Remove) {
-			return nil, drivers.EnvironmentRef{}, refuse(StepReach, CodeAccess, "Give the deploy command what is "+
+		if fatal(missing, o.Flags.standing()) {
+			return nil, refuse(StepReach, CodeAccess, "Give the deploy command what is "+
 				"missing, then run it again.", fmt.Errorf("missing: %s", strings.Join(access.Missing, ", ")))
 		}
 	}
-	location, err := driver.CreateLocation(ctx, drivers.Location{
-		Account: o.Flags.Account, Region: o.Flags.Region, Tags: map[string]string{"baori.company": o.Flags.Company},
-	})
+	return driver, nil
+}
+
+// reach attaches the environment once the access, its owner and what ready asks allow it; ready is nil for no question.
+func reach(ctx context.Context, target Target, o Options, name string,
+	settings map[string]string, ready func(drivers.Driver) error,
+) (drivers.Driver, drivers.EnvironmentRef, error) {
+	driver, err := allowed(ctx, target, o)
+	if err != nil {
+		return nil, drivers.EnvironmentRef{}, err
+	}
+	if err := checkOwner(ctx, driver, o.Flags, name); err != nil {
+		return nil, drivers.EnvironmentRef{}, err
+	}
+	if ready != nil {
+		if err := ready(driver); err != nil {
+			return nil, drivers.EnvironmentRef{}, err
+		}
+	}
+	location, err := driver.CreateLocation(ctx, locationOf(o.Flags))
 	if err != nil {
 		return nil, drivers.EnvironmentRef{}, refuse(StepReach, CodeFailed, rerun, err)
 	}
-	environment, err := driver.AttachEnvironment(ctx, location, drivers.Environment{
-		Name: name, Company: o.Flags.Company, Settings: settings,
-	})
+	asked := environmentOf(o.Flags, name)
+	asked.Settings = settings
+	environment, err := driver.AttachEnvironment(ctx, location, asked)
 	if err != nil {
-		return nil, drivers.EnvironmentRef{}, refuse(StepReach, CodeFailed, rerun, err)
+		return nil, drivers.EnvironmentRef{}, ownerRefusal(err)
 	}
 	return driver, environment, nil
 }
@@ -178,7 +194,13 @@ type connectorInstaller interface {
 
 func installOne(ctx context.Context, target Target, o Options, one installation, connector bool,
 ) (drivers.Release, error) {
-	driver, environment, err := reach(ctx, target, o, one.environment, settingsOf(o.Flags))
+	driver, environment, err := reach(ctx, target, o, one.environment, settingsOf(o.Flags),
+		func(driver drivers.Driver) error {
+			if connector {
+				return nil
+			}
+			return roomFor(ctx, driver, o.Flags, one.image.Digest)
+		})
 	if err != nil {
 		return drivers.Release{}, err
 	}
@@ -187,9 +209,32 @@ func installOne(ctx context.Context, target Target, o Options, one installation,
 	}
 	release, err := driver.Deploy(ctx, environment, one.image)
 	if err != nil {
-		return drivers.Release{}, refuse(StepDeploy, CodeFailed, rerun, err)
+		return drivers.Release{}, limitRefusal(err)
 	}
 	return release, nil
+}
+
+// roomFor asks a driver that limits its older releases whether the environment may take one more, before the first
+// change: a push, a location or an attach.
+func roomFor(ctx context.Context, driver drivers.Driver, f Flags, digest string) error {
+	checker, ok := driver.(drivers.RoomChecker)
+	if !ok {
+		return nil
+	}
+	if err := checker.DeployRoom(ctx, locationOf(f), environmentOf(f, f.Environment), digest); err != nil {
+		return limitRefusal(err)
+	}
+	return nil
+}
+
+// limitRefusal is the refusal of a deploy that failed, with what to do when too many older releases have waiting runs.
+func limitRefusal(err error) error {
+	if errors.As(err, new(*drivers.PinLimitError)) {
+		return refuse(StepDeploy, chain.CodeGatePinLimit, "Nothing was deployed. Let the runs of one "+
+			"older release finish, or end them in the console, then run the command again. A location gate can also "+
+			"keep or cancel them with pinned_runs.choose.", err)
+	}
+	return refuse(StepDeploy, CodeFailed, rerun, err)
 }
 
 // connectorRefusal names the connector step that failed after the runtime came up, and a retry that installs only
@@ -203,100 +248,20 @@ func connectorRefusal(runtime string, err error) *refusal {
 		"not installed again; only the connector is.", err)
 }
 
-// estimateCost reaches the target and prints its cost estimate; nothing is installed.
+// estimateCost checks the access and prints the target's cost estimate. It creates, attaches and installs nothing, so
+// it names no environment to the driver.
 func estimateCost(ctx context.Context, target Target, o Options) (Result, error) {
-	driver, environment, err := reach(ctx, target, o, o.Flags.Environment, nil)
+	driver, err := allowed(ctx, target, o)
 	if err != nil {
 		return Result{}, err
 	}
-	return estimateWith(ctx, o.Flags, driver, environment)
-}
-
-func estimateWith(ctx context.Context, f Flags, driver drivers.Driver, environment drivers.EnvironmentRef,
-) (Result, error) {
-	estimate, err := driver.EstimateCost(ctx, environment, drivers.Scaling{
-		Lanes: f.Lanes, Reserved: f.Reserved, MemoryMB: f.MemoryMB,
+	estimate, err := driver.EstimateCost(ctx, drivers.EnvironmentRef{}, drivers.Scaling{
+		Lanes: o.Flags.Lanes, Reserved: o.Flags.Reserved, MemoryMB: o.Flags.MemoryMB,
 	})
 	if err != nil {
 		return Result{}, refuse(StepDeploy, CodeFailed, rerun, err)
 	}
 	return Result{OK: true, Step: "estimate", Estimate: estimateOf(estimate)}, nil
-}
-
-// The agent image steps of a cloud target, named in every refusal.
-const (
-	StepPrintPin = "print the runtime pin"
-	StepPush     = "push the agent image"
-	StepImage    = "check the agent image"
-)
-
-const (
-	rebuildAgent = "Build the agent image FROM the runtime deploy --print-pin prints, then push it again."
-	resignAgent  = "Build, push and sign the agent image again with baori deploy, then deploy it."
-)
-
-func refOf(image drivers.ImageRef) string { return image.Repository + "@" + image.Digest }
-
-// agentInstall reads and checks the signed agent image of --image: its signature verifies under --image-key, the
-// runtime digest its payload binds equals the pin the release key checked, and it is in the customer repository the
-// target's base image setting names. No local engine is read, so it deploys from any machine.
-func agentInstall(f Flags, env func(string) string, runtime drivers.ImageRef) (installation, error) {
-	repository := ""
-	if named := env(baseKeyOf(f.Target)); named != "" {
-		repository, _, _ = agentimage.Repository(named)
-	}
-	signed, err := agentimage.Read(f.Image, agentimage.Files{
-		Payload: f.ImagePayload, Signature: f.ImageSignature, Key: f.ImageKey,
-	})
-	if err != nil {
-		return installation{}, refuse(StepImage, CodeKeyUnreadable, "Give readable --image-payload, "+
-			"--image-signature and --image-key files, then run deploy again.", err)
-	}
-	if err := agentimage.Check(signed, runtime.Digest, repository); err != nil {
-		return installation{}, refuse(StepImage, chain.CodeDeployPinMismatch, resignAgent, err)
-	}
-	return installation{image: signed.Image, environment: f.Environment, key: signed.Key}, nil
-}
-
-// granted runs the target's access check before any build or push and refuses while a right is missing, naming
-// each one and printing the scoped policy that grants them.
-func granted(ctx context.Context, target Target, o Options, repository string) error {
-	driver, err := target(o)
-	if err != nil {
-		return refuse(StepReach, CodeAccess, rerun, err)
-	}
-	access, err := driver.VerifyAccess(ctx, drivers.Credentials{Source: o.Flags.Credentials})
-	if err != nil {
-		return refuse(StepReach, CodeAccess, rerun, err)
-	}
-	if len(access.Missing) == 0 {
-		return nil
-	}
-	recovery := "Grant the missing rights named in docs/drivers/" + o.Flags.Target + ".md, then run deploy again."
-	if policy := agentimage.GrantPolicy(o.Flags.Account, repository); policy != "" {
-		recovery = "Grant the missing rights with this scoped policy, putting your deployer's role in place of " +
-			agentimage.DeployerPlaceholder + ", then run deploy again: " + policy
-	}
-	return refuse(StepReach, CodeAccess, recovery,
-		fmt.Errorf("the deploy credentials are missing %s", strings.Join(access.Missing, ", ")))
-}
-
-// printPin prints the runtime pin the release key checked, after the access check on a cloud target, and changes
-// nothing. Beside it is the release-signed pin bundle, which baori deploy keeps in the release record.
-func printPin(ctx context.Context, target Target, o Options, runtime drivers.ImageRef) (Result, error) {
-	if key := baseKeyOf(o.Flags.Target); key != "" {
-		repository, _, _ := agentimage.Repository(envOf(o)(key))
-		if err := granted(ctx, target, o, repository); err != nil {
-			return Result{}, err
-		}
-	}
-	bundle := pinnedOf(runtime)
-	return Result{OK: true, Step: StepPrintPin, Pin: refOf(runtime), PinBundle: &bundle}, nil
-}
-
-// pinnedOf is a checked image in the pin's own JSON shape.
-func pinnedOf(image drivers.ImageRef) PinnedImage {
-	return PinnedImage{Image: refOf(image), Payload: image.Payload, Signature: image.Signature}
 }
 
 // StepRemove is the explicit removal of one environment.
@@ -305,37 +270,100 @@ const StepRemove = "remove the environment"
 // CodeRemoveUnsupported names a target that cannot remove an environment for good yet.
 const CodeRemoveUnsupported = "deploy-remove-unsupported"
 
+// CodeNoEnvironment refuses to remove an environment that is not there.
+const CodeNoEnvironment = "deploy-environment-not-found"
+
 // forgetter is a driver that removes an environment for good, keeping its data, as the server driver does.
 type forgetter interface {
 	Forget(context.Context, drivers.EnvironmentRef) (drivers.Removed, error)
 }
 
+// finder is a driver that finds an environment without attaching it, as the AWS driver does: it keeps no record of its
+// own, so its Remove is for good. RemoveConnector takes away the connector beside the runtime, which holds no run.
+type finder interface {
+	FindEnvironment(context.Context, drivers.Location, drivers.Environment) (drivers.EnvironmentRef, bool, error)
+	RemoveConnector(context.Context, drivers.EnvironmentRef) (drivers.Removed, error)
+}
+
 // remove takes one environment away: its runtime and its connector stop and their records and settings go, so the
 // state names it no more. Its data is kept and listed, never deleted. Every other environment is untouched.
 func remove(ctx context.Context, target Target, o Options) (Result, error) {
+	driver, err := allowed(ctx, target, o)
+	if err != nil {
+		return Result{}, err
+	}
 	result := Result{OK: true, Step: StepRemove}
-	for _, name := range []string{o.Flags.Environment, o.Flags.Environment + connectorSuffix} {
-		driver, environment, err := reach(ctx, target, o, name, nil)
-		if err != nil {
-			return Result{}, err
-		}
-		gone, ok := driver.(forgetter)
-		if !ok {
-			return Result{}, refuse(StepRemove, CodeRemoveUnsupported, "Remove this environment in the target's own "+
-				"console; deploy removes environments on a server only.", errors.New("this target cannot remove an "+
-				"environment for good"))
-		}
-		removed, err := gone.Forget(ctx, environment)
-		if err != nil {
-			return Result{}, refuse(StepRemove, CodeFailed, rerun, err)
-		}
-		for _, item := range removed.KeptData {
-			result.KeptData = append(result.KeptData, item.ID)
-		}
+	if found, ok := driver.(finder); ok {
+		err = removeFound(ctx, driver, found, o.Flags, &result)
+	} else {
+		err = removeKnown(ctx, target, o, &result)
+	}
+	if err != nil {
+		return Result{}, err
 	}
 	if len(result.KeptData) > 0 {
 		result.Message = "Removed " + o.Flags.Environment + ". Its data is kept: " + strings.Join(result.KeptData, ", ") +
 			". Delete it yourself only when you no longer need it."
 	}
 	return result, nil
+}
+
+// removeKnown removes an environment of a target that keeps its own record of it.
+func removeKnown(ctx context.Context, target Target, o Options, result *Result) error {
+	for _, name := range []string{o.Flags.Environment, o.Flags.Environment + connectorSuffix} {
+		driver, environment, err := reach(ctx, target, o, name, nil, nil)
+		if err != nil {
+			return err
+		}
+		gone, ok := driver.(forgetter)
+		if !ok {
+			return refuse(StepRemove, CodeRemoveUnsupported, "Remove this environment in the target's own "+
+				"console; deploy removes environments on a server and on AWS only.", errors.New("this target cannot "+
+				"remove an environment for good"))
+		}
+		removed, err := gone.Forget(ctx, environment)
+		if err != nil {
+			return refuse(StepRemove, CodeFailed, rerun, err)
+		}
+		result.keep(removed.KeptData)
+	}
+	return nil
+}
+
+// removeFound removes an environment and the connector beside it, each only when it is there, and attaches nothing. An
+// environment that is not there at all is refused, so a wrong name is never answered as removed.
+func removeFound(ctx context.Context, driver drivers.Driver, found finder, f Flags, result *Result) error {
+	seen := false
+	for _, one := range []struct {
+		name string
+		take func(context.Context, drivers.EnvironmentRef) (drivers.Removed, error)
+	}{{f.Environment, driver.Remove}, {f.Environment + connectorSuffix, found.RemoveConnector}} {
+		environment, there, err := found.FindEnvironment(ctx, locationOf(f), environmentOf(f, one.name))
+		if err != nil {
+			return ownerRefusal(err)
+		}
+		if !there {
+			continue
+		}
+		seen = true
+		removed, err := one.take(ctx, environment)
+		if err != nil {
+			return removalRefusal(err)
+		}
+		result.keep(removed.KeptData)
+	}
+	if !seen {
+		return refuse(StepRemove, CodeNoEnvironment, "Check --environment, --account, --region and --application, then "+
+			"run the command again.", errors.New("there is no environment "+f.Environment+" here"))
+	}
+	return nil
+}
+
+// removalRefusal is the refusal of a removal that failed: runs that are not finished are named by count and age.
+func removalRefusal(err error) error {
+	if waiting := (*drivers.RunsWaitingError)(nil); errors.As(err, &waiting) {
+		return refuse(StepRemove, chain.CodeGateRunsWaiting, "Let these runs finish, or end each one in the console, "+
+			"then run the command again. There is no way to force it.", err)
+	}
+	return refuse(StepRemove, CodeFailed, rerun, err)
 }

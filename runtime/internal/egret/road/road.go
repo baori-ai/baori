@@ -311,8 +311,8 @@ func shaped(name, def string, raw []byte) bool {
 	return c.CheckBytes(name, def, raw) == nil
 }
 
-// strict decodes raw JSON into a value, refusing an unknown field.
-func strict(raw []byte, into any) bool {
+// Strict decodes raw JSON into a value, refusing an unknown field.
+func Strict(raw []byte, into any) bool {
 	decoder := json.NewDecoder(strings.NewReader(string(raw)))
 	decoder.DisallowUnknownFields()
 	return decoder.Decode(into) == nil

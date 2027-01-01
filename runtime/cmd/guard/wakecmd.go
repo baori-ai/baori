@@ -2,20 +2,26 @@ package main
 
 import (
 	"context"
-	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
-	"sync"
+	"os"
 	"time"
 
 	guardclock "github.com/baori-ai/baori/runtime/cmd/guard/clock"
 	"github.com/baori-ai/baori/runtime/cmd/guard/deliverywire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/folderwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/phasehwire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/pinwire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/stopwire"
 	"github.com/baori-ai/baori/runtime/cmd/guard/unblockwire"
+	"github.com/baori-ai/baori/runtime/internal/controls"
+	"github.com/baori-ai/baori/runtime/internal/controls/command"
+	"github.com/baori-ai/baori/runtime/internal/controls/gateevent"
 	"github.com/baori-ai/baori/runtime/internal/delivery"
 	"github.com/baori-ai/baori/runtime/internal/drivers/jobrun"
 	"github.com/baori-ai/baori/runtime/internal/engine"
@@ -24,10 +30,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/runfolder/retention"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
-	"github.com/baori-ai/baori/runtime/internal/store/postgres"
-	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/heldtable"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
-	"github.com/baori-ai/baori/runtime/internal/wakes/held"
 )
 
 // wakesHeld is the --wakes value of a guard on Azure, Google Cloud or DigitalOcean: its wakes are rows in the held
@@ -115,7 +118,7 @@ func handleChecked(ctx context.Context, s serving, wake wakes.Wake) (string, err
 			return wakes.OutcomeSwept, err
 		}
 		outcome, err := handler.Handle(ctx, wake)
-		keyedwire.WaitOrStop(ctx, e)
+		waited(ctx, s, e)
 		if err != nil {
 			return outcome, fmt.Errorf("%w: %s: %w", errWakeRefused, outcome, err)
 		}
@@ -232,12 +235,20 @@ func handlerOf(s serving, e *engine.Engine, api *server.Server) wakes.Handler {
 	deliver := deliverywire.Keyed(deliveriesFrom(s, storeOf(s), loaded(read)))
 	return wakes.Handler{
 		Sweep: e, Starter: api.Scheduled(), Claims: storeOf(s), Scheduler: s.wakes, Now: nowOf(s), Logger: s.logger,
-		Table: read, Keyed: keyedwire.Wakes(s.logger, e, deliver),
+		Table: read, Keyed: keyedwire.Wakes(s.logger, e, deliver, versionsOf(s, e).Keyed()),
 		Folders: retention.Sweep{
 			Folder: runFoldersOf(s), Runs: storeOf(s), Now: nowOf(s),
-			Pending: runFolderOf(s, storeOf(s), bookOf(s)).FinishPending,
+			Pending: runFolderOf(s, storeOf(s), bookOf(s)).FinishPending, Least: leastDaysOf(s),
 		},
 	}
+}
+
+// leastDaysOf is how long a location gate said run folders are kept at the least, on the store the guard opened.
+func leastDaysOf(s serving) func(context.Context) (int, error) {
+	if s.kept == nil {
+		return nil
+	}
+	return folderwire.Least(envOf(s), s.kept.Store)
 }
 
 // ownerRoutes is a server that names the caller of an owner's route.
@@ -260,78 +271,89 @@ func branchWakesOf(s serving) wakes.Invoker {
 	return keyedwire.BranchInvoker(envOf(s), keyRegion, s.clock)
 }
 
-// tableParts is a SQL store that gives the parts a table of its own is built on.
-type tableParts interface {
-	TableParts() (*sql.DB, func(context.Context, bool, func(*sql.Tx) error) error, func(string) string)
-}
-
-// heldOf builds the held wakes table on the store serve opened, made once on a cloud install, and gives it with the
-// scheduler that arms wakes into it.
-func heldOf(ctx context.Context, s serving) (*heldtable.Table, wakes.Scheduler, error) {
-	var parts tableParts
-	if s.kept != nil {
-		parts, _ = s.kept.months.(tableParts)
-	}
-	if parts == nil {
-		return nil, nil, errors.New("guard: --wakes held needs the embedded or Postgres store, as its wakes are rows " +
-			"in the store; declare a store in config/store.ts and build again")
-	}
-	db, tx, q := parts.TableParts()
-	dialect := heldtable.Embedded(db, tx, q)
-	if s.kept.kind == postgres.Name {
-		dialect = heldtable.Postgres(db, tx, q)
-	}
-	table := heldtable.New(dialect)
-	if err := table.Ensure(ctx); err != nil {
-		return nil, nil, fmt.Errorf("guard: %w", err)
-	}
-	return table, held.Scheduler{Store: table, Now: nowOf(s)}, nil
-}
-
-// tickHeld fires every held wake that is due once, as guard wake --due does, and logs the tally.
-func tickHeld(ctx context.Context, s serving, fire held.Fire) error {
-	tally, err := held.Ticker{Store: s.held, Fire: fire, Now: nowOf(s), Logger: s.logger}.Tick(ctx)
-	s.logger.Info("held wakes fired", slog.Any("tally", tally))
+// controlsOf is the controls of a store, with the cap an emergency stop lowers when this guard runs on Lambda.
+func controlsOf(s serving, held store.Store) (*controls.Service, error) {
+	service, err := controls.New(held, s.clock)
 	if err != nil {
-		return fmt.Errorf("guard wake --due: %w", err)
+		return nil, err
 	}
-	return nil
+	var parts stopwire.Parts
+	if s.kept != nil {
+		parts, _ = s.kept.months.(stopwire.Parts)
+	}
+	stopwire.Cap(service, parts, stopwire.Function{Env: envOf(s), RegionKey: keyRegion, Clock: s.clock}, held)
+	return service, nil
 }
 
-// startHeldTicker fires the held wakes every minute in serve on DigitalOcean, where the one always-on process is the
-// only one that runs; Azure and Google Cloud fire them from their due job.
-func startHeldTicker(ctx context.Context, owner *sync.WaitGroup, s serving, e *engine.Engine, api *server.Server) {
-	if s.held == nil || envOf(s)(keyedwire.TargetSetting) != keyedwire.TargetDigitalOcean {
-		return
-	}
-	ticker := held.Ticker{Store: s.held, Fire: handlerOf(s, e, api).Handle, Now: nowOf(s), Logger: s.logger}
-	owner.Go(func() { ticker.Loop(ctx, s.clock, held.Every) })
+// waited lets the runs a wake moved go to their end or checkpoint, then brings the cap of an emergency stop down.
+func waited(ctx context.Context, s serving, e *engine.Engine) {
+	keyedwire.WaitOrStop(ctx, e)
+	settleCap(s)
 }
 
-// wakesModeOf is the --wakes guard wake runs under unless told: held where the guard holds its wakes in its store,
-// eventbridge anywhere else.
-func wakesModeOf(env func(string) string) string {
-	if keyedwire.HeldTarget(env) {
-		return wakesHeld
+// settleCap brings the cap of an emergency stop down once the wake's work is done and no run runs. A cap that could
+// not be lowered is only logged: the flag holds the stop.
+func settleCap(s serving) {
+	service, err := controlsOf(s, storeOf(s))
+	if err == nil {
+		err = service.SettleCap()
 	}
-	return wakesEventBridge
+	if err != nil {
+		s.logger.Warn("the capacity of the emergency stop was not lowered", slog.Any("error", err))
+	}
 }
 
-// startHeld builds the held wakes table under --wakes held, and arms every wake into it.
-func startHeld(ctx context.Context, s *serving) error {
-	if s.options.Wakes != wakesHeld {
-		return nil
+// controlEventName is the subcommand of guard controls the runtime image's bootstrap runs for a control event.
+const controlEventName = "event"
+
+// errNoKeptStore refuses a control event on a store that ends with this process, where nothing would be in force.
+var errNoKeptStore = errors.New("guard controls event: this guard keeps nothing, so no control can be in force; " +
+	"declare a store in config/store.ts and build again")
+
+// runControlEvent is guard controls event: it reads one control event of the location gate, wires the guard on its own
+// store as guard wake does, without listening, does what the event asks and prints the answer. The bootstrap runs it
+// only for a direct invoke of the function.
+func runControlEvent(ctx context.Context, raw string, args []string, out io.Writer) error {
+	event, err := gateevent.Read([]byte(raw))
+	if err != nil {
+		return fmt.Errorf("guard controls event: %w", err)
 	}
-	table, scheduler, err := heldOf(ctx, *s)
+	options, err := parseCommand(wakeCommandName, append([]string{"--wakes=" + wakesModeOf(osEnv)}, args...))
 	if err != nil {
 		return err
 	}
-	s.held = table
-	if s.wakes == nil {
-		s.wakes = scheduler
+	return controlEvent(ctx, serving{
+		options: options, logger: slog.New(slog.NewTextHandler(os.Stderr, nil)), clock: guardclock.Guard(), waking: true,
+	}, event, out)
+}
+
+func controlEvent(ctx context.Context, s serving, event gateevent.Event, out io.Writer) error {
+	opened, e, _, err := start(ctx, &s)
+	if err != nil {
+		return err
 	}
-	if !s.waking {
-		s.rearm = make(chan struct{}, 1)
+	defer func() {
+		e.Close()
+		_ = opened.Close()
+	}()
+	if opened.kind == storeMemory {
+		return errNoKeptStore
 	}
-	return nil
+	service, err := controlsOf(s, opened.Store)
+	if err != nil {
+		return err
+	}
+	service.Effect(e.Effects())
+	answer, err := command.Event(service, opened.Store, event)
+	if parts, ok := any(opened.Store).(pinwire.Store); ok && err == nil {
+		if event.Control == gateevent.SetFolders {
+			answer, err = folderwire.Set(ctx, parts, s.options.Plans, event)
+		} else {
+			answer, err = pinwire.Event(ctx, parts, e, event, answer)
+		}
+	}
+	if err != nil {
+		return fmt.Errorf("guard controls event: %w", err)
+	}
+	return json.NewEncoder(out).Encode(answer)
 }

@@ -22,38 +22,48 @@ import { Sidebar } from './Sidebar.js'
 
 const cryptoApi = guardCrypto()
 
-/** The things waiting on the person, from the plan and the run state. */
-function useNeeds(model: ReturnType<typeof useApp>): ReturnType<ReturnType<typeof needsItemsFor>> {
+type NeedsItems = ReturnType<ReturnType<typeof needsItemsFor>>
+
+/** The things waiting on the person, from the plan and the run state, and the runs they belong to. */
+function useNeeds(model: ReturnType<typeof useApp>): {
+  readonly needs: NeedsItems
+  readonly waiting: ReadonlySet<string>
+} {
   const { approvals, parked, runs } = model.state
-  return useMemo(
-    () => needsItemsFor(model.plan)(approvals, parked, runs),
-    [model.plan, approvals, parked, runs],
-  )
+  return useMemo(() => {
+    const needs = needsItemsFor(model.plan)(approvals, parked, runs)
+    return { needs, waiting: new Set(needs.map(({ runId }) => runId)) }
+  }, [model.plan, approvals, parked, runs])
 }
+
+const consoleClass = (presenting: boolean): string =>
+  presenting ? 'console is-presenting' : 'console'
 
 /**
  * The standalone console: the sidebar and the page the address names. The Living view stays mounted while another
- * page shows, so its run, stream and player keep their state; Back returns to the same picture.
+ * page shows, so its run, stream and player keep their state; Back returns to the same picture. Presenter mode shows
+ * no sidebar.
  */
 export const Console = (): ReactElement => {
   const model = useApp()
   const look = useLook()
   const page = usePage()
   const controls = useControls(controlsApi)
-  const needs = useNeeds(model)
+  const { needs, waiting } = useNeeds(model)
   const search = useRunSearch(api)
   const history = useRunHistory((agent) => (model.state.agent === agent ? model.plan : undefined))
-  const waiting = useMemo(() => new Set(needs.map(({ runId }) => runId)), [needs])
   usePageMoves(page, model.story, model.state.replay)
   return (
-    <div className="console" data-console="yes">
-      <Sidebar
-        page={page}
-        state={model.state}
-        look={look}
-        controls={controls.read}
-        counts={{ needs: openCount(needs) }}
-      />
+    <div className={consoleClass(model.presenter.on)} data-console="yes">
+      {model.presenter.on ? null : (
+        <Sidebar
+          page={page}
+          state={model.state}
+          look={look}
+          controls={controls.read}
+          counts={{ needs: openCount(needs) }}
+        />
+      )}
       <div className="console-pages">
         <div className="console-page" data-page="living-view" hidden={page !== 'living-view'}>
           <App model={model} controls={controls} />

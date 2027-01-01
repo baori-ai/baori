@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict'
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -12,9 +20,10 @@ import { goLive, liveSpawn, liveStart } from '../src/cli/dev/live.js'
 import { printLiveTools } from '../src/cli/doctor/doctor-tools.js'
 import { devLiveOf } from '../src/cli/parse-flags.js'
 import { registerDrivers } from '../src/connections/drivers.js'
+import { connectionHosts } from '../src/connections/hosts.js'
 import { asDriver, modelDrivers } from '../src/models/registry.js'
 import { keep } from './cli-support.js'
-import { modelConnections, refundPlan, shopRoot } from './model-support.js'
+import { compatibleDriver, modelConnections, refundPlan, shopRoot } from './model-support.js'
 
 const SENTINEL = 'sk-ant-SENTINEL-dev-live'
 const contract = fileURLToPath(new URL('../../contract/examples/', import.meta.url))
@@ -180,4 +189,44 @@ void test('AC-39: dev --live prints the guard answer for each granted tool at st
 void test('AC-82: baori dev starts the guard with --dev, the one place Momo runs without a licence grant', () => {
   assert.ok(guardArgs(start, liveSpawn(undefined).flags).includes('--dev'))
   assert.equal(guardArgs(start, []).filter((arg) => arg === '--dev').length, 1)
+})
+
+// @obligation AC-14
+void test('AC-14: a compatible model at an address the guard refuses is refused by the build, in the same words', () => {
+  const hosts = (url: string) =>
+    connectionHosts(
+      { file: 'config/connections.ts', connection: 'own' },
+      asDriver(compatibleDriver()),
+      {
+        hosts: undefined,
+        settings: { url },
+      },
+    )
+  for (const url of [
+    'http://localhost:1234/v1',
+    'https://127.0.0.1/v1',
+    'https://[::1]/v1',
+    'http://models.example/v1',
+  ])
+    assert.throws(
+      () => hosts(url),
+      (error: Error) =>
+        error.message ===
+        `Connection own in config/connections.ts cannot be used: the model service address "${url}" must be https on a host off this machine, with no user or password in it; a model on this machine is the local driver's.`,
+      url,
+    )
+  assert.throws(
+    () => hosts('https://ann:pw@models.example/v1'),
+    (error: Error) => !error.message.includes('pw'),
+  )
+  assert.deepEqual(hosts('https://models.example/v1'), ['models.example'])
+  const guard = readFileSync(
+    new URL('../../../runtime/internal/models/compatible/client.go', import.meta.url),
+    'utf8',
+  )
+  for (const words of [
+    'must be https on a host off this machine, with no user ',
+    "a model on this machine is the local driver's",
+  ])
+    assert.ok(guard.includes(words), words)
 })

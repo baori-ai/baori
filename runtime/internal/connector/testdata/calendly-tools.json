@@ -5,6 +5,7 @@
       "connection": "calendly",
       "source": "package",
       "access": "write",
+      "maySay": "reason",
       "description": "Cancel one scheduled event for everyone on it, with the reason given. It cannot be undone; a second cancel is refused as already cancelled.",
       "input": {
         "type": "object",

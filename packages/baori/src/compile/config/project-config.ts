@@ -9,6 +9,7 @@ import { connectionsInConfig } from '../../errors/config/connections.js'
 import { configNotData, configReadsEnv } from '../../errors/config/project.js'
 import type { BaoriConfig } from '../../project/define-config.js'
 import { notJson } from '../../worker/fakehost/json-value.js'
+import { disclosureWords } from '../disclosure/settle.js'
 import { deadlinesOf } from './deadlines.js'
 import { parkThresholdOf, profileOf, runFolderDaysOf } from './park-threshold.js'
 
@@ -106,5 +107,6 @@ export async function readProjectConfig(root: string): Promise<BaoriConfig | und
   profileOf(read)
   runFolderDaysOf(read)
   cryptoOf(read)
+  disclosureWords(read)
   return read
 }

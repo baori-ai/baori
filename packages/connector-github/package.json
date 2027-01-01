@@ -313,6 +313,14 @@
           "owner": "internal",
           "repo": "internal",
           "user": "personal"
+        },
+        "says": {
+          "field": "body",
+          "within": [
+            "owner",
+            "repo",
+            "issue_number"
+          ]
         }
       },
       "create-issue": {
@@ -341,7 +349,8 @@
           "updated_at": "internal",
           "url": "internal",
           "user": "personal"
-        }
+        },
+        "maySay": "body"
       }
     }
   },

@@ -198,3 +198,28 @@ func TestAnItemKeyIsAStringANumberOrAPositionAndEscapesASlash(t *testing.T) {
 		t.Errorf("a slash must be escaped: got %q", got)
 	}
 }
+
+// unsized is a source that gives pages and never says how many items it has.
+type unsized struct{ of *loop.List }
+
+func (u unsized) Next(ctx context.Context, bookmark string) (loop.Page, error) {
+	return u.of.Next(ctx, bookmark)
+}
+
+func TestAC66EveryPageIsAskedItsLanesWithTheItemsLeftAndALastPageAlwaysKnowsThem(t *testing.T) {
+	asked := func(items loop.Items) []int {
+		var left []int
+		loop.Run(context.Background(), loop.Loop{
+			Items: items, Body: (&counter{}).body(double),
+			LanesFor: func(n int) int { left = append(left, n); return 2 },
+		})
+		return left
+	}
+	if got := asked(list(t, numbers(5), "", 2)); !slices.Equal(got, []int{5, 3, 1}) {
+		t.Errorf("a list of five in pages of two said %v left", got)
+	}
+	got := asked(unsized{list(t, numbers(5), "", 2)})
+	if len(got) != 3 || got[0] >= 0 || got[1] >= 0 || got[2] != 1 {
+		t.Errorf("a source with no total said %v left, want unknown until its last page", got)
+	}
+}

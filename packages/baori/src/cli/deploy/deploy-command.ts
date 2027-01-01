@@ -12,6 +12,8 @@ import type { FirstPolicySeams } from './first-policy.js'
 import { goDeploy, type RunDeploy } from './go-runner.js'
 import { dropOnSignal, type OnInterrupt } from './image/aws-redact.js'
 import { checkTargetFlags } from './image/cloud-image.js'
+import { reportImages } from './release/images.js'
+import { removeEnvironment } from './release/remove.js'
 
 export { goDeploy, type RunDeploy } from './go-runner.js'
 
@@ -63,6 +65,7 @@ function answersOf(flags: DeployFlags): Record<string, unknown> {
 function refuseBeforeSetUp(flags: DeployFlags, io: Io, seams: DeploySeams): void {
   if (flags.target === undefined) throw deployNoTarget()
   checkTargetFlags(flags)
+  if (flags.remove === true || flags.images === true) return
   if (!flags.estimate && flags.to === undefined)
     throw badFlag(
       'baori deploy needs --to, the address of your runtime',
@@ -76,7 +79,8 @@ function refuseBeforeSetUp(flags: DeployFlags, io: Io, seams: DeploySeams): void
  * address in the same order and words as before, injects the CLI's own runner, and prints through the terminal.
  * The set-up itself (the pin check, the install with the customer's own credentials, the first trust policy and a
  * rerun that resumes it) is setUpServer, the same function a library caller gets. --estimate prints the cost
- * estimate. A kept agent image goes back with baori rollback --target (AF-D122, AF-D164). No secret is printed.
+ * estimate. A kept agent image goes back with baori rollback --target (AF-D122, AF-D164). --remove takes the
+ * environment away (release/remove.ts), and --images says which images are needed (release/images.ts). No secret is printed.
  */
 export async function deployCommand(
   flags: DeployFlags,
@@ -84,6 +88,8 @@ export async function deployCommand(
   seams: DeploySeams = {},
 ): Promise<number> {
   refuseBeforeSetUp(flags, io, seams)
+  if (flags.images === true) return reportImages(flags, io, seams)
+  if (flags.remove === true) return removeEnvironment(flags, io, seams)
   try {
     await setUpServer(
       {

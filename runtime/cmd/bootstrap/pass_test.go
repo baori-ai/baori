@@ -13,6 +13,9 @@ import (
 // elsewhereAddr is an address no test listens on.
 const elsewhereAddr = "127.0.0.1:9"
 
+// jobDue is the flag of a job that runs what is due.
+const jobDue = "--due"
+
 // keyGuardMode is the setting naming the guard's mode.
 const keyGuardMode = "BAORI_GUARD_MODE"
 
@@ -32,9 +35,9 @@ func TestAC44AJobsWakeArgumentsReachTheGuardWithTheImageFlagsBesideTheWorker(t *
 	img, _ := standIns(t)
 	log := &lockedLog{}
 	code := pass(t.Context(), env(map[string]string{keyGuardMode: modeLive}), img, log,
-		[]string{passWake, "--due"}, nil)
+		[]string{passWake, jobDue}, nil)
 	want := "guard args: wake --store memory --worker " + img.workerBase +
-		" --plans plans --entries entries.json --mode live --due"
+		" --plans plans --entries entries.json --mode live --due --slice-policy slices.json"
 	if code != 0 || !strings.Contains(log.String(), want) ||
 		!strings.Contains(log.String(), "bootstrap: mode=job worker up=true (node v25.0.0)") {
 		t.Fatalf("the job wake gave %d and logged %q", code, log.String())
@@ -61,7 +64,7 @@ func TestAC29AJobWakeChecksTheConsoleAndWorkerPortBeforeAnythingStarts(t *testin
 func TestAJobWakeTheGuardRefusesEndsWithTheGuardsOwnExitCode(t *testing.T) {
 	t.Setenv(helperKey, "fail")
 	img, _ := standIns(t)
-	if code := pass(t.Context(), env(nil), img, &lockedLog{}, []string{passWake, "--due"}, nil); code != 3 {
+	if code := pass(t.Context(), env(nil), img, &lockedLog{}, []string{passWake, jobDue}, nil); code != 3 {
 		t.Fatalf("a refused job wake gave %d", code)
 	}
 }
@@ -79,12 +82,33 @@ func TestAC44TheStopSignalAJobGetsIsHandedToTheGuardWake(t *testing.T) {
 	}
 }
 
+// The worker of the test above waits for a signal the bootstrap never sends it, as the container ends it: the test ends
+// it, so no process outlives the run.
+func TestTheWorkerOfAStoppedJobWakeIsGoneWhenItsTestEnds(t *testing.T) {
+	t.Setenv(helperKey, "term")
+	var ran []*exec.Cmd
+	t.Run("a stopped job wake", func(t *testing.T) {
+		img, _ := standIns(t)
+		reap := img.started
+		img.started = func(cmd *exec.Cmd) {
+			ran = append(ran, cmd)
+			reap(cmd)
+		}
+		stop := make(chan os.Signal, 1)
+		stop <- syscall.SIGTERM
+		_ = pass(t.Context(), env(nil), img, &lockedLog{}, []string{passWake}, stop)
+	})
+	if len(ran) != 1 || ran[0].ProcessState == nil {
+		t.Fatalf("the worker was not waited for: %v", ran)
+	}
+}
+
 func TestAJobWakeWhoseGuardCannotStartEndsWithAnError(t *testing.T) {
 	img, _ := standIns(t)
-	img.guard, img.node = "/no/such/guard", "/no/such/node"
+	img.guard, img.node = noGuard, noNode
 	log := &lockedLog{}
 	if code := pass(t.Context(), env(nil), img, log, []string{passWake}, nil); code != 1 ||
-		!strings.Contains(log.String(), "starting /no/such/guard") {
+		!strings.Contains(log.String(), "starting "+noGuard) {
 		t.Fatalf("a guard that cannot start gave %d and logged %q", code, log.String())
 	}
 }
@@ -111,7 +135,7 @@ func TestServeRunsTheServerModeEvenWhereARuntimeAPIIsSet(t *testing.T) {
 func TestFlagsGivenAfterServeReachGuardServe(t *testing.T) {
 	img := imageFiles()
 	img.extra = []string{"--lanes", "4"}
-	if got := guardArgs(env(nil), img, serverGuard); !slices.Equal(got[len(got)-2:], img.extra) {
+	if got := guardArgs(env(nil), img, serverGuard); !slices.Equal(got[len(got)-4:len(got)-2], img.extra) {
 		t.Fatalf("guard serve got %v", got)
 	}
 }

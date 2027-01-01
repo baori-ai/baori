@@ -23,7 +23,14 @@ import {
   written,
 } from './events/step-events.js'
 import { controlApplied } from './controls/control-applied.js'
-import { answered as budgetAnswered, answerOf, parkOf } from './budget/park.js'
+import {
+  answered as budgetAnswered,
+  answerOf,
+  finishOf,
+  parkOf,
+  stopAfter,
+  stopWaits,
+} from './budget/park.js'
 import { memoryLine, searched, synced } from './notebook/reduce-memory.js'
 import { firstLine, type RunState } from './run-state.js'
 import { attemptEnded, modelMode, textArrived } from './stream/text.js'
@@ -32,19 +39,22 @@ type CustomName = (Event & { readonly type: 'CUSTOM' })['name']
 
 const stated = (value: Value): string => firstLine(stringOf(value, 'reason') ?? '')
 
-const parked = (run: RunState, value: Value): RunState =>
-  value.reason === 'budget'
-    ? {
-        ...run,
-        status: 'waiting',
-        sentence: firstLine(stringOf(value, 'sentence') ?? ''),
-        budget: parkOf(value),
-      }
-    : {
-        ...written(run, { ...value, outcome: 'unknown' }),
-        status: 'parked',
-        sentence: stated(value),
-      }
+const parked = (run: RunState, value: Value): RunState => {
+  const said = stringOf(value, 'sentence')
+  if (value.reason === 'budget')
+    return { ...run, status: 'waiting', sentence: firstLine(said ?? ''), budget: parkOf(value) }
+  const held =
+    value.reason === 'version-unavailable'
+      ? run
+      : stopWaits(written(run, { ...value, outcome: 'unknown' }), true)
+  return { ...held, status: 'parked', sentence: firstLine(said ?? stated(value)) }
+}
+
+const budgetFinishAllowed = (run: RunState, value: Value): RunState => ({
+  ...budgetAnswered(run, finishOf(value)),
+  status: 'running',
+  sentence: `${stringOf(value, 'by') ?? 'someone'} let the parked step finish, and the run ends after it`,
+})
 
 const budgetRaised = (run: RunState, value: Value): RunState => ({
   ...budgetAnswered(run, answerOf(value, false)),
@@ -64,7 +74,7 @@ const dataFlow = (run: RunState, value: Value): RunState => {
 const costUpdated = (run: RunState, value: Value): RunState => ({ ...run, cost: value.runTotal })
 
 const budgetStopped = (run: RunState, value: Value): RunState => ({
-  ...budgetAnswered(run, answerOf(value, true)),
+  ...budgetAnswered(run, stopAfter(run.budget?.answer, answerOf(value, true))),
   sentence: stated(value),
 })
 
@@ -84,6 +94,7 @@ export const customHandlers: Handlers = {
   'cost.updated': costUpdated,
   'budget.stopped': budgetStopped,
   'budget.raised': budgetRaised,
+  'budget.finish_allowed': budgetFinishAllowed,
   'model.attempt': stepEvent(attemptEnded),
   'model.text': stepEvent(textArrived),
   'data.flow': dataFlow,

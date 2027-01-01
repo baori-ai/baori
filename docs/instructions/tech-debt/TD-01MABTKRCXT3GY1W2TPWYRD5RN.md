@@ -3,7 +3,7 @@ id: "TD-01MABTKRCXT3GY1W2TPWYRD5RN"
 title: "The Baori and Egret plugins carry no guard, so baori dev from a plugin cannot start"
 kind: "gap"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "packages/baori/src/cli/program/find.ts"
 found_in:
@@ -15,7 +15,7 @@ session: "d486dc60-e860-4670-bd9e-b315c13e8353"
 created_at: "2026-12-21T08:13:42.566Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Ruled in change 01MB37BD0HW1KNX762YG2NNEKX: a plugin ships no guard and no deploy program. The baori in it says in one line to run npm install baori in the project, and scripts/plugin-validate.mjs refuses a built plugin with any program inside."
 ---
 
 ## What

@@ -13,6 +13,7 @@ import (
 	"net/http"
 
 	"github.com/baori-ai/baori/runtime/internal/models"
+	"github.com/baori-ai/baori/runtime/internal/ratelimit"
 )
 
 const (
@@ -108,6 +109,7 @@ func (c *Client) Call(ctx context.Context, req models.Request) (models.Answer, b
 	id := response.Header.Get("x-request-id")
 	if response.StatusCode != http.StatusOK {
 		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, mostBody))
+		ratelimit.Answered(ctx, response.StatusCode)
 		answer := c.classify(response.StatusCode, response.Header)
 		answer.RequestID = id
 		return answer, false

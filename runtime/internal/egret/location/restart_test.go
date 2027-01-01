@@ -30,6 +30,7 @@ type deployRig struct {
 	base        Options
 	pipelineDir string
 	ref         egret.RootRef
+	noKey       bool
 }
 
 func newDeployRig(t *testing.T, driverFor func(context.Context, Place) (drivers.Driver, error)) deployRig {
@@ -64,13 +65,13 @@ func (r *deployRig) mount() {
 			Store: &egret.MemoryStore{}, Clock: clock{now: clockNow}, Record: r.recorder, Dir: r.pipelineDir,
 			PolicyCheck: refusing{policy: release(7)}, ReleaseGate: refusing{gate: release(8)},
 		},
-		Road: func(runner seams.DesiredRunner) http.Handler {
+		Road: func(runner seams.DesiredRunner, check seams.DesiredCheck) http.Handler {
 			return road.NewDesiredHandler(road.DesiredOptions{
-				Signers: r.w.signers, Runner: runner, Server: func() string { return server }, Now: clockNow,
+				Signers: r.base.Signers, Runner: runner, Check: check, Server: func() string { return server }, Now: clockNow,
 				Limiter: r.base.Limiter,
 			})
 		},
-		Releases: r.recorder,
+		Releases: r.recorder, NoImageKey: r.noKey,
 	}
 	r.handler, _ = NewDeployHandler(o).(*deployHandler)
 	r.mux = http.NewServeMux()
@@ -79,14 +80,21 @@ func (r *deployRig) mount() {
 	r.mux.Handle(chain.LocationDeployPattern, r.handler)
 }
 
-// upload is a desired upload for staging, signed by the person's key, with these actions.
+// upload is a desired upload for staging in place, signed by the person's key, with these actions.
 func (r deployRig) upload(t *testing.T, n int, sequence int64, actions ...egret.Action) []byte {
+	t.Helper()
+	return r.uploadFor(t, place, n, sequence, actions...)
+}
+
+// uploadFor is an upload that names a location, or none.
+func (r deployRig) uploadFor(t *testing.T, location string, n int, sequence int64, actions ...egret.Action) []byte {
 	t.Helper()
 	if actions == nil {
 		actions = []egret.Action{egret.ActionPull, egret.ActionVerifyImage, egret.ActionReplace, egret.ActionHealth}
 	}
 	desired := egret.DesiredState{
-		Environment: staging, Server: server, ReleaseDigest: release(n), Registry: registry, ImageDigest: image(n),
+		Environment: staging, Server: server, Location: location, ReleaseDigest: release(n),
+		Registry: registry, ImageDigest: image(n),
 		ImagePayload: base64.StdEncoding.EncodeToString([]byte("payload")), ImageSignature: "signature",
 		Actions: actions, ContractVersion: egret.ContractVersion, Freshness: egret.Freshness{Sequence: sequence},
 		TrustedRootRef: r.ref,

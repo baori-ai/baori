@@ -15,9 +15,9 @@
   "$defs": {
     "request": {
       "type": "object",
-      "required": ["protocol", "op", "key_id"],
+      "required": ["protocol", "op"],
       "additionalProperties": false,
-      "description": "What baori asks: sign the PAE bytes under one key, or give the public key of one key.",
+      "description": "What baori asks: sign the PAE bytes under one key, or give the public key of one key. A public-key request that names no key asks for the one key the helper holds, as when a person enrols it.",
       "properties": {
         "protocol": {
           "type": "integer",
@@ -49,7 +49,7 @@
         }
       },
       "then": {
-        "required": ["payload_type", "pae_base64"]
+        "required": ["key_id", "payload_type", "pae_base64"]
       },
       "else": {
         "not": {
@@ -103,6 +103,9 @@
           "minLength": 4,
           "maxLength": 1024,
           "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+        },
+        "store": {
+          "$ref": "#/$defs/keyStore"
         }
       }
     },
@@ -130,6 +133,9 @@
           "maxLength": 2048,
           "pattern": "^[A-Za-z0-9+/]*={0,2}$",
           "description": "The public key as SubjectPublicKeyInfo DER, base64. A public key only, never a private one."
+        },
+        "store": {
+          "$ref": "#/$defs/keyStore"
         }
       }
     },
@@ -146,7 +152,14 @@
         "code": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]{0,63}$",
-          "x-known-values": ["cancelled", "no-key", "device-failed"]
+          "x-known-values": [
+            "cancelled",
+            "no-key",
+            "device-failed",
+            "timed-out",
+            "bad-request",
+            "payload-refused"
+          ]
         },
         "sentence": {
           "type": "string",
@@ -155,6 +168,12 @@
         }
       },
       "title": "SignerHelperRefused"
+    },
+    "keyStore": {
+      "title": "SignerHelperKeyStore",
+      "type": "string",
+      "enum": ["secure-enclave", "hardware-key", "software"],
+      "description": "Where the helper says the private key sits. It is the helper's word: the protocol carries no attestation. software is a test build, whose key never counts as presence."
     }
   }
 }

@@ -3,14 +3,17 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -86,9 +89,26 @@ func standIns(t *testing.T) (image, string) {
 	t.Cleanup(worker.Close)
 	img := image{
 		guard: os.Args[0], node: os.Args[0], worker: "worker.mjs", plans: "plans", entries: "entries.json",
-		workerBase: worker.URL, tries: 2, pause: time.Millisecond,
+		slicePolicy: "slices.json",
+		workerBase:  worker.URL, tries: 2, pause: time.Millisecond,
 	}
-	return img, listener.Addr().String()
+	return reaped(t, img), listener.Addr().String()
+}
+
+// reaped gives the image with every process it starts ended and waited for when the test ends, so a test leaves none
+// behind. A process the test already waited for is only checked.
+func reaped(t *testing.T, img image) image {
+	t.Helper()
+	img.started = func(cmd *exec.Cmd) {
+		t.Cleanup(func() {
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+			if err := syscall.Kill(cmd.Process.Pid, 0); !errors.Is(err, syscall.ESRCH) {
+				t.Errorf("process %d of %v is still there: %v", cmd.Process.Pid, cmd.Args, err)
+			}
+		})
+	}
+	return img
 }
 
 func env(values map[string]string) func(string) string {
@@ -118,7 +138,7 @@ func TestAGuardThatFailsEndsTheServerModeWithAnError(t *testing.T) {
 
 func TestAGuardThatCannotStartEndsTheServerModeWithAnError(t *testing.T) {
 	img, guardAddr := standIns(t)
-	img.guard, img.node = "/no/such/guard", "/no/such/node"
+	img.guard, img.node = noGuard, noNode
 	log := &lockedLog{}
 	if code := run(t.Context(), env(map[string]string{keyGuardAddr: guardAddr}), img, log); code != 1 ||
 		!strings.Contains(log.String(), "the guard did not start") {
@@ -202,7 +222,8 @@ func TestAC26TheWakeCommandCarriesServesFlagsThePayloadAndTheTimeLeft(t *testing
 	got := wakeArgs(serve, []byte(`{"kind":"sweep","name":"daily","at":"2026-11-24T03:00:00Z"}`), 90*time.Second)
 	want := []string{
 		passWake, "--store", "memory", "--worker", img.workerBase, "--plans", img.plans, "--entries", img.entries,
-		"--mode", modeLive, "--wake", `{"kind":"sweep","name":"daily","at":"2026-11-24T03:00:00Z"}`, "--time-left", "1m30s",
+		"--mode", modeLive, "--slice-policy", img.slicePolicy,
+		"--wake", `{"kind":"sweep","name":"daily","at":"2026-11-24T03:00:00Z"}`, "--time-left", "1m30s",
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("the wake command is %v, want %v", got, want)
@@ -223,4 +244,65 @@ func TestTheWakerRunsTheGuardsWakeCommandAndReportsAFailure(t *testing.T) {
 	if err := waker(log, os.Args[0], serve)(t.Context(), []byte("{}"), time.Minute); err == nil {
 		t.Fatal("a wake the guard did not handle gave no error")
 	}
+}
+
+// The control event goes to the guard's own command with the store flags serve has, what it prints is the answer, and a
+// guard that refuses gives none.
+//
+// @obligation AC-85
+func TestAC85AControlEventRunsTheGuardsOwnCommandOnTheImagesStore(t *testing.T) {
+	log := &lockedLog{}
+	serve := guardArgs(env(map[string]string{keyGuardMode: modeLive}), imageFiles(), loopbackGuard)
+	event := []byte(`{"baori":"control"}`)
+	args := controlArgs(serve, event)
+	if !slices.Equal(args[:3], []string{"controls", "event", string(event)}) || lastValue(args, "--mode") != modeLive ||
+		lastValue(args, "--store") == "" || slices.Contains(args, "--addr") {
+		t.Fatalf("the guard is run with %v", args)
+	}
+	t.Setenv(helperKey, "args")
+	answer, err := controller(log, os.Args[0], serve)(t.Context(), event)
+	if err != nil || !strings.Contains(string(answer), "controls event "+string(event)) {
+		t.Fatalf("the answer is %s, %v", answer, err)
+	}
+	t.Setenv(helperKey, "fail")
+	if answer, err := controller(log, os.Args[0], serve)(t.Context(), event); err == nil || answer != nil {
+		t.Fatalf("a guard that refused gave %s, %v", answer, err)
+	}
+}
+
+// The guard's flags read left to right and the last one wins, so the image's slice policy comes after every flag a
+// job passes on: serve, a scheduler's wake and a job's wake all run at the image's pace.
+// @obligation AC-57
+func TestAC57ServeAndWakeReadTheOneSlicePolicyOfTheImage(t *testing.T) {
+	img := imageFiles()
+	if img.slicePolicy != "/var/task/slice-policy.json" {
+		t.Fatalf("the image's slice policy is %q", img.slicePolicy)
+	}
+	own := []string{"--slice-policy", "/tmp/mine.json"}
+	img.extra = own
+	serve := guardArgs(env(nil), img, serverGuard)
+	wake := wakeArgs(serve, []byte("{}"), time.Minute)
+	for name, args := range map[string][]string{passServe: serve, passWake: wake} {
+		if got := lastValue(args, "--slice-policy"); got != img.slicePolicy {
+			t.Errorf("%s reads the slice policy %q from %v", name, got, args)
+		}
+	}
+	t.Setenv(helperKey, "args")
+	stand, _ := standIns(t)
+	log := &lockedLog{}
+	code := pass(t.Context(), env(nil), stand, log, append([]string{passWake, jobDue}, own...), nil)
+	if got := lastValue(strings.Fields(log.String()), "--slice-policy"); code != 0 || got != stand.slicePolicy {
+		t.Errorf("a job's wake gave %d and reads the slice policy %q", code, got)
+	}
+}
+
+// lastValue is the value of the last flag of this name.
+func lastValue(args []string, name string) string {
+	value := ""
+	for i, arg := range args[:len(args)-1] {
+		if arg == name {
+			value = args[i+1]
+		}
+	}
+	return value
 }

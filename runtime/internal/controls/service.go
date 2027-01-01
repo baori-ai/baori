@@ -47,12 +47,30 @@ type Clock interface {
 	Now() time.Time
 }
 
+// Capacity is the second half of an emergency stop on a target that caps the guard's running copies.
+type Capacity interface {
+	// Lower caps the copies once the flag is raised; a fresh stop notes the earlier cap it is given. With done the gate
+	// has set the cap itself.
+	Lower(earlier *int, fresh, done bool) error
+	// Restore puts the earlier cap back before the flag is cleared.
+	Restore(earlier *int) error
+	// Forget drops what was noted once the stop is released.
+	Forget() error
+	// Settle brings the cap down to what the console needs once no run is running.
+	Settle() error
+	// State says how the cap stands, and Earlier the cap that was there before the stop, nil when not known.
+	State() string
+	Earlier() *int
+}
+
 // Service applies controls and answers each choke point's verdict.
 type Service struct {
 	store   store.Controls
 	clock   Clock
 	table   Table
 	effects Effects
+	// capacity is nil on a guard whose target has no cap to lower.
+	capacity Capacity
 }
 
 // New gives the controls of a store.
@@ -67,6 +85,16 @@ func New(s store.Controls, clock Clock) (*Service, error) {
 // Effect wires what a control does to runs; the engine is built after the service.
 func (s *Service) Effect(effects Effects) {
 	s.effects = effects
+}
+
+// Cap wires the cap an emergency stop lowers.
+func (s *Service) Cap(capacity Capacity) {
+	s.capacity = capacity
+}
+
+// Capacity gives the cap an emergency stop lowers, nil when the target has none.
+func (s *Service) Capacity() Capacity {
+	return s.capacity
 }
 
 // Table gives the B7 table.

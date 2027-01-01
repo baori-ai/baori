@@ -200,6 +200,9 @@
         },
         "sender": {
           "field": "From"
+        },
+        "says": {
+          "field": "Body"
         }
       },
       "get-message": {

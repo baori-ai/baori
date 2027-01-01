@@ -65,6 +65,22 @@ func Execute(ctx context.Context, worker Executor, req wire.ExecuteRequest) (wir
 	return answer, err
 }
 
+// Ticket is the ticket a slow step's call left open, and nil when its body did not park or the step is not slow.
+func Ticket(ctx context.Context) *store.KeptTicket {
+	call, slow := ctx.Value(key{}).(*Call)
+	if !slow || !call.parked {
+		return nil
+	}
+	return &store.KeptTicket{Attempt: call.attempt, Deadline: call.deadline}
+}
+
+// Return puts a kept ticket back on a slow step's call, so the step waits on that ticket until its own deadline.
+func Return(ctx context.Context, kept *store.KeptTicket) {
+	if call, slow := ctx.Value(key{}).(*Call); slow && kept != nil {
+		call.parked, call.attempt, call.deadline = true, kept.Attempt, kept.Deadline
+	}
+}
+
 // Marker is what a parked call shows as its tool result, and its waiting step keeps: the run, the step and the
 // ticket's deadline, so run history shows when it passed, never the ticket address or token.
 func Marker(runID, path string, deadline time.Time) map[string]any {

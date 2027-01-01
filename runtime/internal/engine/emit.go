@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -12,8 +13,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/engine/callback"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
 	"github.com/baori-ai/baori/runtime/internal/engine/memorystep"
-	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
-	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -29,8 +28,11 @@ const (
 	keyApproval  = "approvalId"
 	keyAttempt   = "attempt"
 	keyReason    = "reason"
+	keySentence  = "sentence"
 	keyRunTotal  = "runTotal"
 	keyBudget    = "budget"
+	keyEnvelope  = "envelope"
+	keyField     = "field"
 	keyEvent     = "event"
 )
 
@@ -44,6 +46,11 @@ func (e *Engine) failedLater(runID, what string, err error) {
 	if err != nil {
 		e.options.Logger.Error(what, slog.String("runId", runID), slog.Any("error", err))
 	}
+}
+
+// leftToSweep logs a run a pass over many runs could not move on.
+func (e *Engine) leftToSweep(runID string, err error) {
+	e.failedLater(runID, "a run could not be moved on, so it is left to the next sweep", err)
 }
 
 func (r *runner) append(e events.Event, trace *events.Trace) {
@@ -130,33 +137,10 @@ func (r *runner) emitCost(a at, res store.StepResult) {
 		return
 	}
 	value := map[string]any{keyStep: ref(a), "stepCost": res.Cost, keyRunTotal: r.ledger.Spent()}
-	if r.top.Budget != nil && r.top.Budget.Run != nil {
-		value[keyBudget] = r.top.Budget.Run
+	if r.stated != nil && r.stated.Run != nil {
+		value[keyBudget] = r.stated.Run
 	}
 	r.append(events.Custom(events.NameCostUpdated, value), r.rootTrace())
-}
-
-// runModel hands an AI step to its model attempts, with the plan around it and the run as their host.
-func (r *runner) runModel(ctx context.Context, a at) store.StepResult {
-	around := r.planAround(a.path)
-	step := modelcall.Step{
-		Path: a.path, Name: a.step.Step, Model: a.step.Model, Input: a.input, Schema: a.step.Output,
-		Limit: r.callLimit(a), Agent: around.Agent, Connections: around.Connections, Stream: modelcall.Public(a.step.Output),
-		Mode: a.step.Mode, Waiting: r.e.callers.Waits(r.run.ID),
-	}
-	parking := callback.Parking{RunID: r.run.ID, Attempt: a.firstTry(), Open: r.top.ModelCallback.Value, Owner: r.owner()}
-	if res, parked := callback.Park(ctx, r.e.options.Models, step, modelHost{r: r, a: a}, parking); parked {
-		return res
-	}
-	res := modelcall.Run(ctx, r.e.options.Models, step, modelHost{r: r, a: a})
-	r.e.options.Hub.Live().Clear(r.run.ID, a.path)
-	if prior, ok := r.result(a.path); ok && prior.Status == store.StepRunning && prior.Cost != nil {
-		var tally scope.Tally
-		tally.Add(prior.Cost)
-		tally.Add(res.Cost)
-		res.Cost = tally.Total()
-	}
-	return res
 }
 
 // modelHost is the run as one AI step's model attempts see it.
@@ -207,16 +191,18 @@ func (h modelHost) Settle(id string, cost *events.Cost, estimate bool) {
 func (h modelHost) Park(refusal *ledger.Refusal, sentence string) bool {
 	r := h.r
 	if r.top.Budget == nil || r.top.Budget.Park == nil || refusal.Envelope == ledger.EnvelopeStep ||
-		refusal.Used != "" {
+		refusal.Used != "" || r.run.Finish != nil {
 		return false
 	}
 	r.mu.Lock()
 	r.parked = true
 	r.mu.Unlock()
-	h.Emit(events.NameRunParked, map[string]any{
-		keyReason: store.ReasonBudget, "sentence": sentence, "envelope": refusal.Envelope, "field": refusal.Field,
+	value := r.estimate(h.a.path, refusal.Worst)
+	maps.Copy(value, map[string]any{
+		keyReason: events.ParkBudget, keySentence: sentence, keyEnvelope: refusal.Envelope, keyField: refusal.Field,
 		keyRunTotal: refusal.Total, keyBudget: refusal.Limit, "most": r.top.Budget.Park.Most,
 	})
+	h.Emit(events.NameRunParked, value)
 	return true
 }
 
@@ -248,6 +234,17 @@ func (h modelHost) Check(output any) (any, error) {
 
 func (h modelHost) Sleep(ctx context.Context, d time.Duration) error {
 	return h.r.e.options.Clock.Sleep(ctx, d)
+}
+
+// estimate is what the work left would cost, as run.parked says it: for the items left of the innermost loop around
+// the step, or the worst case of the refused call outside a loop.
+func (r *runner) estimate(path string, worst *events.Cost) map[string]any {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.loops.Estimate(path, worst, r.saved, func(path string) bool {
+		step := r.stepAt(path)
+		return step != nil && step.Kind == plan.KindAI
+	})
 }
 
 // budgetStopped gives the stated sentence once the run reached its budget, empty before.
@@ -367,4 +364,14 @@ func (r *runner) countStep(a at) *ledger.Refusal {
 // loops keep the time, as waitdue.Deadlines.ArmAll says.
 func (e *Engine) ArmWaitDeadlines() error {
 	return e.deadlines().ArmAll()
+}
+
+// siblingsUnread is what is logged when a group goes on in the next invocation, as it cannot tell yet what its branches
+// did.
+const siblingsUnread = "a parallel group goes on later, as the ends or claims of its branches cannot be read"
+
+// siblingsRead passes on whether a sibling ended the group, logging a read that failed.
+func (r *runner) siblingsRead(ended bool, err error) (bool, error) {
+	r.e.failedLater(r.run.ID, siblingsUnread, err)
+	return ended, err
 }

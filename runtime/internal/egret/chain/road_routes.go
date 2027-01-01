@@ -21,7 +21,7 @@ const (
 // PullRoute is PUT /_baori/v1/releases/{digest}/pull, the route of pull-request.json.
 func PullRoute() Route {
 	codes := bodyCodes()
-	codes[http.StatusForbidden] = []string{CodePullNotPerson}
+	codes[http.StatusForbidden] = []string{CodeSignerNotTrusted, CodePullNotPerson}
 	codes[http.StatusConflict] = []string{
 		CodePullUnknownRelease, CodePullServingRelease, CodePullExpired, CodePullPolicyChanged, CodePullNotServing,
 	}
@@ -83,6 +83,24 @@ const (
 	CodeLocationNotAttached = "location-environment-not-attached"
 )
 
+// The owner codes: two locations hold one environment, so neither may change it, and an environment made before
+// environments had an owner, which a person claims once.
+const (
+	CodeLocationShared    = "location-environment-shared"
+	CodeLocationUnclaimed = "location-environment-unclaimed"
+)
+
+// The image key codes of the deploy route: the gate has no key to check an image with, and the image was signed with
+// another key than the gate's.
+const (
+	CodeGateImageKeyMissing = "gate-image-key-missing"
+	CodeGateImageKeyWrong   = "gate-image-key-wrong"
+)
+
+// CodeDesiredOtherLocation answers a desired state for another place: a gate takes only one that names its location,
+// and a plain server only one that names none.
+const CodeDesiredOtherLocation = "desired-other-location"
+
 // The two run codes the deploy route answers 409: an action off the gate's list (pull, verify-image, start, replace,
 // health, report), and a passing failure the next sync tries again. They are the codes egret.CodeActionOffList and
 // apply.CodeRetry name.
@@ -95,6 +113,8 @@ const (
 func GateCodes() []string {
 	return []string{
 		CodeLocationRoleMissing, CodeLocationRoleRefused, CodeLocationNotAttached, CodeActionOffList, CodeRetryNextSync,
+		CodeLocationShared, CodeLocationUnclaimed, CodeGateImageKeyMissing, CodeGateImageKeyWrong,
+		CodeGatePinLimit, CodeDesiredOtherLocation,
 	}
 }
 
@@ -113,18 +133,62 @@ func LocationDeployRoute() Route {
 	route.Codes[http.StatusConflict] = slices.Concat(route.Codes[http.StatusConflict], []string{
 		CodeReleaseDigestMismatch, CodeReleasePolicyUnknown, CodeReleaseOutsidePolicy, CodeReleaseWrongEnvironment,
 		CodeReleaseTestKeyScope, CodeReleaseRoad, CodeReleaseSequenceOlder, CodeReleaseProjectionDiffers,
-		CodeReleaseImageNotTarget, CodeLocationNotAttached, CodeActionOffList, CodeRetryNextSync,
+		CodeReleaseImageNotTarget, CodeLocationNotAttached, CodeLocationShared, CodeGateImageKeyMissing,
+		CodeGateImageKeyWrong, CodeGatePinLimit, CodeActionOffList, CodeRetryNextSync,
 	})
 	route.Codes[http.StatusBadGateway] = []string{CodeLocationDriverFailed}
 	return route
 }
 
+// LocationOperationsPattern is the operations route of gate-upload.json: one signed gate request for one operation.
+const LocationOperationsPattern = "POST /_baori/v1/locations/{location}/operations"
+
+// The codes the operations route adds, each with its own sentence.
+const (
+	CodeGateOperationNotOffered = "gate-operation-not-offered"
+	CodeGateCallerNotAllowed    = "gate-caller-not-allowed"
+	CodeGateEgretAccessEnded    = "gate-egret-access-ended"
+	CodeGateOtherServer         = "gate-other-server"
+	CodeGateRequestExpired      = "gate-request-expired"
+	CodeGateRequestReplayed     = "gate-request-replayed"
+	CodeGateRequestOld          = "gate-request-old"
+	CodeGateIdempotencyMismatch = "gate-idempotency-mismatch"
+	CodeGateRunsWaiting         = "gate-runs-waiting"
+	CodeGatePinLimit            = "gate-pin-limit"
+)
+
+// OperationCodes are the codes the operations route adds.
+func OperationCodes() []string {
+	return []string{
+		CodeGateOperationNotOffered, CodeGateCallerNotAllowed, CodeGateEgretAccessEnded, CodeGateOtherServer,
+		CodeGateRequestExpired, CodeGateRequestReplayed, CodeGateRequestOld, CodeGateIdempotencyMismatch,
+		CodeGateRunsWaiting, CodeGatePinLimit,
+	}
+}
+
+// LocationOperationsRoute is POST /_baori/v1/locations/{location}/operations, the route of gate-upload.json.
+func LocationOperationsRoute() Route {
+	codes := bodyCodes()
+	codes[http.StatusForbidden] = []string{
+		CodeSignerNotTrusted, CodeGateOperationNotOffered, CodeGateCallerNotAllowed, CodeGateEgretAccessEnded,
+		CodeLocationNeedsPerson, CodeLocationRoleMissing, CodeLocationRoleRefused,
+	}
+	codes[http.StatusConflict] = []string{
+		CodeGateOtherServer, CodeLocationOtherLocation, CodeLocationNotAttached, CodeLocationShared,
+		CodeLocationUnclaimed, CodeGateRequestExpired, CodeGateRequestReplayed, CodeGateRequestOld,
+		CodeGateIdempotencyMismatch, CodeGateRunsWaiting, CodeGatePinLimit,
+	}
+	codes[http.StatusBadGateway] = []string{CodeLocationDriverFailed}
+	return Route{Pattern: LocationOperationsPattern, Param: LocationParam, MaxBody: LocationMaxBody, Codes: codes}
+}
+
 // LocationEnvironmentRoute is PUT /_baori/v1/locations/{location}/environments/{environment}, the attach route of
 // location-upload.json. Its Param is the environment; the location is the LocationParam path value.
 func LocationEnvironmentRoute() Route {
+	codes := locationCodes()
+	codes[http.StatusConflict] = append(codes[http.StatusConflict], CodeLocationShared, CodeLocationUnclaimed)
 	return Route{
-		Pattern: LocationEnvironmentPattern, Param: paramEnvironment, MaxBody: LocationMaxBody,
-		Codes: locationCodes(),
+		Pattern: LocationEnvironmentPattern, Param: paramEnvironment, MaxBody: LocationMaxBody, Codes: codes,
 	}
 }
 

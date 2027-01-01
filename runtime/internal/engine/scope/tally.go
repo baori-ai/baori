@@ -54,3 +54,11 @@ func (t *Tally) Total() *events.Cost {
 	}
 	return total
 }
+
+// Sum adds two costs, nil when both are.
+func Sum(one, other *events.Cost) *events.Cost {
+	var tally Tally
+	tally.Add(one)
+	tally.Add(other)
+	return tally.Total()
+}

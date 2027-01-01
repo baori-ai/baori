@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-12-21T07:58:32.646Z
-rule_files_hash: sha256-0435addec78a373c7049ba668f6d1ea9ccb1a94190ed5e13578997bfc601e68e
+generated_at: 2026-12-30T21:29:43.195Z
+rule_files_hash: sha256-64258a0e528c7dd1858167bf5424d3f336177d16338ca9446624431aa3a7a67f
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -667,8 +667,8 @@ rules:
     scripts: []
   - id: RL-cc7d
     source: docs/instructions/rules/baori/constitution.md
-    text: "The Go runtime uses the standard library and exactly five modules: `modernc.org/sqlite`, the pure-Go engine of the embedded store, and `github.com/jackc/pgx/v5`, the Postgres client, added by the owner's durable store ruling; `github.com/go-sql-driver/mysql` pinned at v1.10.1, the MySQL client of the MySQL connector, a named exception added by ruling D-01M7JCF8Z194RR27AXT2Y4DJCZ; `github.com/santhosh-tekuri/jsonschema/v6` pinned at v6.0.3, the Go JSON Schema checker the I2 contract schemas name; and `github.com/sigstore/sigstore-go` pinned at v1.4.1, the offline keyless Sigstore verifier, a named exception added by ruling D-01M89J1Y9J27K3QZC7N2CGHR8Q that depguard lets only `runtime/internal/dsse/keyless` import. `runtime/go.mod` MUST NOT list any other direct dependency; what those five need is listed `// indirect`."
-    text_hash: 007b3f883265ecce627d5b0c08a958fefb6cd66cca716fa41927bf95ddc5c017
+    text: "The Go runtime uses the standard library and exactly five modules: `modernc.org/sqlite`, the pure-Go engine of the embedded store, and `github.com/jackc/pgx/v5`, the Postgres client, added by the owner's durable store ruling; `github.com/go-sql-driver/mysql` pinned at v1.11.0, the MySQL client of the MySQL connector, a named exception added by ruling D-01M7JCF8Z194RR27AXT2Y4DJCZ; `github.com/santhosh-tekuri/jsonschema/v6` pinned at v6.0.3, the Go JSON Schema checker the I2 contract schemas name; and `github.com/sigstore/sigstore-go` pinned at v1.4.2, the offline keyless Sigstore verifier, a named exception added by ruling D-01M89J1Y9J27K3QZC7N2CGHR8Q that depguard lets only `runtime/internal/dsse/keyless` import. `runtime/go.mod` MUST NOT list any other direct dependency; what those five need is listed `// indirect`. A second list holds for one file only: `helpers/presence/linux/go.mod`, the Linux presence helper, uses the standard library and `github.com/miekg/pkcs11`, the PKCS#11 client that talks to a hardware key, a named exception the owner allowed on 30 December 2026, and MUST NOT list any other direct dependency."
+    text_hash: 9187950d429e6a5bd5b64ce69b3ea0d24183d324640a42258f9649429fdd8a0b
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -677,7 +677,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-25T15:10:00.000Z
+        last_validated_at: 2026-12-30T21:22:09.089Z
         fixtures_passed: true
   - id: RL-3a5b
     source: docs/instructions/rules/baori/constitution.md
@@ -1980,8 +1980,8 @@ rules:
     scripts: []
   - id: RL-fc32
     source: docs/instructions/rules/baori/testing.md
-    text: MUST NOT commit `.only`, `.skip`, `todo` or `t.Skip`.
-    text_hash: a60b707d164a61127862b60abfde8a9c52d18f61b0f6337ffa28b961b947db31
+    text: "MUST NOT commit `.only`, `.skip`, `todo` or `t.Skip`. One exception, by exact path, allowed by the owner on 30 December 2026: a test in `test/presence-helper-linux.test.ts` or `test/presence-helper-mac.test.ts` may take the option `{ skip }`, set once in that file to `false` on the right platform and to a written reason on any other. `.only`, `todo` and every other form of skip stay forbidden there too, and the CI job of each platform fails when one of these tests cannot run."
+    text_hash: c6764cd7024b6426bfbb746b1c46bbb596a4c679090ba1d90ca16c4bcd54ca78
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -1990,7 +1990,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-14T07:45:25.552Z
+        last_validated_at: 2026-12-30T21:29:44.488Z
         fixtures_passed: true
   - id: RL-b815
     source: docs/instructions/rules/baori/testing.md

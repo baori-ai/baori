@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 
 import { announcement, stoppedSentence } from '../state/selectors.js'
 import type { ViewState } from '../state/view-state.js'
+import { Disclosure } from './Disclosure.js'
 import { Notice } from './Notice.js'
 
 export interface NoticesProps {
@@ -27,6 +28,7 @@ export const Notices = ({ state }: NoticesProps): ReactElement => {
           sample starts a fresh run.
         </p>
       ) : null}
+      <Disclosure sentence={state.run.disclosure} />
       {state.guardGone ? <Notice tone="attention" text={GUARD_GONE} /> : null}
       {state.streamGone ? <Notice tone="attention" text={STREAM_GONE} /> : null}
       {state.nextPlanReady ? <Notice tone="info" text={NEXT_PLAN} /> : null}

@@ -16,6 +16,10 @@ interface GoResult {
   readonly recover: string
   readonly digest: string
   readonly kept?: readonly string[]
+  /** What a removed environment keeps. */
+  readonly kept_data?: readonly string[]
+  /** The images of the environment and what needs each, empty for none. */
+  readonly images?: readonly { readonly digest: string; readonly needed_by: string }[]
   readonly estimate?: { readonly line: string; readonly basis: readonly string[] }
 }
 

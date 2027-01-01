@@ -1,8 +1,16 @@
-import { badAddress, badHost, insecureAddress, noHosts } from '../errors/config/connections.js'
+import {
+  badAddress,
+  badHost,
+  insecureAddress,
+  noHosts,
+  onThisMachine,
+} from '../errors/config/connections.js'
 import type { Driver } from './drivers.js'
 
 const HOST = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/u
 const DEFAULT_PORT = /:(?:443|80)$/u
+/** The hosts the guard counts as this machine: loopback and unspecified addresses and every localhost name. */
+const THIS_MACHINE = /^(?:(?:.+\.)?localhost\.?|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1?\])$/u
 const LOOPBACK = /^(?:localhost|127(?:\.\d{1,3}){3})$/u
 
 /** A connection's place, for the sentences. */
@@ -36,6 +44,17 @@ function addressHost(owner: Owner, setting: string, address: unknown): string {
   return normalised(owner, hostname)
 }
 
+/** The host of a hosted model service, refused by the build wherever the guard refuses it at its start. */
+function serviceHost(owner: Owner, setting: string, address: unknown): string {
+  const url = parsed(owner, setting, address)
+  const { protocol, hostname, username, password } = url
+  if (protocol === 'https:' && username + password === '' && !THIS_MACHINE.test(hostname))
+    return normalised(owner, hostname)
+  url.username = ''
+  url.password = ''
+  throw onThisMachine(owner, url.href)
+}
+
 /** What a connection states about where it reaches: its hosts line and its other settings. */
 export interface Stated {
   readonly hosts: unknown
@@ -48,8 +67,8 @@ export interface Stated {
  */
 export function connectionHosts(owner: Owner, driver: Driver, stated: Stated): string[] {
   const { address, described } = driver
-  const derived =
-    address === undefined ? [] : [addressHost(owner, address, stated.settings[address])]
+  const hostOf = driver.offMachine === true ? serviceHost : addressHost
+  const derived = address === undefined ? [] : [hostOf(owner, address, stated.settings[address])]
   const optional = address !== undefined || described !== undefined
   const listed = stated.hosts === undefined && optional ? [] : hostsOf(owner, stated.hosts)
   return [...new Set([...listed, ...derived])].sort()

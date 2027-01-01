@@ -78,10 +78,16 @@ type Options struct {
 	// run never splits for time.
 	InvocationEnd time.Time
 	// Slices is the slice policy: when a run hands over to the next invocation, how often a loop writes its
-	// checkpoint and how many items of a loop run at once. Nil takes the plan's time profile, or the default of one
-	// process run to the end. A cloud package (Egret's serverless package is one, and is not part of Baori) plugs in
-	// here. An in-order loop gets one lane whatever the policy says.
+	// checkpoint and how many items of a loop run at once. Nil takes the plan's time profile on Dials, or Dials
+	// alone. A cloud package (Egret's serverless package is one, and is not part of Baori) plugs in here. An in-order
+	// loop gets one lane whatever the policy says.
 	Slices slice.Policy
+	// Dials are the host's pace, read from the slice policy file of the runtime image, for a run with no Slices. The
+	// zero value is the default pace.
+	Dials slice.Standard
+	// StoreRoom says how many connections the store's pool has free, asked before every page of a loop. Nil, for a store
+	// with no pool of its own, changes no lanes.
+	StoreRoom func() slice.Room
 	// Lanes is how a for each loop's lanes run: the policy's in item order (the zero value), one at a time, or
 	// shuffled, as guard serve --lanes says.
 	Lanes slice.Lanes

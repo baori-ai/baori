@@ -1,18 +1,24 @@
 package location
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"mime"
 	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/contract"
+	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/dsse"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
@@ -39,7 +45,7 @@ func read(r *http.Request, signers seams.PolicySigners) (signed, string) {
 		}
 		return signed{}, chain.CodeBadBundle
 	}
-	payload, ok := signedPayload(raw)
+	payload, ok := signedPayload(raw, dsse.PayloadTypeLocationRequest)
 	if !ok {
 		return signed{}, chain.CodeBadBundle
 	}
@@ -51,17 +57,17 @@ func read(r *http.Request, signers seams.PolicySigners) (signed, string) {
 		return signed{}, signerCode(err)
 	}
 	var doc contract.LocationRequest
-	if !shaped(payload) || !strict(payload, &doc) {
+	if !shaped("location-request", payload) || !road.Strict(payload, &doc) {
 		return signed{}, chain.CodeBadBundle
 	}
 	return signed{doc: doc, digest: digestOf(payload), by: by}, ""
 }
 
-// signedPayload reads the payload of a Sigstore bundle of the location-request payload type that carries at least one
-// signature, before the signature is verified.
-func signedPayload(bundle []byte) ([]byte, bool) {
+// signedPayload reads the payload of a Sigstore bundle of a payload type that carries at least one signature, before
+// the signature is verified.
+func signedPayload(bundle []byte, pt dsse.PayloadType) ([]byte, bool) {
 	envelope, err := dsse.EnvelopeOfBundle(bundle)
-	if err != nil || envelope.PayloadType != string(dsse.PayloadTypeLocationRequest) || len(envelope.Signatures) == 0 {
+	if err != nil || envelope.PayloadType != string(pt) || len(envelope.Signatures) == 0 {
 		return nil, false
 	}
 	return dsse.StrictBase64(envelope.Payload)
@@ -123,20 +129,128 @@ var (
 	checkerMu sync.Mutex //nolint:gochecknoglobals // guards checker
 )
 
-// shaped checks a payload against location-request.json, which refuses a key-named field by its property names.
-func shaped(payload []byte) bool {
+// shaped checks a payload against a writer schema, such as location-request.json, which refuses a key-named field by
+// its property names.
+func shaped(schema string, payload []byte) bool {
 	c, err := checker()
 	if err != nil {
 		return false
 	}
 	checkerMu.Lock()
 	defer checkerMu.Unlock()
-	return c.CheckBytes("location-request", "", payload) == nil
+	return c.CheckBytes(schema, "", payload) == nil
 }
 
-// strict decodes raw JSON into a value, refusing an unknown field.
-func strict(raw []byte, into any) bool {
-	decoder := json.NewDecoder(strings.NewReader(string(raw)))
-	decoder.DisallowUnknownFields()
-	return decoder.Decode(into) == nil
+// environmentOf is the environment an attach asks the driver for: the location is its application, so two locations
+// never share one, and one this gate attached before in the same account and region keeps the id it has.
+func (h handler) environmentOf(doc contract.LocationRequest, asked contract.LocationRequestLocationEnvironmentDef) (
+	drivers.Environment, error,
+) {
+	environment := drivers.Environment{
+		Name: asked.Name, Company: h.o.Company, Application: doc.Location, Tags: environmentTags(asked),
+	}
+	if h.o.Attached == nil {
+		return environment, nil
+	}
+	held, found, err := h.o.Attached.Of(doc.Location, asked.Name)
+	if found && held.Account == doc.Account && held.Region == doc.Region {
+		environment.Attached = held.EnvironmentID
+	}
+	return environment, err
+}
+
+// ownerCode asks the driver, before anything is written, whose the environment is, and gives the refusal code.
+func ownerCode(
+	ctx context.Context, driver drivers.Driver, place drivers.Location, environment drivers.Environment,
+) string {
+	checker, ok := driver.(drivers.OwnerChecker)
+	if !ok {
+		return ""
+	}
+	return attachCode(checker.CheckOwner(ctx, place, environment))
+}
+
+// attachCode is the refusal of an attach the driver would not do: location-environment-unclaimed for an environment
+// with no owner, location-environment-shared for one another application has, and location-driver-failed otherwise.
+func attachCode(err error) string {
+	switch {
+	case errors.Is(err, drivers.ErrUnclaimed):
+		return chain.CodeLocationUnclaimed
+	case errors.Is(err, drivers.ErrOtherOwner):
+		return chain.CodeLocationShared
+	}
+	return codeOf(err)
+}
+
+// Sharing gives the attachments that hold the environment an attachment names, its own among them: more than one when
+// two locations were given one environment before an environment knew its location.
+func (a *AttachedFiles) Sharing(attachment Attachment) ([]Attachment, error) {
+	return a.matching(func(one Attachment) bool { return one.Ref() == attachment.Ref() })
+}
+
+// Named gives the attachments of every environment of a name, one for each location that has one.
+func (a *AttachedFiles) Named(environment string) ([]Attachment, error) {
+	return a.matching(func(one Attachment) bool { return one.Environment == environment })
+}
+
+// All gives every attachment of the gate.
+func (a *AttachedFiles) All() ([]Attachment, error) {
+	return a.matching(func(Attachment) bool { return true })
+}
+
+// matching reads every record, whose name is a sha256 in hex: a file a crash left before its rename has another name. A
+// record nobody can read is an error, as it may be the one asked for.
+func (a *AttachedFiles) matching(wanted func(Attachment) bool) ([]Attachment, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	files, err := filepath.Glob(filepath.Join(a.Dir, attachedFolder, strings.Repeat("[0-9a-f]", sha256.Size*2)))
+	if err != nil {
+		return nil, err
+	}
+	found := []Attachment{}
+	for _, file := range files {
+		raw, err := os.ReadFile(filepath.Clean(file))
+		if err != nil {
+			return nil, err
+		}
+		var one Attachment
+		if err := json.Unmarshal(raw, &one); err != nil {
+			return nil, fmt.Errorf("location: the attachment in %s cannot be read: %w", file, err)
+		}
+		if wanted(one) {
+			found = append(found, one)
+		}
+	}
+	return found, nil
+}
+
+// sharedSentence names the locations that hold one environment. One attached before the record kept its location's name
+// is called another location.
+func sharedSentence(location string, sharing []Attachment) string {
+	others := []string{}
+	for _, one := range sharing {
+		if one.Location != "" && one.Location != location {
+			others = append(others, one.Location)
+		}
+	}
+	other := "another location"
+	if len(others) > 0 {
+		other = slices.Min(others)
+	}
+	return "The locations " + location + " and " + other + " hold one environment, so nothing was changed. Attach one " +
+		"of them under another environment name, then drop its old record as docs/drivers/aws.md says."
+}
+
+// secretsPathOf gives the secrets path the driver keeps for an attached environment, as its namer names it.
+func (o Options) secretsPathOf(location, environment string) []Resource {
+	if o.Names == nil || o.Attached == nil {
+		return nil
+	}
+	held, found, err := o.Attached.Of(location, environment)
+	if err != nil || !found {
+		return nil
+	}
+	return slices.DeleteFunc(o.Names(held.Ref().Location, held.Ref()), func(one Resource) bool {
+		return one.Kind != KindSecretsPath
+	})
 }

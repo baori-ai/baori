@@ -48,6 +48,7 @@ func (f onFile) handle(path string) store.Store {
 	}
 	db.SetMaxOpenConns(1)
 	s, err := sqlstore.New(context.Background(), db, "file", sqlstore.Dialect{
+		Field: embedded.Field,
 		Steps: [][]string{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}},
 	})
 	if err != nil {

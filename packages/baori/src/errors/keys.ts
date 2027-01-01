@@ -1,6 +1,6 @@
 import { BuildError } from './BuildError.js'
 
-/** The catalog entries of baori key. */
+/** The catalog entries of baori key, key:presence among them. */
 export const keyCodes = [
   'key-bad-name',
   'key-reserved',
@@ -9,6 +9,10 @@ export const keyCodes = [
   'key-bad-expiry',
   'key-unknown',
   'key-file-broken',
+  'key-presence-cancelled',
+  'key-presence-timeout',
+  'key-presence-none',
+  'key-presence-file-taken',
 ] as const
 
 const make =

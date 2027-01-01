@@ -18,6 +18,8 @@ The picture is what the Brain holds as data: every thing the business cares abou
 
 The journey is [a person looks at the Business Brain's See board](../../../site-map/journeys/brain-see-board.md). The board JSON and the tool names are in [the Brain instructions](../../../instructions/brain/README.md).
 
+On AWS the See board stops reading while an emergency stop holds the console to its controls (`packages/view/src/data/hold/stop-hold.ts`).
+
 ## Where it meets the other modules
 
 - [The guard](../../guard/index/summary.md) runs the Brain's tools on the built-in `baori` connection and holds the run database that keeps the picture.

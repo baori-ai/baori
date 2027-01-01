@@ -89,7 +89,8 @@ func (d *Driver) newSpec(n names, environment drivers.Environment) (map[string]a
 
 // AttachEnvironment makes the environment's Managed PostgreSQL cluster and its app. The app starts on the base image,
 // pinned by digest, and the app is made a trusted source of the database. A second call keeps what the first made, and
-// never changes a setting already set.
+// never changes a setting already set. Before its first write it checks whose the environment is
+// (drivercommon.Settle), and an environment already attached keeps its id.
 func (d *Driver) AttachEnvironment(ctx context.Context, location drivers.LocationRef,
 	environment drivers.Environment,
 ) (drivers.EnvironmentRef, error) {
@@ -100,8 +101,16 @@ func (d *Driver) AttachEnvironment(ctx context.Context, location drivers.Locatio
 	if slug(environment.Name, partLimit) == "" {
 		return drivers.EnvironmentRef{}, fmt.Errorf("%w: an environment needs a name", ErrLocation)
 	}
-	n := names{place: where, env: EnvironmentID(location, environment)}
-	database, err := d.ensureDatabase(ctx, n)
+	settled, err := d.owned(ctx, location, environment)
+	if err != nil {
+		return drivers.EnvironmentRef{}, err
+	}
+	environment = settled.Environment
+	n := names{place: where, env: settled.ID}
+	if err := d.claim(ctx, settled); err != nil {
+		return drivers.EnvironmentRef{}, err
+	}
+	database, err := d.ensureDatabase(ctx, n, environment)
 	if err != nil {
 		return drivers.EnvironmentRef{}, err
 	}

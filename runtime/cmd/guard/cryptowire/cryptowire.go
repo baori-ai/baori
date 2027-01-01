@@ -24,6 +24,7 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/keystore"
+	"github.com/baori-ai/baori/runtime/internal/cryptojob/keystore/awssm"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/keystore/envimport"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/keystore/filestore"
 	"github.com/baori-ai/baori/runtime/internal/cryptojob/rotation"
@@ -43,7 +44,10 @@ const (
 	KeyDirSetting = "BAORI_KEY_DIR"
 	// TargetSetting names where Baori runs; it picks the key store backend.
 	TargetSetting = "BAORI_TARGET"
-	// EnvironmentSetting names the environment, which scopes the AWS key secrets.
+	// KeysPathSetting is the folder the AWS driver gives a new function for its key secrets, which its role reaches
+	// alone. A function made before it has none and keeps its keys where they are.
+	KeysPathSetting = "BAORI_KEYS_PATH"
+	// EnvironmentSetting names the environment, which scopes the AWS key secrets of a function with no keys path.
 	EnvironmentSetting = "BAORI_ENVIRONMENT"
 	regionSetting      = "AWS_REGION"
 )
@@ -101,8 +105,10 @@ type Wired struct {
 	// (keystore.DerivedFrom). Nil derives only the environment keys, from the environment.
 	Derived func(k keystore.Key, derive func(material []byte) []byte) []byte
 
-	env      func(string) string
-	folder   *filestore.Folder
+	env    func(string) string
+	folder *filestore.Folder
+	// keys checks that the key store holds each key named, nil for keys kept in memory.
+	keys     func(ctx context.Context, named []cryptojob.KeyID) error
 	now      func() time.Time
 	log      *slog.Logger
 	schedule *rotation.Schedule
@@ -202,7 +208,7 @@ func (w *Wired) openStore(cfg Config) error {
 		hc.Dir = filepath.Join(cfg.StateDir, "keys")
 	}
 	if host == keystore.HostAWS {
-		hc.AWS, hc.AWSPrefix = cfg.AWS, awssmPrefix(w.env(EnvironmentSetting))
+		hc.AWS, hc.AWSPrefix = cfg.AWS, awssmPrefix(w.env(KeysPathSetting), w.env(EnvironmentSetting))
 		if hc.AWS == nil {
 			region := w.env(regionSetting)
 			hc.AWS = &call.Client{
@@ -218,11 +224,13 @@ func (w *Wired) openStore(cfg Config) error {
 		return fmt.Errorf("%w: %w", ErrRefused, err)
 	}
 	w.Store = keystore.Open(backend)
-	if folder, ok := backend.(*filestore.Folder); ok {
-		w.folder, w.Backend, w.Persistent = folder, backendFolder, folder.Persistent()
-		return nil
+	switch kept := backend.(type) {
+	case *filestore.Folder:
+		w.folder, w.Backend, w.Persistent = kept, backendFolder, kept.Persistent()
+		w.keys = func(_ context.Context, named []cryptojob.KeyID) error { return kept.Check(named) }
+	case *awssm.Secrets:
+		w.Backend, w.Persistent, w.keys = backendAWS, true, kept.Check
 	}
-	w.Backend, w.Persistent = backendAWS, true
 	return nil
 }
 
@@ -238,18 +246,22 @@ func hostOf(target string) string {
 	return keystore.HostSelfHosted
 }
 
-// awssmPrefix scopes the key secrets of one environment.
-func awssmPrefix(environment string) string {
-	if environment == "" {
-		return ""
+// awssmPrefix scopes the key secrets of one environment: the folder the function was given, else the one its owner
+// named the environment for by hand, else none, the folder older functions share.
+func awssmPrefix(folder, environment string) string {
+	switch {
+	case folder != "":
+		return folder + "/"
+	case environment != "":
+		return awssm.Prefix + environment + "/"
 	}
-	return "baori/keys/" + environment + "/"
+	return ""
 }
 
-// Verify is the start-up check of FR-18: the key folder must be writable and hold every key id the re-lock progress
-// record says stored data was sealed under. A store that is not a folder passes.
+// Verify is the start-up check of FR-18: the key store must hold every key id the re-lock progress record says stored
+// data was sealed under, and a key folder must be writable. Keys kept in this process's memory pass.
 func (w *Wired) Verify(ctx context.Context, d wire.Driver) error {
-	if w.folder == nil {
+	if w.keys == nil {
 		return nil
 	}
 	var named []cryptojob.KeyID
@@ -260,7 +272,7 @@ func (w *Wired) Verify(ctx context.Context, d wire.Driver) error {
 		}
 		named = slices.DeleteFunc(slices.Clone(p.KeyIDs), func(id cryptojob.KeyID) bool { return id == rotation.LegacyKey })
 	}
-	if err := w.folder.Check(named); err != nil {
+	if err := w.keys(ctx, named); err != nil {
 		return fmt.Errorf("%w: %w", ErrRefused, err)
 	}
 	return nil

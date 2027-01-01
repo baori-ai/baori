@@ -29,6 +29,7 @@ const roads: [string, string, number, string[]][] = [
       'desired-outside-policy',
       'desired-other-environment',
       'desired-other-server',
+      'desired-other-location',
       'desired-old-sequence',
       'plan-limit-environments',
       'key-paused-removal',
@@ -51,6 +52,7 @@ const roads: [string, string, number, string[]][] = [
     'PUT /_baori/v1/environments/{environment}/rollback',
     65536,
     [
+      'signer-not-trusted',
       'rollback-not-person',
       'rollback-old-sequence',
       'rollback-stale',

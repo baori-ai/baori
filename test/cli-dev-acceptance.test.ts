@@ -67,7 +67,7 @@ void test('AC-2: npm run dev boots through the bin link and prints the block in 
     '  order-status (support)',
     '  refund (support)',
     'Dev key: DEV_KEY is in use.',
-    'Edits to baori.config.ts, config/ or entries/ apply after baori build.',
+    'Edits to baori.config.ts, config/ or entries/ apply once saved.',
     'Run API: ',
     'Start a run on fakes:',
     "  curl -sS -X POST '",
@@ -112,10 +112,10 @@ void test('AC-5: the printed curl pauses at largeRefund, and a filled-in answer 
   const pending = listed.approvals.find((approval) => approval.runId === runId)
   assert.ok(pending)
   const printed = printedCommand(dev, '/api/approvals/<approvalId>')
-  assert.ok(printed.includes('"by":"maya"'), 'the answer names the first approver')
+  assert.ok(printed.includes('"by":"<approver>"'), 'maya has no slot at largeRefund')
   const answer = printed
     .replace('<approvalId>', pending.id)
-    .replace('"by":"maya"', '"by":"sara"')
+    .replace('"by":"<approver>"', '"by":"sara"')
     .replace('<revision>', String(pending.revision))
   const answered = JSON.parse(runPrinted(answer)) as { status: string }
   assert.equal(answered.status, 'approved')

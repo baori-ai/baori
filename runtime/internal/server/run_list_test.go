@@ -167,3 +167,15 @@ func refusesEveryOtherPrefix(t *testing.T, s *site) {
 		}
 	}
 }
+
+// @obligation AC-25
+// TestAC25EveryRunListAnswersUTC proves a run started on a server in Amsterdam time reads the same moment, in UTC, in
+// the plain list and in a filtered one.
+func TestAC25EveryRunListAnswersUTC(t *testing.T) {
+	s := newSite(t)
+	s.seedRun("run_winter", time.Date(2026, 12, 30, 10, 34, 0, 0, time.FixedZone("CET", 3600)))
+	for _, path := range []string{runsPath, runsPath + "?status=completed", runsPath + "?agent=" + agentName} {
+		answer := s.expectStatus(http.MethodGet, path, "", http.StatusOK)
+		expect(t, "the start in "+path, strings.Contains(answer, `"created":"2026-12-30T09:34:00Z"`), true)
+	}
+}

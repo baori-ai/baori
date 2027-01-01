@@ -13,7 +13,14 @@ import { PACES } from '../src/state/story/timing.js'
 import { packageRoot, requireFreshBundle } from './bundle-support.js'
 import { refundEvents } from './events-support.js'
 import { heldRow, opened, pendingRow, plan, started, asked, pickRun } from './page-support.js'
-import { captionIs, onTitle, playButton, playStory } from './story-page-support.js'
+import {
+  captionIs,
+  onTitle,
+  playButton,
+  playStory,
+  saveButton,
+  saveStory,
+} from './story-page-support.js'
 import { axeViolations, openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -33,7 +40,6 @@ after(async () => {
 const story = buildStory(plan, refundEvents(), { pace: PACES.normal, reduced: false })
 const TITLE = story.beats[0]?.caption ?? ''
 const finishedRow = { ...heldRow, id: 'run_done', state: 'completed', pendingApprovals: 0 }
-const saveButton = (page: Page) => page.getByRole('button', { name: 'Save the story', exact: true })
 
 const savedStory = async (): Promise<string> => {
   const { page, done } = await opened(browser, {
@@ -43,7 +49,7 @@ const savedStory = async (): Promise<string> => {
   })
   try {
     await onTitle(page, 'run_done', TITLE)
-    const [download] = await Promise.all([page.waitForEvent('download'), saveButton(page).click()])
+    const download = await saveStory(page)
     assert.equal(download.suggestedFilename(), 'refund-story-run_done.html')
     const path = join(folder, download.suggestedFilename())
     await download.saveAs(path)

@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/baori-ai/baori/runtime/internal/models"
+	"github.com/baori-ai/baori/runtime/internal/ratelimit"
 )
 
 // responses is the Responses API, whose background mode answers a callback step.
@@ -155,6 +156,7 @@ func (c *Client) send(ctx context.Context, method, url string, data []byte) (*re
 		return nil, models.Answer{Outcome: models.OutcomeTransient, Reason: "the connection to " + Host + " failed"}
 	}
 	defer func() { _ = reply.Body.Close() }()
+	ratelimit.Answered(ctx, reply.StatusCode)
 	id := reply.Header.Get("x-request-id")
 	if reply.StatusCode != http.StatusOK {
 		_, _ = io.Copy(io.Discard, io.LimitReader(reply.Body, mostBody))

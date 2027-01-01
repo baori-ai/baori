@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { GO_PROOF_LIMIT_MS } from './go-proofs/runner.js'
+import { GO_PROOF_LIMIT_MS, goProof } from './go-proofs/runner.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const name = 'TestAC11AScheduledWakeOnTheAgentImageIsHandledOnceOnTheDataAPIStore'
@@ -65,4 +65,20 @@ void test('AC-11: the scheduler wakes entry is closed and says which half was em
   assert.match(text, /^status: "closed"$/mu)
   assert.match(text, /closed_reason: ".*01M8H38H04P9R43F3F1S7BHCNW/u)
   assert.match(text, /emulated/u)
+})
+
+void test(
+  'AC-11: the ping is answered once the guard serves, and a deploy sends the first one itself',
+  goProof(
+    'cmd/bootstrap/TestAC11ThePingIsAnsweredOnlyOnceTheGuardServes',
+    'cmd/bootstrap/TestAC11APingToAGuardThatEndedIsAnErrorAndEndsTheCopy',
+    'internal/drivers/aws/driver/TestAC11ADeployAndARollbackMakeTheFirstCallOfTheLiveVersion',
+    'internal/drivers/aws/driver/TestAC11AFirstCallThatFailsLeavesTheDeployDone',
+  ),
+)
+
+void test('AC-11: the proof fails when the armed schedule does not fire', () => {
+  const source = read(proofFile)
+  assert.match(source, /p\.armed\(t, environment\.ID, name\)/u)
+  assert.match(source, /if !fired \{\n\t\tt\.Fatal\(/u)
 })

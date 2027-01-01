@@ -253,7 +253,7 @@ func TestAC33AnAuditLogThatCannotBeWrittenNeverUndoesTheCall(t *testing.T) {
 		t.Fatal("a failed audit write gave no error")
 	}
 	if len(driver.locations) != 1 || driver.locations[0].Tags[TagLocation] != place ||
-		driver.locations[0].Account != "123456789012" || driver.locations[0].Region != "eu-west-1" {
+		driver.locations[0].Account != "123456789012" || driver.locations[0].Region != roleRegion {
 		t.Fatalf("the driver got %+v", driver.locations)
 	}
 	if got := answerOf(place, "", nil); len(got.Resources) != 1 || got.Resources[0] != (Resource{KindLocation, place}) {

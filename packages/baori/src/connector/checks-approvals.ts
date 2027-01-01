@@ -4,6 +4,7 @@ import {
   declaredPaths,
   fieldNames,
   holdsPath,
+  saysOf,
 } from '../connectors/addressees.js'
 import { toolOf } from '../connectors/openapi/operations.js'
 import { finding, rules, type Checked, type Finding } from './checks-shape.js'
@@ -34,7 +35,9 @@ function addresseeFinding(pack: Checked, tool: string): Finding | undefined {
   const input = toolOf(pack.block.driver, tool, operation).input
   const about = { name: pack.name, tool }
   const stated = addresseesOf(declared)
-  const missing = declaredPaths(stated).find((path) => !holdsPath(input, path))
+  const missing = declaredPaths({ ...stated, ...saysOf(declared) }).find(
+    (path) => !holdsPath(input, path),
+  )
   if (missing !== undefined) {
     const why =
       `its addressee declaration names the input field ${missing}, which its operation ` +

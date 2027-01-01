@@ -192,7 +192,7 @@ func TestAC90ASignedCompareAndSamplesLinkOpensThroughTheServedPagesWithAPasskey(
 		nonce := "nonce-" + strings.Repeat("v", 20) + purpose
 		path := "/_baori/v1/" + purpose
 		headers := map[string]string{
-			"Content-Type": "application/json", chain.ViewLinkHeader: r.viewLinkFor(t, purpose, nonce),
+			typeHeader: "application/json", chain.ViewLinkHeader: r.viewLinkFor(t, purpose, nonce),
 		}
 		opened := sendTo(t, base, http.MethodPost, path, headers, key.assertion(t, r, nonce))
 		var answer struct {

@@ -14,6 +14,8 @@ import { tmpdir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { listFor } from './lists.js'
+
 const repo = fileURLToPath(new URL('../..', import.meta.url))
 const programs = ['guard', 'deploy'] as const
 const version = (
@@ -72,11 +74,13 @@ const listing = JSON.stringify({
 export function fakePrograms(): { readonly folder: string; readonly calls: () => string[] } {
   const folder = mkdtempSync(join(scratch, 'fake-'))
   const record = join(folder, 'calls')
-  for (const program of programs)
+  for (const program of programs) {
     writeFileSync(
       join(folder, program),
       `#!/bin/sh\necho "${program} $1" >> "${record}"\nif [ "$1 $2" = "mcp list" ]; then echo '${listing}'; exit 0; fi\necho "the fake ${program} stopped" >&2\nexit 4\n`,
     )
+    listFor(join(folder, program))
+  }
   return {
     folder,
     calls: () =>

@@ -1,0 +1,75 @@
+{
+  "state": {
+    "action": "emergencyStop",
+    "revision": 8,
+    "who": "sara through the location gate",
+    "at": "2026-12-30T12:00:00Z",
+    "reason": "a leak"
+  },
+  "table": {
+    "columns": [
+      {
+        "id": "newRuns",
+        "name": "New runs"
+      },
+      {
+        "id": "runningWork",
+        "name": "Running work"
+      },
+      {
+        "id": "parkedRuns",
+        "name": "Parked runs"
+      },
+      {
+        "id": "schedules",
+        "name": "Schedules"
+      },
+      {
+        "id": "ticketsThatArrive",
+        "name": "Tickets that arrive"
+      }
+    ],
+    "rows": [
+      {
+        "action": "pause",
+        "name": "Pause",
+        "undo": "unpause",
+        "undoName": "Unpause",
+        "cells": {
+          "newRuns": "Queued for later",
+          "runningWork": "Finishes",
+          "parkedRuns": "Keep waiting",
+          "schedules": "Skipped, shown as skipped",
+          "ticketsThatArrive": "Accepted; resumes after unpause"
+        }
+      },
+      {
+        "action": "stop",
+        "name": "Stop",
+        "undo": "undoStop",
+        "undoName": "Undo stop",
+        "cells": {
+          "newRuns": "Refused",
+          "runningWork": "Stops at the next checkpoint",
+          "parkedRuns": "Cancelled, with a reason",
+          "schedules": "Off",
+          "ticketsThatArrive": "Refused"
+        }
+      },
+      {
+        "action": "emergencyStop",
+        "name": "Emergency stop",
+        "undo": "undoEmergencyStop",
+        "undoName": "Undo emergency stop",
+        "cells": {
+          "newRuns": "Refused at once",
+          "runningWork": "Stops at the next checkpoint",
+          "parkedRuns": "Held, not cancelled",
+          "schedules": "Off",
+          "ticketsThatArrive": "Held"
+        }
+      }
+    ]
+  },
+  "capacity": "notLowered"
+}

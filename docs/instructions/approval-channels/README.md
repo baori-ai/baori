@@ -22,7 +22,7 @@ approvals:
     canChange: [amount]
 ```
 
-A key that names no connection, such as `email: true`, stays what it was: a message in the outbox. The console inbox is always included.
+A key that names no connection, such as `phone: true`, stays what it was: a message in the outbox. The console inbox is always included.
 
 ## Who may answer
 
@@ -41,6 +41,8 @@ The build compiles it to `.baori/approvers.json`. A person is matched by their S
 
 A person may carry `operator: true`. It gives that person's console session operator rights (controls, reload, workers) only inside the sign-in reconfirm window (five minutes by default, `reconfirm` in `config/signin.ts`). The guard alone reads the mark. A stale sign-in is sent to `/console/sign-in/start?fresh=1` and back to the same page.
 
+A person may carry `personalData: true`. It lets that signed-in person show, correct and erase what is kept about a person, and each action asks them to confirm it is them. It works only where step-up is set up. `operator: true` does not include it. In the console it is "Correct a record" on the page What Momo learned.
+
 A Slack answer counts when the identity holds an open slot by its name or one of its roles, is not the person whose key started the run, and has not answered already. The same person answering in Slack and in the console counts once. Everything else the engine already does still holds: N of M distinct people, single-use answers, the deadline, re-approval after a value changes, and the bound digest when the write runs.
 
 ## The card
@@ -55,9 +57,9 @@ Who the write addresses comes first, above every other value and never folded aw
 
 Reminders and escalation post once each in the card's thread, naming the time left.
 
-## A gate's hand-over
+## A hand-over to a team
 
-A gate written with `.orHandOver(team)` that does not hold stops the run and tells the team. The guard writes one outbox message to the team, on the outbox channel `team` with the team as its address, or on the channels its `via` names when it has one. It also posts a note on each approval channel to every person `approvers.json` gives that role, by their user id on that connection. The note names the run, the agent and the gate, links to the run page and has nothing to answer. No new kind of channel is involved, and a person with no id on a connection is not told there. Because the run has already stopped, the note is not recorded as `notify.sent` on the run.
+A gate written with `.orHandOver(team)` that does not hold stops the run and tells the team. A step with `.orHandOver(team)` that fails does the same, once, also when the run is resumed. The message names the step and never the error. The guard writes one outbox message to the team, on the outbox channel `team` with the team as its address, or on the channels its `via` names when it has one. It also posts a note on each approval channel to every person `approvers.json` gives that role, by their user id on that connection, or by email at their address when your guard sends approval emails. The note names the run, the agent and the gate or step, links to the run page and has nothing to answer. No new kind of channel is involved, and a person with no id on a connection is not told there. Because the run has already stopped, the note is not recorded as `notify.sent` on the run.
 
 ## When an answer is refused
 
@@ -107,6 +109,20 @@ What differs from Slack, and why:
 - **The tenant.** A press from another tenant than `TEAMS_TENANT_ID` is refused and recorded as `other-tenant`, since one bot can serve many tenants.
 - **The reply address.** An activity whose reply address is outside the package's hosts is refused with 403, and no call is made.
 - **The replies.** Teams waits on each press for its answer, so the guard answers it at once: the change form opens as that answer, and a refusal is shown in it to the person who pressed only. Closing the form sends Teams nothing, so no answer is recorded and the approval stays open until its deadline. Refuse has no confirm step, as Teams' card buttons have none.
+
+## Email
+
+An approval can also ask its people by email, through your own mail connection from `@baori/connector-email`. Your guard sends it, live only, and it needs three things:
+
+1. A mail connection, such as `mail`, and an approval that names it: `mail: true`.
+2. Each approver's address under that connection's name in `config/approvers.ts`, as in `sara: { roles: ['support-lead'], mail: 'sara@shop.example' }`. It must be one plain address, and no two people may share one.
+3. `BAORI_MAIL_LINK_KEY`, 32 random bytes in base64, such as `openssl rand -base64 32` prints, and `--console` set to the public address of your guard.
+
+Each person who may answer gets one email with a link of their own. The email names the agent and the environment and no business details. Opening the link answers nothing: the page asks Approve or Reject, the first submit records the answer and the run goes on, and a second submit records nothing. A link works for 24 hours, or until the approval's deadline when that is sooner. An address never says who somebody is: only the link does.
+
+A high-risk approval asks for a fresh confirmation on the page, as the person `users` in `config/approvers.ts` names at your one issuer. A person with none, or with several, answers it in the console.
+
+An email that was not sent is a `notify.sent` event with the card state `failed` and one of the reasons `no-address`, `approvers-file` and `not-sent`. The run keeps waiting and the console stays the place to answer. Without the key, or on fakes, `mail: true` stays a message in the outbox.
 
 ## Re-confirming a high-risk answer
 

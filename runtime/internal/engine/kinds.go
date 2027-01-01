@@ -9,11 +9,18 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/builtin"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
-	"github.com/baori-ai/baori/runtime/internal/engine/check"
+	"github.com/baori-ai/baori/runtime/internal/engine/callback"
+
+	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/handover"
 	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/keptline"
+	"github.com/baori-ai/baori/runtime/internal/engine/modelcall"
+	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
+	"github.com/baori-ai/baori/runtime/internal/engine/replay"
+	"github.com/baori-ai/baori/runtime/internal/engine/scope"
+	"github.com/baori-ai/baori/runtime/internal/engine/slowtool"
 	"github.com/baori-ai/baori/runtime/internal/engine/stepplan"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -75,7 +82,7 @@ func (r *runner) runTool(ctx context.Context, a at) store.StepResult {
 }
 
 func (r *runner) runRead(ctx context.Context, a at) store.StepResult {
-	if refused, held := r.readHeldToASkip(a); held {
+	if refused, held := r.readHeldToASkip(ctx, a); held {
 		return refused
 	}
 	return r.retrying(ctx, a, func(ctx context.Context, attempt int) (store.StepResult, error) {
@@ -122,32 +129,16 @@ func (r *runner) sendOut(ctx context.Context, a at, t try) (wire.ExecuteResponse
 		acting := connector.WithActor(connector.WithOperation(ctx, t.operation), r.run.Actor)
 		return r.call(a).Send(builtin.WithCaller(acting, r.builtinCaller()))
 	}
-	if err := r.heldOnFakes(a); err != nil {
-		return wire.ExecuteResponse{}, err
+	if r.e.options.Mode == ModeFakes {
+		if err := grant.HeldOnFakes(r.e.options.SignIns, a.step, r.run.Actor); err != nil {
+			r.call(a).Refused(err)
+			return wire.ExecuteResponse{}, err
+		}
 	}
 	return r.contexts.Execute(ctx, r.held(), a.frame.scope, r.worker(), wire.ExecuteRequest{
 		Agent: r.top.Agent, Path: plan.StepPathOf(a.path), Input: a.input,
 		Attempt: t.attempt, OperationID: t.operation, Person: r.run.Actor.Person(),
 	})
-}
-
-// heldOnFakes asks the sign-ins, on fakes, whether a connector tool step may call the worker for the run's person. A
-// refusal is the guard's own stated failure, with its refused event, never retried, so the step fails at attempt 1
-// and the worker sees nothing.
-func (r *runner) heldOnFakes(a at) error {
-	held := r.e.options.SignIns
-	if held == nil || r.e.options.Mode != ModeFakes || !grant.IsConnector(a.step) {
-		return nil
-	}
-	tenant, actor := connector.ActorOf(connector.WithActor(context.Background(), r.run.Actor))
-	if actor == "" {
-		return nil
-	}
-	if err := held.Held(a.step.Connection, tenant, actor); err != nil {
-		r.call(a).Refused(err)
-		return &grant.Stated{Message: err.Error(), Refused: true}
-	}
-	return nil
 }
 
 func (r *runner) emitToolCall(a at, call string) {
@@ -214,65 +205,13 @@ func (r *runner) runGate(ctx context.Context, a at) store.StepResult {
 	return store.StepResult{Status: events.StatusStopped, Attempt: 1, StoppedBy: ref(a)}
 }
 
-func (r *runner) runSequence(ctx context.Context, a at) flow {
-	inner := frame{scope: a.frame.scope, prefix: a.path, parent: a.span, fence: a.frame.fence}
-	return r.runSteps(ctx, inner, a.step.Steps)
-}
-
-// runGroup runs a step made of other steps. Its saved running marker keeps STEP_STARTED to once across a pause.
-func (r *runner) runGroup(ctx context.Context, a at, entry kind) flow {
-	current := a
-	early, proceed := r.enterGroup(ctx, &current, entry)
-	if !proceed {
-		return r.conclude(ctx, current, early)
+// stopReason is what the plan says of the step that stopped the run, empty when it says nothing.
+func (r *runner) stopReason(stopped *events.StepRef) string {
+	if stopped == nil {
+		return ""
 	}
-	outcome := entry.group(r, ctx, current)
-	if outcome.kind == flowPause || outcome.code == codeStore {
-		return outcome
-	}
-	if outcome.kind == flowFail && r.gateNeverReached(childrenOf(a.step), a.path) {
-		outcome.gateUnread = true
-	}
-	return r.conclude(ctx, current, groupResult(outcome))
-}
-
-func (r *runner) enterGroup(ctx context.Context, a *at, entry kind) (store.StepResult, bool) {
-	if saved, resumed := r.result(a.path); resumed {
-		a.span = saved.SpanID
-		a.started = saved.Started
-		a.input = saved.Input
-		return store.StepResult{}, true
-	}
-	early, proceed := r.begin(ctx, a, entry)
-	if !proceed {
-		return early, false
-	}
-	r.save(a.path, store.StepResult{
-		Status: store.StepRunning, Attempt: 1, Input: a.input, SpanID: a.span, Started: a.started,
-	})
-	if entry.announce != nil {
-		entry.announce(r, *a)
-	}
-	return store.StepResult{}, true
-}
-
-func groupResult(outcome flow) store.StepResult {
-	res := store.StepResult{
-		Status: events.StatusDone, Attempt: 1, Error: outcome.message, Output: outcome.output, CutOff: outcome.cutOff,
-	}
-	if outcome.kind == flowStop {
-		res.Status = events.StatusStopped
-		res.StoppedBy = outcome.stoppedBy
-	}
-	if outcome.kind == flowFail {
-		res.Status = events.StatusFailed
-		res.Unreachable = outcome.code == codeWorker
-		res.GateUnread = outcome.gateUnread
-	}
-	if outcome.refused {
-		res.Status = store.StepRefused
-	}
-	return res
+	res, _ := r.result(stopped.Path)
+	return handover.Reason(r.stepAt(stopped.Path), res)
 }
 
 func (r *runner) runNotify(ctx context.Context, a at) store.StepResult {
@@ -294,57 +233,6 @@ func (r *runner) runNotify(ctx context.Context, a at) store.StepResult {
 	return res
 }
 
-// tellChannels writes one outbox message per channel and emits notify.sent for each.
-func (r *runner) tellChannels(a at, via map[string]any, text string) []any {
-	sent := make([]any, 0, len(via))
-	for _, channel := range r.saveOutbox(via, a.path, text) {
-		to, _ := via[channel].(string)
-		r.custom(a, events.NameNotifySent, map[string]any{
-			keyStep: ref(a), "channel": channel, "to": to, "preview": text, "outbox": true,
-		})
-		sent = append(sent, channel)
-	}
-	return sent
-}
-
-// outboxOnly leaves out of an approval's via the keys that name an approval channel's connection: those show a card
-// there instead, so they are no outbox target.
-func (r *runner) outboxOnly(via map[string]any) map[string]any {
-	if r.e.options.Channels == nil {
-		return via
-	}
-	return handover.OutboxOnly(via, r.e.options.Channels.Holds)
-}
-
-// heldToTheLineOfASkip holds a read fallback's whole input to the line of each upper check that cleared a skip of the
-// write it falls back from. Nobody answered that skip, so a field of the fallback's own has only the line to answer
-// to. A fallback under an approval a person answered is left to what the person approved.
-func (w *writer) heldToTheLineOfASkip(origin string) error {
-	for _, path := range w.r.approvalsBinding(origin) {
-		approval, _ := w.r.result(path)
-		judged := check.SkippedCheck(w.r.stepAt(path))
-		if approval.Binding == nil || !approval.Binding.Skipped || judged == nil {
-			continue
-		}
-		if err := check.SkipCrossed(path, judged, w.a.input); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// readHeldToASkip holds a read step under a write's path to the line of a skip of that write, as a write fallback is
-// held. A fallback under an approval a person answered is left to what the person approved.
-func (r *runner) readHeldToASkip(a at) (store.StepResult, bool) {
-	w := &writer{r: r, a: a}
-	for origin := parentPath(a.path); origin != ""; origin = parentPath(origin) {
-		if err := w.heldToTheLineOfASkip(origin); err != nil {
-			return w.refuse(events.NameApprovalRefused, err.Error(), 1), true
-		}
-	}
-	return store.StepResult{}, false
-}
-
 // shownInput is the input of a step as an event may carry it, with no value a connector tool marks secret.
 func (r *runner) shownInput(a at) any {
 	return grant.ShownInput(r.e.options.Tools, a.step, a.input)
@@ -361,6 +249,10 @@ func (e *Engine) HandleBranch(ctx context.Context, name string) error {
 func (a acting) Drive(ctx context.Context, group string) {
 	head, _, _ := strings.Cut(group, ".")
 	r := a.r
+	if err := r.readUnsettled(); err != nil {
+		r.fail(err)
+		return
+	}
 	top := frame{scope: r.newScope(r.run.Input, r.top.UntrustedInput(r.run.Input)), parent: r.run.RootSpan}
 	for i := range r.top.Steps {
 		s := &r.top.Steps[i]
@@ -369,4 +261,96 @@ func (a acting) Drive(ctx context.Context, group string) {
 			return
 		}
 	}
+}
+
+// attemptFunc is one try of a step's work; a returned error says whether another try may help.
+type attemptFunc func(ctx context.Context, attempt int) (store.StepResult, error)
+
+func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.StepResult {
+	tries := stepplan.Tries(a.step)
+	for n := a.firstTry(); ; n++ {
+		res, err := stepplan.TryOnce(ctx, a.step, func(c context.Context) (store.StepResult, error) { return attempt(c, n) })
+		if err == nil {
+			res.Attempt = n
+			return res
+		}
+		if n >= tries || !wire.Retryable(err) {
+			return failureOf(err, n)
+		}
+		if waited := r.backoff(ctx, a.step, n); waited != nil {
+			return grant.Interrupted(err, waited, n)
+		}
+	}
+}
+
+func (r *runner) backoff(ctx context.Context, s *plan.Step, done int) error {
+	return stepplan.Backoff(ctx, r.e.options.Clock.Sleep, s, done)
+}
+
+func failureOf(err error, attempt int) store.StepResult { return grant.Failure(err, attempt) }
+
+// runSlowTool runs a slow tool as any tool, its call carrying a ticket open until the step's deadline; a body that
+// parked leaves the step waiting on that ticket (D-01M7Q8MN8KGC4SSQXW7TCZ3NQG). A write settles its operation when the
+// job started, so a resumed run never starts it again (D-01M7Q9FB73RMCTPKHSGCHXTHJ1).
+func (r *runner) runSlowTool(
+	ctx context.Context, a at, run func(context.Context, at) store.StepResult,
+) store.StepResult {
+	now := r.e.options.Clock.Now()
+	ticketed, call := slowtool.WithTicket(ctx, r.e.options.Tickets, r.run.ID, a.path, now, a.step.Deadline.Value)
+	return checkback.Mark(call.Park(run(ticketed, a)), r.owner(), a.step.CheckBack.Value, now)
+}
+
+// runModel hands an AI step to its model attempts, with the plan around it and the run as their host.
+func (r *runner) runModel(ctx context.Context, a at) store.StepResult {
+	around := r.planAround(a.path)
+	step := modelcall.Step{
+		Path: a.path, Name: a.step.Step, Model: a.step.Model, Input: a.input, Schema: a.step.Output,
+		Limit: r.callLimit(a), Agent: around.Agent, Connections: around.Connections, Stream: modelcall.Public(a.step.Output),
+		Mode: a.step.Mode, Waiting: r.e.callers.Waits(r.run.ID),
+	}
+	parking := callback.Parking{RunID: r.run.ID, Attempt: a.firstTry(), Open: r.top.ModelCallback.Value, Owner: r.owner()}
+	if res, parked := callback.Park(ctx, r.e.options.Models, step, modelHost{r: r, a: a}, parking); parked {
+		return res
+	}
+	res := modelcall.Run(ctx, r.e.options.Models, step, modelHost{r: r, a: a})
+	r.e.options.Hub.Live().Clear(r.run.ID, a.path)
+	if prior, ok := r.result(a.path); ok && prior.Status == store.StepRunning && prior.Cost != nil {
+		res.Cost = scope.Sum(prior.Cost, res.Cost)
+	}
+	return res
+}
+
+// besideInParallel tells whether the nearest group holding both steps is a parallel one, so neither waits for the
+// other. A step's own fallback is not beside it: it runs only after the step has ended.
+func (r *runner) besideInParallel(one, other string) bool {
+	return planpath.BesideInParallel(r.top, one, other)
+}
+
+// planAround is the plan a step belongs to: the nearest sub-agent above it, or the top plan. A sub-agent's tools run
+// on that sub-agent's own grants.
+func (r *runner) planAround(path string) *plan.Plan {
+	return planpath.Around(r.top, path)
+}
+
+// unlessOpen keeps a group, or the run for an empty path, from ending while a write under it was sent with no answer:
+// one this drive went past, as a sibling or an earlier step ended the group first, is settled or parks here. The run
+// then waits for a person, and nothing that follows the ending runs, such as a fallback that pays again.
+func (r *runner) unlessOpen(ctx context.Context, group string, outcome flow) flow {
+	if outcome.kind == flowPause || branchrun.Lost(ctx) || r.failed() != nil {
+		return outcome
+	}
+	for _, op := range replay.Open(r.unsettled, r.result, group) {
+		started := store.StepResult{SpanID: r.e.options.IDs.Hex(stepplan.SpanSize), Started: r.e.options.Clock.Now()}
+		a := r.atPath(op.Path, started)
+		r.emitStarted(a, op.Attempt)
+		res := r.leftOpen(ctx, a, started)
+		res.SpanID, res.Started, res.Untrusted = started.SpanID, started.Started, true
+		r.complete(a, res)
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if !replay.Waits(r.saved, group) {
+		return outcome
+	}
+	return flow{kind: flowPause, status: store.RunParked}
 }

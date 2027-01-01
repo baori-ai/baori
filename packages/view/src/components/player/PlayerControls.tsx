@@ -3,9 +3,9 @@ import type { ReactElement } from 'react'
 import type { Presenter } from '../../hooks/story/use-presenter.js'
 import type { SaveStory as Saving } from '../../hooks/story/use-save-story.js'
 import type { PlayerModel } from '../../hooks/use-story.js'
-import { Icon } from './Icon.js'
 import { PlayerSpeeds } from './PlayerSpeeds.js'
 import { PlayerSteps } from './PlayerSteps.js'
+import { PresenterButton } from './PresenterButton.js'
 import { SaveStory } from './SaveStory.js'
 
 export interface PlayerControlsProps {
@@ -44,15 +44,7 @@ export const PlayerControls = (props: PlayerControlsProps): ReactElement => {
       >
         Real time
       </button>
-      <button
-        type="button"
-        className="player-word"
-        aria-pressed={presenter.on}
-        onClick={presenter.toggle}
-      >
-        <Icon name="present" />
-        Presenter mode
-      </button>
+      <PresenterButton presenter={presenter} />
       {props.save === undefined ? null : <SaveStory save={props.save} />}
     </div>
   )

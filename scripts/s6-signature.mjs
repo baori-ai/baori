@@ -4,6 +4,9 @@
 //
 //   node scripts/s6-signature.mjs pae --platform mac [--dir s6]
 //     writes <dir>/mac.pae.bin, the exact PAE bytes to sign with the platform key (SHA-256, the key's own scheme).
+//   node scripts/s6-signature.mjs sign --platform mac --helper <presence helper> [--dir s6]
+//     asks the presence helper for its key and one signature, and writes the same two files as assemble. On a Mac and on
+//     Linux this one step is all, as the helpers sign no bytes outside their own protocol.
 //   node scripts/s6-signature.mjs assemble --platform mac --sig mac.sig --public-key mac.pem --scheme <scheme> [--dir s6]
 //     writes <dir>/mac.envelope.json and <dir>/mac.key.json from the raw signature and the PKIX public key PEM.
 //   node scripts/s6-signature.mjs verify --platform mac [--dir s6]
@@ -17,6 +20,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+
+import { signedByHelper } from './presence/sign.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const PLATFORMS = ['mac', 'windows', 'linux']
@@ -80,17 +85,25 @@ const assemble = (options) => {
   if (options.sig === undefined || options.publicKey === undefined) {
     throw new Error('pass --sig <raw signature file> and --public-key <PKIX public key PEM file>.')
   }
+  const publicKey = readFileSync(options.publicKey, 'utf8')
+  return keep(options, { sig: readFileSync(options.sig), scheme: options.scheme, publicKey })
+}
+
+const keep = (options, { sig, scheme, publicKey }) => {
   const paths = pathsOf(options)
   const keyid = `s6-${options.platform}`
   mkdirSync(options.dir, { recursive: true })
-  const envelope = envelopeFor(options.platform, keyid, readFileSync(options.sig))
+  const envelope = envelopeFor(options.platform, keyid, sig)
   writeFileSync(paths.envelope, `${JSON.stringify(envelope)}\n`)
-  const publicKey = readFileSync(options.publicKey, 'utf8')
-  writeFileSync(
-    paths.key,
-    `${JSON.stringify({ keyid, scheme: options.scheme, public_key: publicKey })}\n`,
-  )
+  writeFileSync(paths.key, `${JSON.stringify({ keyid, scheme, public_key: publicKey })}\n`)
   return `Wrote ${paths.envelope} and ${paths.key}; commit them and run the signing-s6 workflow.`
+}
+
+const sign = (options) => {
+  if (options.helper === undefined)
+    throw new Error('pass --helper <the installed presence helper>.')
+  const pae = paeOf(PAYLOAD_TYPE, payloadFor(options.platform))
+  return keep(options, signedByHelper(options.helper, PAYLOAD_TYPE, pae))
 }
 
 const verifyInTypeScript = async (paths) => {
@@ -134,12 +147,14 @@ export const run = async (argv) => {
   switch (options.command) {
     case 'pae':
       return writePae(options)
+    case 'sign':
+      return sign(options)
     case 'assemble':
       return assemble(options)
     case 'verify':
       return verify(options)
     default:
-      throw new Error('name a step: pae, assemble or verify.')
+      throw new Error('name a step: pae, sign, assemble or verify.')
   }
 }
 

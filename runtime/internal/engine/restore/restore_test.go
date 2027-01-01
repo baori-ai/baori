@@ -34,7 +34,7 @@ func TestTheKeysOfAFailedGroupsChildrenComeBackFromTheirSavedResults(t *testing.
 		{ID: "never"},
 		{ID: "optional", Optional: true},
 		{ID: "carried", Otherwise: &plan.FailureAction{Action: plan.ActionContinue}},
-		{ID: "fell", OrUse: &plan.Step{ID: spare}},
+		{ID: fell, OrUse: &plan.Step{ID: spare}},
 		{ID: "inner", Kind: plan.KindSequence, Steps: []plan.Step{{ID: deep}}},
 		{ID: "stopped"},
 	}

@@ -1,8 +1,6 @@
 package digitalocean
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"regexp"
 	"strings"
@@ -18,29 +16,17 @@ const (
 )
 
 var (
-	slugDrop    = regexp.MustCompile(`[^a-z0-9]+`)
 	regionShape = regexp.MustCompile(`^[a-z]{3}[0-9]$`)
 	idShape     = regexp.MustCompile(`^[0-9a-f-]{8,40}$`)
 )
 
-func slug(text string, limit int) string {
-	cleaned := strings.Trim(slugDrop.ReplaceAllString(strings.ToLower(text), "-"), "-")
-	return strings.TrimRight(cleaned[:min(len(cleaned), limit)], "-")
-}
+func slug(text string, limit int) string { return drivercommon.Slug(text, limit) }
 
 // EnvironmentID is the name of the environment's app, and the stem of its database's name: baori, the company and
-// environment names and a digest of the location, company and name, so two environments never share one. An app name
-// is at most 32 characters, so this is at most 28.
+// environment names and a digest of the location, company, name and any named application, so two environments never
+// share one. An app name is at most 32 characters, so this is at most 28.
 func EnvironmentID(location drivers.LocationRef, environment drivers.Environment) string {
-	sum := sha256.Sum256([]byte(location.ID + "\x00" + environment.Company + "\x00" + environment.Name))
-	parts := []string{"baori", slug(environment.Company, partLimit), slug(environment.Name, partLimit)}
-	kept := []string{}
-	for _, part := range parts {
-		if part != "" {
-			kept = append(kept, part)
-		}
-	}
-	return strings.Join(append(kept, hex.EncodeToString(sum[:])[:hashLength]), "-")
+	return drivercommon.ShortEnvironmentID(location, environment, partLimit)
 }
 
 // place is a location read back: the region as a database names it, and the project.

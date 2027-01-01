@@ -10,10 +10,10 @@ WooCommerce's MCP support is served by each store itself and is not a server a k
 
 ## Install
 
-It is a workspace of this repository and private for now. A project lists it in its `dependencies`, and installing at the root links it:
+Install it in your project:
 
 ```sh
-npm install
+npm install @baori/connector-woocommerce
 ```
 
 Then name a connection of driver `woocommerce` with the store's own host as its site, and the key and secret read from the environment:

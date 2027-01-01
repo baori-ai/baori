@@ -61,8 +61,14 @@ const editedLater = [
   'README.md',
 ]
 
-/** The Acme Shop test that AF-D165 added: the example keeps its set-aside marker and config folder tracked. */
-const addedLater = ['tests/support/gitignore.test.ts']
+/**
+ * What later changes added: the test of AF-D165 that the example keeps its set-aside marker and config folder tracked,
+ * and the text of the skill the drafting step always named, which a build reads and refuses to go without.
+ */
+const addedLater = [
+  'app/support/skills/writing-refund-replies/SKILL.md',
+  'tests/support/gitignore.test.ts',
+]
 
 const titlesOf = (source: string): string[] =>
   [...source.matchAll(/(?<![\w.])test\(\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/gsu)].map(

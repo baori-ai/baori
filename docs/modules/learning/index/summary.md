@@ -18,6 +18,8 @@ Memory and knowledge entries can be learned: an entry records where it came from
 | Tickets                       | `runtime/internal/learning/tickets/tickets_test.go`                                                       |
 | Weekly health report, switch  | `runtime/internal/learning/health/health_test.go`, `runtime/internal/learning/switch/switch_test.go`      |
 
+On the page What Momo learned, a person marked `personalData: true` corrects a remembered text after confirming it is them (`packages/view/src/components/learning/correct`, proven in `packages/view/test/page-correct-record.test.ts`). When the record changed meanwhile, nothing is corrected and the newer text is shown.
+
 The journey is [Momo proposes a lesson and a person answers it](../../../site-map/journeys/momo-proposals.md).
 
 ## Where it meets the other modules

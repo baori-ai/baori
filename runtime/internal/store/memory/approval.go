@@ -61,6 +61,25 @@ func (m *Store) PendingApprovals() ([]store.Approval, error) {
 	return pending, nil
 }
 
+// AnsweredApprovals lists a page of the approvals no longer pending of waiting runs that hold no live lease.
+func (m *Store) AnsweredApprovals(now time.Time, after int64, limit int) ([]store.Approval, int64, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.leases.ready()
+	found := []store.Approval{}
+	for at := int(max(after, 0)); at < len(m.apOrder) && len(found) < limit; at++ {
+		one := m.approvals[m.apOrder[at]]
+		record, kept := m.runs[one.RunID]
+		held, leased := m.leases.held[repeatID(store.LeaseRun, one.RunID)]
+		if one.Status == store.ApprovalPending || !kept || record.run.Status != store.RunWaiting ||
+			(leased && now.Before(held.Until)) {
+			continue
+		}
+		found, after = append(found, store.CloneApproval(*one)), int64(at+1)
+	}
+	return found, after, nil
+}
+
 // ExpireApproval moves a pending approval to expired when its deadline has come by the given time, and tells whether
 // this call did it, so exactly one caller goes on to stop the run. An approval with no deadline never expires.
 func (m *Store) ExpireApproval(id string, at time.Time) (store.Approval, bool, error) {

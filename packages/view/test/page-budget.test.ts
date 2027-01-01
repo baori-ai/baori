@@ -42,7 +42,7 @@ const focusedBudget = (page: Page): Promise<string | null> =>
     return held?.getAttribute('data-budget') ?? (held?.id === 'budget-raise' ? 'field' : null)
   })
 
-void test('AC-24: on the parked card a person reaches the field and both actions by keyboard, and a bad limit says why', async () => {
+void test('AC-24: on the parked card a person reaches the field and every action by keyboard, and a bad limit says why', async () => {
   const { page, guard, done } = await opened(browser, {
     runs: [{ ...heldRow, pendingApprovals: 0 }],
     events: parkedEvents,
@@ -58,6 +58,8 @@ void test('AC-24: on the parked card a person reaches the field and both actions
     assert.equal(outline, 'solid')
     await page.keyboard.press('Enter')
     assert.equal(await page.locator('[data-problem]').textContent(), 'Enter the new limit.')
+    await page.keyboard.press('Tab')
+    assert.equal(await focusedBudget(page), 'finish')
     await page.keyboard.press('Tab')
     assert.equal(await focusedBudget(page), 'stop')
     await page.getByLabel(/^New .+ limit$/u).fill('2')

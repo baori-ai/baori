@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 import type { ConnectorMetadata, ConnectorTool } from '@baori/contract'
 
-import { accountSettings } from '../src/connectors/package/package-allow.js'
+import { accountSettings } from '../src/connectors/package/account/package-account.js'
 import { toolsOfPackage } from '../src/connectors/package/package-tools.js'
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')

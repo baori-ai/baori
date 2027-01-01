@@ -196,3 +196,27 @@ void test('AC-13: cancelling step-up on a high-risk yes keeps the item selected,
     await done()
   }
 })
+
+void test('AC-5: a run whose version is gone says why on Needs you and has nothing to answer', async () => {
+  const why = 'The version this run started on is gone.'
+  const { page, done } = await openShell(browser, {
+    hash: '#needs',
+    guard: {
+      mode: 'live',
+      runs: [{ ...heldRow, state: 'parked', pendingApprovals: 0, reason: 'version-unavailable' }],
+      events: [
+        started(),
+        custom(2, 'run.parked', { reason: 'version-unavailable', sentence: why }),
+      ],
+    },
+  })
+  try {
+    const answer = page.locator('[data-needs-answer="version"]')
+    await answer.locator('[data-need-why]').getByText(why).waitFor()
+    assert.match(await answer.innerText(), /There is nothing to answer/)
+    assert.equal(await answer.locator('button').count(), 0)
+    assert.deepEqual(await axeViolations(page), [])
+  } finally {
+    await done()
+  }
+})

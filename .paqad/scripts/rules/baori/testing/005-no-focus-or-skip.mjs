@@ -32,6 +32,12 @@ const TS_CHECKS = [
     what: (m) => `the { ${m[3]} } option`,
   },
 ];
+// The two tests of the presence helpers run only on their own platform. There { skip } may stand, and only when the
+// file sets it once, to false or to a written reason. Their CI jobs fail when one of them cannot run.
+const PLATFORM_TESTS = new Set(['test/presence-helper-linux.test.ts', 'test/presence-helper-mac.test.ts']);
+const REASONED = /^const skip = [^\n?]+ \? false : '[^'\n]*[A-Za-z][^'\n]*'$/gm;
+const platformSkip = (file, text, match) =>
+  PLATFORM_TESTS.has(file) && match[3] === 'skip' && /\{\s*skip\s*$/.test(match[0]) && text[match.index + match[0].length] === '}' && [...text.matchAll(REASONED)].length === 1 && (text.match(/\bskip\s*=(?!=)/g) || []).length === 1;
 const GO_CHECK = /\b(\w+)\.(Skip|Skipf|SkipNow)\s*\(/g;
 const GO_FUNC = /\bfunc\b\s*(?:\([^()]*\)\s*)?\w*\s*\(([^()]*)\)[^{]*\{/g;
 const RECORDER = 'suite.T';
@@ -84,7 +90,7 @@ for (const file of files) {
   if (isTs) {
     for (const { re, what } of TS_CHECKS) {
       for (const m of text.matchAll(re)) {
-        if (!inComment(text, m.index)) push(m.index, `Test uses ${what}, which focuses, skips or parks tests. ${FIX_TS}`);
+        if (!inComment(text, m.index) && !platformSkip(file, text, m)) push(m.index, `Test uses ${what}, which focuses, skips or parks tests. ${FIX_TS}`);
       }
     }
     continue;

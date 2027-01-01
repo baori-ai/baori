@@ -28,6 +28,31 @@ function isDraft07(schema: object): boolean {
   return typeof named === 'string' && DRAFT_07.has(named)
 }
 
+const formats = [
+  'int32',
+  'int64',
+  'float',
+  'double',
+  'byte',
+  'binary',
+  'password',
+  'date',
+  'time',
+  'date-time',
+  'duration',
+  'email',
+  'hostname',
+  'ipv4',
+  'ipv6',
+  'uri',
+  'uri-reference',
+  'uri-template',
+  'uuid',
+  'regex',
+  'json-pointer',
+  'relative-json-pointer',
+] as const
+
 /**
  * The Ajv of runtime values (RL-2063), one per JSON Schema draft: made on first use, first-error, fast formats. One
  * Ajv cannot hold draft-07 and 2020-12, so a draft-07 schema gets the draft-07 Ajv and every other schema 2020-12. The
@@ -35,37 +60,19 @@ function isDraft07(schema: object): boolean {
  * instance, so two outside schemas with the same $id never clash or share a validator. A draft-07 tuple (items as an
  * array) is a plain outside schema, not a mistake to log, so strictTuples is off there.
  */
-function makeRuntimeAjv(draft07: boolean): RuntimeAjv {
-  const options = { allowUnionTypes: true, strictTypes: false, addUsedSchema: false } as const
+function makeRuntimeAjv(draft07: boolean, allErrors = false): RuntimeAjv {
+  const options = {
+    allErrors,
+    allowUnionTypes: true,
+    strictTypes: false,
+    addUsedSchema: false,
+  } as const
   const ajv: RuntimeAjv = draft07
     ? new Ajv({ ...options, strictTuples: false })
     : new Ajv2020(options)
   addFormats.default(ajv, {
     mode: 'fast',
-    formats: [
-      'int32',
-      'int64',
-      'float',
-      'double',
-      'byte',
-      'binary',
-      'password',
-      'date',
-      'time',
-      'date-time',
-      'duration',
-      'email',
-      'hostname',
-      'ipv4',
-      'ipv6',
-      'uri',
-      'uri-reference',
-      'uri-template',
-      'uuid',
-      'regex',
-      'json-pointer',
-      'relative-json-pointer',
-    ],
+    formats: [...formats],
   })
   ajv.addKeyword({ keyword: 'dataClass', schemaType: 'string', valid: true })
   ajv.addKeyword({ keyword: 'untrusted', schemaType: 'boolean', valid: true })
@@ -98,6 +105,13 @@ function runtimeAjv(schema: object): RuntimeAjv {
     found.added.add(key)
   }
   return found.ajv
+}
+
+/** A validator of a schema that names every problem and not the first only, on an Ajv of its own. */
+export function compiledForAll(schema: object): ValidateFunction {
+  const ajv = makeRuntimeAjv(isDraft07(schema), true)
+  for (const key of vendorKeys(schema)) ajv.addKeyword(key)
+  return ajv.compile(schema)
 }
 
 /**

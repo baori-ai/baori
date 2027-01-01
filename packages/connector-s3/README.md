@@ -12,10 +12,10 @@ AWS publishes open-source MCP servers. The AWS API MCP Server has one tool, `cal
 
 ## Install
 
-It is a workspace of this repository and private for now. A project lists it in its `dependencies`, and installing at the root links it:
+Install it in your project:
 
 ```sh
-npm install
+npm install @baori/connector-s3
 ```
 
 ## One host, one bucket

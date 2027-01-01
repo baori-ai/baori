@@ -1,0 +1,388 @@
+{
+  "$id": "https://baori.ai/schema/reader/gate-upload/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "openapi": "3.1.0",
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "info": {
+    "title": "Baori gate operations",
+    "version": "v1",
+    "description": "Served by the connector on the customer's own server. Egret, or a person, asks for one operation of the closed list in gate-request.json on an environment attached to a location. There is no token or password: the signature is the authentication. Each accepted, refused and failed operation writes one audit line before the answer. An answer names no account, ARN, address, key, driver text or run content."
+  },
+  "paths": {
+    "/_baori/v1/locations/{location}/operations": {
+      "post": {
+        "operationId": "askOperation",
+        "summary": "Ask the gate for one operation",
+        "description": "Checks the media type and size, the signature, the operation's name, the shape, the server and location, the window, the caller, Egret's access, the attachment and the nonce, in that order, then does the operation once. A retry signed afresh with the same idempotency_key gets the kept outcome. An operation has 60 seconds here, so a caller waits longer than that. The body is at most 64 KiB.",
+        "parameters": [
+          {
+            "name": "location",
+            "in": "path",
+            "required": true,
+            "description": "The location; it must equal the location inside the signed request.",
+            "schema": {
+              "$ref": "#/components/schemas/Location"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "x-baori-max-body-bytes": 65536,
+          "content": {
+            "application/vnd.dev.sigstore.bundle.v0.3+json": {
+              "schema": {
+                "type": "object",
+                "description": "A Sigstore bundle v0.3 whose DSSE envelope carries the gate request with payload type application/vnd.baori.gate-request.v1+json."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done, or already so.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad envelope, bad bundle or wrong media type.",
+            "x-baori-refusals": ["bad-bundle", "wrong-media-type"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not signed by a key this gate trusts, an operation it does not offer, a caller who may not ask it, Egret's access has ended, a person is needed, or the customer's role is missing or cannot be assumed.",
+            "x-baori-refusals": [
+              "signer-not-trusted",
+              "gate-operation-not-offered",
+              "gate-caller-not-allowed",
+              "gate-egret-access-ended",
+              "location-needs-person",
+              "location-role-missing",
+              "location-role-refused"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another server or location, an environment that is not attached, is held by two locations or has no owner, a request that is expired, repeated or older than the last applied, a key used for another wish, runs still waiting, or the most pinned versions.",
+            "x-baori-refusals": [
+              "gate-other-server",
+              "location-other-location",
+              "location-environment-not-attached",
+              "location-environment-shared",
+              "location-environment-unclaimed",
+              "gate-request-expired",
+              "gate-request-replayed",
+              "gate-request-old",
+              "gate-idempotency-mismatch",
+              "gate-runs-waiting",
+              "gate-pin-limit"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than the route allows.",
+            "x-baori-refusals": ["body-too-large"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "x-baori-refusals": ["too-many-uploads"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The cloud refused or failed the operation, or it took more than 60 seconds.",
+            "x-baori-refusals": ["location-driver-failed"],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Location": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^[a-z0-9][a-z0-9-]*$",
+        "description": "A location name."
+      },
+      "Environment": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^[a-z0-9][a-z0-9-]*$",
+        "description": "An environment of the current trust policy, or production."
+      },
+      "UploadRequest": {
+        "type": "object",
+        "description": "The parts of the request the connector checks before it reads the body.",
+        "required": ["location", "content_type"],
+        "properties": {
+          "location": {
+            "$ref": "#/components/schemas/Location"
+          },
+          "content_type": {
+            "const": "application/vnd.dev.sigstore.bundle.v0.3+json"
+          },
+          "content_length": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65536
+          }
+        }
+      },
+      "OperationAnswer": {
+        "type": "object",
+        "description": "What the gate did for one request.",
+        "required": ["operation", "location", "outcome", "request_digest"],
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "sleep.set",
+              "run_database.wake",
+              "console.wake",
+              "lifecycle.set",
+              "running.remove",
+              "emergency_stop.raise",
+              "pinned_runs.read",
+              "egret_access.end",
+              "emergency_stop.release",
+              "pinned_runs.choose",
+              "egret_access.restore"
+            ],
+            "description": "The operation asked."
+          },
+          "location": {
+            "$ref": "#/components/schemas/Location"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/Environment"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": ["done", "already"],
+            "description": "done when this request changed something or read an answer; already when it was so before."
+          },
+          "request_digest": {
+            "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/digest",
+            "description": "The sha256 of the exact signed bytes, as the audit line names them."
+          },
+          "result": {
+            "$ref": "#/components/schemas/OperationResult"
+          }
+        }
+      },
+      "OperationResult": {
+        "type": "object",
+        "description": "What an operation found, for the operations that tell more than done. Each field belongs to the operations its description names.",
+        "minProperties": 1,
+        "properties": {
+          "database": {
+            "type": "string",
+            "enum": ["waking", "awake"],
+            "description": "For run_database.wake and console.wake: whether the run database answers yet."
+          },
+          "emergency_stop": {
+            "type": "object",
+            "description": "For emergency_stop.raise and emergency_stop.release: each half by itself, so a half that failed is never called stopped.",
+            "required": ["flag", "capacity"],
+            "properties": {
+              "flag": {
+                "type": "string",
+                "enum": ["raised", "cleared", "failed"],
+                "description": "The stop flag the guard reads."
+              },
+              "capacity": {
+                "type": "string",
+                "enum": ["lowered", "restored", "failed"],
+                "description": "The cap on running copies."
+              }
+            }
+          },
+          "audit_gap": {
+            "type": "boolean",
+            "const": true,
+            "description": "For emergency_stop.raise: the stop went on although its audit line could not be written."
+          },
+          "shared_locations": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 64,
+            "items": {
+              "$ref": "#/components/schemas/Location"
+            },
+            "description": "For an operation on an environment two locations hold: every location it reached."
+          },
+          "run_folder_days": {
+            "type": "integer",
+            "minimum": 14,
+            "maximum": 3653,
+            "description": "For lifecycle.set: the days in force, the longer of this setting and the signed plan's."
+          },
+          "kept": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "$ref": "#/components/schemas/KeptPart"
+            },
+            "description": "For running.remove: the parts that stay, with the data in them."
+          },
+          "runs_ended": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "For pinned_runs.choose with cancel: how many waiting runs ended."
+          },
+          "pinned_runs": {
+            "type": "object",
+            "description": "For pinned_runs.read: a document of pinned-runs.json."
+          },
+          "environments": {
+            "type": "array",
+            "maxItems": 51,
+            "items": {
+              "$ref": "#/components/schemas/HandedBack"
+            },
+            "description": "For egret_access.end: how each environment was handed back."
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400,
+            "description": "What the customer does or can expect next, in one or two sentences."
+          }
+        }
+      },
+      "KeptPart": {
+        "type": "object",
+        "description": "One part of an environment that stays, by kind and name.",
+        "required": ["kind", "name"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "run-database",
+              "bucket",
+              "secrets-path",
+              "queue",
+              "dead-letter-queue",
+              "log-group",
+              "images",
+              "encryption-key",
+              "front-desk"
+            ],
+            "description": "What it is."
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._/-]{1,256}$",
+            "description": "Its name, never an ARN or an address."
+          }
+        }
+      },
+      "HandedBack": {
+        "type": "object",
+        "description": "One environment as Egret left it.",
+        "required": ["environment", "state"],
+        "properties": {
+          "environment": {
+            "$ref": "#/components/schemas/Environment"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["stays_awake", "pauses_when_idle"],
+            "description": "Whether its run database stays on or pauses after 300 idle seconds."
+          }
+        }
+      },
+      "Refusal": {
+        "type": "object",
+        "description": "The body of every refusal: the route code and one sentence that says the fix, never echoing the body or a secret.",
+        "required": ["code", "sentence"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "bad-bundle",
+              "wrong-media-type",
+              "signer-not-trusted",
+              "gate-operation-not-offered",
+              "gate-caller-not-allowed",
+              "gate-egret-access-ended",
+              "location-needs-person",
+              "location-role-missing",
+              "location-role-refused",
+              "gate-other-server",
+              "location-other-location",
+              "location-environment-not-attached",
+              "location-environment-shared",
+              "location-environment-unclaimed",
+              "gate-request-expired",
+              "gate-request-replayed",
+              "gate-request-old",
+              "gate-idempotency-mismatch",
+              "gate-runs-waiting",
+              "gate-pin-limit",
+              "body-too-large",
+              "too-many-uploads",
+              "location-driver-failed"
+            ]
+          },
+          "waiting_runs": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "With gate-runs-waiting and gate-pin-limit: how many runs are not finished."
+          },
+          "oldest_started_at": {
+            "$ref": "https://baori.ai/schema/reader/common/v1.json#/$defs/utcTime",
+            "description": "With gate-runs-waiting and gate-pin-limit: when the oldest of them started."
+          },
+          "sentence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        }
+      }
+    }
+  }
+}

@@ -38,6 +38,12 @@
       "pattern": "^[0-9a-f]{64}$",
       "description": "The server this desired state is for: the server fingerprint the connector prints (the sha256 of its server key), as 64 lowercase hex characters with no spaces. Every runtime road reply names it in the baori-server header, and baori policy:send records it. A server refuses a desired state that names another server with desired-other-server, before the sequence is taken."
     },
+    "location": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "The location this desired state is for, when it goes to a location gate; left out for a plain server. A gate refuses a document that names no location or another one than the path, and a plain server refuses one that names any, both with desired-other-location, before the sequence is taken and before a repeat is answered."
+    },
     "release_digest": {
       "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
       "description": "The sha256 of the exact bytes of release.json, never re-serialised."

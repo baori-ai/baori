@@ -56,7 +56,7 @@ No check enforces the sign-off yet. Please add it anyway.
 
 Contributors never publish. All packages move at one version.
 
-1. The owner pushes a `v<version>` tag, such as `v0.1.2`, on a commit of `main`.
+1. The owner pushes a `v<version>` tag, such as `v0.2.0`, on a commit of `main`.
 2. `.github/workflows/npm-release.yml` checks that commit, packs the tarballs, and walks them on clean Linux and macOS machines. It then publishes from the `npm-publish` environment with npm trusted publishing: OIDC, with no token.
 3. `.github/workflows/after-release.yml` then installs the release from npm and checks its provenance.
 4. `.github/workflows/release-notes.yml` writes the GitHub release notes from the pull requests merged since the previous `v<version>` tag, so `contract-v*` releases never set the range.
@@ -68,15 +68,23 @@ A `contract-v<version>` tag runs `.github/workflows/contract-pack.yml` instead. 
 ## Building behind a TLS-inspecting proxy
 
 A proxy that re-signs TLS breaks `dnf install` in the runtime image's amazonlinux stage and Go module downloads in its
-golang stage, since neither trusts the proxy's CA. Keep `docker/runtime/Dockerfile` as it is and build from a local copy
-outside the repository that adds the CA to both stages through a named build context:
+golang stage, since neither trusts the proxy's CA. The Dockerfiles in `docker/runtime` take that CA in their build stages
+only, never in the image that ships. For the Docker proofs, name the PEM file by its absolute path:
 
 ```bash
-# In ~/proxy-build/Dockerfile, a copy of docker/runtime/Dockerfile, add to the golang and amazonlinux stages:
-#   COPY --from=proxyca proxy-ca.pem /etc/pki/ca-trust/source/anchors/proxy-ca.pem   (amazonlinux, then update-ca-trust)
-#   COPY --from=proxyca proxy-ca.pem /usr/local/share/ca-certificates/proxy-ca.crt  (golang, then update-ca-certificates)
-docker buildx build --build-context proxyca=$HOME/proxy-ca -f ~/proxy-build/Dockerfile .
+BAORI_DOCKER_EXTRA_CA=$HOME/proxy-ca/proxy-ca.pem npm run test:dockerproofs
 ```
+
+The scripts copy that one file into a folder of its own first, because a build gets every file of the folder it is given.
+When you call `docker buildx build` yourself, give a folder that holds the PEM file and nothing else, never one with a key
+in it:
+
+```bash
+docker buildx build --build-context extra-ca=$HOME/proxy-ca --build-arg EXTRA_CA_FILE=proxy-ca.pem -f docker/runtime/Dockerfile .
+```
+
+The same variable gives the file to the container of the clean-machine check, mounted read-only, so npm can fetch the
+public packages: `BAORI_DOCKER_EXTRA_CA=$HOME/proxy-ca/proxy-ca.pem node scripts/checks.mjs --only clean-machine`.
 
 For `go` on the host, point it at the CA with `SSL_CERT_FILE=$HOME/proxy-ca/proxy-ca.pem`, or set `GOPROXY` to a module
 proxy the network allows. Never commit the corporate CA or a Dockerfile that names it.

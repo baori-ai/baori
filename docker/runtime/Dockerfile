@@ -6,6 +6,7 @@
 # Behind a TLS-inspecting proxy, add its CA to the two build stages that reach the network (never the runtime image):
 # set BAORI_DOCKER_EXTRA_CA to the PEM file for npm run test:dockerproofs, or
 #   docker buildx build --build-context extra-ca=<folder> --build-arg EXTRA_CA_FILE=<file.pem> ...
+# The build gets that whole folder, so give one that holds the PEM file and nothing else.
 
 # extra-ca is empty unless a build context of that name is given; EXTRA_CA_FILE names the one PEM file in it to trust.
 FROM scratch AS extra-ca
@@ -41,6 +42,8 @@ COPY --from=node /usr/bin/node /var/task/node
 COPY --from=node /nodedeps/ /lib64/
 COPY --from=node /node-version.txt /var/task/node-version.txt
 COPY docker/runtime/worker.mjs /var/task/worker.mjs
+# The pace of long loops on this host: lanes, checkpoint and slice. It is Baori's own file, held by the image signature.
+COPY docker/runtime/slice-policy.json /var/task/slice-policy.json
 # The applied settings folder (read-only in the guard) and the guard's own state folder are owned by 2000, so a
 # volume the guard mounts first starts with that owner and the connector, the same user, can write the applied file.
 RUN mkdir -p /var/task/plans && chmod +x /var/task/bootstrap /var/task/guard /var/task/node && \

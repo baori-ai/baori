@@ -147,6 +147,9 @@
       "addresses": {
         "channel": "to"
       },
+      "says": {
+        "field": "text"
+      },
       "request": {
         "body": "flat",
         "encoding": "json",

@@ -2,6 +2,7 @@ import { checked, type SchemaMode } from '../pinning/fixtures.js'
 import type { Problem } from '../validate.js'
 import { settingTableData } from '../types.js'
 import type * as T from '../types.js'
+import { holdsAddress, holdsSecret } from './text.js'
 
 /**
  * The writer checks of code-settings.json and config-version.json: the schema, then what a schema cannot say. No
@@ -47,12 +48,6 @@ const say = (code: Code, path: string, ...args: (string | undefined)[]): Setting
 const shape = (p: Problem, c: Contract) => say('settings-shape', p.path, p.path, p.message, c)
 const declarations = new Map<string, T.SettingDeclaration>(settingTableData.map((r) => [r.key, r]))
 const digest = /^sha256:[0-9a-f]{64}$/
-const addressLike =
-  /@|[a-z][a-z0-9+.-]*:\/\/|^www\.|\+\d[\d\s().-]{6,}\d|(^|\D)\d{3}[\s.-]\d{3,4}[\s.-]\d{3,4}(\D|$)/i
-const tokenLike =
-  /sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|xox[abp]-[A-Za-z0-9-]{10,}|\b(AKIA|ASIA)[0-9A-Z]{16}\b|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.|[0-9a-fA-F]{32,}/
-const encoded = (text: string): boolean =>
-  (text.match(/[A-Za-z0-9+/_]{32,}/g) ?? []).some((r) => /[0-9]/.test(r) && /[A-Za-z]/.test(r))
 const secretField = /secret|password|token|api_?key|credential/i
 const personField = /^(email|phone|person|people|user|address)/i
 const computedField = /^(class|change_class|fits?|confirmed|owner_confirmed)$/
@@ -69,9 +64,9 @@ const fix: Record<string, string> = {
 const isDigest = (value: unknown): boolean => typeof value === 'string' && digest.test(value)
 
 function textProblems(text: string, path: string, type: unknown): SettingsProblem[] {
-  if (addressLike.test(text))
+  if (holdsAddress(text))
     return [say('settings-address', path, path, fix[String(type)] ?? fix.person)]
-  if (tokenLike.test(text) || encoded(text)) return [say('settings-secret', path, path)]
+  if (holdsSecret(text)) return [say('settings-secret', path, path)]
   return []
 }
 

@@ -300,12 +300,6 @@ func (s *Server) stepUpAnswer(w http.ResponseWriter, r *http.Request, person *ca
 	return stepUp, true
 }
 
-// SignIns is the guard's hosted sign-in as a guard mounts it: the pages a person opens, and the owner's commands.
-type SignIns interface {
-	Handler() http.Handler
-	Owner(caller signin.Caller) http.Handler
-}
-
 // ownerOf names the caller of an owner's route and says whether it has full access.
 func ownerOf(r *http.Request) (string, bool) {
 	found := callerOf(r)
@@ -313,9 +307,15 @@ func ownerOf(r *http.Request) (string, bool) {
 }
 
 // personalDataOf names the caller of a subject route and says whether it may show, erase or correct a subject: a key
-// holding personal-data, or the dev key in fakes mode. Operator, a console operator and a signed-in person never may.
+// holding personal-data, the dev key in fakes mode, or a signed-in person approvers.json marks with personalData, whose
+// every action the step-up gate in front of the route has just confirmed. With no gate no person may. Operator never
+// implies it.
 func (s *Server) personalDataOf(r *http.Request) (string, bool) {
 	found := callerOf(r)
+	if person := found.verdict.Person; person != nil {
+		who, known, err := s.options.Approvers.LookupUser(person.Issuer, person.Subject)
+		return found.who(), err == nil && known && who.PersonalData && s.options.StepUp != nil
+	}
 	return found.who(), keys.MayHandlePersonalData(found.verdict.Key, found.verdict.Dev, s.options.Door.Live)
 }
 

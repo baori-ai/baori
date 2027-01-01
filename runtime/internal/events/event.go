@@ -30,6 +30,8 @@ type Event struct {
 	DurationMs   Millis   `json:"durationMs,omitempty"`
 	Cost         *Cost    `json:"cost,omitempty"`
 	Untrusted    bool     `json:"untrusted,omitempty"`
+	// Disclosure is the sentence RUN_STARTED carries for the app that shows the run to a person.
+	Disclosure string `json:"disclosure,omitempty"`
 
 	ToolCallID   string `json:"toolCallId,omitempty"`
 	ToolCallName string `json:"toolCallName,omitempty"`
@@ -43,6 +45,8 @@ type Event struct {
 	Outcome   string   `json:"outcome,omitempty"`
 	Result    any      `json:"result,omitempty"`
 	StoppedBy *StepRef `json:"stoppedBy,omitempty"`
+	// Reason is why RUN_FINISHED says the run stopped, as the plan's orStop words it.
+	Reason string `json:"reason,omitempty"`
 
 	Agent   string `json:"agent,omitempty"`
 	Version string `json:"version,omitempty"`

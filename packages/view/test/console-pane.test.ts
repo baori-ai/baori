@@ -134,7 +134,7 @@ void test('AC-1406: the view build leaves tokens.css, copied from @baori/tokens,
 // @obligation AC-1405
 void test('AC-1405: the scrolling sidebar that replaced the rail keeps its name and reaches the keyboard through its links', () => {
   const sidebar = source('src/components/shell/Sidebar.tsx')
-  assert.match(sidebar, /<aside className="console-side" aria-label="Console"/)
+  assert.match(sidebar, /<aside ref=\{side\} className="console-side" aria-label="Console"/)
   assert.match(sidebar, /<nav className="console-nav" aria-label="Pages">/)
   assert.match(source('src/components/shell/NavGroup.tsx'), /<a\b/)
 })

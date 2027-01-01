@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -52,16 +53,33 @@ type fakeAWS struct {
 	refuseBoundary string
 	// page is how many APIs one list answer holds before it gives a next token; zero holds them all.
 	page int
+	// invoked answers an invoke of a function with its payload, as the function would; nil answers an empty object.
+	invoked func(payload []byte) (int, any)
+	// denied is a Query action the caller has no right to.
+	denied string
 }
+
+// opVersions lists the versions of a function, and fieldWords names what one is described by.
+const (
+	opVersions = "GET 2015-03-31 functions versions"
+	fieldWords = "Description"
+)
+
+// opInvoke is an invoke of a function.
+const opInvoke = "POST 2015-03-31 functions invocations"
 
 type function struct {
 	config map[string]any
 	// address is the function address of the live alias: its qualifier, sign-in and invoke mode.
 	address  map[string]string
 	versions []map[string]string
+	// settings are the environment variables each version was published with.
+	settings []any
 	alias    string
-	lanes    *int
-	image    string
+	// words is the live alias's description.
+	words string
+	lanes *int
+	image string
 	// retries is the MaximumRetryAttempts of the function's asynchronous invocations by qualifier ("" for the
 	// unqualified function), empty until set.
 	retries map[string]any
@@ -117,7 +135,7 @@ func (f *fakeAWS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if text, isText := answer.(string); isText {
 		w.WriteHeader(status)
-		_, _ = w.Write([]byte(text)) //nolint:gosec // a test fake writes its own fixed answer
+		_, _ = w.Write([]byte(text))
 		return
 	}
 	if code, isError := answer.(errorCode); isError {
@@ -198,12 +216,9 @@ func (f *fakeAWS) identity(operation string, _ *http.Request, _ map[string]any, 
 	case "GetRole":
 		status, answer := f.getRole(name)
 		return status, answer, true
-	case opRoleTags:
-		var out strings.Builder
-		for key, value := range f.roles[name] {
-			out.WriteString("<member><Key>" + key + "</Key><Value>" + value + "</Value></member>")
-		}
-		return http.StatusOK, `<R><ListRoleTagsResult><Tags>` + out.String() + `</Tags></ListRoleTagsResult></R>`, true
+	case "TagRole", opRoleTags:
+		status, answer := f.tagsOfRole(name, form)
+		return status, answer, true
 	case "PutRolePolicy":
 		f.policies[policyKey(name, form.Get("PolicyName"))] = form.Get("PolicyDocument")
 		return http.StatusOK, `<R/>`, true
@@ -211,16 +226,33 @@ func (f *fakeAWS) identity(operation string, _ *http.Request, _ map[string]any, 
 	return 0, nil, false
 }
 
-func (f *fakeAWS) createRole(name string, form url.Values) (int, string) {
-	if _, there := f.roles[name]; there {
-		return http.StatusConflict, `<ErrorResponse><Error><Code>EntityAlreadyExists</Code></Error></ErrorResponse>`
-	}
+func roleTags(form url.Values) map[string]string {
 	tags := map[string]string{}
 	for at := 1; form.Get("Tags.member."+strconv.Itoa(at)+".Key") != ""; at++ {
 		member := "Tags.member." + strconv.Itoa(at)
 		tags[form.Get(member+".Key")] = form.Get(member + ".Value")
 	}
-	f.roles[name] = tags
+	return tags
+}
+
+// tagsOfRole puts the tags a TagRole sends on the role and gives the tags the role has.
+func (f *fakeAWS) tagsOfRole(name string, form url.Values) (int, string) {
+	if f.roles[name] == nil {
+		return http.StatusNotFound, noSuchRole
+	}
+	maps.Copy(f.roles[name], roleTags(form))
+	var out strings.Builder
+	for key, value := range f.roles[name] {
+		out.WriteString("<member><Key>" + key + "</Key><Value>" + value + "</Value></member>")
+	}
+	return http.StatusOK, `<R><ListRoleTagsResult><Tags>` + out.String() + `</Tags></ListRoleTagsResult></R>`
+}
+
+func (f *fakeAWS) createRole(name string, form url.Values) (int, string) {
+	if _, there := f.roles[name]; there {
+		return http.StatusConflict, `<ErrorResponse><Error><Code>EntityAlreadyExists</Code></Error></ErrorResponse>`
+	}
+	f.roles[name] = roleTags(form)
 	if boundary := form.Get("PermissionsBoundary"); boundary != "" {
 		f.boundaries[name] = boundary
 	}

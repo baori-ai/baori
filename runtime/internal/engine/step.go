@@ -3,12 +3,13 @@ package engine
 import (
 	"cmp"
 	"context"
-	"errors"
+	"maps"
 	"time"
 
-	"github.com/baori-ai/baori/runtime/internal/engine/checkback"
+	"github.com/baori-ai/baori/runtime/internal/disclosure"
+	"github.com/baori-ai/baori/runtime/internal/engine/approved"
+	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
 	"github.com/baori-ai/baori/runtime/internal/engine/fence"
-	"github.com/baori-ai/baori/runtime/internal/engine/grant"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
 	"github.com/baori-ai/baori/runtime/internal/engine/slice"
@@ -61,6 +62,9 @@ func (r *runner) runStep(ctx context.Context, a at) flow {
 		return flow{kind: flowFail, code: codeStore, message: err.Error()}
 	}
 	saved, ok := r.result(a.path)
+	if held, stop := r.barred(a.path, saved, ok); stop {
+		return held
+	}
 	if retry, again := r.retryExpired(a, saved); ok && again {
 		return r.runLeaf(ctx, retry, r.e.kinds[a.step.Kind])
 	}
@@ -92,11 +96,12 @@ func (r *runner) replayChildren(ctx context.Context, a at, saved store.StepResul
 func (r *runner) runLeaf(ctx context.Context, a at, entry kind) flow {
 	current := a
 	early, proceed := r.begin(ctx, &current, entry)
-	if !proceed {
-		return r.conclude(ctx, current, early)
+	if proceed {
+		early, proceed = r.limitReached(current)
+		proceed = !proceed
 	}
-	if refused, stop := r.limitReached(current); stop {
-		return r.conclude(ctx, current, refused)
+	if !proceed {
+		return r.conclude(ctx, current, r.leftOpen(ctx, current, early))
 	}
 	return r.conclude(ctx, current, entry.leaf(r, ctx, current))
 }
@@ -159,15 +164,43 @@ func (r *runner) mapInput(ctx context.Context, a *at) (store.StepResult, bool) {
 		answer, err := r.contexts.Map(ctx, r.held(), a.frame.scope, r.worker(), wire.MapRequest{
 			Agent: r.top.Agent, Path: plan.StepPathOf(a.path),
 		})
-		a.input = r.e.options.Tools.Filled(a.step, answer.Input)
-		a.reads, a.readsPartial = answer.Reads, answer.ReadsPartial
-		return store.StepResult{Status: events.StatusDone}, err
+		told, long := r.told(a.path, r.e.options.Tools.Filled(a.step, answer.Input))
+		a.input, a.reads, a.readsPartial = told, answer.Reads, answer.ReadsPartial
+		return store.StepResult{Status: events.StatusDone}, cmp.Or(err, long)
 	})
 	return res, res.Status == events.StatusDone
 }
 
-// conclude records what a step ended with and works out what it means for the steps after it.
+// told gives a step's mapped input with the AI disclosure at the top of its message, when it opens a conversation, and
+// the error of a message that no longer fits its tool with it.
+func (r *runner) told(path string, input any) (any, error) {
+	writing := r.writing(path, input)
+	told := r.e.teller().Told(writing)
+	return told, r.e.teller().TooLong(writing, told)
+}
+
+func (r *runner) writing(path string, input any) disclosure.Writing {
+	return disclosure.Writing{
+		Run: r.run, Top: r.top, Path: path, Input: input,
+		Saved: func(yield func(string, store.StepResult) bool) {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			maps.All(r.saved)(yield)
+		},
+		Approved: func() []map[string]any {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			return approved.Inputs(r.saved, path)
+		},
+	}
+}
+
+// conclude records what a step ended with and works out what it means for the steps after it. A branch that lost its
+// lease records nothing more: the invocation that holds the lease does.
 func (r *runner) conclude(ctx context.Context, a at, res store.StepResult) flow {
+	if branchrun.Lost(ctx) {
+		return splitForTime()
+	}
 	final := res
 	final.SpanID, final.Started, final.Input = a.span, a.started, a.input
 	final.Untrusted = res.Untrusted || a.step.Untrusted || a.frame.scope.ReadsUntrusted(a.reads)
@@ -176,6 +209,9 @@ func (r *runner) conclude(ctx context.Context, a at, res store.StepResult) flow 
 	r.hidden.Kept(a.key, a.input)
 	r.emitFinished(a, final)
 	r.save(a.path, final)
+	if a.step.Kind == plan.KindTool && final.Status == events.StatusDone {
+		r.e.teller().Sent(r.writing(a.path, a.input))
+	}
 	r.emitCost(a, final)
 	return r.settle(ctx, a, final)
 }
@@ -260,49 +296,9 @@ func (r *runner) runFallback(ctx context.Context, a at, res store.StepResult) fl
 	return r.runStep(ctx, next)
 }
 
-// attemptFunc is one try of a step's work; a returned error says whether another try may help.
-type attemptFunc func(ctx context.Context, attempt int) (store.StepResult, error)
-
-func (r *runner) retrying(ctx context.Context, a at, attempt attemptFunc) store.StepResult {
-	tries := stepplan.Tries(a.step)
-	for n := a.firstTry(); ; n++ {
-		res, err := stepplan.TryOnce(ctx, a.step, func(c context.Context) (store.StepResult, error) { return attempt(c, n) })
-		if err == nil {
-			res.Attempt = n
-			return res
-		}
-		if n >= tries || !wire.Retryable(err) {
-			return failureOf(err, n)
-		}
-		if waited := r.backoff(ctx, a.step, n); waited != nil {
-			return interrupted(err, waited, n)
-		}
-	}
-}
-
-func (r *runner) backoff(ctx context.Context, s *plan.Step, done int) error {
-	return stepplan.Backoff(ctx, r.e.options.Clock.Sleep, s, done)
-}
-
-func failureOf(err error, attempt int) store.StepResult {
-	return store.StepResult{
-		Status: events.StatusFailed, Attempt: attempt, Error: err.Error(), Untrusted: grant.StatedUntrusted(err),
-		Unreachable: errors.Is(err, wire.ErrUnreachable), CutOff: errors.Is(err, context.Canceled),
-	}
-}
-
 // waitLength is how long a wait lasts: at most a short while in fakes mode.
 func (r *runner) waitLength(d time.Duration) time.Duration {
 	return stepplan.WaitLength(r.e.options.Mode == ModeFakes, d)
-}
-
-// runSlowTool runs a slow tool as any tool, its call carrying a ticket open until the step's deadline; a body that
-// parked leaves the step waiting on that ticket (D-01M7Q8MN8KGC4SSQXW7TCZ3NQG). A write settles its operation when the
-// job started, so a resumed run never starts it again (D-01M7Q9FB73RMCTPKHSGCHXTHJ1).
-func (r *runner) runSlowTool(ctx context.Context, a at) store.StepResult {
-	now := r.e.options.Clock.Now()
-	ticketed, call := slowtool.WithTicket(ctx, r.e.options.Tickets, r.run.ID, a.path, now, a.step.Deadline.Value)
-	return checkback.Mark(call.Park(r.runTool(ticketed, a)), r.owner(), a.step.CheckBack.Value, now)
 }
 
 func (e *Engine) answering() slowtool.Answering {

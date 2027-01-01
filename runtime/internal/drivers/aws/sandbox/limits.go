@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net"
+	"slices"
 	"strings"
 	"time"
 
@@ -187,4 +189,68 @@ func watchPong(conn *wsclient.Conn, settle time.Duration) (int, error) {
 			return 0, nil
 		}
 	}
+}
+
+// Percentile is the sample at or under which p percent of the samples lie, by nearest rank, so it is always a time that
+// was measured. No sample gives zero.
+func Percentile(samples []time.Duration, p float64) time.Duration {
+	if len(samples) == 0 {
+		return 0
+	}
+	sorted := slices.Sorted(slices.Values(samples))
+	rank := int(math.Ceil(p / 100 * float64(len(sorted))))
+	return sorted[min(max(rank, 1), len(sorted))-1]
+}
+
+// Spread is how samples are written in a log: how many there are, the middle one, the p95 and the largest.
+func Spread(samples []time.Duration) string {
+	return fmt.Sprintf("%d samples, p50 %v, p95 %v, largest %v", len(samples), Percentile(samples, 50),
+		Percentile(samples, 95), Percentile(samples, 100))
+}
+
+// Lateness gives how long after each time a schedule was due its first start came. The schedule is due at first and
+// then every period. A later start before the next due time is a delivery tried again, so it is left out, and a due
+// time with no start gives no sample.
+func Lateness(first time.Time, every time.Duration, starts []time.Time) []time.Duration {
+	late, last := []time.Duration{}, -1
+	for _, start := range slices.SortedFunc(slices.Values(starts), time.Time.Compare) {
+		if start.Before(first) {
+			continue
+		}
+		due := int(start.Sub(first) / every)
+		if due == last {
+			continue
+		}
+		late, last = append(late, start.Sub(first.Add(time.Duration(due)*every))), due
+	}
+	return late
+}
+
+// Largest finds the largest size a service takes, to within step: taken says whether it took one. It gives the largest
+// size taken and the smallest refused, which is zero when every size up to high was taken.
+func Largest(low, high, step int, taken func(size int) (bool, error)) (accepted, refused int, err error) {
+	for _, size := range []int{low, high} {
+		took, err := taken(size)
+		if err != nil {
+			return accepted, refused, err
+		}
+		if !took {
+			refused = size
+			break
+		}
+		accepted = size
+	}
+	for accepted > 0 && refused > 0 && refused-accepted > step {
+		middle := accepted + (refused-accepted)/2
+		took, err := taken(middle)
+		if err != nil {
+			return accepted, refused, err
+		}
+		if took {
+			accepted = middle
+		} else {
+			refused = middle
+		}
+	}
+	return accepted, refused, nil
 }

@@ -39,8 +39,8 @@ endpoint and no other network resource that costs money while idle. A NAT is use
 ### Database pause and wake time
 
 Aurora Serverless v2 pauses itself at zero capacity after the idle time set on the cluster, and resumes on the first
-Data API statement, which `store/dataapi` already waits for and retries. `Wake` invokes the live alias once, so the
-next statement resumes the database; `Sleep` removes every warm copy of the function and never touches the database.
+Data API statement, which `store/dataapi` already waits for and retries. `Wake` invokes the live alias once and
+waits until the guard serves, which reads the store first and so resumes the database; `Sleep` removes every warm copy of the function and never touches the database.
 The real resume time is open item A2 below.
 
 While the database resumes, real AWS answers a statement with status 400, the code in the `x-amzn-ErrorType` header
@@ -95,15 +95,22 @@ same header and caller-address rules, and comes back buffered as a payload 2.0 a
 headers, cookies and body (base64 for a body that is not text), since an HTTP API does not stream. A front door answer
 over Lambda's 6 MB buffered limit is an invocation error (`Baori.SizeLimit`), never a cut-short body, and a guard
 that cannot be reached gives 502 with a fixed body. Only the driver's own warm-up ping (`{"baori":"wake"}`, sent by
-`Driver.Wake`) gets the image's fixed answer. Any other invocation no handler knows, a payload 1.0 event or one that
+`Driver.Wake`, by a deploy and by a rollback) gets the image's fixed answer, and only once the guard serves, which it
+does after it has read the store and armed its schedules. A guard that ended or does not serve within 50 seconds answers
+the ping with `Baori.GuardNotReady`, and a copy whose guard ended stops after the call in hand, so the next call starts a
+new one. A deploy and a rollback send the ping without waiting for it, with the `lambda:InvokeFunction` right the deploy
+already has, so schedules start though nobody calls the agent. A paused run database therefore fails no deploy: AWS sends
+the ping twice more when the guard was not ready, and one AWS does not take is a warning in the deploy's log. Any other invocation no handler knows, a payload 1.0 event or one that
 is not JSON included, is answered on the Runtime API's error path as `Baori.UnknownEvent`, never 200, and its
 top-level keys (never their values) are logged. The proxy drops the caller's AWS signature and hop-by-hop headers; a caller sends its guard key as
 `Baori-Authorization: Bearer <key>`, which the bootstrap hands to the guard as `Authorization`. Through the front door, which carries no IAM signature, the caller's own `Authorization: Bearer <key>` (what every Baori client sends) is passed on too, and `Baori-Authorization` wins when both are sent. It sets
 `Baori-Caller-Address` to the caller's source address, and the guard treats a loopback call carrying it as a remote
 caller, counted under that address (`runtime/internal/proxied`), so no caller of the address gets the powers of a
 caller on the guard's own machine. A request path that does not start with `/` is refused, so no request leaves the
-machine. Any other proxy an operator puts on the guard's loopback must set or remove `Baori-Caller-Address` itself,
+machine. Any other proxy an operator puts on the guard's loopback must set or remove `Baori-Caller-Address` and `Baori-Caller-Host` itself,
 since a client there could otherwise choose the address it is counted under.
+
+**The control event.** One more event is known: `{"baori":"control",...}` (`runtime/internal/controls/gateevent`), which the driver sends to do on the run database what the connector cannot, as it holds no database credential: raise or release an emergency stop, wake the database, or read what waiting runs need. The bootstrap runs `guard controls event` for it, on the store the image declares, and answers what that prints. Only a direct invoke carries it, and AWS allows that to the deploy role and the function's own role. The same bytes in a request, a WebSocket message, a queue record or a schedule are that carrier's content. An event that names an unknown control, or a release that does not say a person signed it, is `Baori.ControlRefused` before the guard runs; one the guard could not do is `Baori.ControlFailed`, with no detail.
 
 A stream that fails after its first byte ends with Lambda's error trailers, a fixed type and sentence only, never the
 guard's own error text. The bootstrap ends a stream cleanly 2 seconds before the invocation's deadline and once it
@@ -153,11 +160,40 @@ five retries. A queue is a later item.
 
 ### Secret store
 
-Secrets Manager holds each environment's secrets under the path `baori/<environment>`. Since the swappable cryptography change it also holds the server's own keys, one secret per key under `baori/keys/<environment>/`: the guard role may create, tag and read them, and has `secretsmanager:ListSecrets` on `*` because AWS cannot limit that action to a name prefix (it returns names and tags, never values). The role cannot put, update or delete a key. Attach creates the memory key
+Secrets Manager holds each environment's secrets under the path `baori/<environment>`. Since the swappable cryptography change it also holds the server's own keys, one secret per key under `baori/keys/<environment id>/`: see [the folder of the server's keys](#the-folder-of-the-servers-keys). Attach creates the memory key
 once, as 32 random bytes in 64 hex digits, with an idempotency token derived from its id, so a retried attach never
 makes a second secret and never replaces the key. A re-attach restores a memory key that is scheduled for deletion. The guard reads secrets through `secrets.Source`
 (`runtime/internal/drivers/aws/secrets`), selected by `runtime/cmd/guard/storewire` on AWS. No value is logged, put in
 an error or returned.
+
+#### The folder of the server's keys
+
+Each new environment keeps the keys its guard makes for itself in a folder of its own, `baori/keys/<environment id>/`. Attach tells the
+function the folder in its setting `BAORI_KEYS_PATH`. The environment's own role may create, tag and read secrets in that
+folder and in no other. It also has `secretsmanager:ListSecrets` on `*`, because AWS cannot limit that action to a name
+prefix: it returns names and tags, never values. The role cannot put, update or delete a key.
+
+- **A deploy never moves keys.** An environment made before this has no `BAORI_KEYS_PATH`, and an attach or a deploy adds
+  none. Its guard reads its keys where they are: right under `baori/keys/`, or under `baori/keys/<name>/` when you had set
+  `BAORI_ENVIRONMENT` by hand. A guard that cannot find its key can read nothing it stored. For the same reason, never
+  change `BAORI_KEYS_PATH` on a function that has served, nor `BAORI_ENVIRONMENT` on one that has no `BAORI_KEYS_PATH`.
+- **A second older environment is refused.** Environments without the setting share `baori/keys/` in one account and
+  region. The first one works; the guard of the next does not start. `baori deploy` then says that the function answered
+  with an error, and the log group `/aws/lambda/<environment id>` holds a line with `start-up refused` and
+  `key s1:env-live in the store is not the key in the environment`. It never served, so it stored nothing: add `BAORI_KEYS_PATH` with the value `baori/keys/<environment id>` to its function, as
+  [live mode](#live-mode) says a variable is added, and deploy a new image.
+- **An older function on the environment's own role.** Before this, that role had no right to any key folder, so its guard
+  is refused by AWS when it opens the key store. It has no keys either: add `BAORI_KEYS_PATH` in the same way. The
+  attach of the next `baori deploy` gives the role its rights; at a location gate, attach the environment again first.
+- **An older function on the shared runtime role** keeps its keys and its rights. That role still reaches all of
+  `baori/keys/`. Removed and attached again it gets a new, empty folder, while its data may be sealed under a key made
+  since its first start. Its guard then does not start, and nothing is lost: the line with `start-up refused` in its log
+  group names each missing key, the folder that lacks it and what to do. Copy the secret of each such key, its binary
+  value and its tags, from `baori/keys/` to that folder with your own AWS rights, under the same last part of the name,
+  then deploy a new image. A new environment holds no data, so it starts with an empty folder. Baori does not copy the
+  keys for you yet (TD-01MB5GRN58GBEB5GATPQ85ZC6K).
+- **A removal deletes no key.** `Remove` and the gate's `running.remove` keep the folder, as they keep the memory key, and
+  no role of Baori's function may delete it. Delete the secrets yourself once the run database is gone for good.
 
 ### Object store lifecycle
 
@@ -182,13 +218,13 @@ are open item A3 below.
 | `AttachEnvironment` | Creates the bucket and lifecycle, the desk table, the memory key, the function, both APIs and the group; see below.                                                                                                                                                                                                                                                                                                                                  |
 | `Deploy`            | Checks the cosign signature with `imagesig` before any call, publishes the image as a version and points the live alias.                                                                                                                                                                                                                                                                                                                             |
 | `ApplyScaling`      | Lanes are reserved concurrency, `Reserved` is provisioned concurrency on the live alias, `MemoryMB` is the memory.                                                                                                                                                                                                                                                                                                                                   |
-| `Wake` / `Sleep`    | Invokes the live alias once / removes every warm copy.                                                                                                                                                                                                                                                                                                                                                                                               |
+| `Wake` / `Sleep`    | Invokes the live alias once and waits for its guard / removes every warm copy.                                                                                                                                                                                                                                                                                                                                                                       |
 | `Schedule`          | Arms the wake in EventBridge Scheduler under its name; `Unschedule` deletes it, one already gone counting as deleted.                                                                                                                                                                                                                                                                                                                                |
 | `Pause` / `Stop`    | `ErrNotSupported`: pausing one agent or run is a B7 control the runtime console applies in the run database.                                                                                                                                                                                                                                                                                                                                         |
-| `EmergencyStop`     | Caps the function at zero lanes and removes warm copies; nothing starts until scaling is applied again.                                                                                                                                                                                                                                                                                                                                              |
+| `EmergencyStop`     | Caps the function at 10 lanes, never above the cap already set, and removes warm copies, so the console, its sign-in and its controls stay reachable. It raises no flag; `RaiseStop` does.                                                                                                                                                                                                                                                           |
 | `Health`            | Reads the function and its alias without invoking anything.                                                                                                                                                                                                                                                                                                                                                                                          |
 | `Metrics`           | Reads the function's memory and lanes cap without invoking anything.                                                                                                                                                                                                                                                                                                                                                                                 |
-| `EstimateCost`      | Works an estimate out from the us-east-1 list prices, whatever the region, and the scaling, always labelled `estimate`, rounded to the cent, with every assumption in its basis; deploy's estimate line names the prices.                                                                                                                                                                                                                            |
+| `EstimateCost`      | Works an estimate out from the us-east-1 list prices, whatever the region, and the scaling, always labelled `estimate`, rounded to the cent, with every assumption in its basis; lanes are a cap and add no cost, which the basis says; deploy's estimate line names the prices.                                                                                                                                                                     |
 | `Inventory`         | Lists every resource tagged `baori:managed` through the tagging API.                                                                                                                                                                                                                                                                                                                                                                                 |
 | `Remove`            | Deletes the group, both APIs and the function, trying each even when one fails; keeps every piece of data.                                                                                                                                                                                                                                                                                                                                           |
 
@@ -198,12 +234,97 @@ Every call retries only throttling and server errors, with capped exponential ba
 created everywhere else. In a test run every client refuses any endpoint that is not localhost or a loopback address,
 so CI never reaches real AWS.
 
+## After an upgrade
+
+Do these once for an install made before this version. Each is needed only where it says.
+
+1. **Every existing install grants its rights again.** Replace the scoped policy and the `baori-boundary` policy with the
+   output of `go run ./cmd/awspolicy`, as [the rights the customer grants](#the-rights-the-customer-grants) says, then
+   deploy or attach the environment again. Until then a deploy names the rights it lacks, a stop from the console is held
+   by its flag alone, and `sleep.set` is refused.
+2. **Every environment is claimed.** Its next deploy is refused as `deploy-environment-unclaimed` until one deploy runs
+   with `--claim-environment`. See [whose environment it is](#whose-environment-it-is).
+3. **A location gate that attached environments gives Egret its access.** A present person sends one signed
+   `egret_access.restore`. Until then the gate refuses every operation of Egret's key, the emergency stop included. A
+   person's own stop works.
+4. **A location gate learns which environments are no production.** One attached by an older gate counts as production,
+   whatever its name. A present person attaches each test environment again with `production: false`. Until then Egret
+   may not remove it, and a key without a present person may ask nothing there. Attach every other environment again
+   too, so its runs are told when a release is pulled.
+5. **A location gate checks images.** Set `BAORI_IMAGE_KEY` on the connector, or every deploy at the gate is refused as
+   `gate-image-key-missing`.
+6. **An older environment whose guard cannot open its key store gets a key folder.** This is one whose function runs as
+   its own role, `<environment id>-role`, or one that does not start because another environment of the same account and
+   region holds the shared folder. After step 1, add `BAORI_KEYS_PATH` with the value `baori/keys/<environment id>` to
+   its function, attach it again when a location gate deploys it, and deploy a new image. Never do this on an environment
+   that has served. See [the folder of the server's keys](#the-folder-of-the-servers-keys).
+
+A deployed image also serves on fakes until you turn [live mode](#live-mode) on.
+
+## Whose environment it is
+
+This holds for every driver. An environment's id is `baori`, the company, the environment name and a digest of the
+location, company and name. A named application joins that digest as its own part, at the same length, so two
+applications of one company share no database, role, queue or secrets path. With no application the id is what it always
+was.
+
+Every environment carries two tags on its own resources: `baori:owner`, the named application or else the project name,
+and `baori:project`, the project that attached it. An attach reads them before its first write:
+
+- An environment of another owner is refused, and so is the project's own under another application.
+- An environment the project already has with no application keeps its id, whatever application is named later.
+- An environment made before these tags names no owner. It is refused as `location-environment-unclaimed` until a
+  person claims it once. An attachment the location gate recorded goes on under the id it kept.
+
+`baori deploy` gives the project's name as the owner: the one in `.baori/pinned/project.json`, or else the name in
+`package.json`. Before the first write, and before an agent image is built or pushed, it checks whose the environment is:
+
+- `--application <name>` (up to 63 lowercase letters, digits and hyphens) gives one application of a company its own
+  environment. Give it on every deploy of that application, and to `baori rollback --target` as well.
+- `deploy-environment-other-owner`: the environment belongs to another project or application. The answer names it.
+- `deploy-environment-unclaimed`: the environment was made before owners. Every environment deployed before this rule
+  answers so on its next deploy. If it is yours, run the same command once with `--claim-environment`; its id, runs and
+  secrets stay.
+
+At the location gate the location is the application, so two locations never share an environment. A gate that attached
+one environment to two locations before this rule keeps a record for each, and a deploy to either is refused as
+`location-environment-shared`, naming both. To end it, attach one of them under another environment name, then delete that
+location's old record on the gate's volume. The record is the file `location-attached/<name>` in the gate's state
+directory, where `<name>` is the SHA-256, in hex, of the location, one zero byte and the environment. The other location
+keeps the environment, its runs and its secrets.
+
+The tags come from the tagging API and from the environment's own role, which that API does not list. They are never
+copied from the location's shared role.
+
+## Live mode
+
+A deployed image serves on fakes until `BAORI_GUARD_MODE=live` is set in its environment: no model and no vendor is
+called, and nothing real is sent or changed. No deploy sets it, and `baori deploy` has no flag for it. The guard's start
+line says which mode it serves in (`mode=fakes` or `mode=live`), so read it in the log before you trust an answer.
+
+Set it on the Lambda function of the environment, among its environment variables. Two things to know first:
+
+- **Add it, do not replace the rest.** `aws lambda update-function-configuration --environment` replaces the whole set.
+  Read the variables the function has and send them all back with this one, or add the one line in the Lambda console.
+- **It works from the next new release on.** The front door calls a published version, and a published version keeps the
+  settings it was published with. Set it, then deploy an image with a new digest: the deploy copies every variable the
+  function holds into the new version. Deploying a digest that is already published gives that version again, with its
+  old settings. A rollback also goes back to the settings of the version it goes to.
+
 ## Deploy, pinned versions and rollback
 
 Each signed image becomes a published Lambda version whose description is its digest; publishing the same digest again
 gives the version it already has. Versions are never deleted, so a version a run pins is always kept and listed in
-`Release.Kept`. Rollback points the live alias at the newest earlier version a run still pins. `Remove` refuses with
-`ErrPinned` while a run pins a version, since the function's versions go with it.
+`Release.Kept`, and a waiting run goes on on it ([below](#a-waiting-run-continues-on-its-own-version)). A rollback goes only to a release you name from the kept record, never to a version because a run waits
+on it. `Remove` refuses with `ErrPinned`, how many runs are not finished and when the oldest started, since the
+function's versions go with it. When nobody can say, it refuses too.
+
+Before it publishes a version, a deploy puts the release digest in the function's settings as `BAORI_RELEASE_DIGEST`.
+Each run then records what it started on: the release digest, the function version and the schema version of the store.
+An update never changes them. A run from before this has none of the three and is counted as unrecorded. The gate, and
+`baori deploy`, ask the environment's own guard which releases runs that are not finished need; `guard pins` prints the
+same on any store. The answer holds release digests, counts and times only, at most 100 releases, never a run. If the
+guard cannot answer, a deploy goes on and names no kept release, since a deploy may be what repairs that guard.
 
 For the project agent image (below), rollback needs no rebuild (change 01M8HT3D7RWRDKE506V8H6E9JV, 28 November 2026,
 ruling OQ-H). Each deploy writes `.baori/releases/aws-<environment>.json` in the project, newest 10 releases, each with
@@ -220,7 +341,7 @@ exact for honest records only). The schema refusal works only once the pin carri
 migration level today, because the Go deploy step's `--print-pin` names none yet, so the refusal does not fire on any
 real record until TD-01M8J666415WVVQWEGWEMKMX3A is closed. `RollbackTo(ctx, env, digest)` points the live alias at the kept Lambda version whose
 description is that digest, changes nothing when the alias is already there, and refuses with the recovery steps when
-that version is not held. With no release kept the answer is `Run baori deploy`. The same file shape is used on the
+that version is not held. `baori deploy` then deploys the kept image again. With no release kept the answer is `Run baori deploy`. The same file shape is used on the
 other targets.
 An older guard still reads runs that carry the new optional `delivery` field.
 
@@ -230,8 +351,25 @@ An older guard still reads runs that carry the new optional `delivery` field.
 one of them fails. It then gives what it stopped and the data it kept, and an error matching `driver.ErrNotStopped`
 that names each piece it could not stop and why. A piece already gone counts as stopped, so running `Remove` again
 finishes what a failure left. It keeps the bucket, the desk table, the memory key and the run database, lists as kept
-only the table and memory key that exist, and refuses with `ErrPinned`, touching nothing, while a run pins a version.
+only the table and memory key that exist, and refuses with `ErrPinned`, touching nothing, while a run is not finished.
 Finding an API by name reads every page of the account's APIs, so an account with many environments loses none.
+
+`baori deploy --target aws --account <id> --region <name> --environment <name> --remove` takes an environment and the
+connector beside it away by the same rules. It finds the environment by its tags and never attaches it first, so a name
+that is not there is `deploy-environment-not-found`. While runs are not finished it is `gate-runs-waiting`, with how many
+and since when. Nothing forces it: let the runs finish, or end each one in the console. A run that starts while the schedules and
+doors are taken away is found before the function goes: the answer is the same, the function stays, and the same command
+finishes the removal later. The project's own record,
+`.baori/releases/aws-<name>.json`, goes too. The record a location gate keeps of an environment it attached is the gate's own and
+stays: ask the gate for `running.remove` as well, which finds nothing left to stop and drops its record.
+
+A location gate removes an environment with `running.remove`. Egret's key may remove any environment but production; a
+present person's key removes production. An environment attached by a gate from before it noted production counts as
+production, whatever its name, until a present person signs one attach that says it is not; an attach another key signs
+never lowers that mark, and is `location-needs-person` when the environment is production. The answer names what stays: the run database, the bucket, the secrets path, the
+queue and its dead-letter queue, the log group, the images, and the desk table and memory key that exist. Removal then
+drops the gate's own record of the environment, so its name can be attached again. The runs in the kept database are then
+read by the environment attached under that name.
 
 `AttachEnvironment` undoes nothing when a step fails: an attach run again on a working environment must never tear it
 down. It gives the environment's reference with the error instead, and `Remove` on that reference stops whatever the
@@ -349,7 +487,13 @@ role's ARN>`, replace the deployer's granted policy with it, wait a few minutes 
 ### Keeping images
 
 Each deploy adds one agent image to the customer's repository, and the customer pays its storage. Baori sets no ECR
-lifecycle rule and asks for no lifecycle right, and offers no setting for it. A rule the customer can set, keeping the
+lifecycle rule and asks for no lifecycle right, and offers no setting for it.
+
+`baori deploy --target aws --images`, with the account, region and environment of the deploy, says for each image the environment ran: needed by the live version, needed by a run that is not finished, needed for a rollback, or safe to delete. The rollback window is the newest 10 published versions and the last 5 releases in `.baori/releases/`. It reads the function, its own guard and that file. It never reads or writes the registry, needs no new right, and deletes nothing: you delete an image yourself. When the guard cannot answer, a run names no release, or that file cannot be read, no image is called safe. An image that was pushed and never deployed is not listed.
+
+**Warning.** The rule below counts images and knows nothing of runs. It can remove an image that a waiting run or a rollback needs, and that run then stays parked with `version-unavailable`. Read `--images` first, and prefer deleting by hand while runs may wait longer than five releases.
+
+A rule the customer can set, keeping the
 last five agent images (all are tagged `agent-...`):
 
 ```json
@@ -406,7 +550,8 @@ Each deploy sets the asynchronous event configuration of the version it publishe
 `PutFunctionEventInvokeConfig?Qualifier=<version>`: `MaximumRetryAttempts` 2, so Lambda retries a crashed branch twice.
 A version published before this change keeps Lambda's default, which is also 2 retries. The deployer needs
 `lambda:PutFunctionEventInvokeConfig` for it. A branch start is claimed once per (run, group, branch) under a lease, so a duplicate delivery changes nothing
-and a retry after a crash resumes from the saved record. At most 16 branches per group get their own invocation; the
+and a retry after a crash resumes from the saved record. While that claim or lease cannot be read the branch runs nowhere:
+the run stays running and looks again later, which can cost one short invocation more. At most 16 branches per group get their own invocation; the
 rest run in the group's invocation. Each branch costs one more Lambda invocation, which is the customer's cost. Only
 read, code, notify, memory, knowledge and nested sequence branches go away; a branch with a gate, write, slow tool, AI
 step, research, approval, wait or waitFor stays in the parent. The guard side is in
@@ -418,6 +563,103 @@ A run that a caller asked to deliver (`Baori-Deliver-To`) posts its outcome at l
 EventBridge Scheduler wake `deliver-<run>-<n>` that deletes itself after firing (ActionAfterCompletion DELETE), so a
 retry ladder leaves no schedule behind. Receivers dedupe on the `Baori-Delivery` header. The first attempt is sent inline at run end when the invocation has at least `split.LowTime` left, with the wake as the fallback, so the wake may send attempt 1 again with the same `Baori-Delivery` id; an owner resend continues the attempt numbers; a secret rotation signs with two secrets in one header while it lasts. See
 [the guard's deliveries](../modules/guard/features/guard-command/technical.md#deliveries).
+
+## Emergency stop
+
+`RaiseStop` works in two halves, and the answer names each one.
+
+1. **The flag.** The driver sends the control event, and the environment's own guard writes the stop in the run database. New runs are refused from that moment, running work stops at its next checkpoint, and runs and tickets that arrive are held.
+2. **The capacity.** The guard sets the function's reserved concurrency to 10, plus 8 for each run still running, and never above the cap that was there before. When no run is running it lowers the cap to 10. That is enough for the console, its sign-in, the controls and the undo. Every door answers from the flag at once and an event stream is not held open.
+
+| What failed               | What holds                                                                                                                                                            | What to do                                                           |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| The flag                  | The capacity is cut to 10 with the gate's own rights. It is **not** a stop: a new run still starts. The cap from before is kept in the description of the live alias. | Press again. The second press finishes the job and records one stop. |
+| The capacity              | The flag holds the stop. The Controls page says the capacity was not lowered.                                                                                         | Press again at the gate, or leave it: every new run is refused.      |
+| Putting the capacity back | The stop stays in force, and the page says so.                                                                                                                        | Press Undo emergency stop again.                                     |
+
+A lowering counts as never made only when AWS refused it. After a broken connection, a server error or a throttled call AWS may have made it, so an undo that cannot put the capacity back then keeps the stop in force.
+
+`ReleaseStop` puts the cap back first and clears the flag after it. A person's key releases a stop at the gate, and the operator releases it in the console with Egret unreachable. Egret's key cannot, and a deploy does not. Held runs are then released or cancelled by hand.
+
+**A stop raised in the console** lowers the capacity only when the cap from before is known, as a guard may set its own cap and not read it. With no cap known the flag alone holds the stop, and the page says the capacity was not lowered. If the gate cut the capacity and its flag failed, release the stop at the gate, as the console does not know that cap.
+
+**Existing installs must re-grant.** The function's role needs `lambda:PutFunctionConcurrency` and `lambda:DeleteFunctionConcurrency` on its own function, and the `baori-boundary` policy must allow both on `baori-*` functions. Replace the boundary with the output of `go run ./cmd/awspolicy --account <id> --boundary`, then attach the environment again. Until then the gate moves the capacity with its own rights, and the console's stop is held by the flag alone.
+
+## Ending Egret's access
+
+`egret_access.end` hands a gate back to the customer. Egret or a strict key of the trust policy may ask it. It covers every environment the gate holds, at each of its locations:
+
+1. Each run database is woken once.
+2. One a person set to stay awake stays awake, at 0.5 units. Every other one pauses after 300 idle seconds, also when Egret had set it to stay awake. The first call after a pause waits 16 to 33 seconds.
+3. Then the gate writes that the access ended. From that moment every operation of Egret's key answers `gate-egret-access-ended`, the emergency stop included, also after a restart.
+
+When one environment fails, Egret's access stays open. Send the request again with the same `idempotency_key` and a new nonce: it goes on after the steps that are done and calls nothing twice. The answer lists each environment of the location asked as `stays_awake` or `pauses_when_idle`, and counts those at other locations.
+
+Then remove Egret's key from `BAORI_EGRET_GATE_KEYS` and start the connector again.
+
+Only a present person can give the access back, with `egret_access.restore`. The gate keeps the state in `gate-access` in the connector's folder. It is written when the first environment is attached. When it is missing or cannot be read, Egret is refused, also for an emergency stop, until a person restores it. So a gate that attached environments before this version needs one `egret_access.restore` before Egret may ask. A person's own keys always work, but in an environment that counts as production only a present person's key does.
+
+## When the gate refuses an operation
+
+A request refused with one of these codes changed nothing.
+
+| Code                                           | What it means                                                                            | What to do                                      |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `gate-operation-not-offered`                   | The operation is not on the gate's list                                                  | Ask only for one the contract lists             |
+| `gate-caller-not-allowed`                      | Egret's key asked for something only a person may ask                                    | Sign it with a person's key of the trust policy |
+| `location-needs-person`                        | Production, or an environment whose mark is not known, needs a present person            | Sign it with a present person's key             |
+| `gate-egret-access-ended`                      | Egret's access ended, or its record is missing or cannot be read                         | A present person sends `egret_access.restore`   |
+| `gate-other-server`, `location-other-location` | The request names another server or location                                             | Send it to the one it names                     |
+| `gate-request-expired`                         | It was signed more than 300 seconds ago                                                  | Sign it again                                   |
+| `gate-request-replayed`                        | Its nonce was used before                                                                | Sign it again with a new nonce                  |
+| `gate-request-old`                             | A newer request already set this, or a release was signed before the stop in force began | Sign it again if you still want it              |
+| `gate-idempotency-mismatch`                    | The idempotency key was used for another wish                                            | Sign it with a new key                          |
+| `gate-runs-waiting`                            | Runs are not finished, so nothing was removed                                            | Let them finish or cancel them                  |
+| `gate-pin-limit`                               | Runs wait on as many older releases as the gate keeps                                    | Keep or cancel one with `pinned_runs.choose`    |
+
+One operation runs at a time in an environment, for at most 60 seconds. An emergency stop goes before every operation that only waits, so it waits for one at most.
+
+## How many older releases may wait
+
+At most 5 releases beside the live one may have runs that are not finished. A deploy that would make a sixth is refused with `gate-pin-limit` before anything changes, and says how many releases, how many runs and since when. The count needs a read of the environment and one question to its guard, so the refusal comes after a cloud read and before the first change. `baori deploy` asks before it pushes the image, makes the location or attaches the environment, and again right before it installs. A rollback and an emergency stop are never held back: also not a rollback to a release whose version AWS no longer holds, which deploys its kept image again, nor the way back a location gate takes after a failed deploy.
+
+A person can answer for one release at a location gate, with a signed `pinned_runs.choose`:
+
+- `keep` lets its runs go on beside one release more. Each keep makes room for one, up to 10 releases. An eleventh is refused whatever is kept.
+- `cancel` ends its waiting, parked, queued and held runs as stopped, with the person's name, and sends nothing. A run that is running goes on. A run with a write whose outcome is unknown stays and is named: settle it in the console first. One request goes through 500 runs or a few more, and says when others are left.
+
+Egret may only read the counts. A deploy that cannot read them goes on, as it may be the repair. Runs that name no release count for none.
+
+## A waiting run continues on its own version
+
+A run that waits, for an approval, an answer, a budget or a time, goes on with the function version it started on, also after a deploy or a rollback moved the live alias. The answer still reaches the live version. That version saves it, checks the controls, and then hands the run over: it takes the run's lease, marks the run running and invokes the run's own version once, asynchronously, with `Qualifier` set to that version and the keyed wake `resume-<run>-<version key>-0` as the body. The older version lets the lease go and drives the run from its record. The live version calls no worker for it and saves no step. The same answer sent again hands over nothing more. A hand-over that Lambda refused for a moment, or a version that never started, is tried again by a later sweep. So is a run whose answer was saved while the run itself could not be read or written: the run waits, no other version goes on with it, and the next sweep hands it over. No new AWS right is needed: it is the self-invoke that parallel branches use.
+
+The limits:
+
+- The hand-over happens only when the run's store schema version is the one the store has now.
+- When it is not, when the version is gone, or when a person pulled the release, the run stays parked with the reason `version-unavailable` and a sentence. No other version takes it over. The console lists it under Needs you. A person can cancel it.
+- Under a control that holds or cancels waiting runs, no version is invoked: the run is held or cancelled as any other.
+- A run with no recorded version goes on on the live one.
+- The older version reads its own settings and its own image, but the same run database, secrets and connections as the live one.
+- A pull reaches the environment's guard through the location gate. If the guard cannot be reached, the pull is kept, the answer is `state-not-writable`, and the same request sent again tells the guard. An environment attached before the gate kept environment names is told only after it is attached again.
+
+On a server, Azure, Google Cloud and DigitalOcean only the plan is pinned.
+
+## How long run folders are kept
+
+A location gate sets one number for an environment with `lifecycle.set`: how many days a run folder is kept after its run is resolved, 14 to 30. The environment's own guard keeps it in its run database. The longer of it and the signed plan's `runFolderDays` counts, and the answer says the days in force. Egret may raise the number; lowering it needs a person's key.
+
+The guard's daily sweep is the only thing that deletes a run folder. No expiry rule is written on the bucket, so a setting deletes nothing by itself. While the sweep cannot read the number it deletes nothing.
+
+On AWS a run folder is on the function's own disk today, not in the bucket, and that disk goes with the copy of the function. So the number changes nothing in the bucket yet.
+
+## Sleep and wake of the run database
+
+A location gate sets how the run database of an environment rests, with `sleep.set`. `pause` sets the least capacity to 0 units with a pause after 300 idle seconds. `stay_awake` sets it to 0.5 units, so the database never pauses and always costs that half unit. Neither moves the largest capacity, and neither keeps a warm copy of the function.
+
+`run_database.wake` and `console.wake` have the environment's own guard read the run database once, which resumes a paused one. The answer comes within 5 seconds and says `waking` or `awake`; it does not wait for the resume. More asks within 60 seconds, or while one is on its way, send nothing. A wake changes no capacity, writes no run and leaves an emergency stop as it is. The connector keeps the last ask in memory, so a connector that restarts sends one more.
+
+**Existing installs must re-grant for `sleep.set`.** The scoped policy holds `rds:ModifyDBCluster` on the clusters named `baori-*` alone. Replace the granted policy with the output of `go run ./cmd/awspolicy`. Until then `sleep.set` is refused and the answer names the right; deploy, wake and the emergency stop go on. The function's own role never holds it.
 
 ## The rights the customer grants
 
@@ -499,7 +741,24 @@ Every `baori-*` role carries the permissions boundary `arn:aws:iam::<account>:po
       "Action": ["secretsmanager:GetSecretValue"],
       "Resource": ["arn:aws:secretsmanager:*:<account>:secret:baori/*"]
     },
-    { "Sid": "DataAPI", "Effect": "Allow", "Action": ["rds-data:*"], "Resource": ["*"] },
+    {
+      "Sid": "KeyStore",
+      "Effect": "Allow",
+      "Action": ["secretsmanager:CreateSecret", "secretsmanager:TagResource"],
+      "Resource": ["arn:aws:secretsmanager:*:<account>:secret:baori/keys/*"]
+    },
+    {
+      "Sid": "KeyStoreList",
+      "Effect": "Allow",
+      "Action": ["secretsmanager:ListSecrets"],
+      "Resource": ["*"]
+    },
+    {
+      "Sid": "DataAPI",
+      "Effect": "Allow",
+      "Action": ["rds-data:*"],
+      "Resource": ["*"]
+    },
     {
       "Sid": "Schedules",
       "Effect": "Allow",
@@ -532,6 +791,37 @@ Every `baori-*` role carries the permissions boundary `arn:aws:iam::<account>:po
       "Resource": ["arn:aws:lambda:*:<account>:function:baori-*"]
     },
     {
+      "Sid": "EmergencyStopCapacity",
+      "Effect": "Allow",
+      "Action": ["lambda:PutFunctionConcurrency", "lambda:DeleteFunctionConcurrency"],
+      "Resource": ["arn:aws:lambda:*:<account>:function:baori-*"]
+    },
+    {
+      "Sid": "RunDatabaseSecrets",
+      "Effect": "Allow",
+      "Action": ["secretsmanager:GetSecretValue"],
+      "Resource": ["arn:aws:secretsmanager:*:<account>:secret:rds!cluster-*"],
+      "Condition": {
+        "StringLike": {
+          "secretsmanager:ResourceTag/aws:rds:primaryDBClusterArn": [
+            "arn:aws:rds:*:<account>:cluster:baori-*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "Queues",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:SendMessage",
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage",
+        "sqs:ChangeMessageVisibility",
+        "sqs:GetQueueAttributes"
+      ],
+      "Resource": ["arn:aws:sqs:*:<account>:baori-*"]
+    },
+    {
       "Sid": "NoIAMOutsideBaoriRoles",
       "Effect": "Deny",
       "Action": ["iam:*"],
@@ -549,10 +839,13 @@ The base image (`BAORI_AWS_BASE_IMAGE`) must be in an ECR repository in the cust
 customer deploys to. Sharing one base image from a Baori-owned account with many customer accounts is not supported yet
 ([TD-01M86KPMBNW6K0SY0ANKCMPVJ5](../instructions/tech-debt/TD-01M86KPMBNW6K0SY0ANKCMPVJ5.md)).
 
-The role the function runs as (`runtimePolicy`) holds what the running function calls: item reads and writes on the
-`baori-*` tables, object reads and writes in the `baori-*` buckets, reading the secrets under `baori/`, the Data API,
+A new function runs as its environment's own role (`environmentPolicy`), whose rights name that environment's resources
+alone, [its key folder](#the-folder-of-the-servers-keys) included. A function from before that role runs as the shared
+runtime role (`runtimePolicy`), which holds what such a function calls: item reads and writes on the
+`baori-*` tables, object reads and writes in the `baori-*` buckets, reading the secrets under `baori/`, creating and
+tagging the keys under `baori/keys/`, listing the names of secrets, the Data API,
 the schedules named `baori-*`, passing the scheduler role, and `logs:CreateLogGroup`, `logs:CreateLogStream` and
-`logs:PutLogEvents` only on the log groups `/aws/lambda/baori-*` and their streams. It holds no ECR right: Lambda pulls
+`logs:PutLogEvents` only on the log groups `/aws/lambda/baori-*` and their streams. Neither role holds an ECR right: Lambda pulls
 the image with the deployer's rights, not the function's.
 
 The sandbox tests need rights beyond `Needed()`: `TestSandboxConcurrency` reads the account's concurrency limit with
@@ -737,6 +1030,27 @@ plan whose run waits (for an approval, say) and a keys file. Set `BAORI_AWS_SAND
 `BAORI_AWS_SANDBOX_STREAM_AGENT` to the waiting agent and, when it needs one, `BAORI_AWS_SANDBOX_STREAM_INPUT` to its
 input as JSON, and run it with `go test -tags awssandbox -timeout 30m -run TestSandboxStreamingCeiling`. Measured on
 AWS: not yet, no sandbox account has run it since the bootstrap could stream.
+
+### Measures over many samples
+
+These measures are in `runtime/internal/drivers/aws/sandbox/measure_test.go`, under the `awssandbox` tag. With no
+sandbox account each one says by its name that it is off and measures nothing; with an account every other setting is
+required. No number from them is known, so none is given here. How they are counted is tested without AWS: a
+percentile is the nearest rank, so it is always a time that was measured, and a schedule's lateness takes the first
+start after each due time, not a delivery tried again.
+
+| Measure                                                                                                                   | Sandbox test                        | State              |
+| ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------ |
+| The largest statement parameter the Data API takes and the largest answer it gives                                        | `TestSandboxDataAPILimits`          | Built, not run yet |
+| How often the store of one run calls the Data API, and in how many billed parts, to be priced with the account's own bill | `TestSandboxDataAPICallsPerRun`     | Built, not run yet |
+| Cold and warm start as p50 and p95 over many samples                                                                      | `TestSandboxColdAndWarmPercentiles` | Built, not run yet |
+| Provisioned copies: how long until they are ready, and calls at once within and past their number                         | `TestSandboxWarmCopiesUnderLoad`    | Built, not run yet |
+| How long after its due time an object goes, which needs a run on each of several days                                     | `TestSandboxObjectExpiry`           | Built, not run yet |
+| How late a repeating schedule starts the function, as p50 and p95                                                         | `TestSandboxCronLateness`           | Built, not run yet |
+
+`.github/workflows/aws-sandbox-nightly.yml` runs them in a step of their own when a person starts it. They need the rights
+the harness-only policy gained for them: reading the starts from the function's logs, reading the state of the
+provisioned copies, and the objects of the lifecycle bucket. The customer's policy did not change.
 
 ### Measuring A4
 

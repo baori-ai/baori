@@ -1,62 +1,17 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { BAND_BUTTONS, buttonsFor } from '../src/band/buttons.js'
-import { readBand, renderBand, type BandInput } from '../src/band/band.js'
+import { readBand, renderBand } from '../src/band/band.js'
 import { keepAwakeLines, KEPT_AWAKE_TEXT, readKeepAwakeLimit } from '../src/band/keep-awake.js'
-import type { KeepAwakeRecord } from '../src/seams/ai-first.js'
+import { bandCommand } from '../src/cli/band/band-command.js'
+import { startDevState } from '../src/state/dev-state.js'
+import { awake, input, now, project, state } from './band/band-support.js'
+import { keep } from './cli-support.js'
 import { NOW, bundlePath, put, session, stageRow } from './__fixtures__/paqad/tree.js'
-
-const now = new Date('2026-11-27T12:00:00Z')
-const hour = 3_600_000
-
-async function project(): Promise<{ root: string; done: () => Promise<void> }> {
-  const root = await mkdtemp(join(tmpdir(), 'baori-band-'))
-  await mkdir(join(root, '.baori', 'paqad'), { recursive: true })
-  await mkdir(join(root, '.baori', 'config'), { recursive: true })
-  return { root, done: () => rm(root, { recursive: true, force: true }) }
-}
-
-const input = (root: string, isAlive = (): boolean => true): BandInput => ({
-  root,
-  now,
-  bootId: 'boot-1',
-  isAlive,
-})
-
-const state = (extra: Record<string, unknown> = {}): string =>
-  JSON.stringify({
-    schema_version: '1.0.0',
-    doc_type: 'baori.state',
-    source: 'baori',
-    as_of: '2026-11-27T11:59:00Z',
-    project: { name: 'shop' },
-    alive: [
-      {
-        process: 'build',
-        pid: 4242,
-        boot_id: 'boot-1',
-        written_at: '2026-11-27T11:59:30Z',
-        expires_at: '2026-11-27T12:05:00Z',
-      },
-    ],
-    chapter: 'build',
-    waiting: [],
-    ...extra,
-  })
-
-const awake = (over: Partial<KeepAwakeRecord>): string =>
-  JSON.stringify({
-    schema_version: 1,
-    held: true,
-    started_at: '2026-11-27T11:00:00Z',
-    limit_ms: 3 * hour,
-    ...over,
-  })
 
 async function draw(root: string, files: Record<string, string>): Promise<string[]> {
   for (const [name, text] of Object.entries(files)) await writeFile(join(root, name), text)
@@ -335,5 +290,16 @@ void test('the old .baori/paqad path is not read', async () => {
     view.some((line) => line.includes('review')),
     false,
   )
+  await done()
+})
+
+// @obligation AC-7
+void test('AC-7: the band says Working while baori dev holds the state dev itself writes', async () => {
+  const { root, done } = await project()
+  const io = keep(root)
+  const stop = await startDevState({ root, say: (line) => assert.fail(line) })
+  assert.equal(await bandCommand(io), 0)
+  assert.ok(io.lines.includes('Working'), io.lines.join('\n'))
+  stop()
   await done()
 })

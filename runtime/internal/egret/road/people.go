@@ -96,7 +96,7 @@ func (h peopleHandler) document(r *http.Request, digest string) (seams.PeopleDoc
 		return seams.PeopleDocument{}, signerCode(err, chain.CodeSignerNotTrusted)
 	}
 	var doc contract.PeopleDocument
-	if !shaped("people-document", "", payload) || !strict(payload, &doc) {
+	if !shaped("people-document", "", payload) || !Strict(payload, &doc) {
 		return seams.PeopleDocument{}, chain.CodeBadBundle
 	}
 	if _, ok := signed.Policy.Environments[doc.Environment]; !ok || string(doc.Project) != string(signed.Policy.Project) {

@@ -2,7 +2,7 @@
 
 The Stripe connector for Baori. It is data and holds no call code: the `baori` block of its `package.json` declares the host, the env key name and each tool; `openapi.json` describes the four operations; `fake.js` answers every tool on fakes. It never reads a key.
 
-For now its tools play on fakes only. Real calls to Stripe come in the next change, made by the guard.
+On fakes its tools play with no key. In live mode the guard makes the real calls, as [Running connectors live](../../docs/instructions/connectors/live.md) says.
 
 - The one host it may reach: `api.stripe.com`.
 - The env key it names: `STRIPE_API_KEY`. The package holds the name and never a value.
@@ -25,10 +25,10 @@ The names above are for a connection called `stripe`. A tool is always granted a
 
 ## Install
 
-The package is private to this repository for now. A project lists it in its dependencies, and installing at the root links it:
+Install it in your project:
 
 ```sh
-npm install
+npm install @baori/connector-stripe
 ```
 
 ## Example

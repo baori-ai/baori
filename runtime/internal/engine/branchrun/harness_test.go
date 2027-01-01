@@ -23,10 +23,11 @@ import (
 
 // The run and the group of every test, and the outcomes a child splits for time and a group pauses with.
 const (
-	runA     = "run-a"
-	both     = "both"
-	outSplit = "split"
-	outAway  = "away"
+	runA      = "run-a"
+	both      = "both"
+	outSplit  = "split"
+	outAway   = "away"
+	outUnread = "unread"
 )
 
 // errFailing is the failure of a store that is down.
@@ -159,6 +160,7 @@ func (g *fakeGroup) Fence() *fence.Fence                           { return g.fe
 func (g *fakeGroup) Ends(o string) bool                            { return o == "fail" || o == "stop" }
 func (g *fakeGroup) SplitForTime(o string) bool                    { return o == outSplit }
 func (g *fakeGroup) Away() string                                  { return outAway }
+func (g *fakeGroup) Unread(context.Context, error) string          { return outUnread }
 func (g *fakeGroup) Joined(_ context.Context, all []string) string { return strings.Join(all, ",") }
 
 func (g *fakeGroup) Child(ctx context.Context, i int) string {

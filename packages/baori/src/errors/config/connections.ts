@@ -55,6 +55,15 @@ export function insecureAddress({ file, connection }: Place, setting: string): B
   )
 }
 
+/** The guard's own words for a hosted model service it does not call, said by the build. */
+export function onThisMachine({ file, connection }: Place, address: string): BuildError {
+  return badSetting(
+    file,
+    connection,
+    `cannot be used: the model service address "${address}" must be https on a host off this machine, with no user or password in it; a model on this machine is the local driver's`,
+  )
+}
+
 export function badSetting(file: string, connection: string, problem: string): BuildError {
   return new BuildError('connection-bad-setting', `Connection ${connection} in ${file} ${problem}.`)
 }

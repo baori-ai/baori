@@ -93,6 +93,31 @@ export const egretChainCases: readonly (readonly [CatalogCode, string, () => Pro
       'a missing presence helper',
       raises(() => chain.signerHelperMissing()),
     ],
+    [
+      'signer-helper-unsafe',
+      'the presence helper: unsafe',
+      raises(() => chain.signerHelperUnsafe()),
+    ],
+    [
+      'signer-helper-variable',
+      'the presence helper: variable',
+      raises(() => chain.signerHelperVariable()),
+    ],
+    [
+      'signer-helper-no-key',
+      'the presence helper: no-key',
+      raises(() => chain.signerHelperNoKey()),
+    ],
+    [
+      'signer-helper-device-failed',
+      'the presence helper: device-failed',
+      raises(() => chain.signerHelperDeviceFailed()),
+    ],
+    [
+      'signer-helper-test-build',
+      'the presence helper: test-build',
+      raises(() => chain.signerHelperTestBuild()),
+    ],
     ['signer-helper-exit', 'a presence helper that exits', raises(() => chain.signerHelperExit(2))],
     [
       'signer-helper-timeout',

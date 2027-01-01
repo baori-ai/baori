@@ -4,6 +4,11 @@
   grid-template-columns: calc(var(--space-8) * 3.5) minmax(0, 1fr);
 }
 
+.console.is-presenting {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
 .console-side {
   background: var(--color-surface-2);
   border-inline-end: var(--border-thin) solid var(--color-line);

@@ -16,6 +16,7 @@ type Body struct {
 	Agent         string          `json:"agent"`
 	Status        string          `json:"status"`
 	Reason        string          `json:"reason,omitempty"`
+	Disclosure    string          `json:"disclosure,omitempty"`
 	EndedAt       time.Time       `json:"endedAt"`
 	Output        json.RawMessage `json:"output,omitempty"`
 	OutputOmitted bool            `json:"outputOmitted,omitempty"`
@@ -32,7 +33,7 @@ func RunPath(runID string) string {
 func BodyOf(run store.Run, ended time.Time) ([]byte, error) {
 	body := Body{
 		Version: BodyVersion, RunID: run.ID, Agent: run.Agent, Status: run.Status, Reason: run.Reason,
-		EndedAt: ended.UTC(),
+		EndedAt: ended.UTC(), Disclosure: run.Disclosure,
 	}
 	if run.Result != nil {
 		output, err := json.Marshal(run.Result)

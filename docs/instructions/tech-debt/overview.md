@@ -1,31 +1,43 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01MB5TZ9VJKRJ33J4QB8PJEZ5H](TD-01MB5TZ9VJKRJ33J4QB8PJEZ5H.md) (debt, low): Each group that ends looks through every saved step of its run
+- [TD-01MB5TZ8JBN4XWFKSA6A5J8Q7B](TD-01MB5TZ8JBN4XWFKSA6A5J8Q7B.md) (bug, low): A person's word saved on a step but not on its write lists that write as open again
+- [TD-01MB5TZ76MCQW9JPN0K2V40R5P](TD-01MB5TZ76MCQW9JPN0K2V40R5P.md) (bug, low): A run whose store never takes the answer of a write runs on, and only the log says so
+- [TD-01MB5PKC9AAT8HH25S2G65NM4A](TD-01MB5PKC9AAT8HH25S2G65NM4A.md) (gap, medium): Stop and Cancel end a run whose write has no known outcome, and nobody is asked about it after
+- [TD-01MB5GRPDQDJ2YMCF4S17XMNDY](TD-01MB5GRPDQDJ2YMCF4S17XMNDY.md) (gap, low): The AWS sandbox sweep leaves the server keys of a finished test environment
+- [TD-01MB5GRN58GBEB5GATPQ85ZC6K](TD-01MB5GRN58GBEB5GATPQ85ZC6K.md) (gap, medium): An older AWS environment keeps its server keys in the folder all older ones share
+- [TD-01MB53RTXKXW99WB28DFJNX8M6](TD-01MB53RTXKXW99WB28DFJNX8M6.md) (bug, medium): A run told of a ticket answer or a timer while its read fails waits on
+- [TD-01MB53RSTPA4713BQEGGMH52AV](TD-01MB53RSTPA4713BQEGGMH52AV.md) (gap, low): A source lost with a half written coverage file is not noticed
+- [TD-01MB53RRQMW27P624HDX475054](TD-01MB53RRQMW27P624HDX475054.md) (bug, low): A release for a gate names the platform of the laptop, not of the image
+- [TD-01MB53RQMJ86E3DRXN2G01FVRX](TD-01MB53RQMJ86E3DRXN2G01FVRX.md) (gap, medium): A run that failed on a model fault still counts as the refusal an eval expects
+- [TD-01MB53RPHKZWFMARP2N4TWZ5AF](TD-01MB53RPHKZWFMARP2N4TWZ5AF.md) (bug, low): A deploy that races a removal at a location gate can leave a function the gate does not know
+- [TD-01MB53RNENBRWZM3CS6CRNQ9YP](TD-01MB53RNENBRWZM3CS6CRNQ9YP.md) (gap, low): A hand-over whose invoke fails can wait for the daily sweep
+- [TD-01MB4WM9XP5SXQ4QQTD5MZA2QZ](TD-01MB4WM9XP5SXQ4QQTD5MZA2QZ.md) (gap, high): No deploy sets live mode, so a deployed runtime image serves on fakes
+- [TD-01MB4TNHX1TE1NYNVZD7TV963C](TD-01MB4TNHX1TE1NYNVZD7TV963C.md) (gap, medium): The runtime image holds a shell
+- [TD-01MB4TNGQH7JYA6AYFK2CW6XRE](TD-01MB4TNGQH7JYA6AYFK2CW6XRE.md) (gap, medium): A person can confirm a wider policy without opening the change
+- [TD-01MB4TNFJGFVV9BS8T2K483M65](TD-01MB4TNFJGFVV9BS8T2K483M65.md) (gap, medium): No git hook stops a real case from being committed with git add -f
+- [TD-01MB4TNECZX1QF0V3TCGMFCA3H](TD-01MB4TNECZX1QF0V3TCGMFCA3H.md) (gap, low): The local paste page has no door: only its test opens it
+- [TD-01MB4TND5DDMC2RESB7JJP7ZAB](TD-01MB4TND5DDMC2RESB7JJP7ZAB.md) (gap, medium): A failed run cannot be resumed from its failed step after a fix
+- [TD-01MB4FYXHV5YDSMS9KTEP4QMYY](TD-01MB4FYXHV5YDSMS9KTEP4QMYY.md) (gap, medium): compliance.markOutput has no effect: generated output carries no mark
+- [TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y](TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y.md) (gap, medium): Off AWS a waiting run goes on on the live code, only its plan is pinned
 - [TD-01MAC3K1AAA39YTJT3Q4S04R8E](TD-01MAC3K1AAA39YTJT3Q4S04R8E.md) (debt, low): The guard calls itself 0.1.0 in every release
 - [TD-01MABTKYH7VMY8Q318494VDS92](TD-01MABTKYH7VMY8Q318494VDS92.md) (debt, medium): The contract-oci job packs the contract again instead of using the released files
 - [TD-01MABTKX1CAWYNVVV0J6JG6VE0](TD-01MABTKX1CAWYNVVV0J6JG6VE0.md) (debt, low): Older checks and release jobs may run longer than 8 minutes
 - [TD-01MABTKVBHFMJ0NACC3S3X81KA](TD-01MABTKVBHFMJ0NACC3S3X81KA.md) (follow-up, low): baori/deploy exports no ready runner of the installed deploy program
-- [TD-01MABTKSX82H2ANCBNBSETE1E2](TD-01MABTKSX82H2ANCBNBSETE1E2.md) (gap, high): The shipped guard and deploy program have no signature of our own and no SBOM, to settle before 1.0.0
-- [TD-01MABTKRCXT3GY1W2TPWYRD5RN](TD-01MABTKRCXT3GY1W2TPWYRD5RN.md) (gap, medium): The Baori and Egret plugins carry no guard, so baori dev from a plugin cannot start
-- [TD-01M9BJ5Q1FYSDAZFCA23N7EWDJ](TD-01M9BJ5Q1FYSDAZFCA23N7EWDJ.md) (gap, medium): Gate deploy route: signed upload does not name its location
+- [TD-01MABTKSX82H2ANCBNBSETE1E2](TD-01MABTKSX82H2ANCBNBSETE1E2.md) (gap, high): The shipped guard and deploy program have no signature of our own, to settle before 1.0.0
 - [TD-01M9A886CV45RW7FADK5J85AAD](TD-01M9A886CV45RW7FADK5J85AAD.md) (debt, medium): Published packages depend on the unpublished contract, view and tokens with a star range, so npm install fails with a 404
 - [TD-01M98FP89J9XQJHK6ENPQG6MF1](TD-01M98FP89J9XQJHK6ENPQG6MF1.md) (gap, low): A set-back licence clock loses the guard's downtime on each restart
 - [TD-01M98FJ88RNW3PXWKW1NHB43MS](TD-01M98FJ88RNW3PXWKW1NHB43MS.md) (gap, low): A licence clock stepped forward on purpose can still walk ahead
 - [TD-01M98BTV6QXW2PQFF9CHB6J62S](TD-01M98BTV6QXW2PQFF9CHB6J62S.md) (gap, medium): Keyless CircleCI/Buildkite pin names a branch the certificate cannot prove
 - [TD-01M97XN2459AMFBEF7GPF6B867](TD-01M97XN2459AMFBEF7GPF6B867.md) (gap, low): A guard that stops right after a run completes can leave it without RUN_FINISHED
-- [TD-01M92QWHAQ5J1FYMTE1KHQWF0W](TD-01M92QWHAQ5J1FYMTE1KHQWF0W.md) (debt, medium): The framework CI job runs 15 minutes, unsharded, since its coverage floor cannot be merged from lcov shards
 - [TD-01M90MQ7Z3V9K2T5W8XYJAKRF0](TD-01M90MQ7Z3V9K2T5W8XYJAKRF0.md) (debt, low): The view ships Plus Jakarta Sans as TrueType, not woff2
-- [TD-01M90E7EV5KGEG5XYGTQYHDEXN](TD-01M90E7EV5KGEG5XYGTQYHDEXN.md) (gap, low): The dev banner's example answer can name an approver the gate refuses
 - [TD-01M902CRCXS6EZ6F58R7Y24ZEN](TD-01M902CRCXS6EZ6F58R7Y24ZEN.md) (gap, low): A trust policy that allows a GitHub ref ending in * cannot release keylessly
-- [TD-01M902CQEQ1CFKNRN97XJ0TVA2](TD-01M902CQEQ1CFKNRN97XJ0TVA2.md) (gap, medium): A write that finished right before its step was saved can be repeated after a crash
 - [TD-01M902CPJFQXVWBA6MFB8C7YZZ](TD-01M902CPJFQXVWBA6MFB8C7YZZ.md) (gap, low): The per-run cancel path is unreachable in the engine
 - [TD-01M902CN12DD2DYKHD0AYCEJY5](TD-01M902CN12DD2DYKHD0AYCEJY5.md) (debt, low): Firefox 159 will not start on the maintainer's Mac (macOS 27), so npm run test:firefox fails locally
-- [TD-01M902CKET1CYYSCGX0TS13MW9](TD-01M902CKET1CYYSCGX0TS13MW9.md) (gap, low): baori dev does not rebuild when baori.config.ts or the config folder changes
 - [TD-01M902CJDTJEPEQWMS1ET48GYJ](TD-01M902CJDTJEPEQWMS1ET48GYJ.md) (gap, low): There is no local TLS front for the connector, so a browser needs a real origin
 - [TD-01M902CHJJJC3BS47MEWW49VRE](TD-01M902CHJJJC3BS47MEWW49VRE.md) (gap, low): Baori has no multi-tenancy: one guard serves one company
 - [TD-01M902CGKFCJ0XMA6NC1S6YDK0](TD-01M902CGKFCJ0XMA6NC1S6YDK0.md) (gap, low): Codex and Gemini have no scrub hook, so a real case stays refused there
 - [TD-01M902CFJF0X9E1HSN5N244ZFG](TD-01M902CFJF0X9E1HSN5N244ZFG.md) (gap, low): Mollie signed next-generation webhooks (X-Mollie-Signature) are not checked
-- [TD-01M902CEFP7EYPKBZF3PRA2FQE](TD-01M902CEFP7EYPKBZF3PRA2FQE.md) (gap, medium): The worker does not reconcile a call whose answer was lost: a rerun may call the connector twice
 - [TD-01M8REH1EYMWT96X8MCR7S3CG4](TD-01M8REH1EYMWT96X8MCR7S3CG4.md) (debt, low): The bundled Paqad installs its optional engines on demand from version ranges, not exact versions
-- [TD-01M8M1X5ZA5GCV9B4FB7N3348Y](TD-01M8M1X5ZA5GCV9B4FB7N3348Y.md) (bug, medium): The compose proof of calls between agents hangs on main: the caller key is read as not P-256
 - [TD-01M8KYYKNMRAZQBC5J16597C2X](TD-01M8KYYKNMRAZQBC5J16597C2X.md) (bug, low): run.parked is emitted before the parked status is saved, so an immediate parked listing can miss the run
 - [TD-01M8KYM9CZNSBP5R9NCWZ9PBK5](TD-01M8KYM9CZNSBP5R9NCWZ9PBK5.md) (gap, low): On fakes a withdraw of every sign-in still deletes the rows, so those people run as never signed in
 - [TD-01M8KYHN90EVJWVFYKJVFNC2AT](TD-01M8KYHN90EVJWVFYKJVFNC2AT.md) (gap, low): A sign-in refused at a write step still records write.sent
@@ -42,7 +54,6 @@
 - [TD-01M8HYA7ZZM43N1T6FPHE6HXQ5](TD-01M8HYA7ZZM43N1T6FPHE6HXQ5.md) (follow-up, medium): The Google Cloud driver has not been run on a live project
 - [TD-01M8HYA779X1T32KWJR856T5TZ](TD-01M8HYA779X1T32KWJR856T5TZ.md) (follow-up, medium): The Azure driver has not been run on a live subscription
 - [TD-01M8HYA6A990A9D7KFYTKCA1CP](TD-01M8HYA6A990A9D7KFYTKCA1CP.md) (follow-up, medium): Azure and Google Cloud sign in with a secret; keyless federation is not built
-- [TD-01M8E6ZJKRWTQ2Y87CQ2532GWB](TD-01M8E6ZJKRWTQ2Y87CQ2532GWB.md) (gap, medium): The owner has not yet filled the runtime pin and the Baori release key files
 - [TD-01M8CXNAPWCD855WQ4AC9QJ3N4](TD-01M8CXNAPWCD855WQ4AC9QJ3N4.md) (debt, low): Tests leave tmp-egret-* folders under packages/baori/test/__fixtures__, which feed false duplication rows
 - [TD-01M89KN1B5E2PFQKC2114GM69W](TD-01M89KN1B5E2PFQKC2114GM69W.md) (bug, low): A deployed guard tells public visitors to run npm run build
 - [TD-01M89KN0D8HCX792GX3HDX5YEK](TD-01M89KN0D8HCX792GX3HDX5YEK.md) (gap, low): The sandbox sweep skips the tables the front desk suite makes for itself
@@ -156,13 +167,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 153 open, 163 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 164 open, 173 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
-| high     | 1    |
-| medium   | 24   |
-| low      | 128  |
+| high     | 2    |
+| medium   | 27   |
+| low      | 135  |
 
 ## Re-rated as features
 

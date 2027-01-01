@@ -14,9 +14,12 @@ import { hostNotices } from '../../connectors/openapi/hosts.js'
 import { noAgents } from '../../errors/cli.js'
 import { loadProject, type Project } from '../../project/load-project.js'
 import { modelDrivers } from '../../models/registry.js'
+import { gitAt } from '../../release/source/git.js'
+import { refuseTrackedCases } from '../../release/source/source-archive.js'
 import { checkStorageDrivers, storageDrivers } from '../../store/storage-drivers.js'
 import { checkMeaning } from '../../store/knowledge-meaning.js'
 import { compileModels } from '../../models/compile-models.js'
+import { checkSkills } from '../../models/skill/skill-text.js'
 import { writeConfigFiles, writeModelsFile, writeToolsFile } from './config-files.js'
 import { projectTools, type BuildSeams } from './connectors.js'
 import { checkEnvIgnored, ensureIgnored } from './gitignore.js'
@@ -65,17 +68,19 @@ function modelsOf(
   config: ConfigCompiled,
   plans: readonly { agent: string; plan: Plan }[],
 ): Models | undefined {
-  if (config.models === undefined) return undefined
   const { root } = project
+  const agents = plans.map((one) => ({
+    ...one,
+    folder: resolve(dirname(resolve(root, project.manifestFile(one.agent))), '..', '..'),
+  }))
+  agents.forEach(checkSkills)
+  if (config.models === undefined) return undefined
   checkMeaning(plans, storageDrivers(root))
   return compileModels({
     specs: config.models,
     drivers: modelDrivers(root),
     connections: config.connections,
-    agents: plans.map((one) => ({
-      ...one,
-      folder: resolve(dirname(resolve(root, project.manifestFile(one.agent))), '..', '..'),
-    })),
+    agents,
   })
 }
 
@@ -87,9 +92,10 @@ export interface BuildOptions extends BuildSeams {
   readonly target?: string
 }
 
-/** Reads config/ and app/, and checks the pinned tool lists before any agent is compiled. */
+/** Refuses a project whose git tracks a real case, reads config/ and app/, and checks the pinned tool lists before any agent is compiled. */
 async function openProject(root: string, seams: BuildSeams) {
   checkEnvIgnored(root)
+  refuseTrackedCases(gitAt(root))
   const config = await runConfig(root)
   checkStorageDrivers(storageDrivers(root), config.compiledStore)
   for (const line of hostNotices(root, config.connections)) (seams.warn ?? quiet)(line)

@@ -1,0 +1,67 @@
+{
+  "id": "D-01MB39QWZK46KY2MSS6CSGD69Y",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on Q05 environment id",
+  "context": "Chief architect: Ruling in own words: the application joins the digest as its own separated part only when it is named, so every present id stays. The gate names it from the location. The deploy command takes an optional --application. Every environment also carries an owner tag, the named application or else the project name, so a forgotten flag is refused and never shares data. Nothing attached ever moves. Scalability: many applications per account. Maintenance: one digest function for all drivers. Cost: no data move. Ease: one flag, only for a second application. Security: no shared database, role, key or secret path.\n\nTarget: Q05 environment id\n- security-auditor: Ruling: a new environment id is built from the location, or the application where there is no location, plus the environment name and a short digest of those parts and the company. The digest is taken over separated parts, so a-b with c never equals a with b-c, and it survives name shortening. An attached environment keeps its stored id and never moves by itself. No deploy flag; the project decides. Scalability: many applications share one account. Maintenance: the attachment record is the one source. Cost: no data move. Ease of use: nothing new to type. Security: no shared database, role, secret path or memory key.\n- devops-engineer: Ruling: the location name joins the digest only when given, at the same id length. The gate always gives it for a new attachment; baori deploy gets an optional --location, and without it the id stays as today. An existing attachment keeps the EnvironmentID in its record and is never moved. Scalability: any number of applications in one account. Maintenance: one digest function for all drivers. Cost: no moved resources for existing customers. Ease: nothing to do for old installs. Security: applications stop sharing data and secrets.\n\n[expert-conflict-fork:dcee974a8f7c4bcb]",
+  "options": [
+    {
+      "option_key": "ruling-a-new-environment-id-is-built-fro",
+      "label": "Ruling: a new environment id is built from the location, or the application where there is no location, plus the environment name and a short digest of those parts and the company. The digest is taken over separated parts, so a-b with c never equals a with b-c, and it survives name shortening. An attached environment keeps its stored id and never moves by itself. No deploy flag; the project decides. Scalability: many applications share one account. Maintenance: the attachment record is the one source. Cost: no data move. Ease of use: nothing new to type. Security: no shared database, role, secret path or memory key. — security-auditor",
+      "one_line_preview": "Ruling: a new environment id is built from the location, or the application where there is no location, plus the environment name and a short digest of those parts and the company. The digest is taken over separated parts, so a-b with c never equals a with b-c, and it survives name shortening. An attached environment keeps its stored id and never moves by itself. No deploy flag; the project decides. Scalability: many applications share one account. Maintenance: the attachment record is the one source. Cost: no data move. Ease of use: nothing new to type. Security: no shared database, role, secret path or memory key. — security-auditor",
+      "trade_off": "Easy maintenance: the attachment record is the one source Security: separated parts and no sharing Cost effectiveness: no data move, but new ids for the same project may orphan an unrecorded environment Usability: nothing to type",
+      "quality_notes": {
+        "easy_maintenance": "the attachment record is the one source",
+        "security": "separated parts and no sharing",
+        "cost_effectiveness": "no data move, but new ids for the same project may orphan an unrecorded environment",
+        "usability": "nothing to type"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "ruling-the-location-name-joins-the-diges",
+      "label": "Ruling: the location name joins the digest only when given, at the same id length. The gate always gives it for a new attachment; baori deploy gets an optional --location, and without it the id stays as today. An existing attachment keeps the EnvironmentID in its record and is never moved. Scalability: any number of applications in one account. Maintenance: one digest function for all drivers. Cost: no moved resources for existing customers. Ease: nothing to do for old installs. Security: applications stop sharing data and secrets. — devops-engineer",
+      "one_line_preview": "Ruling: the location name joins the digest only when given, at the same id length. The gate always gives it for a new attachment; baori deploy gets an optional --location, and without it the id stays as today. An existing attachment keeps the EnvironmentID in its record and is never moved. Scalability: any number of applications in one account. Maintenance: one digest function for all drivers. Cost: no moved resources for existing customers. Ease: nothing to do for old installs. Security: applications stop sharing data and secrets. — devops-engineer",
+      "trade_off": "Easy maintenance: one digest function Security: applications stop sharing data and secrets Cost effectiveness: existing customers move nothing Usability: one optional flag, only for a second application",
+      "quality_notes": {
+        "easy_maintenance": "one digest function",
+        "security": "applications stop sharing data and secrets",
+        "cost_effectiveness": "existing customers move nothing",
+        "usability": "one optional flag, only for a second application"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "the application joins the digest as its own separated part only when it is named, so every present id stays. The gate names it from the location. The deploy command takes an optional --application. Every environment also carries an owner tag, the named application or else the project name, so a forgotten flag is refused and never shares data. Nothing attached ever moves. Scalability: many applications per account. Maintenance: one digest function for all drivers. Cost: no data move. Ease: one flag, only for a second application. Security: no shared database, role, key or secret path.",
+      "one_line_preview": "the application joins the digest as its own separated part only when it is named, so every present id stays. The gate names it from the location. The deploy command takes an optional --application. Every environment also carries an owner tag, the named application or else the project name, so a forgotten flag is refused and never shares data. Nothing attached ever moves. Scalability: many applications per account. Maintenance: one digest function for all drivers. Cost: no data move. Ease: one flag, only for a second application. Security: no shared database, role, key or secret path.",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "ruling-the-location-name-joins-the-diges",
+  "created_at": "2026-12-30T11:00:39.027Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01MB37BD0HW1KNX762YG2NNEKX",
+  "chosen": "other",
+  "rationale": "Ruled by the paqad chief architect under the owner's delegation of 30 December 2026: decide in own words, with a reason per criterion.",
+  "resolved_at": "2026-12-30T11:02:15.410Z",
+  "decision_id": "D-01MB39QWZK46KY2MSS6CSGD69Y",
+  "fingerprint": "sha256:85853638e4a5f492b1de94c1793e02eecafa14f5349594687e7b75c1825eebfc",
+  "question": "Experts disagree on Q05 environment id",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01MB37BD0HW1KNX762YG2NNEKX",
+  "ttl_until": "2027-01-29T11:00:39.027Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-30T11:02:15.410Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Ruled by the paqad chief architect under the owner's delegation of 30 December 2026: decide in own words, with a reason per criterion."
+  }
+}

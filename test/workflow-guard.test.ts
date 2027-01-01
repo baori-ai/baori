@@ -183,7 +183,7 @@ void test('AC-63: the release gate runs as parallel slices of about ten minutes,
   assert.equal(shards('framework')?.length, 4)
   assert.equal(shards('tooling')?.length, 8)
   assert.equal(shards('go')?.length, 2)
-  assert.equal(jobOf(workflow(CI), 'tooling').strategy?.matrix?.shard?.length, 8)
+  assert.equal(jobOf(workflow(CI), 'tooling').strategy?.matrix?.shard?.length, 10)
 })
 
 // @obligation AC-57
@@ -273,7 +273,7 @@ void test('AC-14: the release notes come from a workflow of their own, after npm
   const job = jobOf(notes, 'notes')
   assert.equal(
     job.if,
-    `${MAIN_REPOSITORY} && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')`,
+    `${MAIN_REPOSITORY} && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository))`,
   )
   assert.deepEqual(
     job.permissions,

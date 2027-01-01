@@ -122,6 +122,27 @@ func TestAC31AFailedOrParkedRunKeepsItsFilesUntilResolvedPlusThePeriod(t *testin
 	}
 }
 
+func TestASweepThatCannotReadTheLeastDaysRemovesNothing(t *testing.T) {
+	b := &book{runs: map[string]store.Run{}, lastAt: map[string]time.Time{}}
+	b.set(runDone, store.RunCompleted, startOf())
+	least, broken := 30, error(nil)
+	sweep := Sweep{
+		Folder: withFiles(t, runDone), Runs: b, Now: func() time.Time { return startOf().Add(20 * day) },
+		Least: func(context.Context) (int, error) { return least, broken },
+	}
+	if got, err := sweep.Run(context.Background()); err != nil || len(got) != 0 {
+		t.Errorf("30 days at the least removed %v after 20, %v", got, err)
+	}
+	least, broken = 0, errors.New("the run database is down")
+	if got, err := sweep.Run(context.Background()); !errors.Is(err, broken) || len(got) != 0 {
+		t.Errorf("a number that cannot be read removed %v, %v", got, err)
+	}
+	broken = nil
+	if got, err := sweep.Run(context.Background()); err != nil || len(got) != 1 {
+		t.Errorf("no least days removed %v, %v", got, err)
+	}
+}
+
 func TestAC10ThePlanSetsThePeriodAndTheSweepNamesWhatItCannotRead(t *testing.T) {
 	if DaysOf(json.RawMessage(`{"runFolderDays":3}`)) != 3 || DaysOf(nil) != DefaultDays {
 		t.Error("the plan's runFolderDays is not the period")

@@ -12,6 +12,9 @@ export const planCodes = [
 
 /** The catalog entries of baori worker. */
 export const workerCodes = [
+  'fake-nameless-class',
+  'fake-function-from-test',
+  'fake-after-worker-start',
   'worker-port-taken',
   'worker-host-not-local',
   'worker-plan-mismatch',

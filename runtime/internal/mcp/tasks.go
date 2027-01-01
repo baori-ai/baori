@@ -21,7 +21,7 @@ const (
 	TaskFailed    = "failed"
 	TaskCancelled = "cancelled"
 	pollInterval  = 2000
-	taskTTL       = 3600000
+	taskTTL       = time.Hour
 	relatedTask   = "io.modelcontextprotocol/related-task"
 	codeInternal  = -32603
 	codeNoTask    = -32602
@@ -36,14 +36,22 @@ func Probing(ctx context.Context) bool {
 	return marked
 }
 
-// Task is a task as tasks/get and a task-augmented tools/call give it. The task id is the run id.
+// The fields of a probed answer that hold the run's own times, as RFC 3339 text.
+const (
+	KeyCreatedAt     = "createdAt"
+	KeyLastUpdatedAt = "lastUpdatedAt"
+)
+
+// Task is a task as tasks/get and a task-augmented tools/call give it. The task id is the run id, and
+// its times are the run's. A task lives taskTTL from its creation, whatever ttl the caller asked for, as MCP allows a
+// receiver; the run goes on past it and stays readable on the run API.
 type Task struct {
 	TaskID        string `json:"taskId"`
 	Status        string `json:"status"`
 	StatusMessage string `json:"statusMessage,omitempty"`
 	CreatedAt     string `json:"createdAt"`
 	LastUpdatedAt string `json:"lastUpdatedAt"`
-	TTL           int    `json:"ttl"`
+	TTL           int64  `json:"ttl"`
 	PollInterval  int    `json:"pollInterval"`
 }
 
@@ -82,12 +90,26 @@ func taskStatus(status string) string {
 	return TaskWorking
 }
 
-func newTask(runID, status string) Task {
-	now := time.Now().UTC().Format(time.RFC3339)
-	return Task{
-		TaskID: runID, Status: taskStatus(status), StatusMessage: status, CreatedAt: now, LastUpdatedAt: now,
-		TTL: taskTTL, PollInterval: pollInterval,
+func newTask(runID string, answer map[string]any) Task {
+	text := func(key string) string {
+		found, _ := answer[key].(string)
+		return found
 	}
+	return Task{
+		TaskID: runID, Status: taskStatus(text("status")), StatusMessage: text("status"),
+		CreatedAt: text(KeyCreatedAt), LastUpdatedAt: text(KeyLastUpdatedAt),
+		TTL: taskTTL.Milliseconds(), PollInterval: pollInterval,
+	}
+}
+
+// outlived says a task's ttl has passed, counted from when its run was created.
+func outlived(answer map[string]any, now func() time.Time) bool {
+	text, _ := answer[KeyCreatedAt].(string)
+	created, err := time.Parse(time.RFC3339Nano, text)
+	if now == nil {
+		now = time.Now
+	}
+	return err != nil || !now().Before(created.Add(taskTTL))
 }
 
 type taskParams struct {
@@ -95,14 +117,15 @@ type taskParams struct {
 }
 
 // standing reads a run as it stands through Finish, its status card first; it says false when the caller may not
-// read the run or there is none.
+// read the run, there is none, or the task has outlived its ttl.
 func standing(r *http.Request, c call, runID string) (map[string]any, bool) {
 	if c.backend.Finish == nil || runID == "" {
 		return nil, false
 	}
 	probed := r.Clone(context.WithValue(r.Context(), probe{}, true))
 	probed.Header.Del("Prefer")
-	return answerOf(c.backend.Finish(probed, runID), runID)
+	answer, ok := answerOf(c.backend.Finish(probed, runID), runID)
+	return answer, ok && !outlived(answer, c.backend.Now)
 }
 
 func answerOf(value any, runID string) (map[string]any, bool) {
@@ -122,8 +145,7 @@ func getTask(w http.ResponseWriter, r *http.Request, c call) {
 		fail(w, c.req.ID, codeNoTask, "this caller has no task "+params.TaskID)
 		return
 	}
-	status, _ := answer["status"].(string)
-	write(w, c.req.ID, newTask(params.TaskID, status), nil)
+	write(w, c.req.ID, newTask(params.TaskID, answer), nil)
 }
 
 // taskResult waits for the task's run within the guard's wait cap and gives its tool result; a run still going at

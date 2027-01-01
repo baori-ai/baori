@@ -4,10 +4,10 @@ The Zendesk connector for Baori. It is data: the baori block of package.json dec
 
 ## Install
 
-It is a workspace of this repository and private for now. A project lists it in its `dependencies`, and installing at the root links it:
+Install it in your project:
 
 ```sh
-npm install
+npm install @baori/connector-zendesk
 ```
 
 Then name a connection of driver `zendesk`:
@@ -38,6 +38,8 @@ export const connections = defineConnections({
 | `update-status`        | write  | `tickets:write` | Sets a ticket's status to one of the states the connection allows.                                 |
 
 `search-tickets` needs the broad `read` scope, because Zendesk names no resource scope for its search address. That scope also lets the token read users, organizations and settings. The guard sends only the search address, and the query always starts with `type:ticket`: no input takes a colon, a quote, an angle bracket or a leading minus, so no filter can widen it.
+
+The first public reply to a customer starts with "This is an AI agent, not a person." An internal note never does, and does not count as having told them.
 
 Both writes say Zendesk takes no idempotency key, so a write whose answer is lost is never sent again on its own.
 

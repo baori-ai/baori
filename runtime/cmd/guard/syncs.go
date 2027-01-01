@@ -7,6 +7,9 @@ import (
 	"os"
 
 	"github.com/baori-ai/baori/runtime/cmd/guard/framewire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/keyedwire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/pinwire"
+	"github.com/baori-ai/baori/runtime/cmd/guard/storewire"
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/callers/console"
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -178,6 +181,29 @@ func withRuns(service *syncs.Service, runs store.Store, book checkpoints.Book, e
 	return service
 }
 
+// handing has the engine give each run that started on another version of the function to that version, after the
+// knowledge syncs took theirs. Off Lambda no version is named, so every run goes on here.
+func handing(s serving, e *engine.Engine, service *syncs.Service) *syncs.Service {
+	if versions := versionsOf(s, e); versions.Own.FunctionVersion != "" {
+		if service != nil {
+			versions.Next = service.Owns
+		}
+		e.HandOff(versions.Owns)
+		e.KeepTo(versions.Elsewhere)
+	}
+	return service
+}
+
+func versionsOf(s serving, e *engine.Engine) keyedwire.Versions {
+	if s.kept == nil {
+		return keyedwire.Versions{}
+	}
+	return keyedwire.Versions{
+		Own: storewire.OriginOf(envOf(s), s.kept.schema), Engine: e, Runs: storeOf(s), Clock: s.clock, Logger: s.logger,
+		Invoke: keyedwire.VersionInvoker(envOf(s), keyRegion, s.clock), Pulled: pinwire.Pulled(s.kept.Store),
+	}
+}
+
 func doorOf(s serving, held store.Store, fetch door.Fetcher) *door.Door {
 	live, public, limiter := s.options.Mode == engine.ModeLive, consoleOf(s.options), door.NewStoredLimiter(held)
 	return &door.Door{Keys: keys.NewStore(s.options.Keys), Limiter: limiter, Live: live, Public: public, Fetch: fetch}
@@ -239,7 +265,7 @@ func connectorOf(
 	if s.options.Mode != engine.ModeLive {
 		return nil
 	}
-	source := connector.Source{Table: table, Env: s.env, Logger: s.logger}
+	source := connector.Source{Table: table, Env: s.env, Logger: s.logger, Fence: s.fence}
 	if held := signInsOf(s, table); held != nil {
 		source.Tokens = held
 	}

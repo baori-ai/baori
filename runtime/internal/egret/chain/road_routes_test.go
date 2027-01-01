@@ -123,7 +123,7 @@ func TestAC32TheGateCodesAnswerTheirStatusWithTheirOwnSentence(t *testing.T) {
 			failIf(t, route.Refuse(code).Status != http.StatusForbidden, "%s: got %s off 403", route.Pattern, code)
 		}
 	}
-	for _, code := range []string{CodeLocationNotAttached, CodeActionOffList, CodeRetryNextSync} {
+	for _, code := range []string{CodeLocationNotAttached, CodeActionOffList, CodeRetryNextSync, CodeLocationShared} {
 		got := LocationDeployRoute().Refuse(code).Status
 		failIf(t, got != http.StatusConflict, "got %s answered %d, want 409", code, got)
 	}

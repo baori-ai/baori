@@ -13,12 +13,13 @@
 //	mux.Handle(chain.LocationPattern, location.NewCreateHandler(o))
 //	mux.Handle(chain.LocationEnvironmentPattern, location.NewAttachHandler(o))
 //	mux.Handle(chain.LocationDeployPattern, location.NewDeployHandler(location.DeployOptions{Options: o, ...}))
+//	mux.Handle(chain.LocationOperationsPattern, location.NewOperationsHandler(operations))
 //
-// with o.Signers = policyapi.Signers(policies), o.Driver the deploy target's driver, o.Nonces =
-// &location.NonceFiles{Dir: <connector folder>}, o.Audit a location.AuditLog on the audit file, o.Company the
-// company the deploy target names, o.Now the server clock and, when the driver has one, o.Names its namer. Each
-// handler is already behind the route's per-caller limiter and 64 KiB body limit; road.WithOnRefuse and
-// chain.NamingPolicy may wrap it.
+// with operations a location.OperationsOptions over o, o.Signers = policyapi.Signers(policies), o.Driver the deploy
+// target's driver, o.Nonces = &location.NonceFiles{Dir: <connector folder>}, o.Audit a location.AuditLog on the audit
+// file, o.Company the company the deploy target names, o.Now the server clock and, when the driver has one, o.Names
+// its namer. Each handler is already behind the route's per-caller limiter and 64 KiB body limit; road.WithOnRefuse
+// and chain.NamingPolicy may wrap it.
 package location
 
 import (
@@ -107,6 +108,8 @@ type call struct {
 	environment  string
 	environments []string
 	signed       signed
+	// production is the mark an attach keeps of the environment, nil when nobody knows.
+	production *bool
 }
 
 // ServeHTTP checks, in this order: the path, the media type (wrong-media-type), the signed bundle (bad-bundle,
@@ -181,7 +184,29 @@ func (h handler) matches(c *call) string {
 	if !inWindow(doc, h.o.Now()) {
 		return chain.CodeLocationRequestExpired
 	}
-	return allowed(c.signed.by, covered)
+	if code := allowed(c.signed.by, covered); code != "" || !h.attach || h.o.Attached == nil {
+		return code
+	}
+	return h.marked(c, covered[0])
+}
+
+// marked works out what the gate keeps of whether the environment is production. A request raises that mark; only one
+// signed by a present person lowers it, and an attach that would lower it is refused before the cloud is asked
+// anything. A mark nobody made stays unknown until such a person makes it.
+func (h handler) marked(c *call, asked contract.LocationRequestLocationEnvironmentDef) string {
+	was, held, err := h.o.Attached.Of(c.location, asked.Name)
+	if err != nil {
+		return chain.CodeStateNotWritable
+	}
+	production := isProduction(asked)
+	c.production = &production
+	if !held || production || signedWith(c.signed.by, true) {
+		return ""
+	}
+	if c.production = was.Production; was.Production != nil && *was.Production {
+		return chain.CodeLocationNeedsPerson
+	}
+	return ""
 }
 
 // take marks the request used for this call: location-request-replayed when it was used already.
@@ -208,22 +233,41 @@ func (h handler) run(ctx context.Context, c call) ([]Resource, string) {
 	if err != nil {
 		return nil, driverCode(err)
 	}
-	ref, err := driver.CreateLocation(ctx, drivers.Location{
+	place := drivers.Location{
 		Account: doc.Account, Region: doc.Region, Tags: map[string]string{TagLocation: doc.Location},
-	})
-	if err != nil || !h.attach {
-		return nil, codeOf(err)
 	}
-	environment, _ := named(doc, c.environment)
-	attached, err := driver.AttachEnvironment(ctx, ref, drivers.Environment{
-		Name: environment.Name, Company: h.o.Company, Tags: environmentTags(environment),
-	})
+	if h.attach {
+		return h.attachTo(ctx, driver, place, c)
+	}
+	_, err = driver.CreateLocation(ctx, place)
+	return nil, codeOf(err)
+}
+
+// attachTo attaches the call's environment, once the driver says it is this location's own, and keeps the attachment.
+func (h handler) attachTo(ctx context.Context, driver drivers.Driver, place drivers.Location, c call) (
+	[]Resource, string,
+) {
+	doc := c.signed.doc
+	asked, _ := named(doc, c.environment)
+	environment, err := h.environmentOf(doc, asked)
+	if err != nil {
+		return nil, chain.CodeStateNotWritable
+	}
+	if code := ownerCode(ctx, driver, place, environment); code != "" {
+		return nil, code
+	}
+	ref, err := driver.CreateLocation(ctx, place)
 	if err != nil {
 		return nil, chain.CodeLocationDriverFailed
+	}
+	attached, err := driver.AttachEnvironment(ctx, ref, environment)
+	if err != nil {
+		return nil, attachCode(err)
 	}
 	if h.o.Attached != nil && h.o.Attached.Mark(doc.Location, environment.Name,
 		Attachment{
 			Account: doc.Account, Region: doc.Region, LocationID: attached.Location.ID, EnvironmentID: attached.ID,
+			Production: c.production,
 		}) != nil {
 		return nil, chain.CodeStateNotWritable
 	}

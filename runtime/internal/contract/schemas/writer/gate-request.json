@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://baori.ai/schema/gate-request/v1.json",
+  "x-baori-contract-version": "1.0.0",
+  "title": "Baori gate request",
+  "description": "One operation asked of a location gate for the parts of the customer's cloud Baori runs. It is signed by Egret's gate key or a person's key of the current trust policy and sent as a Sigstore bundle v0.3 whose DSSE envelope has payload type application/vnd.baori.gate-request.v1+json, to POST /_baori/v1/locations/{location}/operations. It names an operation of the closed list, places and choices, and never carries an account, an ARN, an address, a capacity, a command or key material. It works once and expires at most 300 seconds after issued_at, which the reader checks beside this schema; a retry is signed afresh with a new nonce and the same idempotency_key.",
+  "type": "object",
+  "required": [
+    "operation",
+    "server",
+    "location",
+    "idempotency_key",
+    "nonce",
+    "issued_at",
+    "expires_at",
+    "contract_version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "operation": {
+      "type": "string",
+      "enum": [
+        "sleep.set",
+        "run_database.wake",
+        "console.wake",
+        "lifecycle.set",
+        "running.remove",
+        "emergency_stop.raise",
+        "pinned_runs.read",
+        "egret_access.end",
+        "emergency_stop.release",
+        "pinned_runs.choose",
+        "egret_access.restore"
+      ],
+      "x-open": false,
+      "description": "What to do. Egret's key may ask all but the last three, which only a person's key may: emergency_stop.release, pinned_runs.choose and egret_access.restore. In production running.remove also needs a present person. Any other name is refused with gate-operation-not-offered, before the shape is read."
+    },
+    "server": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The server this request is for: the server fingerprint the connector prints, as 64 lowercase hex characters. Another server refuses it with gate-other-server."
+    },
+    "location": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "The location; it equals the path location, or the request is refused with location-other-location."
+    },
+    "environment": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "The environment the operation acts on. It is left out for egret_access.end and egret_access.restore, which cover every environment of the location, and required for every other operation."
+    },
+    "values": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The choices of an operation that takes any: mode for sleep.set, run_folder_days for lifecycle.set, release_digest and choice for pinned_runs.choose. Every other operation has no values.",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["pause", "stay_awake"],
+          "x-open": false,
+          "description": "pause lets the run database pause after 300 idle seconds; stay_awake keeps it on."
+        },
+        "run_folder_days": {
+          "type": "integer",
+          "minimum": 14,
+          "maximum": 30,
+          "description": "How many days a run folder is kept after its run is resolved."
+        },
+        "release_digest": {
+          "$ref": "https://baori.ai/schema/common/v1.json#/$defs/digest",
+          "description": "The one release whose waiting runs the choice is about."
+        },
+        "choice": {
+          "type": "string",
+          "enum": ["keep", "cancel"],
+          "x-open": false,
+          "description": "keep lets its waiting runs go on beside one version more; cancel ends them as stopped."
+        }
+      }
+    },
+    "idempotency_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,128}$",
+      "description": "Names this one wish. The same key with the same operation, environment and values answers the outcome kept for 24 hours; with others it is refused with gate-idempotency-mismatch."
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{22,128}$",
+      "description": "At least 128 random bits in base64url without padding; a nonce seen before is refused with gate-request-replayed, also after a failure in the cloud."
+    },
+    "issued_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime",
+      "description": "When the request was signed."
+    },
+    "expires_at": {
+      "$ref": "https://baori.ai/schema/common/v1.json#/$defs/utcTime",
+      "description": "At most 300 seconds after issued_at; else gate-request-expired."
+    },
+    "contract_version": {
+      "const": "1"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "sleep.set"
+          }
+        }
+      },
+      "then": {
+        "required": ["values"],
+        "properties": {
+          "values": {
+            "type": "object",
+            "required": ["mode"],
+            "additionalProperties": false,
+            "properties": {
+              "mode": {
+                "$ref": "#/properties/values/properties/mode"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "lifecycle.set"
+          }
+        }
+      },
+      "then": {
+        "required": ["values"],
+        "properties": {
+          "values": {
+            "type": "object",
+            "required": ["run_folder_days"],
+            "additionalProperties": false,
+            "properties": {
+              "run_folder_days": {
+                "$ref": "#/properties/values/properties/run_folder_days"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "pinned_runs.choose"
+          }
+        }
+      },
+      "then": {
+        "required": ["values"],
+        "properties": {
+          "values": {
+            "type": "object",
+            "required": ["release_digest", "choice"],
+            "additionalProperties": false,
+            "properties": {
+              "release_digest": {
+                "$ref": "#/properties/values/properties/release_digest"
+              },
+              "choice": {
+                "$ref": "#/properties/values/properties/choice"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "enum": [
+              "run_database.wake",
+              "console.wake",
+              "running.remove",
+              "emergency_stop.raise",
+              "pinned_runs.read",
+              "egret_access.end",
+              "emergency_stop.release",
+              "egret_access.restore"
+            ]
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": ["values"]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "enum": ["egret_access.end", "egret_access.restore"]
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": ["environment"]
+        }
+      },
+      "else": {
+        "required": ["environment"]
+      }
+    }
+  ]
+}

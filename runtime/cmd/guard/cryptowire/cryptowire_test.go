@@ -130,7 +130,8 @@ func TestEachTargetHasItsKeyStoreBackend(t *testing.T) {
 			t.Errorf("hostOf(%q) = %q, want %q", target, got, want)
 		}
 	}
-	if awssmPrefix("") != "" || awssmPrefix("prod") != "baori/keys/prod/" {
+	if awssmPrefix("", "") != "" || awssmPrefix("", "prod") != "baori/keys/prod/" ||
+		awssmPrefix("baori/keys/own", "prod") != "baori/keys/own/" {
 		t.Fatal("the secrets prefix is not scoped to the environment")
 	}
 }
@@ -159,6 +160,19 @@ func TestAnAWSTargetKeepsKeysInSecretsManager(t *testing.T) {
 	}
 }
 
+// sealedUnder records the keys stored data was sealed under, as a re-lock sweep does.
+func sealedUnder(t *testing.T, d wire.Driver, ids ...string) {
+	t.Helper()
+	progress := map[string]any{"keyId": ids[len(ids)-1], "keyIds": ids, "tenants": map[string]any{}}
+	_, err := d.PutIfVersion(t.Context(), wire.Put{Key: rotation.ProgressKey(), Body: wire.Body{
+		Fields:   map[string]any{"progress": progress},
+		Envelope: wire.Envelope{Written: time.Now().UTC(), Run: "r", Agent: "guard", Trust: map[string]string{}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestVerifyRefusesAKeyFolderThatLacksAKeyStoredDataNames(t *testing.T) {
 	ctx := context.Background()
 	w := started(t, Config{StateDir: t.TempDir()})
@@ -166,20 +180,13 @@ func TestVerifyRefusesAKeyFolderThatLacksAKeyStoredDataNames(t *testing.T) {
 	if err := w.Verify(ctx, d); err != nil {
 		t.Fatalf("no progress record gave %v", err)
 	}
-	progress := map[string]any{"keyId": "s1:gone", "keyIds": []string{"legacy", "s1:gone"}, "tenants": map[string]any{}}
-	_, err := d.PutIfVersion(ctx, wire.Put{Key: rotation.ProgressKey(), Body: wire.Body{
-		Fields:   map[string]any{"progress": progress},
-		Envelope: wire.Envelope{Written: time.Now().UTC(), Run: "r", Agent: "guard", Trust: map[string]string{}},
-	}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	err = w.Verify(ctx, d)
+	sealedUnder(t, d, "legacy", "s1:gone")
+	err := w.Verify(ctx, d)
 	if !errors.Is(err, ErrRefused) || !strings.Contains(err.Error(), "s1:gone") ||
 		strings.Contains(err.Error(), "legacy") {
 		t.Fatalf("a missing key gave %v, want a refusal naming s1:gone only", err)
 	}
-	if err := (&Wired{folder: w.folder}).Verify(ctx, broken{d}); !errors.Is(err, ErrRefused) {
+	if err := w.Verify(ctx, broken{d}); !errors.Is(err, ErrRefused) {
 		t.Fatalf("an unreadable progress record gave %v", err)
 	}
 }

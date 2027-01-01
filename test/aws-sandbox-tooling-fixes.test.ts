@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -118,15 +118,17 @@ void test('AC-44: any other IAM refusal stops setup at once with the AWS error',
 })
 
 // @obligation AC-45
-void test('AC-45: --ca-file passes its folder as the extra-ca build context, and a missing file is refused before building', async () => {
+void test('AC-45: --ca-file passes that file alone as the extra-ca build context, and a missing file is refused before building', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'baori-ca-'))
   try {
     const ca = join(folder, 'proxy.pem')
     writeFileSync(ca, '-----BEGIN CERTIFICATE-----\nfake\n-----END CERTIFICATE-----\n')
+    writeFileSync(join(folder, 'beside.key'), 'a file that must stay here')
     const build = planSetup(await inputsFor([...setupArgs, '--ca-file', ca])).find(
       (step) => step.argv?.[1] === 'buildx',
     )
-    assert.equal(flag(build ?? { resource: '' }, '--build-context'), `extra-ca=${folder}`)
+    const context = flag(build ?? { resource: '' }, '--build-context') ?? ''
+    assert.deepEqual(readdirSync(context.replace(/^extra-ca=/u, '')), ['proxy.pem'])
     assert.equal(flag(build ?? { resource: '' }, '--build-arg'), 'EXTRA_CA_FILE=proxy.pem')
     const plain = planSetup(await inputsFor(setupArgs)).find((step) => step.argv?.[1] === 'buildx')
     assert.equal(plain?.argv?.includes('--build-context'), false)
@@ -223,13 +225,13 @@ void test('AC-802 (A-19): dockerproofs.mjs passes --build-context and the CA fil
   try {
     const ca = join(folder, 'proxy.pem')
     writeFileSync(ca, 'pem')
+    writeFileSync(join(folder, 'beside.key'), 'a file that must stay here')
     const given = images.proofCa(['--ca-file', ca], {})
-    assert.deepEqual(given, [
-      '--build-context',
-      `extra-ca=${folder}`,
-      '--build-arg',
-      'EXTRA_CA_FILE=proxy.pem',
-    ])
+    assert.deepEqual(
+      [given[0], ...given.slice(2)],
+      ['--build-context', '--build-arg', 'EXTRA_CA_FILE=proxy.pem'],
+    )
+    assert.deepEqual(readdirSync(given[1]?.replace(/^extra-ca=/u, '') ?? ''), ['proxy.pem'])
     assert.deepEqual(images.proofCa([], {}), [])
     assert.throws(
       () => images.proofCa(['--ca-file', join(folder, 'none.pem')], {}),

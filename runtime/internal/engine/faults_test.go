@@ -208,9 +208,12 @@ func TestParkedAndSettleReportAStoreFailure(t *testing.T) {
 		updating := b.engineOver(&brokenStore{Store: b.store, updateOp: errBroken})
 		defer updating.Close()
 		settled := engine.Settlement{OperationID: operation, Happened: true}
-		if _, err := updating.Settle(runID, settled); !errors.Is(err, errBroken) {
-			t.Errorf("settling: got %v", err)
+		if _, err := updating.Settle(runID, settled); err != nil {
+			t.Errorf("a settlement saved on its step gave %v", err)
 		}
+		updating.Wait()
+		expect(t, "status", b.status(runID), store.RunCompleted)
+		expect(t, "sends", b.sends(refundPath), 1)
 	})
 }
 
@@ -238,6 +241,7 @@ func TestAWriteWhoseOperationCannotBeUpdatedEndsTheRunWithAnError(t *testing.T) 
 		}
 		e.Wait()
 		expect(b.t, "code", lastEvent(b.t, b.events(runID)).Code, "store_failed")
+		expect(b.t, "sends", b.sends(refundPath), 0)
 	})
 }
 

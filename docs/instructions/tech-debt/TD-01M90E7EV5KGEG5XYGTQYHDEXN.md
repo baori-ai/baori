@@ -3,7 +3,7 @@ id: "TD-01M90E7EV5KGEG5XYGTQYHDEXN"
 title: "The dev banner's example answer can name an approver the gate refuses"
 kind: "gap"
 severity: "low"
-status: "open"
+status: "closed"
 files:
   - "packages/baori/src/cli/dev/banner.ts"
 found_in:
@@ -15,7 +15,7 @@ session: "ede8ade4-7021-4742-bd80-d9ecf614f8fd"
 created_at: "2026-12-04T11:49:56.156Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "The banner names the first approver only when every approval of the agents has a slot for them; otherwise the command holds <approver> with a line saying to use a name the approval lists. docker-pass-dev.test.ts AC-16 proves it."
 ---
 
 ## What

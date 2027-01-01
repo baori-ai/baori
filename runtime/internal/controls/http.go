@@ -47,6 +47,7 @@ type answer struct {
 	Records  []store.ControlRecord `json:"records,omitempty"`
 	Queued   *int                  `json:"queued,omitempty"`
 	HeldRuns []HeldRun             `json:"heldRuns,omitempty"`
+	Capacity string                `json:"capacity,omitempty"`
 }
 
 // Handler serves the controls API. callerOf names who calls; only the operator applies or reads the records, and
@@ -110,6 +111,10 @@ func (s *Service) read(w http.ResponseWriter, who Caller) {
 		return
 	}
 	found := answer{State: held, Table: s.table}
+	if s.capacity != nil && held.Action == store.ControlEmergencyStop {
+		_ = s.capacity.Settle()
+		found.Capacity = s.capacity.State()
+	}
 	if !who.Operator {
 		found.State = store.ControlState{Action: held.Action, Revision: held.Revision, At: held.At}
 		reply(w, http.StatusOK, found)

@@ -14,7 +14,7 @@ export function devLiveGrey(grey: readonly GreyConnection[]): BuildError {
   const helps = grey.flatMap((row) => (row.help === undefined ? [] : [` ${row.name}: ${row.help}`]))
   return new BuildError(
     'dev-live-grey',
-    `baori dev --live needs every connection it uses live green, and ${rows.join(', ')} ` +
+    `--live needs every connection it uses live green, and ${rows.join(', ')} ` +
       'is not. Set the keys in .env or the environment, then start again.' +
       (helps.length > 0 ? ` How to get a test key:${helps.join('')}` : '') +
       ' Nothing was started.',
@@ -24,6 +24,6 @@ export function devLiveGrey(grey: readonly GreyConnection[]): BuildError {
 export function devLiveNoModels(): BuildError {
   return new BuildError(
     'dev-live-no-models',
-    'baori dev --live found no .baori/models.json. Add config/models.ts, then start again.',
+    '--live found no .baori/models.json. Add config/models.ts, then run the command again.',
   )
 }

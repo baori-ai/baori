@@ -88,7 +88,8 @@ const registryTokenRight = "ecr:GetAuthorizationToken" //nolint:gosec // an acti
 const putImageRight = "ecr:PutImage"
 
 // TestAC1ScopedPolicyPutsImageRightsOnTheRepositoryAndTheRestOnEveryResource reads the image rights' statement and
-// every other action's: only the IAM and ECR rights are narrowed, every other action sits on every resource.
+// every other action's: the IAM and ECR rights and the one on the run databases are narrowed, every other action sits
+// on every resource.
 func TestAC1ScopedPolicyPutsImageRightsOnTheRepositoryAndTheRestOnEveryResource(t *testing.T) {
 	document := scoped(t)
 	if document.Version != "2012-10-17" {
@@ -104,13 +105,18 @@ func TestAC1ScopedPolicyPutsImageRightsOnTheRepositoryAndTheRestOnEveryResource(
 		if action == registryTokenRight {
 			continue
 		}
-		if (action[:4] == "iam:" || action[:4] == "ecr:") == (got.Resource == "*") {
+		if narrowed(action) == (got.Resource == "*") {
 			t.Fatalf("AC-1 %s sits on %q", action, got.Resource)
 		}
 	}
 	if statementOf(t, document, "tag:GetResources").Resource != "*" {
 		t.Fatal("AC-1 tag:GetResources is not on every resource")
 	}
+}
+
+// narrowed says whether the policy keeps a right off every resource.
+func narrowed(action string) bool {
+	return action[:4] == "iam:" || action[:4] == "ecr:" || action == modifyRight
 }
 
 // TestAC2ScopedPolicyGrantsEveryNeededActionOnceAndNoOther counts every granted action: each Needed() action exactly

@@ -182,11 +182,11 @@ func (w wiring) mountRoad(mux *http.ServeMux, on public) {
 // the policy in force. The desired route alone also takes a desired state a stored CI key of the policy signed.
 func (w wiring) mountRoutes(mux *http.ServeMux, on public) {
 	p, r, pipe, s := on.chain, on.road, on.pipe, on.settings
-	signers := policyapi.Signers(p.policies)
+	signers := r.gateKeys.NowhereElse(policyapi.Signers(p.policies))
 	runner := r.runner(pipe)
 	name := func(handler http.Handler) http.Handler { return chain.NamingPolicy(p.policies, handler) }
 	mux.Handle(chain.DesiredPattern, road.NewDesiredHandler(road.DesiredOptions{
-		Policies: p.policies, Signers: policyapi.WithCIKeys(p.policies, signers), Runner: runner,
+		Policies: p.policies, Signers: r.gateKeys.NowhereElse(policyapi.WithCIKeys(p.policies, signers)), Runner: runner,
 		Sequences: r.sequences, Progress: r.progress, Pulled: r.pulled, Environment: s.Environment,
 		Server: serverIDOf(s.Store), Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
 		Walls: &gate.Walls{Now: w.clock.Now}, Keyless: road.Keyless(pipe, w.clock.Now),
@@ -209,6 +209,7 @@ func (w wiring) mountRoutes(mux *http.ServeMux, on public) {
 	mux.Handle(chain.PullPattern, road.NewPullHandler(road.PullOptions{
 		Policies: p.policies, Signers: signers, Approved: approved, Pulled: r.pulled, Audit: p.audit,
 		Environment: s.Environment, Now: w.clock.Now, Limiter: chain.NewLimiter(w.clock),
+		Tell: w.locationOptions(on, signers).TellPulled,
 	}))
 	w.mountRunLog(mux, p, r, s.Environment)
 	w.mountErase(mux, p, r, approved, s.Environment)

@@ -3,6 +3,7 @@ package azure_test
 import (
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -179,5 +180,16 @@ func TestAC45EveryEstimateIsLabelledAndTheStandingCostIsTheDatabaseStorageAndReg
 	}
 	if standing := azure.StandingMonthly(); standing < 23 || standing > 26 {
 		t.Fatalf("the standing cost is %v, want about 24 dollars", standing)
+	}
+}
+
+// @obligation AC-45
+func TestAnEstimateSaysThatLanesCapTheCopiesAndChangeNoPrice(t *testing.T) {
+	h, ref := attach(t)
+	one, _ := h.driver.EstimateCost(t.Context(), ref, drivers.Scaling{Lanes: 1})
+	eight, err := h.driver.EstimateCost(t.Context(), ref, drivers.Scaling{Lanes: 8})
+	if err != nil || one.Monthly != eight.Monthly ||
+		!slices.Contains(eight.Basis, "lanes cap how many copies run at once and add no cost") {
+		t.Fatalf("1 lane costs %v and 8 lanes %v (%v), on the basis %q", one.Monthly, eight.Monthly, err, eight.Basis)
 	}
 }

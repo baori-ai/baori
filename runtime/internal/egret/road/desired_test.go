@@ -292,3 +292,18 @@ func TestUE12AServerThatDoesNotKnowItsOwnIDRefusesEveryDesiredState(t *testing.T
 			chain.CodeDesiredOtherServer)
 	}
 }
+
+// A plain server refuses a desired state signed for a location gate before its sequence is taken, so the same sequence
+// still works for one that names no location.
+//
+// @obligation AC-73
+func TestAC73APlainServerRefusesADesiredStateThatNamesALocation(t *testing.T) {
+	rig := newDesiredRig(t)
+	doc := desiredDoc(staging, 5)
+	doc["location"] = "amsterdam"
+	rig.put(t, staging, desiredUpload(t, doc)).is(t, http.StatusConflict, chain.CodeDesiredOtherLocation)
+	if runs := rig.runner.Runs(); len(runs) != 0 {
+		t.Fatalf("AC-73 the runner got %d uploads, want none", len(runs))
+	}
+	rig.put(t, staging, desiredUpload(t, desiredDoc(staging, 5))).is(t, http.StatusCreated, "")
+}

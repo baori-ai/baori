@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/wakes"
+	"github.com/baori-ai/baori/runtime/internal/wakes/wakestest"
 )
 
 func branchWake(t *testing.T, run string, branch int) string {
@@ -171,16 +173,22 @@ func TestABranchThatEndedWhileItsLeaseWasTakenIsNotDriven(t *testing.T) {
 }
 
 func TestAJoinThatCannotReadOrClaimTheGroupReportsIt(t *testing.T) {
-	cases := map[string]*endingStore{
-		"a group read that failed": {fail: errFailing},
-		"a claim that failed":      {group: store.StepResult{Status: store.StepRunning}, claims: errFailing},
+	cases := map[string]struct {
+		ending *endingStore
+		nexts  int
+	}{
+		"a group read that failed": {&endingStore{fail: errFailing}, 1},
+		"a claim that failed": {&endingStore{
+			group: store.StepResult{Status: store.StepRunning}, claims: errFailing,
+		}, 1},
 	}
-	for name, ending := range cases {
+	for name, tc := range cases {
+		ending := tc.ending
 		r := newRun(&invoker{}, read("b0"), read("b1"))
 		ending.Store = r.arms.Store
 		ending.running.Store(2)
 		r.arms.Store = ending
-		if err := handle(t, r, 0); !errors.Is(err, errFailing) || r.nexts != 0 {
+		if err := handle(t, r, 0); !errors.Is(err, errFailing) || r.nexts != tc.nexts {
 			t.Errorf("%s gave %v and armed %d continue wakes", name, err, r.nexts)
 		}
 	}
@@ -224,6 +232,78 @@ func (s *losingStore) TakeLease(lease store.Lease, now time.Time) (store.Lease, 
 		return store.Lease{}, false, nil
 	}
 	return s.Store.TakeLease(lease, now)
+}
+
+// unleasing fails every take of a lease after the first so many.
+type unleasing struct {
+	branchrun.Store
+	first int32
+	taken atomic.Int32
+}
+
+func (s *unleasing) TakeLease(lease store.Lease, now time.Time) (store.Lease, bool, error) {
+	if s.taken.Add(1) > s.first {
+		return store.Lease{}, false, errFailing
+	}
+	return s.Store.TakeLease(lease, now)
+}
+
+// A branch whose place or lease cannot be read may be another invocation's: it is not driven, and its check wakes it.
+//
+// @obligation AC-31
+func TestAC31ABranchWhosePlaceOrLeaseCannotBeReadIsLeftToItsCheck(t *testing.T) {
+	for name, over := range map[string]func(branchrun.Store) branchrun.Store{
+		"its place": func(s branchrun.Store) branchrun.Store { return deafStore{s, []string{"branch:parent"}} },
+		"its lease": func(s branchrun.Store) branchrun.Store { return &unleasing{Store: s} },
+	} {
+		r := newRun(&invoker{}, read("b0"), read("b1"))
+		r.arms.Store = over(r.arms.Store)
+		driven := false
+		r.drive = func(context.Context, string) { driven = true }
+		err := handle(t, r, 0)
+		checks := len(r.arms.Wakes.(*wakestest.Recorder).Of(wakestest.VerbOnce))
+		if !errors.Is(err, errFailing) || driven || checks != 1 {
+			t.Errorf("with %s unread it gave %v, drove %v and armed %d checks", name, err, driven, checks)
+		}
+	}
+}
+
+// ticking is a clock each sleep moves on by its length, until its context ends.
+type ticking struct {
+	mu  sync.Mutex
+	now time.Time
+}
+
+func (c *ticking) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.now
+}
+
+func (c *ticking) Sleep(ctx context.Context, d time.Duration) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.now = c.now.Add(d)
+	return ctx.Err()
+}
+
+// A renewal that cannot reach the store does not cut the branch off at once: the lease still stands until its term is
+// about to end, and only then is the drive stopped, as one that lost its lease.
+//
+// @obligation AC-31
+func TestAC31ARenewalThatFailsStopsTheBranchOnlyAsItsTermEnds(t *testing.T) {
+	r := newRun(&invoker{}, read("b0"), read("b1"))
+	clock := &ticking{now: standing{}.Now()}
+	failing := &unleasing{Store: r.arms.Store, first: 1}
+	r.arms.Clock, r.arms.Store = clock, failing
+	lost := false
+	r.drive = func(ctx context.Context, _ string) {
+		<-ctx.Done()
+		lost = branchrun.Lost(ctx)
+	}
+	if err := handle(t, r, 0); err != nil || !lost || failing.taken.Load() != 3 {
+		t.Errorf("the branch gave %v, lost its lease %v after %d takes", err, lost, failing.taken.Load())
+	}
 }
 
 func TestALeaseRenewedWhileTheBranchDrivesAndOneLostStopsTheDrive(t *testing.T) {

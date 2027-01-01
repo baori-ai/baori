@@ -153,7 +153,7 @@ func TestAC22ABudgetAnswerNeedsRaiseOrStopAndARunNotParkedAtItsBudgetIsToldItMov
 	runID := field(t, answer, "runId")
 	s.engine.Wait()
 	path := "/api/runs/" + runID + "/budget"
-	for _, body := range []string{`{"by":"sara"}`, `{"raise":5,"stop":true,"by":"sara"}`, `{"stop":true}`} {
+	for _, body := range []string{onlyBy, `{"raise":5,"stop":true,"by":"sara"}`, `{"stop":true}`} {
 		s.expectStatus(http.MethodPost, path, body, http.StatusBadRequest)
 	}
 	moved := s.expectStatus(http.MethodPost, path, `{"raise":5,"by":"sara"}`, http.StatusConflict)

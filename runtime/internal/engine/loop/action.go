@@ -14,9 +14,9 @@ func Inside(path string) bool {
 	return strings.Contains(path, "/")
 }
 
-// ActionID is the operation id of a write inside a loop (B6): a digest of the run and the step path, which holds the
-// loop path, the item key and the inner step path. An item that runs again after a crash meets its own operation, so
-// the guard's exactly-once rules see the same action and never send it twice.
+// ActionID is the operation id of a write no approval bound: a digest of the run and the step path, which inside a
+// loop holds the loop path, the item key and the inner step path (B6). A write that runs again after a crash meets its
+// own operation, so the guard's exactly-once rules see the same action and never send it twice.
 func ActionID(run, path string) string {
 	sum := sha256.Sum256([]byte(run + "\x00" + path))
 	return "op_" + hex.EncodeToString(sum[:actionSize])

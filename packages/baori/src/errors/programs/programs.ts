@@ -30,7 +30,7 @@ export function programNotInstalled(at: ProgramAt): BuildError {
 export function programNotInPlugin(program: Program): BuildError {
   return new BuildError(
     'guard-not-installed',
-    `The ${names[program]} is not part of the Baori plugin, so this cannot run from it. Run the baori command in a terminal, in a project that has the baori package installed.`,
+    `The ${names[program]} is not part of the Baori plugin, so this cannot run from it. Run npm install baori in your project, then run the baori command there in a terminal.`,
   )
 }
 

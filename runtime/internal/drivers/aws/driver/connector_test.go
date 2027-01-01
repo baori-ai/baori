@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
@@ -83,6 +84,20 @@ func TestAC17TheConnectorIsInstalledBesideTheRuntimeAfterTheSameSignatureCheck(t
 	}
 	if p.fake.calls["PUT 2015-03-31 functions code"] != before || p.live(t, p.connector) != drivertest.Digest(101) {
 		t.Fatal("a connector with a bad signature reached the function")
+	}
+}
+
+// The connector's image answers no question of waiting runs, so asking it logs a warning at every deploy.
+func TestAC103AConnectorInstallAsksNothingOfWaitingRuns(t *testing.T) {
+	p := newPair(t)
+	for _, release := range []int{101, 102} {
+		image := p.connectorImage(t, release)
+		if _, err := p.h.driver.InstallConnector(context.Background(), p.connector, image); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !slices.Contains(p.h.askedPins, p.runtime.ID) || slices.Contains(p.h.askedPins, p.connector.ID) {
+		t.Fatalf("the environments asked for their waiting runs are %v, want the runtime's alone", p.h.askedPins)
 	}
 }
 

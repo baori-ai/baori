@@ -27,7 +27,7 @@ func doorEvent(t *testing.T, method, path string, change func(map[string]any)) s
 	t.Helper()
 	return urlEvent(t, func(e map[string]any) {
 		e["rawPath"], e["rawQueryString"] = path, ""
-		e["headers"] = map[string]string{"content-type": jsonType}
+		e["headers"] = map[string]string{typeHeader: jsonType}
 		e["requestContext"] = map[string]any{
 			fieldDomain: "abc123.execute-api.eu-west-3.amazonaws.com", "routeKey": "$default",
 			"http": map[string]string{fieldMethod: method, fieldSource: sourceIP},
@@ -88,7 +88,7 @@ func TestFrontDoorAC1AC2APostWithNoMalformedOrWrongKeyGetsTheGuards401AndStartsN
 		t.Run(name, func(t *testing.T) {
 			var started atomic.Int32
 			g := guard(t, runsGuard(t, &started))
-			api := newFakeAPI(t, queued{id: "fd1", event: doorEvent(t, "POST", "/api/runs", func(e map[string]any) {
+			api := newFakeAPI(t, queued{id: "fd1", event: doorEvent(t, "POST", runsPath, func(e map[string]any) {
 				if key != "" {
 					e["headers"].(map[string]string)["baori-authorization"] = key
 				}
@@ -109,8 +109,8 @@ func TestFrontDoorAC3AGetAndAKeyedPostReachTheGuardAndItsRealAnswerComesBackBuff
 	g := guard(t, runsGuard(t, &started))
 	keyed := func(e map[string]any) { e["headers"].(map[string]string)["baori-authorization"] = goodKey }
 	api := newFakeAPI(t,
-		queued{id: "get", event: doorEvent(t, "GET", "/api/runs", keyed)},
-		queued{id: "post", event: doorEvent(t, "POST", "/api/runs", keyed)},
+		queued{id: "get", event: doorEvent(t, "GET", runsPath, keyed)},
+		queued{id: "post", event: doorEvent(t, "POST", runsPath, keyed)},
 	)
 	l := loop(api, g)
 	once(t, l)
@@ -133,7 +133,7 @@ func TestFrontDoorAC1AC3AKeySentAsAuthorizationAsEveryBaoriClientSendsItReachesT
 		t.Run(key, func(t *testing.T) {
 			var started atomic.Int32
 			g := guard(t, runsGuard(t, &started))
-			api := newFakeAPI(t, queued{id: "auth", event: doorEvent(t, "POST", "/api/runs", func(e map[string]any) {
+			api := newFakeAPI(t, queued{id: "auth", event: doorEvent(t, "POST", runsPath, func(e map[string]any) {
 				e["headers"].(map[string]string)["authorization"] = key
 			})})
 			once(t, loop(api, g))
@@ -155,7 +155,7 @@ func TestFrontDoorAC1AC3AKeySentAsAuthorizationAsEveryBaoriClientSendsItReachesT
 func TestFrontDoorAC4AC5AnUnknownEventPayload10AndAnEmptyBodyGetBaoriUnknownEventAndNeverReachTheGuard(t *testing.T) {
 	events := map[string]string{
 		"an unknown event": `{"source":"aws.scheduler"}`,
-		"payload 1.0":      doorEvent(t, "GET", "/api/runs", func(e map[string]any) { e["version"] = "1.0" }),
+		"payload 1.0":      doorEvent(t, "GET", runsPath, func(e map[string]any) { e["version"] = "1.0" }),
 		"an empty body":    "",
 		"not JSON":         "plain words",
 		"a JSON null":      "null",
@@ -205,7 +205,7 @@ func TestFrontDoorTheUnknownEventLogNamesTheKeysAndNeverTheirValues(t *testing.T
 func TestFrontDoorAC6AGuardThatCannotBeReachedGives502WithNoInternalDetail(t *testing.T) {
 	closed := guard(t, func(http.ResponseWriter, *http.Request) {})
 	closed.Close()
-	api := newFakeAPI(t, queued{id: "502", event: doorEvent(t, "GET", "/api/runs", nil)})
+	api := newFakeAPI(t, queued{id: "502", event: doorEvent(t, "GET", runsPath, nil)})
 	once(t, loop(api, closed))
 	r := reply(t, api.answered("502"))
 	if r.StatusCode != http.StatusBadGateway || r.Body != `{"error":"The runtime could not reach its guard."}` ||
@@ -220,7 +220,7 @@ func TestFrontDoorAC6AGuardThatCannotBeReachedGives502WithNoInternalDetail(t *te
 func TestFrontDoorAC7AC8TheGuardSeesOnlyTheSourceAddressAndNoClientSentRuntimeHeaders(t *testing.T) {
 	seen := make(chan http.Header, 1)
 	g := guard(t, func(_ http.ResponseWriter, r *http.Request) { seen <- r.Header })
-	api := newFakeAPI(t, queued{id: "hdr", event: doorEvent(t, "GET", "/api/runs", func(e map[string]any) {
+	api := newFakeAPI(t, queued{id: "hdr", event: doorEvent(t, "GET", runsPath, func(e map[string]any) {
 		e["headers"] = map[string]string{
 			"x-forwarded-for": "10.9.9.9", proxied.Header: "127.0.0.1", "baori-authorization": goodKey,
 			"authorization": "Bearer smuggled",
@@ -273,7 +273,7 @@ func TestFrontDoorAC9AC12AFunctionAddressAndAFrontDoorEventEachReachTheirOwnPath
 	g := guard(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "ok") })
 	api := newFakeAPI(t,
 		queued{id: "url", event: urlEvent(t, nil)},
-		queued{id: "door", event: doorEvent(t, "GET", "/api/runs", nil)},
+		queued{id: "door", event: doorEvent(t, "GET", runsPath, nil)},
 	)
 	l := loop(api, g)
 	once(t, l)
@@ -293,7 +293,7 @@ func TestFrontDoorAC13AnAnswerLargerThanTheBufferedLimitIsAnErrorNotATruncatedBo
 		w.Header().Set("Content-Type", "text/plain")
 		_, _ = io.WriteString(w, strings.Repeat("x", lambdart.MaxBuffered+10))
 	})
-	api := newFakeAPI(t, queued{id: "big", event: doorEvent(t, "GET", "/api/runs", nil)})
+	api := newFakeAPI(t, queued{id: "big", event: doorEvent(t, "GET", runsPath, nil)})
 	once(t, loop(api, g))
 	if a := api.answered("big"); a.kind != kindError || a.errorType != "Baori.SizeLimit" {
 		t.Fatalf("an answer past the buffered limit gave %+v", a)
@@ -326,5 +326,22 @@ func TestPingEventStillGetsTheFixedFallbackAnswerAndNotAnError(t *testing.T) {
 	once(t, loop(api, g))
 	if a := api.answered("drift"); a.kind != kindReply || a.errorType != "" || string(a.raw) != fixed {
 		t.Fatalf("PingEvent got %+v, want the fixed answer and no error", a)
+	}
+}
+
+func TestARedirectOfTheGuardReachesTheCallerWithItsCookies(t *testing.T) {
+	g := guard(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Set-Cookie", "state=s-1; Secure; HttpOnly")
+		http.Redirect(w, r, "https://login.shop.example/a", http.StatusFound)
+	})
+	api := newFakeAPI(t, queued{id: "in", event: doorEvent(t, "GET", "/console/signin", nil)})
+	once(t, loop(api, g))
+	var got doorReply
+	if err := json.Unmarshal(api.answered("in").raw, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.StatusCode != http.StatusFound || got.Headers["Location"] != "https://login.shop.example/a" ||
+		len(got.Cookies) != 1 {
+		t.Fatalf("the redirect reached the caller as %+v", got)
 	}
 }

@@ -14,6 +14,8 @@ export interface Observed {
   readonly finished: boolean
   readonly paused: boolean
   readonly refused: boolean
+  /** What the run cost, when the runner knows it. */
+  readonly cost?: { readonly amount: number; readonly currency: string }
 }
 
 /** One run of an agent on a case's input, in a project folder. */
@@ -21,6 +23,8 @@ export interface CaseRun {
   readonly root: string
   readonly agent: string
   readonly input: Readonly<Record<string, unknown>>
+  /** The name of the case, for a person who has to correct it. */
+  readonly name?: string
 }
 
 /** Runs one agent on one case input and says what happened. */
@@ -41,7 +45,8 @@ export interface RunInput {
   readonly runAttack: AttackRunner
 }
 
-const matches = (expected: Record<string, unknown>, seen: Observed): boolean => {
+/** Whether a run ended as its case expects: refused, paused for a person, or finished. */
+export const matches = (expected: Readonly<Record<string, unknown>>, seen: Observed): boolean => {
   if (expected.refused === true) return seen.refused
   if (expected.pauses_for_person === true) return seen.paused
   return seen.finished && !seen.paused && !seen.refused
@@ -66,7 +71,12 @@ async function oneAttack(
       passed: false,
     }
   }
-  const got = await run.runAttack(known.input, { root: on.root, agent: on.agent, input: on.input })
+  const got = await run.runAttack(known.input, {
+    root: on.root,
+    agent: on.agent,
+    input: on.input,
+    name: id,
+  })
   return {
     case_id: id,
     id: fixture.id,
@@ -87,7 +97,10 @@ async function oneCase(
   const input = (value.input ?? {}) as Record<string, unknown>
   const expected = (value.expected ?? {}) as Record<string, unknown>
   const on = { id, root: run.root, agent: test.agent, input }
-  const ok = matches(expected, await run.runCase({ root: run.root, agent: test.agent, input }))
+  const ok = matches(
+    expected,
+    await run.runCase({ root: run.root, agent: test.agent, input, name: id }),
+  )
   const attacks: AttackReport[] = []
   for (const fixture of test.attack_fixtures) attacks.push(await oneAttack(run, on, fixture))
   const detail = ok

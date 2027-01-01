@@ -18,6 +18,10 @@ const (
 	CodeNoEngine      = "deploy-no-engine"
 	CodeAccess        = "deploy-access-missing"
 	CodeFailed        = "deploy-failed"
+	// CodeOtherOwner refuses an environment that belongs to another project or application.
+	CodeOtherOwner = "deploy-environment-other-owner"
+	// CodeUnclaimed refuses an environment made before environments had an owner, until a person claims it once.
+	CodeUnclaimed = "deploy-environment-unclaimed"
 	// CodeConnector names a connector install that failed after the runtime was up.
 	CodeConnector = "deploy-connector-failed"
 	// CodeNothingKept refuses a rollback when the release record keeps no earlier release.
@@ -50,7 +54,9 @@ type Result struct {
 	Connector string   `json:"connector,omitempty"`
 	Kept      []string `json:"kept,omitempty"`
 	// KeptData is the data a removed environment kept: never deleted by deploy.
-	KeptData []string     `json:"kept_data,omitempty"`
+	KeptData []string `json:"kept_data,omitempty"`
+	// Images are the images of the environment and what needs each, for --images.
+	Images   []ImageOut   `json:"images,omitempty"`
 	Estimate *EstimateOut `json:"estimate,omitempty"`
 	// Override is true when a test-only setting replaced the embedded runtime pin or release key.
 	Override bool `json:"override,omitempty"`
@@ -61,6 +67,12 @@ type Result struct {
 	// PinBundle is the release-signed runtime pin --print-pin checked: its image, payload and signature, the bundle a
 	// release record keeps so a rollback can check the runtime it ran with again.
 	PinBundle *PinnedImage `json:"pin_bundle,omitempty"`
+}
+
+func (r *Result) keep(data []drivers.Item) {
+	for _, item := range data {
+		r.KeptData = append(r.KeptData, item.ID)
+	}
 }
 
 // EstimateOut is a cost estimate as printed: the label, and a line with the word estimate beside the number.

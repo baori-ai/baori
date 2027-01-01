@@ -85,9 +85,12 @@ func (d *databases) RoundTrip(request *http.Request) (*http.Response, error) {
 	return answer, nil
 }
 
-// database answers DescribeDBClusters for the fake: every cluster is there, available, with its ARN and a secret RDS
-// named for it, rds!cluster- and an id of its own.
+// database refuses the denied action as RDS does, and answers DescribeDBClusters for the fake: every cluster is there,
+// available, with its ARN and a secret RDS named for it, rds!cluster- and an id of its own.
 func (f *fakeAWS) database(operation string, _ *http.Request, _ map[string]any, body []byte) (int, any, bool) {
+	if operation == f.denied {
+		return http.StatusForbidden, `<ErrorResponse><Error><Code>AccessDenied</Code></Error></ErrorResponse>`, true
+	}
 	if operation != "DescribeDBClusters" {
 		return 0, nil, false
 	}

@@ -11,12 +11,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/cmd/connector/egretpins"
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/contract"
-	"github.com/baori-ai/baori/runtime/internal/cryptojob"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/assume"
 	awsdriver "github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/waking"
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/apply"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
@@ -130,20 +131,27 @@ const (
 	locationDriverSetting = "BAORI_LOCATION_DRIVER"
 	// locationCompanySetting is the company the environments the location gate attaches belong to.
 	locationCompanySetting = "BAORI_LOCATION_COMPANY"
+	// imageKeySetting holds the customer's cosign public key, which checks every image before it runs.
+	imageKeySetting = "BAORI_IMAGE_KEY"
+	// credentialsEnv says the AWS driver reads its credentials from the environment.
+	credentialsEnv = "env"
 )
 
 // unblockParts are the parts of the config versions, the location gate and the licence feed: the applied config
 // versions, the owner mark (nil with no approvers.json set), the location requests used, the location driver and the
-// driver of each gate call over the customer's role (both nil with none set) with its company, and the feed that
-// hands each licence a sync reply relays to the licence renewer.
+// driver of each gate call over the customer's role (both nil with none set) with its company, whether it has no key
+// to check an image with, the keys Egret signs gate requests with, and the feed that hands each licence a sync reply
+// relays to the licence renewer.
 type unblockParts struct {
-	applied  *settings.Store
-	owners   settings.Owners
-	places   *location.NonceFiles
-	driver   drivers.Driver
-	roleOf   func(context.Context, location.Place) (drivers.Driver, error)
-	company  string
-	licences *licencefeed.Feed
+	applied    *settings.Store
+	owners     settings.Owners
+	places     *location.NonceFiles
+	driver     drivers.Driver
+	roleOf     func(context.Context, location.Place) (drivers.Driver, error)
+	company    string
+	noImageKey bool
+	gateKeys   location.GateKeys
+	licences   *licencefeed.Feed
 }
 
 // partsOf opens the run log, the config, location and licence parts, and the erase parts of the road.
@@ -184,13 +192,9 @@ func (w wiring) unblockOf(env func(string) string, dir string) (unblockParts, er
 	switch target := env(locationDriverSetting); target {
 	case "":
 	case awsdriver.Target:
-		aws, err := awsdriver.ForDeploy(env, cryptojob.PublicKey{}, "env")
-		if err != nil {
-			return unblockParts{}, fmt.Errorf("the location driver could not start: %w", err)
+		if err := w.awsGate(env, &u); err != nil {
+			return unblockParts{}, err
 		}
-		u.driver, u.roleOf = aws, location.RoleDriver(assume.Role{
-			ARN: egret.Secret(env, assume.KeyRoleARN), ExternalID: egret.Secret(env, assume.KeyExternalID), Env: env,
-		}, awsDeploy)
 	default:
 		return unblockParts{}, fmt.Errorf("set %s to %s or leave it unset; %q is not a location driver",
 			locationDriverSetting, awsdriver.Target, target)
@@ -200,6 +204,38 @@ func (w wiring) unblockOf(env func(string) string, dir string) (unblockParts, er
 	return u, nil
 }
 
+// noImageKey is the warning a gate with no image key gives once as it starts.
+const noImageKey = "connector: " + imageKeySetting + " is not set, so this gate refuses every deploy. Set it to your " +
+	"cosign public key and start the connector again."
+
+// awsGate binds the AWS location driver with the key every image is checked with, for the connector's own calls and
+// for the calls made under the customer's role. A key that cannot be read stops the connector. With none it starts and
+// warns once: a deploy is refused and every other call works.
+func (w wiring) awsGate(env func(string) string, u *unblockParts) error {
+	key, err := egretpins.ImageKey(egret.Secret(env, imageKeySetting))
+	if err != nil {
+		return fmt.Errorf("the image key (%s) cannot be read: %w", imageKeySetting, err)
+	}
+	if u.noImageKey = key.ID == ""; u.noImageKey {
+		_, _ = fmt.Fprintln(w.log, noImageKey)
+	}
+	asked := &waking.Board{}
+	aws, err := awsdriver.ForDeploy(env, key, credentialsEnv)
+	if err != nil {
+		return fmt.Errorf("the location driver could not start: %w", err)
+	}
+	u.driver, u.roleOf = aws, location.RoleDriver(assume.Role{
+		ARN: egret.Secret(env, assume.KeyRoleARN), ExternalID: egret.Secret(env, assume.KeyExternalID), Env: env,
+	}, func(assumed func(string) string) (drivers.Driver, error) {
+		made, err := awsdriver.ForDeploy(assumed, key, credentialsEnv)
+		if made != nil {
+			made.WakingOn(asked)
+		}
+		return made, err
+	})
+	return nil
+}
+
 // roadPatterns is the one list of the runtime road's routes. mountRoad mounts each one the road serves on this
 // server behind the refusal hook; a route the road mounts and this list leaves out is never served, and the wired
 // route test fails on it.
@@ -207,8 +243,8 @@ func roadPatterns() []string {
 	return slices.Concat([]string{
 		chain.DesiredPattern, chain.TrustedRootPattern, chain.PeoplePattern, chain.RollbackPattern,
 		chain.ApprovedPattern, chain.PullPattern, chain.RunLogPattern, chain.FixItPattern, chain.ConfigPattern,
-		chain.LocationPattern, chain.LocationEnvironmentPattern, chain.LocationDeployPattern, chain.PasskeyEnrolPage,
-		chain.PasskeyEnrolPattern,
+		chain.LocationPattern, chain.LocationEnvironmentPattern, chain.LocationDeployPattern,
+		chain.LocationOperationsPattern, chain.PasskeyEnrolPage, chain.PasskeyEnrolPattern,
 		chain.ChallengePattern, chain.GoLivePagePattern, chain.GoLivePattern, chain.WideningPagePattern,
 		chain.WideningShowPattern, chain.WideningPattern, chain.ViewPagePattern, chain.ViewPattern,
 		chain.ComparePagePattern, chain.ComparePattern, chain.SamplesPagePattern, chain.SamplesPattern,

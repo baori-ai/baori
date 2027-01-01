@@ -78,20 +78,16 @@ void test('AC-12: the screen reporter gives way to the one NODE_OPTIONS names, a
   })
 })
 
-void test('a run whose only fault is a half written coverage file runs again, and no other run does', () => {
+void test('a run whose only fault is a half written coverage file is judged on the others, and no other run is', () => {
   const unread =
     'ℹ Warning: Could not report code coverage. SyntaxError: Unexpected end of JSON input'
   assert.equal(coverageUnread(1, `${unread}\nℹ fail 0\n`), true)
   assert.equal(coverageUnread(1, `# Warning: Could not report code coverage.\n# fail 0\n`), true)
-  assert.equal(
-    coverageUnread(1, `${unread}\nℹ fail 2\n`),
-    false,
-    'a failing test is never run again',
-  )
+  assert.equal(coverageUnread(1, `${unread}\nℹ fail 2\n`), false, 'a failing test is never excused')
   assert.equal(
     coverageUnread(1, 'ℹ fail 0\nlines 94.1 below 95\n'),
     false,
-    'a low floor is never run again',
+    'a low floor is never excused',
   )
   assert.equal(coverageUnread(0, `${unread}\nℹ fail 0\n`), false)
 })

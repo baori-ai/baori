@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/schema"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -77,4 +78,16 @@ func Saved(output json.RawMessage, happened bool, by string, supplied map[string
 		return kept, err
 	}
 	return map[string]any{"settledBy": by, "happened": true}, nil
+}
+
+// Ended is the result a settled write leaves on its step: done with the value kept, or a failure with no fallback when
+// the person said it did not happen.
+func Ended(parked store.StepResult, happened bool, by string, output any) store.StepResult {
+	res := parked
+	res.Status, res.Error, res.Output = events.StatusDone, "", output
+	if !happened {
+		res.Status, res.Error = events.StatusFailed, "the write did not happen, "+by+" said so"
+		res.Output, res.NoFallback = nil, true
+	}
+	return res
 }

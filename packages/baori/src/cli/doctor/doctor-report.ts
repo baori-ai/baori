@@ -14,7 +14,12 @@ import { environmentKeys, type Environment } from '../../config.js'
 import { registerDrivers } from '../../connections/drivers.js'
 import { connectionHealth, type Health } from '../../connections/health.js'
 import { pinStates } from '../../connectors/mcp/pin-state.js'
-import { asPackageDriver, connectorPackages } from '../../connectors/package/registry.js'
+import { refuseBadAccounts } from '../../connectors/package/account/package-account.js'
+import {
+  asPackageDriver,
+  connectorPackages,
+  type ConnectorPackage,
+} from '../../connectors/package/registry.js'
 import { packageSettings } from '../../connectors/package/package-connection.js'
 import { asDriver, modelDrivers } from '../../models/registry.js'
 import { doctorBadFile, doctorNoBuild } from '../../errors/config/doctor.js'
@@ -68,8 +73,11 @@ function parsed(root: string, file: string): unknown {
   }
 }
 
-function connectionsOf(root: string): Connections {
-  const checked = checkConnections(parsed(root, connectionsFile))
+/** The compiled connections. A misshapen account is named first, since a new build, the file's own fix, cannot help it. */
+function connectionsOf(root: string, packages: readonly ConnectorPackage[]): Connections {
+  const file = parsed(root, connectionsFile)
+  refuseBadAccounts(file, packages)
+  const checked = checkConnections(file)
   if (!checked.ok) throw doctorBadFile(connectionsFile)
   return checked.value
 }
@@ -113,14 +121,16 @@ export function doctorReport(ask: DoctorAsk): DoctorReport {
   registerDrivers(modelDrivers(root).map(asDriver))
   const packages = connectorPackages(root)
   registerDrivers(packages.map(({ block }) => asPackageDriver(packageSettings(block))))
-  const connections = connectionsOf(root)
+  const connections = connectionsOf(root, packages)
   const granted = grantedIn(root)
   const present = environmentKeys(root, environment)
   const pins = pinStates(root, connections)
   const signed = signedIn(root)
   const helps = new Map(
-    packages.flatMap(({ block }) =>
-      block.test_key_help === undefined ? [] : [[block.driver, block.test_key_help] as const],
+    packages.flatMap(({ name, block }) =>
+      block.test_key_help === undefined
+        ? []
+        : [block.driver, name].map((key) => [key, block.test_key_help ?? ''] as const),
     ),
   )
   const rows = connectionHealth(connections, { granted, present, pins, signed, helps })

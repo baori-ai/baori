@@ -12,9 +12,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/call"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
+	"github.com/baori-ai/baori/runtime/internal/drivers/aws/pins"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivertest"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
 )
@@ -119,20 +121,26 @@ func (r *recorder) outputs() ([]string, []string) {
 }
 
 type harness struct {
-	driver   *driver.Driver
-	recorder *recorder
-	pinned   map[string]bool
-	mu       sync.Mutex
-	trusted  *drivertest.Signer
+	// starts is the reading of the pins during which a run starts, 0 for none.
+	starts    int
+	driver    *driver.Driver
+	recorder  *recorder
+	pinned    map[string]bool
+	askedPins []string
+	mu        sync.Mutex
+	trusted   *drivertest.Signer
 }
 
 func env(endpoint string) func(string) string { return envKeyed(endpoint, customerKey) }
 
 // envKeyed is env with the customer's access key id set to key.
+// regionKey is the setting that names the region.
+const regionKey = "AWS_REGION"
+
 func envKeyed(endpoint, key string) func(string) string {
 	values := map[string]string{
 		"BAORI_DRIVERS_AWS_ENDPOINT": endpoint, "ACME_AWS_ACCESS_KEY_ID": key,
-		"ACME_AWS_SECRET_ACCESS_KEY": customerSecret, "ACME_AWS_SESSION_TOKEN": customerToken, "AWS_REGION": region,
+		"ACME_AWS_SECRET_ACCESS_KEY": customerSecret, "ACME_AWS_SESSION_TOKEN": customerToken, regionKey: region,
 	}
 	return func(key string) string { return values[key] }
 }
@@ -161,16 +169,22 @@ func newHarnessOn(
 	return h
 }
 
-func (h *harness) pins(_ context.Context, _ drivers.EnvironmentRef) ([]string, error) {
+func (h *harness) pins(_ context.Context, ref drivers.EnvironmentRef) (contract.PinnedRuns, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	list := []string{}
+	h.askedPins = append(h.askedPins, ref.ID)
+	if h.starts == len(h.askedPins) {
+		h.pinned[drivertest.Digest(1)] = true
+	}
+	held := pins.None()
 	for digest, on := range h.pinned {
 		if on {
-			list = append(list, digest)
+			held.Releases = append(held.Releases, contract.PinnedRunsPinnedReleaseDef{
+				ReleaseDigest: contract.Digest(digest), Runs: 1, OldestStartedAt: "2026-12-28T08:15:00Z",
+			})
 		}
 	}
-	return list, nil
+	return held, nil
 }
 
 func (h *harness) setup(t drivertest.T, trusted *drivertest.Signer, name string) drivertest.Setup {
@@ -179,10 +193,13 @@ func (h *harness) setup(t drivertest.T, trusted *drivertest.Signer, name string)
 		Driver:      h.driver,
 		Location:    drivers.Location{Account: account, Region: region, Tags: map[string]string{"owner": company}},
 		Environment: drivers.Environment{Name: envName, Company: name, Tags: map[string]string{"tier": "p"}},
+		PresentID:   "baori-acme-production-bcf72b97",
 		Repository:  "registry.example/acme/agent", Trusted: trusted, Other: drivertest.NewSigner(t),
-		Pin:      func(digest string) { h.mu.Lock(); h.pinned[digest] = true; h.mu.Unlock() },
-		Unpin:    func(digest string) { h.mu.Lock(); h.pinned[digest] = false; h.mu.Unlock() },
-		Rollback: h.driver.Rollback,
+		Pin:   func(digest string) { h.mu.Lock(); h.pinned[digest] = true; h.mu.Unlock() },
+		Unpin: func(digest string) { h.mu.Lock(); h.pinned[digest] = false; h.mu.Unlock() },
+		Rollback: func(ctx context.Context, environment drivers.EnvironmentRef) (drivers.Release, error) {
+			return h.driver.RollbackTo(ctx, environment, drivertest.Digest(1))
+		},
 		Current: func(environment drivers.EnvironmentRef) string {
 			current, _ := h.driver.Current(t.Context(), environment)
 			return current

@@ -38,6 +38,13 @@ import (
 
 const version = "0.1.0"
 
+// commands lists what guard does, for a call that names none.
+const commands = "`guard serve`, `guard wake`, `guard store`, `guard pins`, `guard tools`, `guard webhooks`, " +
+	"`guard mcp`, `guard controls`, `guard scale` or `guard version`"
+
+// pinsCommandName is the command that says which releases waiting runs need.
+const pinsCommandName = "pins"
+
 // controlsTimeout bounds one call `guard controls` makes to a guard.
 const controlsTimeout = 30 * time.Second
 
@@ -50,8 +57,7 @@ func main() {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("baori guard %s: name a command, `guard serve`, `guard wake`, `guard store`, `guard tools`, "+
-			"`guard webhooks`, `guard mcp`, `guard controls`, `guard scale` or `guard version`", version)
+		return fmt.Errorf("baori guard %s: name a command, %s", version, commands)
 	}
 	switch args[0] {
 	case serveCommandName, wakeCommandName, "mcp":
@@ -63,20 +69,27 @@ func run(args []string) error {
 		return runScale(context.Background(), args[1:], os.Stdout, slog.New(slog.NewTextHandler(os.Stderr, nil)))
 	case "store":
 		return runStore(context.Background(), args[1:], os.Stdout, osEnv)
+	case pinsCommandName:
+		return runPins(context.Background(), args[1:], os.Stdout)
 	case "tools":
 		return runTools(args[1:], os.Stdout)
 	case "webhooks":
 		return registration.Run(context.Background(), args[1:], os.Stdout, osEnv, connections.Fence{})
 	case "controls":
-		return command.Run(context.Background(), args[1:], command.Streams{
-			In: os.Stdin, Out: os.Stdout, Env: osEnv, Client: &http.Client{Timeout: controlsTimeout},
-		})
+		return runControls(context.Background(), args[1:])
 	default:
-		return fmt.Errorf("baori guard %s: %q is not a command, "+
-			"use `guard serve`, `guard wake`, `guard store`, `guard tools`, `guard webhooks`, `guard mcp`, `guard controls`, "+
-			"`guard scale` or `guard version`",
-			version, args[0])
+		return fmt.Errorf("baori guard %s: %q is not a command, use %s", version, args[0], commands)
 	}
+}
+
+// runControls runs guard controls against a running guard, or one control event on this guard's own store.
+func runControls(ctx context.Context, args []string) error {
+	if len(args) > 1 && args[0] == controlEventName {
+		return runControlEvent(ctx, args[1], args[2:], os.Stdout)
+	}
+	return command.Run(ctx, args, command.Streams{
+		In: os.Stdin, Out: os.Stdout, Env: osEnv, Client: &http.Client{Timeout: controlsTimeout},
+	})
 }
 
 // runUntilStopped runs a long-lived command, serve, wake or mcp, until an interrupt or SIGTERM stops it.
@@ -197,6 +210,22 @@ func reasonOf(err error) string {
 	return err.Error()
 }
 
+// runPins is guard pins: it opens the store the guard runs on and prints what its runs that are not finished need, as
+// pinned-runs.json. It drives no run.
+func runPins(ctx context.Context, args []string, out io.Writer) error {
+	options, err := parseCommand(pinsCommandName, args)
+	if err != nil {
+		return err
+	}
+	s := serving{options: options, logger: slog.New(slog.NewTextHandler(os.Stderr, nil))}
+	opened, err := startStore(ctx, &s)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = opened.Close() }()
+	return command.PrintPins(out, opened)
+}
+
 // runTools prints, as one JSON line for doctor and dev --live, whether a live guard calls each API description and
 // package tool, so TypeScript never works it out itself.
 func runTools(args []string, out io.Writer) error {
@@ -298,6 +327,9 @@ func partsOf(ctx context.Context, s *serving) (*connections.Table, engineParts, 
 	table := compiled.Connections(s.options.Connections, s.options.Mode == engine.ModeLive, s.logger)
 	p, err := enginePartsOf(*s, table)
 	if err != nil {
+		return table, p, err
+	}
+	if s.dials, err = compiled.Dials(s.options.SlicePolicy, s.logger); err != nil {
 		return table, p, err
 	}
 	p.testEnv, err = testEnvOf(ctx, *s)

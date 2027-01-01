@@ -131,7 +131,7 @@ void test('AC-56 (PI-11): the committed docs-key.pub holds the docs key records 
 void test('AC-56 (PI-11): a docs key file that is not a list of key records fails closed as unset', () => {
   assert.throws(() => docsKey(''), refusedWith('docs_key_unset'))
   assert.throws(() => docsKey('not a key'), refusedWith('docs_key_unset'))
-  const rsa = generateKeyPairSync('rsa', { modulusLength: 1024 })
+  const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 })
   const pem = rsa.publicKey.export({ type: 'spki', format: 'pem' })
   assert.throws(() => docsKey(pem), refusedWith('docs_key_unset'))
   assert.throws(() => docsKey('[]'), refusedWith('docs_key_unset'))
@@ -259,4 +259,17 @@ void test('AC-28 AC-56 (PI-11): the build script signs a bundle with both locks 
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }
+})
+
+// @obligation AC-12
+void test('AC-12: with no docs bundle on disk the search says the bundle is missing, not that it is broken or found nothing', () => {
+  const keys = docsLocks()
+  for (const bundle of ['', ' \n'])
+    assert.throws(
+      () => docsSearch(source({ bundle, key: keys.keyText }), { query: 'release' }),
+      (error: unknown) =>
+        refusedWith('docs_bundle_refused')(error) &&
+        (error as DocsRefusal).message ===
+          'This build of Baori has no docs bundle, so nothing was searched.',
+    )
 })

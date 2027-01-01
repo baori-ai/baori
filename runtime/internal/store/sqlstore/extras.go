@@ -214,6 +214,9 @@ const loopVersion = 12
 // consoleVersion is the schema version that adds the console sign-in's pending flows, sessions and used nonces.
 const consoleVersion = 13
 
+// searchVersion is the schema version that adds the columns a run search reads.
+const searchVersion = 6
+
 // learningVersion is the schema version that adds the run tenant, the entry versions, Momo's tables and the picture.
 const learningVersion = 14
 
@@ -354,4 +357,14 @@ func (s *Store) RunsAbout(subject string) ([]store.Run, error) {
 // table packages build their Dialect over it.
 func (s *Store) TableParts() (*sql.DB, func(context.Context, bool, func(*sql.Tx) error) error, func(string) string) {
 	return s.db, s.tx, s.q
+}
+
+// PinnedRuns counts the runs that are not finished by the release they started on, inside the database.
+func (s *Store) PinnedRuns() (store.PinnedRuns, error) {
+	return s.searchDB().Pinned(s.ctx(), s.d.Field(releaseField))
+}
+
+// RunsOn lists the runs that are not finished and started on a release, by id.
+func (s *Store) RunsOn(digest, after string, limit int) ([]string, error) {
+	return s.searchDB().On(s.ctx(), s.d.Field(releaseField), digest, runsearch.Page{After: after, Limit: limit})
 }

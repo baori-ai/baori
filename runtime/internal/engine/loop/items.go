@@ -5,6 +5,7 @@
 package loop
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -77,6 +78,15 @@ func (l *List) Next(_ context.Context, bookmark string) (Page, error) {
 		page.Items = append(page.Items, Item{Key: key, Value: l.values[at]})
 	}
 	return page, nil
+}
+
+// Left is how many items the list has from the bookmark on, or below zero for a bookmark that is no position in it.
+func (l *List) Left(bookmark string) int {
+	from, err := strconv.Atoi(cmp.Or(bookmark, "0"))
+	if err != nil {
+		return -1
+	}
+	return len(l.values) - from
 }
 
 // KeyOf names an item: the value of its key field, else its position in its source.

@@ -34,7 +34,9 @@ Runs the build, starts the worker and the guard, prints the block and streams bo
 | `--port <number>` | Fixes the guard's port on `127.0.0.1`. A port number only, no host. `0`, the default, takes a free one. The worker always takes a free port.                                                                                                                                                              |
 | `--live`          | Calls real models, tools staying on fakes. Stops before starting anything when a granted model connection is grey, naming it and its env key; prints each live model per name in fallback order and each run budget. Only the guard gets the key. See [models](../../../../instructions/models/README.md) |
 
-The block holds, in this order: the view link as its first line, set apart by a blank line; the table of ways in, as `baori entries:list` prints it; the agents and their modules; a line saying the dev key is in use (under `--live` with live tools, an Operator key line instead, naming the key the guard needs); a line saying edits to the project apply after `baori build`; the run API address, a command starting a run, which carries the dev key as a bearer, the event address with `<runId>`, the approvals address, a command answering an approval (its `by` is the first approver of `config/approvers.ts`, or a placeholder naming that file when there is none), and one line about the living view.
+The block holds, in this order: the view link as its first line, set apart by a blank line; the table of ways in, as `baori entries:list` prints it; the agents and their modules; a line saying the dev key is in use (under `--live` with live tools, an Operator key line instead, naming the key the guard needs); a line saying edits to `baori.config.ts`, `config/` or `entries/` apply once saved and edits under `app/` after `baori build`; the run API address, a command starting a run, which carries the dev key as a bearer, the event address with `<runId>`, the approvals address, a command answering an approval (its `by` is the first approver of `config/approvers.ts` when every approval of the agents has a slot for them, else `<approver>` with a line saying to use a name the approval lists in its open slots, or a placeholder naming that file when there is no approver), and one line about the living view.
+
+Dev builds the project itself when `baori.config.ts` or a file in `config/` or `entries/` is saved. A line starting `Rebuilt:` says when the next run uses it. When the build changes a file the guard reads only at its start (approvers, connections, models, sign-in, store, tools), dev starts the guard again on the same address, and runs under way go on from their record. Under `--live` it does not: dev says to stop it and start it again, so every key is checked before anything goes live. A config that does not build is named, and the old plans and worker stay.
 
 | Exit | When                                                                                                                            |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -60,10 +62,10 @@ Reads `.baori/plans/<agent>.json`, the plan the guard would load, and prints the
 
 Saves one finished run on fakes as a story file: the living view's player, the run's plan and its events in one HTML file that opens offline with a double-click. `--url` is the View link `baori dev` printed. It writes `<agent>-story-<run>.html` in the working folder, or `--out`, and prints the file, its size in KB and that it opens offline.
 
-| Exit | When                                                                                                                                                                                                                                                                                                      |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0    | The file written                                                                                                                                                                                                                                                                                          |
-| 1    | No run or no `--url`, two runs or an unknown flag (`bad-flag`); nothing answers at the address (`story-no-guard`); a guard not on fakes (`story-not-fakes`); a run the guard does not have (`story-unknown-run`); a run not ended (`story-run-open`); a view with no story template (`story-no-template`) |
+| Exit | When                                                                                                                                                                                                                                                                                                                                                           |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | The file written                                                                                                                                                                                                                                                                                                                                               |
+| 1    | No run or no `--url`, two runs or an unknown flag (`bad-flag`); nothing answers at the address (`story-no-guard`); a guard not on fakes (`story-not-fakes`); a run that called a real model (`story-real-model`); a run the guard does not have (`story-unknown-run`); a run not ended (`story-run-open`); a view with no story template (`story-no-template`) |
 
 ## `baori entries:list`
 
@@ -77,7 +79,18 @@ Builds the ways in from `entries/` and prints one row per route: kind, address, 
 | `baori key:list`                                               | Shows names, permissions and expiry, never a key or a hash. `--json` prints the same as JSON |
 | `baori key:revoke <name>`                                      | Removes the key. The guard refuses it from its next call                                     |
 
-Permissions, the dev key and the refusals are on [the keys page](../../../../instructions/keys/README.md). Each refusal is a sentence of the [error catalog](../../error-catalog.md).
+## `baori key:presence [--out <file>]`
+
+Reads the public key of this device from the installed Baori presence helper into `.baori/trust/presence-key.pem`, or the file `--out` names, which `baori deploy --presence-key` takes. It prints the key id, where the helper says the key sits and the next command. It makes, changes and replaces no key, and writes no other file.
+
+- It asks the helper at its fixed location only: `/Library/Application Support/Baori/baori-presence-helper` on a Mac and `/usr/lib/baori/baori-presence-helper` on Linux. With `BAORI_PRESENCE_HELPER` set it stops.
+- The same key already in the file is left as it is. A file with anything else is never written over.
+- After a cancel, or 60 seconds with no answer, nothing is written and the command to run again is named. With no key yet it says how to make one.
+- Baori cannot check where a key sits: the helper's word is recorded in the trust policy as `secure-enclave` or `hardware-key`. A test build of the helper, whose key is in software, is refused here, in a policy and for a signature.
+
+The installed helper is refused when it, or a folder it is in, is not owned by root or can be written by others. `baori doctor` prints its sha256 beside the released one. It does not check the signature Apple puts on a program yet.
+
+Permissions, the dev key and the refusals of `baori key:create` are on [the keys page](../../../../instructions/keys/README.md). Each refusal is a sentence of the [error catalog](../../error-catalog.md).
 
 ## `baori connections:accept <connection>`
 
@@ -97,19 +110,54 @@ These three are described on [the connectors page](../../../../instructions/conn
 
 Asks the built guard for a personal sign-in address for the connection, prints it first, then waits up to ten minutes for the person to sign in, looking every two seconds. It prints a line naming the connection when they did, or the redirect page's own failure words. `--as` names the person of a connection that belongs to the end user, by the name of their key; without it on such a connection it is refused. `--console` is the guard's public address when it is not the default. While a guard runs and holds the project's store, it asks that guard instead, at `--url` or `http://127.0.0.1:4317` by default, with the operator key `--key` gives, or the dev key on fakes. The key is handed to the guard binary in its environment, never as an argument. It never reads the store or a token itself. See [the sign-in page](../../../../instructions/connectors/sign-in.md).
 
+## `baori make:agent`, `make:step`, `make:tool`, `make:approval`, `make:notification` and `make:event`, each `<Name> [--module <module>]`
+
+Each writes one class into the folder of its kind: `app/steps/`, `app/tools/`, `app/approvals/`, `app/notifications/` or `app/events/`, or the same folder under `app/<module>/`. The name is in PascalCase, says what the class does and is not the name of a Baori class. `make:agent` writes three files: the agent's class and `agent.yaml` in `agents/<name>/`, with risk high and no connection, and its first step, so the agent builds as written.
+
+Every file builds and passes strict linting as written. The command names each file, then prints the flow line and the `agent.yaml` line that put it to use, then `npx baori build`. A name that ends in its own kind, such as `RefundAgent`, is written, and the command suggests the shorter one. It runs in the folder with `baori.config.ts`. A name that is taken, a bad name, a folder that is no project and a folder that a symbolic link takes outside the project are refused with nothing written.
+
 ## `baori make:memory <Name> [--module <module>] [--agent <agent>] [--subject <kind>]` and `baori make:knowledge <Name> [--module <module>] [--agent <agent>]`
 
 Writes one class into the folder of its layer: `app/memory/` or `app/knowledge/` for the whole business, `app/<module>/memory/` or `app/<module>/knowledge/` for a module, and `app/<module>/agents/<agent>/` for one agent. The name is a noun for what is kept, such as `CustomerNotes` or `Policies`; a name ending in `Memory` or `Knowledge`, or the reserved `Conversation`, is refused. A memory gets a subject (`customer` unless `--subject` names another), a purpose sentence, `keepDays = 365` and a shape whose free text has a maximum length; a knowledge set gets a purpose and `from = 'knowledge/<name>'`. A file that is already there stops it and is not touched. It then prints the flow lines and the grant: a memory is recalled before the reply and remembered after it with `.orContinue()`, so a failed note never fails the reply.
 
-## `baori release [--image] [--sign test|strict]`
+## `baori make:channel <name> [--scope <scope>]` and `baori make:package <name> [--scope <scope>]`
+
+`make:channel` writes a connector package into `connector-<name>/` whose one tool, `send-message`, is marked a write and says whom it addresses. It passes the connector suite as written. `make:package` writes a private npm package into `package-<name>/` with one step, its types and its test. `private` in its `package.json` keeps npm from publishing it, and the command publishes nothing. Both name each file and the next command. A folder that is there is never touched.
+
+## `baori make:skill <name> [--module <module>]`
+
+Writes `skills/<name>/SKILL.md` at version 1.0.0 into `app/<module>/`, or into `app/` with no module, and prints the `agent.yaml` line that names it. See [Skills](../../../../instructions/models/README.md#skills).
+
+## Evals: `baori make:eval`, `baori eval:capture` and `baori test --evals`
+
+An eval case is one YAML file in `evals/<agent>/`, or in the folder `evals.cases` of agent.yaml names: the agent, a summary, the input and what is expected. It is committed, so it holds made-up values only.
+
+- `baori make:eval <agent>` writes the folder with a first case to fill in.
+- `baori eval:capture <run id> --url <guard> [--key <key>]` turns a run that failed into a case. Every value the plan marks personal or secret is replaced wherever it stands, and so is what the scrub detectors find. A made-up value fits its field where the input schema says enough: its format, bounds, length, choices or examples. The command names each field it cannot fill, for you to fill in. The detectors know no names, so it also lists what to check before you commit. A run that is unknown, not failed, erased or captured before is refused and nothing changes.
+- `baori test --evals [--agent <name>]` runs each case once on fakes. That checks the cases and the code; it is no score.
+- `baori test --evals --live [--yes]` runs each case three times on the real models, tools staying on fakes. It first says the most it can spend, the run budget times the runs, and asks. An agent with no run budget is refused. The score is kept in `evals/scores.json`; commit it, so CI judges the same one.
+
+The score is the share of cases that pass all three runs. A case passes when the run finishes, pauses for a person or refuses, as the case expects; the wording of an answer is not judged. An input the agent does not take is a broken case and no refusal: the command stops with `eval-input-refused` and names it. A plan the guard will not run, such as one that needs `BAORI_MEMORY_KEY`, is a project that is not set up and no refusal either: the command stops with `eval-run-not-started`, says what to correct and scores nothing. `baori gate` and `baori release` hold the score against `evals.reliability` in agent.yaml, else against the level of the agent's risk: 0.8 low, 0.9 medium, 0.95 high. They stop a release that scores under it, or whose runs cost over 20 percent more than those of the score before with no better score. An unknown cost stops nothing, and the next run is held against the last cost that was known.
+
+Only a measured score stops a release. A score holds for the plan, the models, the prompts and the cases it was made on; when one changes, and when there are no cases, the agent reads "not measured", the release goes through and its receipt says `inconclusive` for the evals. A change inside a step's own code does not show in the plan, so measure again after one.
+
+## `baori stub:publish [--force]`
+
+Copies the template of every make command to `stubs/`, where each make command looks first. A template holds its words as `{{name}}`; a word its command does not have is refused with the words it can hold, and nothing is written. A second run writes what is missing, keeps a template you edited and names it. Only `--force` puts the built-in one back. `make:connector --from` and `--mcp` use a template only for the files they do not work out themselves.
+
+## `baori release [--image] [--sign test|strict] [--env <name>] [--location <name>]`
 
 Runs the local gate, builds, checks the release rules, signs through the chosen signer and writes the signed release bundle to `.baori/ship/<n>/`. It posts nothing: handing the bundle on is Egret's client's step. Without `--image` the bundle names the source and the server builds it in its sandbox; `--image` builds and signs the image on this machine instead. `--sign` picks the signer scope: `test` (the default) or `strict`.
 
-`baori release --ci` needs the protected CI secret `BAORI_RELEASE_LOCK_KEYS`, which holds the release lock keys, and refuses in one sentence naming it and the page that describes it (`docs/modules/guard/features/cryptojob/api.md`) when it is missing. A release then carries Baori's own two locks, ECDSA P-256 and ML-DSA-65, in `release.locks.json` beside the Sigstore or cosign signature, and the runtime pin refuses a release with only the Sigstore or cosign signature, one lock, or a lock from another key generation. The release keys change every 90 days.
+With no `--env`, and with `--ci` too, the environment comes from `.baori/config/environments.json`: the checked out branch, or the tag when the checkout is on no branch, is matched to its route, and one line says where the release goes and why. A branch or tag no route matches, two branches that give one name, tags that lead to different environments, and a checkout on no branch and no tag are each refused before anything is built. A branch never leads to production. A tag may, and then a person still signs with `--sign strict`; `--ci` refuses it. A CI that checks out a commit and not a branch (GitLab does) names `--env`. A project with no environments file releases to `staging`, or to `production` with `--sign strict`, as before.
 
-## `baori ship`
+After `baori deploy` an environment serves on fakes until `BAORI_GUARD_MODE=live` is set in it; the section Live mode of its guide in `docs/drivers/` says how, and that a server has no way to set it yet.
 
-The alias of `baori release` for one minor version: it prints one pointer line, then runs the same release with the same flags. It is removed in the next minor version.
+The first trust policy `baori deploy` signs holds the test environments of that file, with their run limits, domains and systems. The server follows only the signed policy, so a later change to the file needs a new signed policy.
+
+`--location <name>` sends the release to the location gate of that name on the connected server. A gate builds nothing: the release names the signed image `baori deploy --target aws` built, pushed and recorded in `.baori/releases/aws-<environment>.json`, the one now live, so run `baori deploy` after your last change. With no record nothing is built or sent. The location is inside the signed bytes, so the same upload is refused at any other location with `desired-other-location`; a release with no `--location` names none and is refused by every gate.
+
+`baori release --ci` needs the protected CI secret `BAORI_RELEASE_LOCK_KEYS`, which holds the release lock keys, whenever it signs keyless or with the CI's stored key, and refuses in one sentence naming it and the page that describes it (`docs/modules/guard/features/cryptojob/api.md`) when it is missing. A CI with neither signs with the stored test key, writes no locks and needs no secret. A keyless or stored-key release carries Baori's own two locks, ECDSA P-256 and ML-DSA-65, in `release.locks.json` beside the Sigstore or cosign signature, and the runtime pin refuses a release with only the Sigstore or cosign signature, one lock, or a lock from another key generation. The release keys change every 90 days.
 
 ## `baori policy:send --to https://<your runtime address>`
 

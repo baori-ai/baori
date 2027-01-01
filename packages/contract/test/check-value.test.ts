@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { checkValue } from '../src/index.js'
+import { checkValue, everyProblem } from '../src/index.js'
 import { compiled } from '../src/runtime-ajv.js'
 
 const ticket = {
@@ -116,4 +116,15 @@ void test('AC-502: each draft registers its own x-* vendor keywords', () => {
       1,
     ).ok,
   )
+})
+
+void test('AC-130: every problem of a value is named, not the first only, and a schema that cannot be read throws', () => {
+  const text = { type: 'string', minLength: 3, 'x-vendor': true }
+  const problems = everyProblem({ type: 'object', properties: { a: text, b: text } })
+  assert.deepEqual(problems({ a: 'abc', b: 'abc' }), [])
+  assert.deepEqual(
+    problems({ a: 1, b: 'x' }).map(({ path }) => path),
+    ['/a', '/b'],
+  )
+  assert.throws(() => everyProblem({ $ref: '#/$defs/gone' }))
 })

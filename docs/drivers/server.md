@@ -88,7 +88,30 @@ zero beyond the server the customer already pays for.
 | `inventory`                        | Everything this driver made, by tags                                                         |
 | `remove`                           | Stops containers; **never deletes data**: volumes and the run database are kept and listed   |
 
+## After an upgrade
+
+An environment deployed before environments had an owner is refused as `deploy-environment-unclaimed` on its next deploy,
+and nothing is changed. If it is yours, run the same `baori deploy` command once with `--claim-environment`, and without
+`--application`. Its id, runs and secrets stay. See [whose environment it is](aws.md#whose-environment-it-is).
+
+A location gate runs in the connector of a server. When it attached environments before this version, a present person has
+two more things to do, once: see [after an upgrade on the AWS page](aws.md#after-an-upgrade).
+
+## Live mode
+
+A deployed image serves on fakes until `BAORI_GUARD_MODE=live` is set in its environment: no model and no vendor is
+called, and nothing real is sent or changed. The guard's start line says which mode it serves in (`mode=fakes` or
+`mode=live`).
+
+**On this target there is no way to set it yet.** The driver starts the container itself, with only the settings an
+attach gave it, and `baori deploy --target server` gives one, `BAORI_TRUST_POLICY_DIGEST`. It has no flag, no file and
+no install setting for the mode, and a container you change by hand is replaced at the next release. So an environment
+this driver runs serves on fakes. A container you start yourself reads the setting like any other. It is an open gap:
+[TD-01MB4WM9XP5SXQ4QQTD5MZA2QZ](../instructions/tech-debt/TD-01MB4WM9XP5SXQ4QQTD5MZA2QZ.md).
+
 ## Deploy, pinned versions and rollback
+
+Only the plan is pinned. A waiting run keeps the plan it started with, but its next step runs on the code of the release that is live then. Continuing on the version a run started on works on AWS alone ([TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y](../instructions/tech-debt/TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y.md)).
 
 A deploy checks the image first with `runtime/internal/imagesig`: an image named by tag only, an unsigned image, one
 signed with another key, or a signed payload naming another digest is refused before anything changes. The key is
@@ -134,8 +157,13 @@ baori deploy --target server --to <runtime address> [--presence-key <file>]
 ```
 
 - `--to` is the runtime's address. It is required unless `--estimate` is given.
-- `--presence-key` is the presence public key file (PEM or DER). It is needed only when no trust policy is held in
-  `.baori/trust` yet.
+- `--estimate` prints the cost and changes nothing: it checks the access, and creates, attaches and installs nothing. On
+  every target `--lanes`, `--reserved` and `--memory-mb` say the size to price; unnamed, it is 1 lane, 0 reserved and
+  1024 MB. On AWS lanes only cap how many calls run at once, and on
+  Azure and Google Cloud how many copies, so they add no cost there, and the basis says so.
+- `--presence-key` is the presence public key file (PEM or DER), which `baori key:presence` writes. It is needed only
+  when no trust policy is held in `.baori/trust` yet. Deploy asks the presence helper where that key sits and records it
+  in the policy as `secure-enclave` or `hardware-key`; a key in software is refused.
 - `--first-policy-digest sha256:<64 hex>` is passed by the CLI to `runtime/cmd/deploy` on every run. Deploy sets it as
   `BAORI_TRUST_POLICY_DIGEST` on the server, and the server keeps the first value.
 - `--key`, `--image`, `--payload` and `--signature` are unknown options (`deploy-bad-flag`).
@@ -147,9 +175,9 @@ uploads it on `PUT /_baori/v1/policies/{digest}`. The server takes it only when 
 
 Deploy installs only the runtime that this Baori version pins. The pin (`runtime/cmd/deploy/runtime-pin.json`) is checked
 with Baori's release public key embedded in deploy (`runtime/cmd/deploy/release-key.pub`); a pin signed with another key
-is refused with `deploy-pin-mismatch` or `deploy-wrong-key`. Both files are placeholders today: the release pipeline
-fills them before `contract-v1.0.0-rc.2`. Until then every run, an estimate too, refuses with `deploy-key-unset`. Tests
-point `BAORI_DEPLOY_PIN_FILE` and `BAORI_DEPLOY_PIN_KEY_FILE` at a test pin and key. Either one makes deploy print one
+is refused with `deploy-pin-mismatch` or `deploy-wrong-key`. The release pipeline fills both files, so a
+published Baori installs with no setting. A build whose files are empty refuses every run, an estimate too, with
+`deploy-key-unset`. Tests point `BAORI_DEPLOY_PIN_FILE` and `BAORI_DEPLOY_PIN_KEY_FILE` at a test pin and key. Either one makes deploy print one
 stderr line saying a test override is in effect, and its JSON line carries `"override": true`.
 
 Since the swappable cryptography change `release-key.pub` and the runtime pin are lists of key records, one per lock, and a pinned release must carry both of Baori's locks (ECDSA P-256 and ML-DSA-65, in `release.locks.json`) from the current key generation; a release signed only by Sigstore or cosign is refused.
@@ -180,6 +208,7 @@ The TLS front (nginx or the cloud front door) can carry a certificate from any c
 | `BAORI_EGRET_DOCUMENT_KID`          | Optional                    | no                  | The key id of the document key                                                                                                                                                                                                                                                                                                                                                                             |
 | `BAORI_EGRET_DOCUMENT_SCHEME`       | Optional                    | no                  | The signature scheme of Egret's documents. Default `ecdsa-p256-sha256`                                                                                                                                                                                                                                                                                                                                     |
 | `BAORI_EGRET_KEY_RECORDS`           | Optional                    | yes                 | The key list Egret publishes, copied from Egret as it is. Set, every Egret document must carry both of its signatures from one key set, and the document key settings are not used                                                                                                                                                                                                                         |
+| `BAORI_EGRET_GATE_KEYS`             | Optional                    | yes                 | The keys Egret signs gate operations with, a JSON list of one or two `{kid, alg, pub}` you copy from Egret. Two only while you replace one. Unset, the gate refuses every operation Egret asks. A key that is also a document key of Egret or a key of the trust policy stops the start                                                                                                                    |
 | `BAORI_EGRET_ROOT_KEY`              | Optional                    | yes                 | The public key of Egret's root, when the connector is to check against one                                                                                                                                                                                                                                                                                                                                 |
 | `BAORI_EGRET_ROOT_KID`              | Optional                    | no                  | The key id of the root key                                                                                                                                                                                                                                                                                                                                                                                 |
 | `BAORI_EXPECT_SERVER_FINGERPRINT`   | Optional                    | yes                 | The fingerprint the Egret server's certificate must have                                                                                                                                                                                                                                                                                                                                                   |
@@ -211,7 +240,7 @@ The TLS front (nginx or the cloud front door) can carry a certificate from any c
 | `BAORI_ERASE_SALT`                  | Optional                    | yes                 | The secret erase receipts fingerprint a person with. Unset refuses every erase                                                                                                                                                                                                                                                                                                                             |
 | `BAORI_RELEASE_HOLD_DAYS`           | Optional                    | no                  | How many days a kept signed release may hold erased data. Default 90                                                                                                                                                                                                                                                                                                                                       |
 | `BAORI_BACKUP_HOLD_DAYS`            | Optional                    | no                  | How many days the operator's backups keep data. Unset, the receipt lists no backup                                                                                                                                                                                                                                                                                                                         |
-| `BAORI_IMAGE_KEY`                   | Optional                    | yes                 | The key that checks signed images                                                                                                                                                                                                                                                                                                                                                                          |
+| `BAORI_IMAGE_KEY`                   | Optional                    | yes                 | The key that checks signed images. A key that cannot be read stops the start. A location gate with none refuses every deploy as `gate-image-key-missing`                                                                                                                                                                                                                                                   |
 | `BAORI_IMAGE_REPOSITORY`            | Optional                    | no                  | The repository the connector pulls images from                                                                                                                                                                                                                                                                                                                                                             |
 | `BAORI_REGISTRIES`                  | Optional                    | no                  | The registries the connector may pull from, comma separated                                                                                                                                                                                                                                                                                                                                                |
 | `BAORI_DOCKER_SOCKET`               | Optional                    | no                  | The container engine's socket                                                                                                                                                                                                                                                                                                                                                                              |

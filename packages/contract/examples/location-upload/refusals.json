@@ -92,6 +92,20 @@
   },
   {
     "body": {
+      "code": "location-environment-shared",
+      "sentence": "Two locations hold this environment, so nothing was changed. Attach one of them under another environment name, then drop its old record as docs/drivers/aws.md says."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "location-environment-unclaimed",
+      "sentence": "This environment was made before environments had an owner. If it is yours, run baori deploy --claim-environment once. If not, attach under another environment name."
+    },
+    "status": 409
+  },
+  {
+    "body": {
       "code": "desired-outside-policy",
       "sentence": "Sign the desired state with a key the current trust policy lists, then send it again."
     },
@@ -190,6 +204,13 @@
   },
   {
     "body": {
+      "code": "desired-other-location",
+      "sentence": "This desired state is for another place. A location gate takes one that names its location, and a plain server one that names none. Release again to the address you mean."
+    },
+    "status": 409
+  },
+  {
+    "body": {
       "code": "desired-old-sequence",
       "sentence": "Release again with a sequence above the last desired state this server took."
     },
@@ -278,6 +299,27 @@
       "sentence": "Attach the environment to this location first, then send the deploy again."
     },
     "status": 409
+  },
+  {
+    "body": {
+      "code": "gate-image-key-missing",
+      "sentence": "This gate has no key to check images with, so nothing was deployed. Set BAORI_IMAGE_KEY on the connector to your cosign public key, start it again, then send the deploy again."
+    },
+    "status": 409
+  },
+  {
+    "body": {
+      "code": "gate-image-key-wrong",
+      "sentence": "The image was not signed with the key this gate trusts, so nothing was deployed. Sign it with that key, or set BAORI_IMAGE_KEY on the connector to the key that signed it."
+    },
+    "status": 409
+  },
+  {
+    "status": 409,
+    "body": {
+      "code": "gate-pin-limit",
+      "sentence": "6 older releases have runs that are not finished, 14 runs in all, the oldest since 2026-12-28T08:15:00Z. Finish or cancel the runs of one, or sign that it stays, then send the deploy again."
+    }
   },
   {
     "body": {

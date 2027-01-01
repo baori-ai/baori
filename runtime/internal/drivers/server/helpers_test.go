@@ -127,6 +127,7 @@ func newRig(t drivertest.T, change func(*server.Config)) rig {
 		Driver:      r.driver,
 		Location:    drivers.Location{Account: company, Region: "home", Tags: map[string]string{"baori.company": company}},
 		Environment: drivers.Environment{Name: "production", Company: company, Tags: map[string]string{"tier": "a"}},
+		PresentID:   "acme-production",
 		Repository:  "registry.example.test/acme/agent",
 		Trusted:     trusted, Other: other,
 		Pin: r.pins.pin, Unpin: r.pins.unpin,

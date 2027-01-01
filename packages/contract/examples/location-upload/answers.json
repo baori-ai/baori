@@ -30,7 +30,7 @@
       },
       {
         "kind": "secrets-path",
-        "name": "baori/staging"
+        "name": "baori/baori-acme-staging-1f2e3d4c"
       },
       {
         "kind": "front-door",

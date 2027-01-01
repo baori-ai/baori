@@ -3,6 +3,7 @@ package gcp_test
 import (
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -213,4 +214,15 @@ func errText(err error) string {
 func formatAll(value any) string {
 	text, _ := json.Marshal(value)
 	return strings.Join([]string{string(text), sprint(value)}, " ")
+}
+
+// @obligation AC-50
+func TestAnEstimateSaysThatLanesCapTheCopiesAndChangeNoPrice(t *testing.T) {
+	h, ref := ready(t)
+	one, _ := h.driver.EstimateCost(t.Context(), ref, drivers.Scaling{Lanes: 1})
+	eight, err := h.driver.EstimateCost(t.Context(), ref, drivers.Scaling{Lanes: 8})
+	if err != nil || one.Monthly != eight.Monthly ||
+		!slices.Contains(eight.Basis, "lanes cap how many copies run at once and add no cost") {
+		t.Fatalf("1 lane costs %v and 8 lanes %v (%v), on the basis %q", one.Monthly, eight.Monthly, err, eight.Basis)
+	}
 }

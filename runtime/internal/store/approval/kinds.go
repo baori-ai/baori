@@ -1,6 +1,8 @@
 package approval
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 
 	"github.com/baori-ai/baori/runtime/internal/bind"
@@ -23,13 +25,24 @@ func markedKind(approval *store.Approval, name string) (string, bool) {
 func checkKind(name, kind string, value, proposed any) error {
 	text, isText := value.(string)
 	if !isText {
-		return fmt.Errorf("%w: %s is marked %s and takes text, not %v", store.ErrRaised, name, kind, value)
+		return fmt.Errorf("%w: %s is marked %s and takes text, not %s", store.ErrRaised, name, kind, asJSON(value))
 	}
 	if bind.IsTimeKind(kind) && !bind.SameTimeForm(proposed, text) {
 		return fmt.Errorf("%w: %s is marked %s and takes a date-time in the form proposed, such as %s, not %q",
 			store.ErrRaised, name, kind, timeExample(proposed), text)
 	}
 	return nil
+}
+
+// asJSON writes a value the way the person sent it, for a refusal. A value JSON cannot hold is named as that.
+func asJSON(value any) string {
+	var out bytes.Buffer
+	encoder := json.NewEncoder(&out)
+	encoder.SetEscapeHTML(false)
+	if encoder.Encode(value) != nil {
+		return "a value that is not JSON"
+	}
+	return string(bytes.TrimSpace(out.Bytes()))
 }
 
 // timeExample is the proposed date-time when there is one, so the refusal shows the form to give, and a local one if

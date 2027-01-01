@@ -2,17 +2,19 @@ package engine
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/approvers"
 	"github.com/baori-ai/baori/runtime/internal/engine/answering"
 	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
-	"github.com/baori-ai/baori/runtime/internal/engine/cards"
 	"github.com/baori-ai/baori/runtime/internal/engine/grant"
+	"github.com/baori-ai/baori/runtime/internal/engine/replay"
 	"github.com/baori-ai/baori/runtime/internal/engine/waitdue"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -171,6 +173,9 @@ func (e *Engine) take(approvalID string, given store.Answer) (store.Approval, er
 	if err := e.control.Answer(); err != nil {
 		return store.Approval{}, err
 	}
+	if err := e.keepsDisclosure(approvalID, given); err != nil {
+		return store.Approval{}, err
+	}
 	given.At = e.options.Clock.Now()
 	approval, err := e.options.Store.AnswerApproval(approvalID, given)
 	if errors.Is(err, store.ErrApprovalExpired) {
@@ -185,7 +190,24 @@ func (e *Engine) take(approvalID string, given store.Answer) (store.Approval, er
 	return approval, nil
 }
 
-// recordAnswer records the answer on its run and resumes the run when the answer completed the approval.
+// keepsDisclosure refuses a change that takes the AI disclosure out of the message it changes.
+func (e *Engine) keepsDisclosure(approvalID string, given store.Answer) error {
+	if len(given.Change) == 0 {
+		return nil
+	}
+	approval, err := e.options.Store.Approval(approvalID)
+	if err != nil {
+		return fmt.Errorf("answering: %w", err)
+	}
+	r, err := e.load(approval.RunID)
+	if err != nil {
+		return err
+	}
+	return e.teller().Dropped(r.top, approval, given.Change)
+}
+
+// recordAnswer records the answer on its run and resumes the run when the answer completed the approval. One its step
+// holds already is not told again.
 func (e *Engine) recordAnswer(approval store.Approval) error {
 	resume := func(failed error) {
 		if failed == nil && approval.Status != store.ApprovalPending && !e.control.Keeps() {
@@ -193,6 +215,9 @@ func (e *Engine) recordAnswer(approval store.Approval) error {
 		}
 	}
 	return e.atApproval(approval, func(r *runner, a at, saved store.StepResult) {
+		if saved.Answered != nil {
+			return
+		}
 		r.custom(a, events.NameApprovalAnswered, answering.Value(approval))
 		if len(approval.Reopened) > 0 {
 			r.tellChannels(a, r.outboxOnly(a.step.Via), "A value changed, approve again: "+approvalText(a))
@@ -208,37 +233,17 @@ func (e *Engine) recordAnswer(approval store.Approval) error {
 }
 
 // ParkedWrite is what a person needs to know to settle an unknown write.
-type ParkedWrite struct {
-	RunID       string   `json:"runId"`
-	Step        string   `json:"step"`
-	Tool        string   `json:"tool"`
-	OperationID string   `json:"operationId"`
-	Key         []string `json:"key,omitempty"`
-	Unknown     string   `json:"unknown"`
-	Needs       []string `json:"needs,omitempty"`
-}
+type ParkedWrite = replay.Parked
 
 // Parked lists the unknown writes of every parked run.
 func (e *Engine) Parked() ([]ParkedWrite, error) {
-	runs, err := e.options.Store.Runs(store.RunParked)
-	if err != nil {
-		return nil, fmt.Errorf("listing parked runs: %w", err)
-	}
-	parked := []ParkedWrite{}
-	for _, run := range runs {
-		ops, err := e.options.Store.Unresolved(run.ID)
+	return replay.AllParked(e.options.Store, func(runID, path string) []string {
+		r, err := e.load(runID)
 		if err != nil {
-			return nil, fmt.Errorf("listing the writes of run %s: %w", run.ID, err)
+			return nil
 		}
-		for _, op := range ops {
-			parked = append(parked, ParkedWrite{
-				RunID: run.ID, Step: op.Path, Tool: op.Tool, OperationID: op.ID, Key: op.Key,
-				Unknown: "whether " + op.Tool + " took effect: it was sent and no answer came back",
-				Needs:   e.needsOf(run.ID, op.Path),
-			})
-		}
-	}
-	return parked, nil
+		return answering.Needs(r.stepOutput(path))
+	})
 }
 
 // Settlement is a person's word on an unknown write. The guard never sends the write again.
@@ -270,9 +275,9 @@ func (e *Engine) settleLocked(runID string, settlement Settlement) (store.Operat
 	if r.run.Status != store.RunParked {
 		return store.Operation{}, fmt.Errorf("run %s: %w", runID, ErrNotParked)
 	}
-	ops, err := e.options.Store.Unresolved(runID)
+	ops, err := replay.Unsettled(e.options.Store, runID)
 	if err != nil {
-		return store.Operation{}, fmt.Errorf("listing the writes of run %s: %w", runID, err)
+		return store.Operation{}, err
 	}
 	at := slices.IndexFunc(ops, func(op store.Operation) bool { return op.ID == settlement.OperationID })
 	if at < 0 {
@@ -281,16 +286,20 @@ func (e *Engine) settleLocked(runID string, settlement Settlement) (store.Operat
 	}
 	op, outcome := ops[at], answering.Outcome(settlement.Happened)
 	output, err := answering.Saved(r.stepOutput(op.Path), settlement.Happened, settlement.By, settlement.Output)
-	if err == nil {
-		err = e.options.Store.UpdateOperation(op.ID, store.Outcome{Status: outcome})
-	}
 	if err != nil {
 		return store.Operation{}, fmt.Errorf("settling the write of run %s: %w", runID, err)
 	}
 	r.finishSettled(op, outcome, settlement, output)
-	return op, r.failed()
+	if err := r.failed(); err != nil {
+		return store.Operation{}, fmt.Errorf("settling the write of run %s: %w", runID, err)
+	}
+	e.failedLater(runID, "a write a person settled still counts as unknown in its own record",
+		replay.Settle(e.options.Store, op, settlement.Happened, output))
+	return op, nil
 }
 
+// finishSettled saves a person's word as the step's end, then sets the run going. The word on the operation comes after
+// both, so a guard that dies in between leaves a run a person can still settle, or one that goes on by itself.
 func (r *runner) finishSettled(op store.Operation, outcome string, settlement Settlement, output any) {
 	saved, _ := r.result(op.Path)
 	a := r.atPath(op.Path, saved)
@@ -301,50 +310,16 @@ func (r *runner) finishSettled(op store.Operation, outcome string, settlement Se
 			keyOutcome: outcome, "resolvedBy": "person", keyAttempt: op.Attempt,
 		},
 	})
-	res := saved
-	res.Status = events.StatusDone
-	res.Error = ""
-	res.Output = output
-	if !settlement.Happened {
-		res.Status = events.StatusFailed
-		res.Output = nil
-		res.Error = "the write did not happen, " + settlement.By + " said so"
-		res.NoFallback = true
+	r.complete(a, answering.Ended(saved, settlement.Happened, settlement.By, output))
+	if r.failed() == nil {
+		r.setStatus(store.RunRunning)
 	}
-	r.complete(a, res)
-	r.setStatus(store.RunRunning)
 }
 
 // stepOutput is the output schema of the step at a path of the run.
 func (r *runner) stepOutput(path string) json.RawMessage {
 	saved, _ := r.result(path)
 	return grant.OutputSchema(r.e.options.Tools, r.atPath(path, saved).step)
-}
-
-// tellCards tells the approval channels of a note, with the approval as the store holds it now. They show it away
-// from the run's lock, and cards.Recorder writes notify.sent for each card they report while the approval is pending.
-func (r *runner) tellCards(a at, kind string, given store.Approval) {
-	if r.e.options.Channels == nil {
-		return
-	}
-	approval := given
-	if current, err := r.e.options.Store.Approval(given.ID); err == nil {
-		approval = current
-	}
-	note := ChannelNote{
-		Kind: kind, Approval: approval, Agent: r.top.Agent, Title: approvalText(a), Risk: r.top.Risk, Via: a.step.Via,
-	}
-	shown := cards.Shown{
-		RunID: r.run.ID, Step: ref(a), Trace: r.stepTrace(a), ApprovalID: approval.ID,
-		Settled: approval.Status != store.ApprovalPending,
-	}
-	r.e.options.Channels.Send(note, func(sent []CardSent) { r.e.cardRecorder().Record(shown, sent) })
-}
-
-// cardRecorder is the engine as a channel's reports of the cards it showed reach it.
-func (e *Engine) cardRecorder() cards.Recorder {
-	o := e.options
-	return cards.Recorder{Store: o.Store, Lock: e.runs.Lock, Now: o.Clock.Now, Logger: o.Logger, Hub: o.Hub}
 }
 
 // deadlines is the engine as waitFor deadlines and late events reach it.
@@ -362,4 +337,36 @@ func (a acting) Arms() branchrun.Arms {
 	return branchrun.Arms{
 		Store: o.Store, Wakes: o.Wakes, Invoker: o.BranchWakes, Clock: o.Clock, IDs: o.IDs, Logger: o.Logger,
 	}
+}
+
+func (a acting) Save(path string, res store.StepResult) { a.r.save(path, res) }
+
+// Spent is what the run's saved steps cost.
+func (a acting) Spent() *events.Cost { return a.r.ledger.Spent() }
+
+// Ref names a step in an event, by its path alone when the plan holds none there.
+func (a acting) Ref(path string) *events.StepRef {
+	if s := a.r.stepAt(path); s != nil {
+		return ref(at{step: s, path: path})
+	}
+	return &events.StepRef{ID: path, Path: path}
+}
+
+// StopAt ends the run as stopped at a step, or parks it when a write of it was sent with no answer: once a person has
+// settled that write, the run ends as stopped at the step. With the list of those writes unread nothing changes.
+func (a acting) StopAt(path, sentence string) {
+	if err := a.r.readUnsettled(); err != nil {
+		a.r.fail(err)
+		return
+	}
+	saved, _ := a.r.result(path)
+	at := a.r.atPath(path, saved)
+	a.r.complete(at, store.StepResult{Status: events.StatusStopped, Attempt: 1, Error: sentence})
+	a.r.run.Reason, a.r.run.ParkedAt = "", time.Time{}
+	stopped := flow{kind: flowStop, stoppedBy: ref(at), message: sentence}
+	if ended := a.r.unlessOpen(context.Background(), "", stopped); isPaused(ended) {
+		a.r.setStatus(ended.status)
+		return
+	}
+	a.r.endWithOutcome(stopped, nil)
 }

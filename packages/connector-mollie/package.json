@@ -240,7 +240,8 @@
           "status": "public",
           "testmode": "internal",
           "value": "internal"
-        }
+        },
+        "maySay": "description"
       },
       "get-customer": {
         "operation": "get-customer",

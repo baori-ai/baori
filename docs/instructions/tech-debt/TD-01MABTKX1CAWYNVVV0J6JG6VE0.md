@@ -28,3 +28,15 @@ Every job that change 01MABJ7D9PDBRCZ313HMTZZXD8 adds stops after 8 minutes. The
 ## Fix
 
 Measure each job on a few green runs of main, split the slow ones into shards and set each limit to 8 minutes where that is possible.
+
+## Measured on 30 December 2026
+
+In CI run 52699526619 these jobs were over 8 minutes: view 16, dockerproofs rest 2/2 15.7, framework 13.3, tooling 3/8 10.2, tooling 2/8 9.5, dockerproofs rest 1/2 9.2 and tooling 5/8 8.5. The view job ran its suite twice, since Node could not read one coverage file. Now tooling has 10 shards, the rest round of the Docker proofs 6, framework 3 and view 2, all dealt by those measured seconds, and `cmd/guard` is dealt in two parts. The new times are an estimate until a CI run shows them. The limits in the workflow stay as they are until then.
+
+## Measured on 31 December 2026
+
+In CI run 53001631313, green in every job, seven jobs were still over 8 minutes: tooling 10/10 10.3, 2/10 8.7 and 8/10 8.6, and the rest round of the Docker proofs 6/6 9.2, 5/6 9.2, 4/6 8.7 and 3/6 8.6. The longest of all others was go-race 2/2 with 7.6. The seconds of that run are now in `scripts/checks/weights.json`, with what each job needs before its first test. Tooling has 13 shards, the rest round 11, framework 4, go-race 3 and view 2, and `cmd/guard` is dealt in three parts. `test/checks-shards.test.ts` plans each job with its set-up at 6.8 minutes or less. That is a plan until a CI run shows it.
+
+In CI run 53012255017, later that day and green in every job, 50 of 53 jobs ended within 8 minutes. Tooling 4/13 took 10.3, tooling 3/13 9.5 and the Docker proofs 11/11 8.3. Each slice compiled the Go code of the change again, since the cache of `setup-go` is keyed by `go.sum` alone. The job `go-build` now compiles it once for the slices, and the weights leave the compile out. Tooling and the rest round of the Docker proofs have 10 shards each, `cmd/guard` two parts, and the plan is 6.5 minutes or less for each job.
+
+Checks run 53039142753, also of 31 December 2026, passed in full and reused no result, and each job ended within 8 minutes, set-up included. The slowest were tooling 6/10 and the Docker proofs 10/10 with 7.6. Still open: the higher limits in `checks.yml` are not lowered, and `npm-release.yml` is not measured here.

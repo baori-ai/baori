@@ -31,10 +31,15 @@ type image struct {
 	guard, node, worker, plans, entries, workerBase string
 	// storeConfig and connections are the compiled store choice and connections; data is the writable folder.
 	storeConfig, connections, data string
+	// slicePolicy is the pace of long loops on this host, covered by the image signature.
+	slicePolicy string
 	// extra are the further flags a job gave guard serve after the serve argument.
 	extra []string
 	tries int
 	pause time.Duration
+	// started is told of each process the bootstrap starts and leaves running. The image itself needs none, as its
+	// container ends them; a test ends them with it.
+	started func(*exec.Cmd)
 }
 
 // imageFiles are the fixed paths baked into the runtime image.
@@ -43,7 +48,8 @@ func imageFiles() image {
 		guard: "/var/task/guard", node: "/var/task/node", worker: "/var/task/worker.mjs",
 		plans: "/var/task/plans", entries: "/var/task/entries.json", workerBase: "http://127.0.0.1:4318",
 		storeConfig: "/var/task/store.json", connections: "/var/task/connections.json", data: "/tmp/baori",
-		tries: 200, pause: 100 * time.Millisecond,
+		slicePolicy: "/var/task/slice-policy.json",
+		tries:       200, pause: 100 * time.Millisecond,
 	}
 }
 
@@ -58,7 +64,7 @@ func run(ctx context.Context, getenv func(string) string, img image, log io.Writ
 		_, _ = fmt.Fprintln(log, err)
 		return exitRefused
 	}
-	guard := start(log, img.guard, guardArgs(getenv, img, addr)...)
+	guard := img.start(log, img.guard, guardArgs(getenv, img, addr)...)
 	guardUp := img.waitTCP(ctx, probeAddr(addr))
 	version, workerUp := img.waitWorker(ctx)
 	_, _ = fmt.Fprintf(log, "bootstrap: mode=%s guard up=%v, worker up=%v (node %s)\n",
@@ -66,9 +72,12 @@ func run(ctx context.Context, getenv func(string) string, img image, log io.Writ
 	if !under {
 		return serve(guard, log)
 	}
+	ended := ending(guard)
 	err = lambdart.Loop{
-		API: api, Guard: "http://" + probeAddr(addr), Fallback: answer(guardUp, workerUp, version),
-		Wake: waker(log, img.guard, guardArgs(getenv, img, addr)),
+		API: api, Guard: "http://" + probeAddr(addr), Fallback: answer(true, workerUp, version),
+		Ready: img.ready("http://"+probeAddr(addr), ended), Ended: ended,
+		Wake:    waker(log, img.guard, guardArgs(getenv, img, addr)),
+		Control: controller(log, img.guard, guardArgs(getenv, img, addr)),
 	}.Run(ctx)
 	_, _ = fmt.Fprintf(log, "bootstrap: the Runtime API loop ended: %v\n", err)
 	return 1
@@ -79,6 +88,11 @@ func run(ctx context.Context, getenv func(string) string, img image, log io.Writ
 // guard's explicit --allow-remote, which the container boundary and the customer's front door gate; the Lambda
 // loopback never carries it. BAORI_GUARD_CONSOLE, checked by bringUpWorker, goes on as --console.
 func guardArgs(getenv func(string) string, img image, addr string) []string {
+	return withPace(append(imageArgs(getenv, img, addr), img.extra...), img)
+}
+
+// imageArgs are the flags of guard serve this image and its settings name.
+func imageArgs(getenv func(string) string, img image, addr string) []string {
 	args := append([]string{"serve"}, storeArgs(getenv, img)...)
 	args = append(args, "--addr", addr, "--worker", img.workerBase, "--plans", img.plans, "--entries", img.entries)
 	if host, _, err := net.SplitHostPort(addr); err == nil && host != "127.0.0.1" {
@@ -90,7 +104,12 @@ func guardArgs(getenv func(string) string, img image, addr string) []string {
 	if console := getenv(keyConsole); console != "" {
 		args = append(args, "--console", console)
 	}
-	return append(args, img.extra...)
+	return args
+}
+
+// withPace gives the guard the image's slice policy file as its last flag, so no flag a job passes on names another.
+func withPace(args []string, img image) []string {
+	return append(args, "--slice-policy", img.slicePolicy)
 }
 
 // checkConsole refuses a BAORI_GUARD_CONSOLE that is not an http or https address; unset is fine.
@@ -125,7 +144,7 @@ func bringUpWorker(ctx context.Context, getenv func(string) string, img image, l
 	if err := os.Remove(file); port == 0 && err != nil && !os.IsNotExist(err) {
 		return img, fmt.Errorf("bootstrap: removing the stale worker port file %s (%s): %w", file, keyPortFile, err)
 	}
-	start(log, img.node, img.worker)
+	img.start(log, img.node, img.worker)
 	if getenv(keyWorkerPort) != "" {
 		if port == 0 {
 			port, err = img.waitPortFile(ctx, file)
@@ -220,12 +239,15 @@ func modeWord(under bool) string {
 
 // start runs a fixed file of the image beside the bootstrap, writing its output to the log; it gives nil when the
 // file could not be started.
-func start(log io.Writer, name string, args ...string) *exec.Cmd {
+func (img image) start(log io.Writer, name string, args ...string) *exec.Cmd {
 	cmd := exec.Command(name, args...) //nolint:gosec,noctx // fixed paths baked into the image, alive with the process
 	cmd.Stdout, cmd.Stderr = log, log
 	if err := cmd.Start(); err != nil {
 		_, _ = fmt.Fprintf(log, "bootstrap: starting %s: %v\n", name, err)
 		return nil
+	}
+	if img.started != nil {
+		img.started(cmd)
 	}
 	return cmd
 }
@@ -284,8 +306,8 @@ func serve(guard *exec.Cmd, log io.Writer) int {
 	return 0
 }
 
-// answer is the fixed answer an invocation that is not a function address request gets: whether the guard and the
-// worker started, and the worker's Node version.
+// answer is the fixed answer the driver's warm-up ping gets once the guard serves: whether the guard and the worker
+// started, and the worker's Node version.
 func answer(guardUp, workerUp bool, version string) []byte {
 	return fmt.Appendf(nil, `{"guard":%q,"worker":%q,"node":%q,"answered":true}`,
 		upWord(guardUp), upWord(workerUp), version)

@@ -50,6 +50,7 @@
     "dist",
     "bin",
     "README.md",
+    "presence-helpers.json",
     "release-key.pub",
     "runtime-pin.json",
     "runtime-platforms.json",

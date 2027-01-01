@@ -23,6 +23,9 @@ type Loop struct {
 	InOrder bool
 	// Lanes is how many items of a for each loop may run at once; below one counts as one. An in-order loop has one.
 	Lanes int
+	// LanesFor is asked before every page how many items of it may run at once, given how many items the loop still has
+	// or below zero when its source does not say. Nil keeps Lanes for every page.
+	LanesFor func(left int) int
 	// Order gives the order the n items of one page start in their lanes; nil is item order. Results stay in item
 	// order whatever it gives.
 	Order func(n int) []int
@@ -84,6 +87,9 @@ func Run(ctx context.Context, l Loop) Outcome {
 
 // step runs one page into the outcome and tells it; false when an item stopped the loop.
 func step(ctx context.Context, l Loop, page Page, out *Outcome) bool {
+	if l.LanesFor != nil {
+		l.Lanes = l.LanesFor(left(l.Items, page, out.Bookmark))
+	}
 	results, carried, ok := runPage(ctx, l, page.Items, out.Carried)
 	out.Results = append(out.Results, results...)
 	out.Carried = carried
@@ -97,6 +103,17 @@ func step(ctx context.Context, l Loop, page Page, out *Outcome) bool {
 		return false
 	}
 	return true
+}
+
+// left is how many items a source has from a page on, or below zero when it does not say. A last page says it.
+func left(items Items, page Page, bookmark string) int {
+	if page.Done {
+		return len(page.Items)
+	}
+	if sized, ok := items.(interface{ Left(bookmark string) int }); ok {
+		return sized.Left(bookmark)
+	}
+	return -1
 }
 
 type fetched struct {

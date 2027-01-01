@@ -33,7 +33,7 @@ const base = (): PolicyInput => ({
       maxRunsPerDay: 500,
     },
   ],
-  keys: [{ keyId: keyA, publicKey, scopes: ['test', 'strict'] }],
+  keys: [{ keyId: keyA, publicKey, scopes: ['test', 'strict'], store: 'secure-enclave' }],
   issuedAt,
   expiresAt,
 })

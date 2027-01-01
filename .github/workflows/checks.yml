@@ -115,8 +115,46 @@ jobs:
         timeout-minutes: 15
         run: node scripts/checks.mjs --stage fast --base "$BASE"
 
+  # The compiled Go code of this very tree, once, for the slices of tooling and the Docker proofs: setup-go's cache holds
+  # the modules and what an older tree compiled, so each slice would compile the change again. It runs beside static and
+  # fast, and travels as an artifact of this run and not in the cache, whose 10 GB the repository already fills.
+  go-build:
+    needs: scope
+    if: needs.scope.outputs.tooling == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
+      - name: Compile every package and its tests, plain, with -race and with the Docker proofs
+        working-directory: runtime
+        run: |
+          kept() { (cd "$(go env GOCACHE)" && find . -type f | sort); }
+          mkdir -p "$(go env GOCACHE)"
+          kept > "$RUNNER_TEMP/before"
+          go list -export -deps -test ./... > /dev/null
+          go list -export -deps -test -race ./... > /dev/null
+          go list -export -deps -test -race -tags dockerproofs ./... > /dev/null
+          kept | comm -13 "$RUNNER_TEMP/before" - > "$RUNNER_TEMP/new"
+          tar --zstd -C "$(go env GOCACHE)" -cf "$RUNNER_TEMP/go-build.tar.zst" -T "$RUNNER_TEMP/new"
+          ls -l "$RUNNER_TEMP/go-build.tar.zst"
+      - name: Hand on what setup-go's cache did not hold
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: go-build
+          path: ${{ runner.temp }}/go-build.tar.zst
+          compression-level: 0
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 1
+
   tooling:
-    needs: [scope, fast]
+    needs: [scope, fast, go-build]
     if: needs.scope.outputs.tooling == 'true'
     name: tooling (${{ matrix.shard }})
     runs-on: ubuntu-latest
@@ -127,7 +165,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        shard: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]
+        shard: [1/10, 2/10, 3/10, 4/10, 5/10, 6/10, 7/10, 8/10, 9/10, 10/10]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -141,6 +179,15 @@ jobs:
         with:
           go-version-file: runtime/go.mod
           cache-dependency-path: runtime/go.sum
+      - name: The compiled Go code of this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-build
+          path: ${{ runner.temp }}
+      - name: Put it in the Go build cache
+        run: |
+          mkdir -p "$(go env GOCACHE)"
+          tar --zstd -C "$(go env GOCACHE)" -xf "$RUNNER_TEMP/go-build.tar.zst"
       - name: Install with no install scripts
         run: npm ci --ignore-scripts
       - name: Build the contract, the framework and the view
@@ -165,14 +212,52 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
 
+  plugins:
+    needs: [scope, fast]
+    if: needs.scope.outputs.tooling == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+          cache: npm
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: Install Claude Code, whose own check reads the plugin
+        run: |
+          npm install -g --ignore-scripts --no-audit --no-fund @anthropic-ai/claude-code@2.1.302
+          node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
+      - name: Fetch the pinned Paqad, whose bytes the build checks against the pin
+        run: |
+          version="$(node -p "require('./plugins/baori/paqad-pin.json').version")"
+          npm pack "paqad-ai@$version" --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          echo "BAORI_PAQAD_TARBALL=$RUNNER_TEMP/paqad-ai-$version.tgz" >> "$GITHUB_ENV"
+      - name: Build the plugin of both hosts and validate each
+        run: |
+          node scripts/plugin-build.mjs --paqad "$BAORI_PAQAD_TARBALL" --out "$RUNNER_TEMP/plugins"
+          node scripts/plugin-validate.mjs "$RUNNER_TEMP/plugins"
+      - name: The plugin tests with the real Paqad
+        run: npx tsx --test test/plugin-build-real-paqad.test.ts test/plugin-validate.test.ts
+
   framework:
     needs: [scope, fast]
     if: needs.scope.outputs.framework == 'true'
+    name: framework (${{ matrix.shard }})
     runs-on: ubuntu-latest
     permissions:
       contents: read
       actions: write
     timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1/4, 2/4, 3/4, 4/4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -192,22 +277,61 @@ jobs:
       - name: Build the guard once, so the dev runs in the suites find it in the Go build cache
         working-directory: runtime
         run: go build -o "$RUNNER_TEMP/guard" ./cmd/guard
-      - name: The framework suite
+      - name: This shard of the framework suite, with the coverage floor judged for all shards in framework-coverage
+        env:
+          BAORI_SHARD: ${{ matrix.shard }}
         run: node scripts/checks.mjs --only framework --all
+      - name: Hand this slice's raw coverage to the job that judges the floor
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-framework-${{ strategy.job-index }}
+          path: dist/coverage
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 1
       - name: Stop the rest of this run, which a failed check has already made red
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
 
+  framework-coverage:
+    needs: [scope, framework]
+    if: needs.scope.outputs.framework == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+          cache: npm
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: The raw coverage of every shard
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-framework-*
+          path: dist/coverage
+          merge-multiple: true
+      - name: Judge the 95 percent floor once, on all shards, with Node's own counting
+        run: node scripts/coverage-merge.mjs framework --slices 4
+
   view:
     needs: [scope, fast]
     if: needs.scope.outputs.view == 'true'
+    name: view (${{ matrix.shard }})
     runs-on: ubuntu-latest
     permissions:
       contents: read
       actions: write
     timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1/2, 2/2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -229,15 +353,59 @@ jobs:
       - name: Build the guard once, so the dev runs in the suites find it in the Go build cache
         working-directory: runtime
         run: go build -o "$RUNNER_TEMP/guard" ./cmd/guard
-      - name: The view suite, the browser walk and the WebKit cases
+      - name: This shard of the view suite, the browser walk and the WebKit cases, with the floor judged in view-coverage
+        env:
+          BAORI_SHARD: ${{ matrix.shard }}
         run: node scripts/checks.mjs --only view --all
-      - name: The Firefox step-up cases of the view
+      - name: Hand this slice's raw coverage to the job that judges the floor
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-view-${{ strategy.job-index }}
+          path: dist/coverage
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 1
+      - name: The Firefox step-up cases of the view, once
+        if: strategy.job-index == 0
         run: npm run test:firefox -w @baori/view
+      - name: Keep the Playwright traces of the failed page tests, which hold only fixture data
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: traces-view-${{ strategy.job-index }}
+          path: packages/view/test-results/traces
+          overwrite: true
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Stop the rest of this run, which a failed check has already made red
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
+
+  view-coverage:
+    needs: [scope, view]
+    if: needs.scope.outputs.view == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+          cache: npm
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: The raw coverage of every shard
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-view-*
+          path: dist/coverage
+          merge-multiple: true
+      - name: Judge the 95 percent floor once, on all shards, with Node's own counting
+        run: node scripts/coverage-merge.mjs view --slices 2
 
   go-race:
     needs: [scope, fast]
@@ -251,7 +419,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        shard: [1/2, 2/2]
+        shard: [1/3, 2/3, 3/3]
     services:
       postgres:
         image: mirror.gcr.io/pgvector/pgvector:pg17
@@ -324,7 +492,7 @@ jobs:
         run: node scripts/checks.mjs --only listing --all
 
   dockerproofs:
-    needs: [scope, fast]
+    needs: [scope, fast, go-build]
     if: needs.scope.outputs.dockerproofs_rest == 'true'
     name: dockerproofs (${{ matrix.round }} ${{ matrix.shard }})
     runs-on: ubuntu-latest
@@ -337,9 +505,25 @@ jobs:
       matrix:
         include:
           - round: rest
-            shard: 1/2
+            shard: 1/10
           - round: rest
-            shard: 2/2
+            shard: 2/10
+          - round: rest
+            shard: 3/10
+          - round: rest
+            shard: 4/10
+          - round: rest
+            shard: 5/10
+          - round: rest
+            shard: 6/10
+          - round: rest
+            shard: 7/10
+          - round: rest
+            shard: 8/10
+          - round: rest
+            shard: 9/10
+          - round: rest
+            shard: 10/10
           - round: connector
             shard: ''
     steps:
@@ -355,6 +539,15 @@ jobs:
         with:
           go-version-file: runtime/go.mod
           cache-dependency-path: runtime/go.sum
+      - name: The compiled Go code of this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: go-build
+          path: ${{ runner.temp }}
+      - name: Put it in the Go build cache
+        run: |
+          mkdir -p "$(go env GOCACHE)"
+          tar --zstd -C "$(go env GOCACHE)" -xf "$RUNNER_TEMP/go-build.tar.zst"
       - name: Install with no install scripts
         run: npm ci --ignore-scripts
       - name: Install cosign for the image signing proof
@@ -420,6 +613,17 @@ jobs:
           docker build -f docker/runtime/connector.Dockerfile -t baori-connector .
       - name: The builder Docker proofs in the gVisor sandbox, where a missing runsc fails them
         run: node scripts/checks.mjs --only builder-sandbox --all
+      - name: Spike S14 on this x86_64 machine, its record naming this run
+        id: s14
+        run: node scripts/spike-s14.mjs --here
+      - name: Hand on the record of S14, which a person commits as it is
+        if: ${{ !cancelled() && steps.s14.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spike-s14-x86_64
+          path: docker/runtime/spike-s14/result-x86_64.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Stop the rest of this run, which a failed check has already made red
         if: failure()
         env:
@@ -616,9 +820,13 @@ jobs:
         scope,
         static,
         fast,
+        go-build,
         tooling,
+        plugins,
         framework,
+        framework-coverage,
         view,
+        view-coverage,
         go-race,
         listing,
         dockerproofs,

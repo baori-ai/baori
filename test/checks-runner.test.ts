@@ -5,6 +5,8 @@
 // picks the areas a change touches, and the gate is red when a needed job failed.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
@@ -47,6 +49,43 @@ void test('AC-25: a failure stops its stage at once and the next stage never sta
   assert.doesNotMatch(done.stdout, /second stage ran/u)
 })
 
+void test('AC-25: on a laptop a whole check is not run twice on one tree, and a part of it never counts as the whole', (t) => {
+  const at = realpathSync(mkdtempSync(join(tmpdir(), 'baori-stamps-')))
+  t.after(() => {
+    rmSync(at, { recursive: true, force: true })
+  })
+  mkdirSync(join(at, 'scripts'))
+  for (const one of ['checks', 'checks.mjs'])
+    cpSync(join(root, 'scripts', one), join(at, 'scripts', one), { recursive: true })
+  const stages = [{ name: 'only', checks: [{ name: 'one', run: 'echo it ran', area: 'all' }] }]
+  writeFileSync(join(at, 'stages.mjs'), `export const STAGES = ${JSON.stringify(stages)}\n`)
+  const env = {
+    ...process.env,
+    BAORI_CHECKS_STAGES: join(at, 'stages.mjs'),
+    CI: undefined,
+    BAORI_SHARD: undefined,
+    BAORI_PLATFORM: undefined,
+  }
+  const who = ['-c', 'user.name=a', '-c', 'user.email=a@example.com', '-c', 'commit.gpgsign=false']
+  for (const args of [
+    ['init', '-q'],
+    ['add', '.'],
+    [...who, 'commit', '-qm', 'all', '--no-verify'],
+  ])
+    assert.equal(spawnSync('git', args, { cwd: at }).status, 0)
+  const ran = (part: Readonly<Record<string, string>>): boolean => {
+    const command = [join(at, 'scripts/checks.mjs'), '--all']
+    const done = spawnSync('node', command, { cwd: at, env: { ...env, ...part }, encoding: 'utf8' })
+    assert.equal(done.status, 0, done.stderr)
+    return /^it ran$/mu.test(done.stdout)
+  }
+  assert.ok(ran({ BAORI_SHARD: '1/2' }))
+  assert.ok(ran({ BAORI_SHARD: '2/2' }), 'the second slice runs after the first')
+  assert.ok(ran({ BAORI_PLATFORM: 'linux-x64' }))
+  assert.ok(ran({}), 'the whole check runs after its parts')
+  assert.ok(!ran({}), 'a green whole check is not run again')
+})
+
 void test('AC-25: each check is in one stage only, in the order static, fast, heavy', () => {
   assert.deepEqual(
     STAGES.map((stage) => stage.name),
@@ -83,6 +122,7 @@ void test('AC-26: shared files run every area, a docs change runs only the check
   assert.equal(areasOf(['package-lock.json']).size, 6)
   assert.equal(areasOf([]).size, 6)
   assert.deepEqual([...areasOf(['docs/progress.md'])], ['all'])
+  assert.deepEqual([...areasOf(['docs/drivers/aws.md'])], ['all', 'go'], 'a Go test reads it')
   assert.deepEqual([...areasOf(['runtime/cmd/guard/main.go'])].sort(), [
     'all',
     'docker',
@@ -95,6 +135,22 @@ void test('AC-26: shared files run every area, a docs change runs only the check
     changedFiles('origin/main', root, () => ({ status: 1, stdout: '' })),
     undefined,
   )
+})
+
+void test('AC-145: the gate is red when a suite passed and nothing judged its coverage', () => {
+  const needs = Object.fromEntries(
+    ['scope', 'static', 'fast', 'framework', 'view', 'framework-coverage'].map((name) => [
+      name,
+      { result: 'success' },
+    ]),
+  )
+  assert.deepEqual(blocking({ ...needs, 'view-coverage': { result: 'skipped' } }), [
+    'view-coverage: skipped, so no coverage floor was judged',
+  ])
+  assert.deepEqual(blocking({ ...needs, 'view-coverage': { result: 'failure' } }), [
+    'view-coverage: failure',
+  ])
+  assert.deepEqual(blocking({ ...needs, 'view-coverage': { result: 'success' } }), [])
 })
 
 void test('AC-26: the gate is red when scope, static or fast did not pass, or any other job neither passed nor was skipped', () => {

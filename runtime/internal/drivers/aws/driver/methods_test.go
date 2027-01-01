@@ -2,11 +2,16 @@ package driver_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/controls/capacity"
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/aws/driver"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivertest"
@@ -44,13 +49,13 @@ func TestAnUnknownLocationOrEnvironmentIsRefusedBeforeAnyCall(t *testing.T) {
 	h, _, _ := attached(t, fake)
 	d, ctx := h.driver, context.Background()
 	bad := drivers.EnvironmentRef{Location: drivers.LocationRef{ID: "nope"}, ID: "x"}
-	foreign := drivers.EnvironmentRef{Location: drivers.LocationRef{ID: account + ":" + region}, ID: "someone-else"}
+	foreign := drivers.EnvironmentRef{Location: drivers.LocationRef{ID: account + ":" + region}, ID: foreignID}
 	for _, ref := range []drivers.EnvironmentRef{bad, foreign} {
 		_, deployErr := d.Deploy(ctx, ref, drivertest.NewSigner(t).Image(t, "r", drivertest.Digest(1)))
 		_, healthErr := d.Health(ctx, ref)
 		_, metricsErr := d.Metrics(ctx, ref)
 		_, removeErr := d.Remove(ctx, ref)
-		_, rollbackErr := d.Rollback(ctx, ref)
+		_, rollbackErr := d.RollbackTo(ctx, ref, "")
 		_, currentErr := d.Current(ctx, ref)
 		_, attachErr := d.AttachEnvironment(ctx, ref.Location, drivers.Environment{})
 		for _, err := range []error{
@@ -90,15 +95,17 @@ func deployed(t *testing.T) (*fakeAWS, *harness, drivers.EnvironmentRef) {
 	return fake, h, ref
 }
 
+// @obligation AC-90
+//
 //nolint:gocognit,gocyclo,funlen // one scenario, read top to bottom
 func TestScalingWakeSleepAndTheEmergencyStop(t *testing.T) {
 	fake, h, ref := deployed(t)
 	d, ctx := h.driver, context.Background()
-	if err := d.ApplyScaling(ctx, ref, drivers.Scaling{Lanes: 4, Reserved: 1, MemoryMB: 2048}); err != nil {
+	if err := d.ApplyScaling(ctx, ref, drivers.Scaling{Lanes: 40, Reserved: 1, MemoryMB: 2048}); err != nil {
 		t.Fatal(err)
 	}
 	held := fake.functions[ref.ID]
-	if *held.lanes != 4 || held.config["MemorySize"] != float64(2048) {
+	if *held.lanes != 40 || held.config["MemorySize"] != float64(2048) {
 		t.Fatalf("the scaling left lanes %d and memory %v", *held.lanes, held.config["MemorySize"])
 	}
 	for _, refused := range []drivers.Scaling{{Lanes: -1}, {Lanes: 1, Reserved: 2}, {MemoryMB: -5}} {
@@ -112,11 +119,11 @@ func TestScalingWakeSleepAndTheEmergencyStop(t *testing.T) {
 	if err := d.Sleep(ctx, ref); err != nil {
 		t.Fatal(err)
 	}
-	if err := d.EmergencyStop(ctx, ref); err != nil || *held.lanes != 0 {
+	if err := d.EmergencyStop(ctx, ref); err != nil || *held.lanes != capacity.ConsoleLanes {
 		t.Fatalf("the emergency stop left lanes %d: %v", *held.lanes, err)
 	}
 	metrics, err := d.Metrics(ctx, ref)
-	if err != nil || metrics["lanes"] != 0 || metrics["memory_mb"] != 2048 {
+	if err != nil || metrics["lanes"] != capacity.ConsoleLanes || metrics["memory_mb"] != 2048 {
 		t.Fatalf("the metrics are %v %v", metrics, err)
 	}
 	held.lanes = nil
@@ -138,12 +145,63 @@ func TestScalingWakeSleepAndTheEmergencyStop(t *testing.T) {
 	}
 }
 
+// granted lists each right a policy document grants with the resources it grants it on.
+func granted(t *testing.T, document string, rights []string) []string {
+	t.Helper()
+	var policy struct {
+		Statement []struct {
+			Action   any `json:"Action"`
+			Resource any `json:"Resource"`
+		} `json:"Statement"`
+	}
+	if err := json.Unmarshal([]byte(document), &policy); err != nil {
+		t.Fatal(err)
+	}
+	var found []string
+	for _, statement := range policy.Statement {
+		for _, right := range rights {
+			if strings.Contains(fmt.Sprint(statement.Action), right) {
+				found = append(found, right+" "+fmt.Sprint(statement.Resource))
+			}
+		}
+	}
+	return found
+}
+
+// @obligation AC-90
+func TestAC90TheTwoCapacityRightsAreOnTheFunctionsOwnARNAndNowhereElse(t *testing.T) {
+	fake, _, ref := deployed(t)
+	rights := []string{"lambda:PutFunctionConcurrency", "lambda:DeleteFunctionConcurrency"}
+	own := "arn:aws:lambda:" + region + ":" + account + ":function:" + ref.ID
+	boundary, err := driver.BoundaryPolicy(account)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, document := range fake.policies {
+		want := []string(nil)
+		if name == ref.ID+"-role" {
+			want = []string{rights[0] + " [" + own + "]", rights[1] + " [" + own + "]"}
+		}
+		if got := granted(t, document, rights); !slices.Equal(got, want) {
+			t.Errorf("AC-90 the policy %s grants %v, want %v", name, got, want)
+		}
+	}
+	if fake.policies[ref.ID+"-role"] == "" {
+		t.Error("AC-90 the environment's role has no policy")
+	}
+	bounded := " [arn:aws:lambda:*:" + account + ":function:baori-*]"
+	if got := granted(t, boundary, rights); !slices.Equal(got, []string{rights[0] + bounded, rights[1] + bounded}) {
+		t.Errorf("AC-90 the boundary grants %v", got)
+	}
+}
+
 func TestHealthReadsWithoutWakingAnything(t *testing.T) {
 	fake, h, ref := deployed(t)
 	d, ctx := h.driver, context.Background()
+	before := fake.calls["POST 2015-03-31 functions invocations"]
 	health, err := d.Health(ctx, ref)
 	if err != nil || health.Code != driver.HealthLive || health.LastSeen.IsZero() ||
-		fake.calls["POST 2015-03-31 functions invocations"] != 0 {
+		fake.calls["POST 2015-03-31 functions invocations"] != before {
 		t.Fatalf("the health is %+v %v after %d invocations", health, err,
 			fake.calls["POST 2015-03-31 functions invocations"])
 	}
@@ -195,18 +253,15 @@ func TestRepeatingWakesAreArmedOnTheirCadence(t *testing.T) {
 	}
 }
 
-func TestADeployIsRefusedWithNoKeyAndARollbackWithNothingKept(t *testing.T) {
+func TestADeployIsRefusedWithNoKey(t *testing.T) {
 	fake, h, ref := deployed(t)
 	ctx := context.Background()
-	if _, err := h.driver.Rollback(ctx, ref); !errors.Is(err, driver.ErrNothingKept) {
-		t.Fatalf("a rollback with nothing kept gave %v", err)
-	}
 	unkeyed, _ := driver.New(driver.Config{Env: env(fake.url)})
 	if _, err := unkeyed.Deploy(ctx, ref, drivers.ImageRef{}); !errors.Is(err, imagesig.ErrNoKey) {
 		t.Fatalf("a driver with no key deployed: %v", err)
 	}
 	for _, failing := range []string{
-		"GET 2015-03-31 functions versions", "PUT 2015-03-31 functions code",
+		opVersions, "PUT 2015-03-31 functions code",
 		"POST 2015-03-31 functions versions", opPostAlias, opListAPIs,
 		"POST 2015-03-31 functions policy",
 	} {

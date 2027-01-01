@@ -13,7 +13,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
 	"github.com/baori-ai/baori/runtime/internal/drivers/jobrun"
 	"github.com/baori-ai/baori/runtime/internal/drivers/rest"
-	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
 // The settings a service starts with: the one-hour request ceiling Cloud Run allows, so WebSockets and streams last
@@ -98,7 +97,8 @@ func (d *Driver) ensureService(ctx context.Context, a attached, environment driv
 }
 
 // AttachEnvironment makes the environment's resources, each named from the environment and labelled, and leaves any
-// that already exist as they are, so a retried attach makes one of each and a later attach changes no setting.
+// that already exist as they are, so a retried attach makes one of each and a later attach changes no setting. Before
+// its first write it checks whose the environment is (drivercommon.Settle), and one already attached keeps its id.
 func (d *Driver) AttachEnvironment(
 	ctx context.Context, location drivers.LocationRef, environment drivers.Environment,
 ) (drivers.EnvironmentRef, error) {
@@ -110,7 +110,11 @@ func (d *Driver) AttachEnvironment(
 	if err != nil {
 		return drivers.EnvironmentRef{}, err
 	}
-	n := names{place: where, env: EnvironmentID(location, environment)}
+	settled, n, err := d.owned(ctx, location, environment)
+	if err != nil {
+		return drivers.EnvironmentRef{}, err
+	}
+	environment = settled.Environment
 	inherited, err := d.locationLabels(ctx, where)
 	if err != nil {
 		return drivers.EnvironmentRef{}, err
@@ -118,6 +122,7 @@ func (d *Driver) AttachEnvironment(
 	a := attached{names: n, tags: labelsOf(n, environment, inherited), account: account}
 	ref := drivers.EnvironmentRef{Location: location, ID: n.env}
 	steps := []func() error{
+		func() error { return d.claim(ctx, settled, n) },
 		func() error { return d.ensureDatabase(ctx, a) },
 		func() error { return d.ensureService(ctx, a, environment) },
 		func() error { return d.ensureJobs(ctx, ref, d.cfg.BaseImage) },
@@ -144,14 +149,10 @@ func setImage(reference string) func(doc) {
 func (d *Driver) Deploy(
 	ctx context.Context, environment drivers.EnvironmentRef, image drivers.ImageRef,
 ) (drivers.Release, error) {
-	if err := imagesig.CheckImage(d.cfg.Key, image.Repository, image.Digest, image.Payload, image.Signature); err != nil {
-		return drivers.Release{}, err
-	}
-	n, err := namesOf(environment)
+	n, reference, err := drivercommon.Checked(d.cfg.Key, image, environment, namesOf)
 	if err != nil {
 		return drivers.Release{}, err
 	}
-	reference := image.Repository + "@" + image.Digest
 	if err := d.update(ctx, n, setImage(reference)); err != nil {
 		return drivers.Release{}, err
 	}

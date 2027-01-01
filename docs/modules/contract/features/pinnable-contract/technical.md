@@ -6,7 +6,7 @@
 `packages/tokens/test/contrast.test.ts` and `test/brand-tokens.test.ts`.
 
 Egret pins the contract by version and sha256, from the tarballs on the `contract-v<version>` release. From
-0.1.2 on, each Baori release also publishes the contract, the view and the tokens to npm, at its own 0.x version, so
+0.2.0 on, each Baori release also publishes the contract, the view and the tokens to npm, at its own 0.x version, so
 that `npm install baori` works
 (D-01MABKQGPW1RTA2VVQVWE5WPR2). Until the freeze the npm copy carries no promise to stay compatible.
 

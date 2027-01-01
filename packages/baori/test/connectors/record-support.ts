@@ -5,7 +5,7 @@ import type { RecordedAnswers } from '@baori/contract'
 
 import type { Confirm } from '../../src/cli/connections/confirm.js'
 import { main } from '../../src/cli/main.js'
-import { keep } from '../cli-support.js'
+import { keep, said } from '../cli-support.js'
 import { create, listed, search, trackerProject, type Ran, type TrackerProject } from './support.js'
 
 /** The person at the terminal in a test: says yes, says no, or is not there. */
@@ -63,7 +63,7 @@ export async function recording(pinned = true): Promise<Recording> {
       const io = keep(project.root)
       const buildGuard = (): Promise<string> => Promise.resolve(project.fake.binary)
       const code = await main(args, io, { buildGuard, terminal: terminal(person) })
-      return { code, out: io.lines.join('\n'), err: io.errors.join('\n') }
+      return { code, out: io.lines.join('\n'), err: said(io.errors) }
     },
   }
 }

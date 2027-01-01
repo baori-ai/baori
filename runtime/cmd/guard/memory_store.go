@@ -62,7 +62,7 @@ func enginePartsOf(s serving, table *connections.Table) (engineParts, error) {
 	if known != nil && s.options.Mode == engine.ModeLive {
 		known.Meaning, known.Shaping = meaningOf(models), shapingOf(models)
 	}
-	held, made := controls.New(storeOf(s), s.clock)
+	held, made := controlsOf(s, storeOf(s))
 	return engineParts{live: models, spend: spend, memory: remembered, knowledge: known, controls: held},
 		errors.Join(err, made)
 }

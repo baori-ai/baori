@@ -37,7 +37,7 @@
         "uniqueItems": true,
         "items": {
           "type": "string",
-          "pattern": "^(runtime|packages)/[A-Za-z0-9._/-]+\\.(go|ts|json)$"
+          "pattern": "^((runtime|packages)/[A-Za-z0-9._/-]+\\.(go|ts|json)|helpers/presence/linux/piv\\.go)$"
         },
         "description": "The repository paths allowed to use this scheme."
       }

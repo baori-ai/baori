@@ -8,10 +8,10 @@ The HTTP executor on Perspective's API v1 (ruling D-01M7JMVAG47AD1MP2V0M2Q5NK0).
 
 ## Install
 
-It is a workspace of this repository and private for now. A project lists it in its `dependencies`, and installing at the root links it:
+Install it in your project:
 
 ```sh
-npm install
+npm install @baori/connector-perspective
 ```
 
 Then name a connection of driver `perspective`, with the key read from the environment:

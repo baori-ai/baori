@@ -209,6 +209,8 @@ void test('AC-12: an approval with an empty label reads its condition', async ()
 const promised = (agent: string): Promise<Plan> =>
   compileAgent({ root: rootOf('bare'), agent, module: 'flow.ts', exportName: 'Bare' })
 
+const disclosure = { on: true, sentence: 'This is an AI agent, not a person.' }
+
 void test('AC-5: the compiled plan carries the agent.yaml promise word for word, after risk', async () => {
   const plan = await promised('promised')
   assert.deepEqual(plan.manifest, {
@@ -217,6 +219,7 @@ void test('AC-5: the compiled plan carries the agent.yaml promise word for word,
     success: ['An order is found.', 'The answer is kept.'],
     never: ['Find an order twice.'],
     riskDrivers: ['reads orders'],
+    disclosure,
   })
   assert.deepEqual(Object.keys(plan.manifest ?? {}), [
     'job',
@@ -224,6 +227,7 @@ void test('AC-5: the compiled plan carries the agent.yaml promise word for word,
     'success',
     'never',
     'riskDrivers',
+    'disclosure',
   ])
   const keys = Object.keys(plan)
   assert.equal(keys[keys.indexOf('risk') + 1], 'manifest')
@@ -241,8 +245,13 @@ void test('AC-6: only the top-level plan has a manifest, never an inlined sub-ag
 void test('AC-7: a job alone gives { job }, alerts alone give no owner, an empty never stays', async () => {
   assert.deepEqual((await compile('flows/happy.ts', 'Happy')).manifest, {
     job: 'Exercise the compiler.',
+    disclosure,
   })
-  assert.deepEqual((await promised('quiet')).manifest, { job: 'Say little.', never: [] })
+  assert.deepEqual((await promised('quiet')).manifest, {
+    job: 'Say little.',
+    never: [],
+    disclosure,
+  })
 })
 
 void test('AC-8: a success that is not a list stops with the invalid manifest sentence', async () => {

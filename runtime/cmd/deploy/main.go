@@ -29,8 +29,13 @@ type Flags struct {
 	Target, FirstPolicyDigest             string
 	Environment, Company, Account, Region string
 	State, Project, Dir, Credentials      string
-	Estimate, Remove                      bool
-	Lanes, Reserved, MemoryMB             int
+	Estimate, Remove, Images              bool
+	Approved                              string
+	// Application names one application of a company, so two of them share no environment; Owner is the project the
+	// environment belongs to when no application is named, and Claim takes an environment made before owners.
+	Application, Owner        string
+	Claim                     bool
+	Lanes, Reserved, MemoryMB int
 	// PrintPin prints the runtime pin, checked with Baori's release key, as Result.Pin, and changes nothing.
 	PrintPin bool
 	// Push is the local agent image to push to the customer's repository; the pushed repo@sha256 is Result.Pushed.
@@ -96,9 +101,12 @@ func parse(args []string) (Flags, error) {
 	set.StringVar(&f.Credentials, "credentials", "", "where the customer's credentials are read from, never a value")
 	set.BoolVar(&f.Estimate, "estimate", false, "print the cost estimate only")
 	set.BoolVar(&f.Remove, "remove", false, "remove the --environment for good, keeping its data")
+	set.BoolVar(&f.Images, "images", false, "say which images of the --environment are needed, and change nothing")
+	set.StringVar(&f.Approved, "approved", approvedUnread, "the approved releases' image digests, for --images")
 	set.IntVar(&f.Lanes, "lanes", 1, "lanes, for the estimate")
 	set.IntVar(&f.Reserved, "reserved", 0, "reserved lanes, for the estimate")
 	set.IntVar(&f.MemoryMB, "memory-mb", 1024, "memory per lane, for the estimate")
+	ownerFlags(set, &f)
 	imageFlags(set, &f)
 	if err := set.Parse(args); err != nil {
 		return f, refuse(StepFlags, CodeBadFlag, usage, err)
@@ -106,7 +114,10 @@ func parse(args []string) (Flags, error) {
 	if f.FirstPolicyDigest != "" && !policyDigest.MatchString(f.FirstPolicyDigest) {
 		return f, refuse(StepFlags, CodeBadFlag, usage, errors.New("--first-policy-digest is not sha256:<64 hex>"))
 	}
-	return f, imageProblem(f)
+	if f.Owner == "" {
+		f.Owner = f.Project
+	}
+	return f, errors.Join(ownerProblem(f), imageProblem(f))
 }
 
 func run(ctx context.Context, args []string, out, logs io.Writer, d Deps) int {
@@ -145,8 +156,8 @@ func deploy(ctx context.Context, args []string, d Deps, log *slog.Logger) (Resul
 	if f, err = ready(f, envOrOS(d.Env)); err != nil {
 		return Result{}, err
 	}
-	if f.Remove {
-		return remove(ctx, target, Options{Flags: f, Log: log, Engine: d.Engine, Env: d.Env})
+	if f.standing() {
+		return standing(ctx, target, Options{Flags: f, Log: log, Engine: d.Engine, Env: d.Env})
 	}
 	if err := checkLambdaStore(f); err != nil {
 		return Result{}, err

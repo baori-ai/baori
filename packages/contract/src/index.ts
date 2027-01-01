@@ -5,10 +5,11 @@ import type * as T from './types.js'
 export type { Checked, Problem } from './validate.js'
 export * from './connectors.js'
 export * from './stores.js'
+export * from './event-types.js'
 export * from './settings/index.js'
 export * from './controls/controls.js'
 export * from './schemas.js'
-export { checkValue } from './check-value.js'
+export { checkValue, everyProblem } from './check-value.js'
 export {
   outsideSchemaRefusal,
   OUTSIDE_SCHEMA_MAX_BYTES,
@@ -99,9 +100,7 @@ export const dataClasses = ['public', 'internal', 'personal', 'secret'] as const
 /** Risk levels, as in agent.yaml. */
 export const riskLevels = ['low', 'medium', 'high'] as const
 
-export { eventTypes } from './event-types.js'
-
-export { customEventNames, type ConditionCheck, type CustomEventName } from './types.js'
+export type { ConditionCheck } from './types.js'
 
 function compileValidators() {
   return {

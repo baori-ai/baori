@@ -28,16 +28,17 @@ import { keyRevokeCommand } from './key-revoke-command.js'
 import { createFlagsOf, keyNameOf, keyUsages } from './keys/key-flags.js'
 import type { Io } from './io.js'
 import { buildFlagsOf, devLiveOf, devPortOf, explainAgentOf, storyFlagsOf } from './parse-flags.js'
-import { makeConnectorCommand, scaffoldOf } from './make/connector-command.js'
+import { makeCommands } from './make/commands.js'
 import { withPackage } from './connections/into-package.js'
-import { makeKnowledgeCommand } from './make/knowledge-command.js'
-import { makeMemoryCommand } from './make/memory-command.js'
 import { storyCommand } from './story/story-command.js'
 import { subjectCommand, subjectFlagsOf } from './subject/subject-command.js'
 import { correctFlagsOf, subjectCorrectCommand } from './subject/subject-correct.js'
 import type { CaseSeams } from './test/case-mode.js'
+import type { EvalSeams } from './test/eval-mode.js'
 import { caseAddCommand, caseAddFlagsOf } from './case/case-add-command.js'
+import { captureFlagsOf, evalCaptureCommand } from './case/eval-capture-command.js'
 import { runScrubHook } from './hook/scrub-hook-entry.js'
+import { presenceCommand, presenceFlagsOf, type PresenceHome } from './key/presence-command.js'
 import { aiFirstCommands } from './ai-first/commands.js'
 import { policySendCommand, policySendFlagsOf } from './policy/send-command.js'
 import type { RoadClientFor } from '../seams/road.js'
@@ -70,6 +71,10 @@ export interface CliSeams {
   readonly fetch?: typeof fetch
   readonly road?: RoadClientFor
   readonly cases?: CaseSeams
+  /** The built project and the runner of baori test --evals. */
+  readonly evals?: EvalSeams['evals']
+  /** The computer whose installed presence helper key:presence asks. */
+  readonly presenceHome?: PresenceHome
   readonly stdin?: Readable
   /** The boundaries of baori create: the host sandbox writer, git, the clock and the temp folder. */
   readonly create?: CreateSeams
@@ -98,9 +103,7 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
     (rest, io, seams) =>
       withPackage(rest, io, (args) => recordCommand(recordedOf(args), io, seams)),
   ],
-  ['make:connector', (rest, io) => makeConnectorCommand(scaffoldOf(rest), io)],
-  ['make:memory', (rest, io) => makeMemoryCommand(rest, io)],
-  ['make:knowledge', (rest, io) => makeKnowledgeCommand(rest, io)],
+  ...makeCommands(),
   [
     'knowledge:sync',
     (rest, io, seams) => syncCommand(syncFlagsOf(rest), io, (seams.terminal ?? terminalConfirm)()),
@@ -108,6 +111,10 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['key:create', (rest, io) => keyCreateCommand(createFlagsOf(rest), io)],
   ['key:list', (rest, io) => keyListCommand({ json: rest.includes('--json') }, io)],
   ['key:revoke', (rest, io) => keyRevokeCommand(keyNameOf(rest[0], keyUsages.revoke), io)],
+  [
+    'key:presence',
+    (rest, io, seams) => presenceCommand(presenceFlagsOf(rest), io, seams.presenceHome),
+  ],
   ['subject:show', (rest, io) => subjectCommand(subjectFlagsOf('show', rest), io)],
   ['subject:erase', (rest, io) => subjectCommand(subjectFlagsOf('erase', rest), io)],
   ['subject:correct', (rest, io) => subjectCorrectCommand(correctFlagsOf(rest), io)],
@@ -120,6 +127,10 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   [
     'case:add',
     (rest, io) => caseAddCommand(caseAddFlagsOf(rest), io, { scanner: scanText, clock: now }),
+  ],
+  [
+    'eval:capture',
+    (rest, io) => evalCaptureCommand(captureFlagsOf(rest), io, { scanner: scanText, clock: now }),
   ],
   ...aiFirstCommands(),
   ['hook:scrub', (_rest, io, seams) => runScrubHook(seams.stdin ?? process.stdin, writerOf(io))],

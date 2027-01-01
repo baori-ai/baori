@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/netip"
 	"slices"
+	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/door"
 	"github.com/baori-ai/baori/runtime/internal/engine"
@@ -18,6 +19,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/mcp"
 	"github.com/baori-ai/baori/runtime/internal/proxied"
 	"github.com/baori-ai/baori/runtime/internal/scheduler"
+	"github.com/baori-ai/baori/runtime/internal/server/waking"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -55,7 +57,7 @@ func (s *Server) startRun(w http.ResponseWriter, r *http.Request) {
 // cap, and otherwise 202 with the run id and its follow links, so no caller is left with an empty wait.
 func (s *Server) answerAccepted(w http.ResponseWriter, r *http.Request, runID string) {
 	if run, waited := s.waitFor(r, runID); waited {
-		writeJSON(w, http.StatusOK, entrywait.Answer(run))
+		writeJSON(w, http.StatusOK, answerOf(run))
 		return
 	}
 	writeJSON(w, http.StatusAccepted, entrywait.Accepted(runID))
@@ -70,15 +72,21 @@ func (s *Server) MayReadRun(r *http.Request, runID string) bool {
 }
 
 func (s *Server) readable(r *http.Request, runID string) (store.Run, bool) {
+	run, _, readable := s.readableSteps(r, runID)
+	return run, readable
+}
+
+// readableSteps is a run the caller may read, with what each of its steps left behind.
+func (s *Server) readableSteps(r *http.Request, runID string) (store.Run, []store.StepResult, bool) {
 	who, found := r.Context().Value(callerKey{}).(caller)
 	if !found {
 		who = caller{verdict: s.options.Door.Identify(s.callOf(r))}
 	}
-	run, _, err := s.options.Store.LoadRun(runID)
+	run, steps, err := s.options.Store.LoadRun(runID)
 	if err != nil || !who.verdict.Passed() || !s.mayRead(who, run) {
-		return store.Run{}, false
+		return store.Run{}, nil, false
 	}
-	return run, true
+	return run, steps, true
 }
 
 func (s *Server) readRun(w http.ResponseWriter, r *http.Request) {
@@ -141,27 +149,12 @@ func (s *Server) guardRead(w http.ResponseWriter, r *http.Request, runID string)
 
 // waitFor holds a caller of a way in that sent Prefer: wait until its run finishes, within the cap, and gives the
 // finished run. A webhook never waits: its vendor wants an answer at once.
-//
-// An MCP task status read gives the run as it stands at once, read from its status card on the front desk, or no run
-// when the caller may not read it.
 func (s *Server) waitFor(r *http.Request, runID string) (store.Run, bool) {
-	if mcp.Probing(r.Context()) {
-		return s.standing(r, runID), true
-	}
 	if !s.callerWaits(r) {
 		return store.Run{}, false
 	}
 	most, _ := s.waiter.Asked(r)
-	return s.waiter.Wait(r.Context(), runID, most)
-}
-
-func (s *Server) standing(r *http.Request, runID string) store.Run {
-	run, readable := s.readable(r, runID)
-	if !readable || s.waiter == nil {
-		return run
-	}
-	card, _ := s.waiter.Status(runID)
-	return card
+	return s.waiter.Wait(r.Context(), runID, waking.Left(r.Context(), s.now(), most))
 }
 
 // callerWaits says a caller of a way in sent Prefer: wait and will be held for its run; a webhook never is.
@@ -324,4 +317,44 @@ func (s *Server) writeDeliveryError(w http.ResponseWriter, r *http.Request, err 
 func fromLoopback(r *http.Request) bool {
 	address, err := netip.ParseAddrPort(r.RemoteAddr)
 	return err == nil && address.Addr().Unmap().IsLoopback() && !proxied.Marked(r)
+}
+
+// taskStanding answers an MCP task status read: the run as it stands at once, its status read from its card on the
+// front desk, with when it was created and last moved on, or no run when the caller may not read it.
+func (s *Server) taskStanding(r *http.Request, runID string) map[string]any {
+	run, steps, readable := s.readableSteps(r, runID)
+	if !readable {
+		return map[string]any{}
+	}
+	created, moved := run.Created, s.lastMoved(run, steps)
+	if s.waiter != nil {
+		if card, err := s.waiter.Status(runID); err == nil {
+			run = card
+		}
+	}
+	answer := answerOf(run)
+	answer[mcp.KeyCreatedAt] = created.UTC().Format(time.RFC3339Nano)
+	answer[mcp.KeyLastUpdatedAt] = moved.UTC().Format(time.RFC3339Nano)
+	return answer
+}
+
+// lastMoved is when a run last moved on: its end, read from its last event, or the latest start of a step or hold.
+func (s *Server) lastMoved(run store.Run, steps []store.StepResult) time.Time {
+	moved := run.Created
+	later := func(at time.Time) {
+		if at.After(moved) {
+			moved = at
+		}
+	}
+	for _, step := range steps {
+		later(step.Started)
+	}
+	later(run.ParkedAt)
+	later(run.HeldAt)
+	if entrywait.Finished(run.Status) {
+		if stream, err := s.options.Store.Events(run.ID, 0); err == nil && len(stream) > 0 {
+			later(stream[len(stream)-1].Timestamp.Time)
+		}
+	}
+	return moved
 }

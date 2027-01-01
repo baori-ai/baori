@@ -14,6 +14,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/connector"
 	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
+	"github.com/baori-ai/baori/runtime/internal/ratelimit"
 )
 
 func refund() map[string]any {
@@ -252,6 +253,60 @@ func TestAReadRateLimitedWithNoRetryAfterIsRetriedAsBeforeForAConnectorThatOptsO
 		if !isStated(err) || !strings.Contains(err.Error(), "rate limited") || strings.Contains(err.Error(), "Try") ||
 			len(l.server.Seen()) != 6 {
 			t.Errorf("the retries must run out as before, got %v after %d", err, len(l.server.Seen()))
+		}
+	})
+}
+
+// @obligation AC-20
+// TestAC20A403NamingAScopeOrARecordStatesThatCauseAndNotTheCredentials proves a 403 that says what is missing is told
+// as that, without the vendor's own words, and that one which says nothing keeps pointing at the credentials.
+func TestAC20A403NamingAScopeOrARecordStatesThatCauseAndNotTheCredentials(t *testing.T) {
+	const scope, record, silent = "lacks a scope", "no right to this record", "Check its credentials"
+	for name, c := range map[string]struct {
+		header map[string]string
+		body   string
+		want   string
+	}{
+		"the OAuth challenge": {
+			map[string]string{"WWW-Authenticate": `Bearer error="insufficient_scope", scope="refunds:write"`}, "", scope,
+		},
+		"HubSpot":           {nil, `{"category":"MISSING_SCOPES","message":"vendor-words"}`, scope},
+		"Google":            {nil, `{"error":{"message":"Request had insufficient authentication scopes."}}`, scope},
+		"Telegram":          {nil, `{"ok":false,"description":"Forbidden: bot is not a member of the channel chat"}`, record},
+		"GitHub":            {nil, `{"message":"Resource not accessible by integration"}`, record},
+		"a denied record":   {nil, `{"error":"You do not have permission to view this ticket"}`, record},
+		"a silent 403":      {nil, `{"error":"Forbidden","description":"vendor-words"}`, silent},
+		"a 403 not in JSON": {nil, "", silent},
+	} {
+		t.Run(name, func(t *testing.T) {
+			l := newLive(t, nil)
+			l.server.Script(vendortest.Answer{Status: http.StatusForbidden, Header: c.header, Body: c.body})
+			_, err := l.run(operation(), t, refundPost, refund())
+			if !isStated(err) || !strings.Contains(err.Error(), c.want) || !strings.Contains(err.Error(), "403") {
+				t.Fatalf("got %v, want a stated 403 holding %q", err, c.want)
+			}
+			blamed := strings.Contains(err.Error(), "credentials")
+			if want := c.want == silent; blamed != want || errors.Is(err, connector.ErrSignIn) != want {
+				t.Errorf("told as a sign-in fault: %v, want %v: %v", blamed, want, err)
+			}
+			if strings.Contains(err.Error(), "vendor-words") {
+				t.Errorf("the vendor's own words reached the sentence: %v", err)
+			}
+		})
+	}
+}
+
+// @obligation AC-59
+func TestAC59A429OfAToolCallIsToldToTheLoopItIsMadeInEvenWhenARetrySucceeds(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		l := newLive(t, nil)
+		busy := vendortest.Answer{Status: http.StatusTooManyRequests, Header: map[string]string{retryHeader: "2"}}
+		l.server.Script(busy, vendortest.Answer{Body: answerA}, vendortest.Answer{Body: answerA})
+		ctx, seen := ratelimit.Watch(context.Background())
+		for _, want := range []bool{true, false} {
+			if _, err := l.run(ctx, t, thingGet, map[string]any{"id": "a"}); err != nil || seen.Take() != want {
+				t.Errorf("the read gave %v, want a rate limit told: %v", err, want)
+			}
 		}
 	})
 }

@@ -2,6 +2,8 @@ package road
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -211,5 +213,25 @@ func TestEF14PullExpiresAtTheEdges(t *testing.T) {
 	rig.put(t, release(4), long).is(t, 409, chain.CodePullExpired)
 	if InWindow("2026-12-01T12:00:00Z", "soon", now) || InWindow("then", "2026-12-01T12:00:00Z", now) {
 		t.Fatal("an unreadable time was in the window")
+	}
+}
+
+// AC-106: a pull is told to the guards that hold runs of the release, with who pulled it. One that could not be told
+// keeps the mark and answers state-not-writable, and the same request sent again tells it.
+//
+// @obligation AC-106
+func TestAC106APullIsToldToTheGuardsAndAgainWhenOneCouldNotBeReached(t *testing.T) {
+	rig := newPullRig(t)
+	told, away := []string{}, errors.New("the guard is away")
+	rig.options.Tell = func(_ context.Context, environment, digest, person string) error {
+		told = append(told, environment+" "+digest+" "+person)
+		return away
+	}
+	rig.put(t, release(4), pullDoc(release(4), now)).is(t, http.StatusInternalServerError, chain.CodeStateNotWritable)
+	away = nil
+	rig.put(t, release(4), pullDoc(release(4), now)).is(t, http.StatusOK, "")
+	want := staging + " " + release(4) + " " + strings.Join(signedBy(seams.SignerPerson).Persons, ", ")
+	if len(told) != 2 || told[0] != want || told[1] != want {
+		t.Fatalf("the guards were told %v, want %q twice", told, want)
 	}
 }

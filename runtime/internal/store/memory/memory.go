@@ -3,6 +3,7 @@ package memory
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"sync"
 
@@ -72,6 +73,7 @@ func (m *Store) UpdateRun(run store.Run) error {
 	if err != nil {
 		return err
 	}
+	run.Origin = record.run.Origin
 	record.run = store.CloneRun(run)
 	return nil
 }
@@ -88,6 +90,40 @@ func (m *Store) Runs(status string) ([]store.Run, error) {
 		}
 	}
 	return runs, nil
+}
+
+// PinnedRuns counts the runs that are not finished by the release they started on.
+func (m *Store) PinnedRuns() (store.PinnedRuns, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	byRelease := map[string]store.PinnedRelease{}
+	for _, record := range m.runs {
+		run := record.run
+		if !slices.Contains(store.Unfinished(), run.Status) {
+			continue
+		}
+		one, known := byRelease[run.ReleaseDigest]
+		if one.Digest = run.ReleaseDigest; !known || run.Created.Before(one.Oldest) {
+			one.Oldest = run.Created
+		}
+		one.Runs++
+		byRelease[run.ReleaseDigest] = one
+	}
+	return store.PinnedOf(slices.Collect(maps.Values(byRelease))), nil
+}
+
+// RunsOn lists the runs that are not finished and started on a release, by id.
+func (m *Store) RunsOn(digest, after string, limit int) ([]string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	ids := []string{}
+	for id, record := range m.runs {
+		if id > after && record.run.ReleaseDigest == digest && slices.Contains(store.Unfinished(), record.run.Status) {
+			ids = append(ids, id)
+		}
+	}
+	slices.Sort(ids)
+	return ids[:min(len(ids), limit)], nil
 }
 
 // SaveStep records a step's latest result at its path.

@@ -22,8 +22,8 @@ export class Knowledge {
   readonly maxKb: number = 2
   /**
    * The embedding model the set is pinned to, as '<driver>:<id>', such as
-   * 'openai:text-embedding-3-small'. Unset searches by words only. The sync does not yet re-read a set
-   * whose model changed (TD-01M7AQ8TP1SJ5C8BKCFR88X0NY).
+   * 'openai:text-embedding-3-small'. Unset searches by words only. After a change of
+   * model the next knowledge:sync reads the set again under the new one.
    */
   readonly embedding: string | undefined = undefined
   /** The model list of config/models.ts that shapes a search's passages. Unset shapes them by code. */

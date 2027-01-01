@@ -125,7 +125,8 @@ func fresh(t drivertest.T) drivertest.Setup {
 	return drivertest.Setup{
 		Driver: d, Location: drivers.Location{Account: "a", Tags: map[string]string{"owner": "a"}},
 		Environment: drivers.Environment{Name: "prod", Company: "a"}, Repository: "registry.test/a/agent",
-		Trusted: trusted, Other: drivertest.NewSigner(t), Pin: p.pin, Unpin: p.unpin,
+		PresentID: "acme-production",
+		Trusted:   trusted, Other: drivertest.NewSigner(t), Pin: p.pin, Unpin: p.unpin,
 		Rollback: d.Rollback, Current: d.Current, Deleted: func() []string { return nil },
 		Changes: func() int { e.mu.Lock(); defer e.mu.Unlock(); return e.calls },
 		Secrets: []string{secret}, Outputs: func() []string { return nil },
@@ -163,8 +164,8 @@ func verdict(t *testing.T, check func(drivertest.T, drivertest.Setup), s drivert
 
 func TestTheSuitePassesTheServerDriver(t *testing.T) {
 	drivertest.Run(t, fresh)
-	if got := len(drivertest.Checks()); got != 6 {
-		t.Errorf("the suite has %d checks, want 6", got)
+	if got := len(drivertest.Checks()); got != 10 {
+		t.Errorf("the suite has %d checks, want 10", got)
 	}
 }
 
@@ -252,7 +253,7 @@ func otherCases() []brokenCase {
 }
 
 func TestTheSuiteFailsABrokenDriver(t *testing.T) {
-	for _, c := range append(removeAndDeployCases(), otherCases()...) {
+	for _, c := range slices.Concat(removeAndDeployCases(), otherCases(), ownerCases()) {
 		t.Run(c.name, func(t *testing.T) {
 			if failed := verdict(t, c.check, wrap(c.change)(t)); len(failed) == 0 {
 				t.Errorf("the check passed a driver with %s", c.name)

@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Runs the clean-machine check in a Node container that has no Go, no git and no clone: only the packed tarballs and the
 // check itself are mounted, read only. After the install half the container's network is cut, so the build, the dev and
-// the run on fakes prove that they need none.
+// the run on fakes prove that they need none. Behind a TLS-inspecting proxy, BAORI_DOCKER_EXTRA_CA names the PEM file of
+// its CA, which the install half needs to fetch the public packages.
 //   node scripts/clean-machine/container.mjs [--tarballs dist/npm-release] [--drop <package>]
 import { spawnSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
 
+import { extraCaMount } from '../docker-extra-ca.mjs'
 import { refuseReplaced } from './given.mjs'
 
 const IMAGE =
@@ -48,7 +50,8 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
 
 try {
   refuseReplaced(tarballs)
-  docker('run', '--detach', '--rm', '--init', '--name', name, ...mounts, IMAGE, 'sleep', LIMIT)
+  const given = [...mounts, ...extraCaMount()]
+  docker('run', '--detach', '--rm', '--init', '--name', name, ...given, IMAGE, 'sleep', LIMIT)
   docker('exec', name, 'sh', '-c', CURL)
   const dropped = drop === undefined ? [] : ['--drop', drop]
   check('install', '--tarballs', '/release', '--work', WORK, '--no-tools', 'go,git', ...dropped)

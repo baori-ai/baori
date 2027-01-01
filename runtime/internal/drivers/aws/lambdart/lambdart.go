@@ -5,7 +5,8 @@
 // through the API Gateway HTTP front door is sent to the guard under the same header, key and caller-address rules and
 // answered buffered, since an HTTP API does not stream. A WebSocket API route event is answered for $connect and
 // $disconnect, and a $default message is posted to the guard's broadcaster. A scheduler wake is handed to the guard's
-// wake handler through the Wake seam. The driver's own warm-up ping gets the image's fixed answer. An invocation of
+// wake handler through the Wake seam, and the location gate's control event to the guard's own command through the
+// Control seam. The driver's own warm-up ping gets the image's fixed answer once the guard serves. An invocation of
 // any other kind is answered on the Runtime API's error path, never with the fixed answer. It uses the standard
 // library alone.
 package lambdart
@@ -69,9 +70,20 @@ type Loop struct {
 	Logf      func(format string, args ...any)
 	// Wake hands a scheduler wake to the guard's wake handler; nil reports every wake as failed.
 	Wake WakeFunc
+	// Control hands a control event to the guard; nil refuses every one.
+	Control ControlFunc
+	// Ready waits until the guard serves, so the ping's answer says so; nil takes it as serving. Ended closes once the
+	// guard ended; nil never does.
+	Ready func(ctx context.Context) error
+	Ended <-chan struct{}
 }
 
-// Run answers invocations until the context ends. A Runtime API that cannot be reached is tried again after a pause.
+// ErrGuardEnded says the loop stopped because the guard ended, so Lambda starts a new copy for the next invocation.
+var ErrGuardEnded = errors.New("lambdart: the guard ended")
+
+// Run answers invocations until the context ends, or until the guard ended and the invocation it had is answered: a
+// control of the location gate needs no serving guard, so it is still done. A Runtime API that cannot be reached is
+// tried again after a pause.
 func (l Loop) Run(ctx context.Context) error {
 	for ctx.Err() == nil {
 		if err := l.Once(ctx); err != nil && ctx.Err() == nil {
@@ -79,6 +91,11 @@ func (l Loop) Run(ctx context.Context) error {
 			case <-ctx.Done():
 			case <-time.After(100 * time.Millisecond):
 			}
+		}
+		select {
+		case <-l.Ended:
+			return ErrGuardEnded
+		default:
 		}
 	}
 	return ctx.Err()
@@ -99,8 +116,10 @@ func (l Loop) Once(ctx context.Context) error {
 		return l.socket(ctx, next)
 	case kindWake:
 		return l.runWake(ctx, next)
+	case kindControl:
+		return l.runControl(ctx, next)
 	case kindPing:
-		return l.post(ctx, next.id, "/response", jsonType, l.Fallback, nil)
+		return l.ping(ctx, next)
 	case kindUnknown:
 	}
 	return l.unknown(ctx, next)
@@ -117,6 +136,7 @@ const (
 	kindSocket
 	kindWake
 	kindPing
+	kindControl
 )
 
 // PingEvent is the driver's own warm-up event (Driver.Wake), the one event that keeps the image's fixed answer. The
@@ -149,6 +169,8 @@ func (next invoked) kind() kind {
 		return kindWake
 	case next.ping():
 		return kindPing
+	case next.control():
+		return kindControl
 	}
 	return kindUnknown
 }
@@ -157,6 +179,17 @@ func (next invoked) kind() kind {
 func (next invoked) ping() bool {
 	value, ok := next.keys["baori"]
 	return ok && len(next.keys) == 1 && `{"baori":`+string(value)+`}` == PingEvent
+}
+
+// ping answers the warm-up ping with the fixed answer once the guard serves. A guard that ended, or is not ready before
+// the invocation's time is up, is an error, so AWS sends an asynchronous ping again.
+func (l Loop) ping(ctx context.Context, next invoked) error {
+	bounded, cancel := l.bounded(ctx, next)
+	defer cancel()
+	if l.Ready != nil && l.Ready(bounded) != nil {
+		return l.fail(ctx, next.id, errGuardNotReady)
+	}
+	return l.post(ctx, next.id, "/response", jsonType, l.Fallback, nil)
 }
 
 // unknown logs the top-level keys of an event no handler knows, never their values, and answers it on the Runtime
@@ -224,11 +257,15 @@ func (l Loop) post(ctx context.Context, id, kind, contentType string, body []byt
 
 func (l Loop) url(rest string) string { return "http://" + l.API + invocation + rest }
 
+// client is the client the guard and the Runtime API are called with. It follows no redirect: one the guard answers,
+// as the console's sign-in does, is the caller's to follow.
 func (l Loop) client() *http.Client {
+	client := http.Client{}
 	if l.Client != nil {
-		return l.Client
+		client = *l.Client
 	}
-	return &http.Client{}
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return &client
 }
 
 func (l Loop) now() time.Time {

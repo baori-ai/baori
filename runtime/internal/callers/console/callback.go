@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/callers"
+	"github.com/baori-ai/baori/runtime/internal/proxied"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
@@ -70,7 +71,7 @@ func (s *Service) take(state string) (store.ConsolePending, bool) {
 // atRedirect says whether the callback came to the exact redirect address the sign-in was started with.
 func (s *Service) atRedirect(r *http.Request, started store.ConsolePending) bool {
 	want, err := url.Parse(started.Redirect)
-	return err == nil && started.Redirect == s.Redirect() && strings.EqualFold(r.Host, want.Host) &&
+	return err == nil && started.Redirect == s.Redirect() && strings.EqualFold(proxied.Host(r), want.Host) &&
 		r.URL.Path == want.Path
 }
 

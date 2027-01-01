@@ -118,6 +118,16 @@ func TestADocumentTheStoreCannotReadIsAnErrorNeverAnEmptyRecord(t *testing.T) {
 	failed(t, calls)
 }
 
+// An answered approval whose record does not read is an error, so no waiting run is passed over in silence.
+func TestAnAnsweredApprovalThatDoesNotReadIsAnError(t *testing.T) {
+	s, raw := seeded(t)
+	exec(t, raw, `UPDATE runs SET status = 'waiting'`)
+	exec(t, raw, `UPDATE approvals SET status = 'approved', doc = '{'`)
+	if found, _, err := s.AnsweredApprovals(time.Now(), 0, 1); err == nil {
+		t.Fatalf("got %v and no error", found)
+	}
+}
+
 func bucketOf(id string) string {
 	sum := sha256.Sum256([]byte(id))
 	return hex.EncodeToString(sum[:])

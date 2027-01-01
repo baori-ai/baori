@@ -16,7 +16,7 @@ import (
 // inPath is where an OpenAPI parameter sits when it is a path value.
 const inPath = "path"
 
-// readUploadRoutes reads every PUT route of a road upload schema of packages/contract, by pattern. Each route's Param
+// readUploadRoutes reads every route of a road upload schema of packages/contract, by pattern. Each route's Param
 // is the last path value of its path.
 func readUploadRoutes(t *testing.T, name string) map[string]Route {
 	t.Helper()
@@ -26,21 +26,28 @@ func readUploadRoutes(t *testing.T, name string) map[string]Route {
 	failIf(t, json.Unmarshal(raw, &doc) != nil, "got %s unreadable", name)
 	routes := map[string]Route{}
 	for path, methods := range doc.Paths {
-		put := methods["put"]
-		route := Route{Pattern: "PUT " + path, MaxBody: put.RequestBody.MaxBody, Codes: map[int][]string{}}
-		for _, parameter := range put.Parameters {
-			if parameter.In == inPath {
-				route.Param = parameter.Name
-			}
+		for method, asked := range methods {
+			route := asked.route(strings.ToUpper(method) + " " + path)
+			routes[route.Pattern] = route
 		}
-		for status, answer := range put.Responses {
-			if code, _ := strconv.Atoi(status); len(answer.Refusals) > 0 {
-				route.Codes[code] = answer.Refusals
-			}
-		}
-		routes[route.Pattern] = route
 	}
 	return routes
+}
+
+// route is the route of a pattern as its OpenAPI operation gives it.
+func (o openAPIOperation) route(pattern string) Route {
+	route := Route{Pattern: pattern, MaxBody: o.RequestBody.MaxBody, Codes: map[int][]string{}}
+	for _, parameter := range o.Parameters {
+		if parameter.In == inPath {
+			route.Param = parameter.Name
+		}
+	}
+	for status, answer := range o.Responses {
+		if code, _ := strconv.Atoi(status); len(answer.Refusals) > 0 {
+			route.Codes[code] = answer.Refusals
+		}
+	}
+	return route
 }
 
 // wantRouteEqual fails unless a Go route has the pattern, path value, body limit and codes by status of its schema.
@@ -70,6 +77,23 @@ func TestAC04ConfigAndLocationRoutesEqualTheirOpenAPIRefusals(t *testing.T) {
 		LocationEnvironmentPattern, LocationParam)
 	failIf(t, LocationRoute().Refuse(CodeLocationDriverFailed).Status != http.StatusBadGateway,
 		"got the driver failure off 502")
+}
+
+// @obligation AC-78
+// TestAC78TheOperationsRouteEqualsItsOpenAPIRefusals proves the operations route of the gate carries the pattern, path
+// value, body limit and refusal codes by status of gate-upload.json, and each code it adds has a sentence of its own.
+func TestAC78TheOperationsRouteEqualsItsOpenAPIRefusals(t *testing.T) {
+	operations := readUploadRoutes(t, "gate-upload.json")
+	failIf(t, len(operations) != 1, "got %d operations routes, want one", len(operations))
+	wantRouteEqual(t, LocationOperationsRoute(), operations[LocationOperationsPattern])
+	fallback, seen := Sentence("no-such-code"), map[string]bool{}
+	for _, code := range OperationCodes() {
+		sentence := Sentence(code)
+		failIf(t, sentence == fallback || seen[sentence], "got %s with no sentence of its own", code)
+		failIf(t, !strings.HasSuffix(sentence, ".") || keyOrPerson.MatchString(sentence), "got %q for %s", sentence,
+			code)
+		seen[sentence] = true
+	}
 }
 
 // @obligation AC-04

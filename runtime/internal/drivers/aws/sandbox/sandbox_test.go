@@ -34,6 +34,7 @@ const (
 	keySecret    = "BAORI_AWS_SANDBOX_SECRET_ARN" //nolint:gosec // the name of an environment key
 	sandboxTag   = "baori:sandbox"
 	nightly      = "nightly"
+	sandboxName  = "sandbox"
 )
 
 // deploying names every setting a test that attaches and deploys an environment needs, the base image the function
@@ -88,7 +89,7 @@ func (s sandbox) deployed(t *testing.T) (*driver.Driver, drivers.EnvironmentRef)
 	if err != nil {
 		t.Fatal(err)
 	}
-	wanted := drivers.Environment{Name: "sandbox", Company: companyName(time.Now(), rand.Reader)}
+	wanted := drivers.Environment{Name: sandboxName, Company: companyName(time.Now(), rand.Reader)}
 	environment := drivers.EnvironmentRef{Location: location, ID: driver.EnvironmentID(location, wanted)}
 	t.Cleanup(func() { removeAtEnd(t, made, environment) })
 	if _, err := made.AttachEnvironment(ctx, location, wanted); err != nil {
@@ -144,7 +145,7 @@ func TestSandboxColdStart(t *testing.T) {
 func TestSandboxAuroraResume(t *testing.T) {
 	s := configured(t, keyCluster, keySecret)
 	started := time.Now()
-	opened, err := dataapi.Open(t.Context(), "sandbox", dataapi.Config{
+	opened, err := dataapi.Open(t.Context(), sandboxName, dataapi.Config{
 		Endpoint: aws.From(os.Getenv, s.region).EndpointFor(dataapi.Service), Region: s.region,
 		ResourceARN: os.Getenv(keyCluster), SecretARN: os.Getenv(keySecret), Database: "postgres", Env: os.Getenv,
 	})
@@ -242,7 +243,7 @@ func writeProbes(t *testing.T, d *frontdesk.Desk, written time.Time) []*ttlProbe
 	probes := make([]*ttlProbe, 0, ttlItems)
 	for i := range ttlItems {
 		ends := written.Add(time.Minute + time.Duration(i)*time.Second)
-		key := desk.Key{Tenant: "sandbox", Kind: desk.StatusCard, Name: ends.UTC().Format(time.RFC3339Nano)}
+		key := desk.Key{Tenant: sandboxName, Kind: desk.StatusCard, Name: ends.UTC().Format(time.RFC3339Nano)}
 		item := desk.Item{Key: key, Value: json.RawMessage(`{}`), ExpiresAt: ends}
 		if _, err := d.Put(t.Context(), desk.Put{Item: item}); err != nil {
 			t.Fatal(err)

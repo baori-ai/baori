@@ -33,7 +33,7 @@ These all change the connector, so build them one after another, not in parallel
 - [x] **7. Report three things to Egret (13.3).** Drift when the policy has no `limits` block, the policy's expiry time, and a code for every refused release.
       Closed: the connector reports drift without `limits`, the policy expiry and a refusal code.
 - [x] **8. Send approval details in the sync, and add the FD03 fixture (5.6).** For each request, send the agent, risk, who was asked and the due time. Add a test fixture with a refund plan that has a high-risk approval step, for the approval-flow Docker proof.
-      Closed: the sync carries approval details and the FD03 fixture is added.
+      Closed: the sync carries approval details, and the FD03 fixture runs on the real runtime image (`docker/runtime/approval-fixtures/README.md`).
 - [x] **9. Receive Egret's audit delivery in the connector sync, and apply Egret's settings migrations (8.3).** The audit half can start now. The migrations wait for item 6.
       Closed: the connector receives audit delivery and applies settings migrations.
 - [x] **10. Build the gate's create-location and attach-environment requests (B28: 8.4, 8.6, 8.7).** These include the policy check for each environment, taking the customer's role, and pinned rollback. The driver interface already has `CreateLocation` and `AttachEnvironment` (`runtime/internal/drivers/driver.go`), but only deploy uses them. This is the largest item.

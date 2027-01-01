@@ -17,7 +17,15 @@ type Request struct {
 	Revision int64
 	// Runs names the held runs a release or cancel acts on; empty is every held run.
 	Runs []string
+	// Earlier is the cap on running copies the location gate read before an emergency stop; nil when nobody read it.
+	Earlier *int
+	// Capped says the location gate has set the cap itself.
+	Capped bool
 }
+
+// NotRestored is the sentence of a release refused because the cap could not be put back.
+const NotRestored = "The capacity could not be put back, so Emergency stop stays in force. Press Undo emergency " +
+	"stop again."
 
 // moves gives the state each allowed move leads to, by the state in force.
 func moves() map[string]map[string]string {
@@ -47,25 +55,84 @@ func (s *Service) Apply(req Request) (store.ControlState, error) {
 	if err != nil {
 		return store.ControlState{}, fmt.Errorf("%w: %w", ErrNotInForce, err)
 	}
-	next, allowed := moves()[held.Action][req.Action]
-	if !allowed || (req.Revision >= 0 && req.Revision != held.Revision) {
+	next, allowed := nextOf(req, held)
+	if !allowed {
 		return held, s.refuse(req, held, s.notAllowed(req.Action, held))
 	}
-	now := s.clock.Now()
-	state := store.ControlState{
-		Action: next, Revision: held.Revision + 1, Who: req.Who, At: now, Reason: Clean(req.Reason),
+	if s.restored(req) != nil {
+		return held, s.refuse(req, held, NotRestored)
 	}
-	if next == store.ControlNone {
-		state.Who, state.At, state.Reason = "", time.Time{}, ""
-	}
-	saved, err := s.store.SetControl(state, s.record(req, held, store.ControlApplied))
+	saved, err := s.store.SetControl(s.stateOf(req, held, next), s.record(req, held, store.ControlApplied))
 	if errors.Is(err, store.ErrStaleControl) {
 		return saved, s.refuse(req, saved, s.notAllowed(req.Action, saved))
 	}
 	if err != nil {
 		return held, fmt.Errorf("%w: %w", ErrNotInForce, err)
 	}
-	return saved, s.settle()
+	err = s.settle()
+	s.followed(req)
+	return saved, err
+}
+
+// restored puts the cap back before the flag is cleared, so a release that ends half way leaves the stop in force.
+func (s *Service) restored(req Request) error {
+	if s.capacity == nil || req.Capped || req.Action != store.ControlUndoEmergencyStop {
+		return nil
+	}
+	return s.capacity.Restore(req.Earlier)
+}
+
+// SettleCap brings the cap of an emergency stop down to what the console needs once no run is running. With no such
+// stop in force, or no cap to move, it does nothing.
+func (s *Service) SettleCap() error {
+	if s.capacity == nil {
+		return nil
+	}
+	held, err := s.State()
+	if err != nil || held.Action != store.ControlEmergencyStop {
+		return err
+	}
+	return s.capacity.Settle()
+}
+
+// followed is what the cap does after a control is in force. The flag alone holds the stop, so a cap that failed is
+// read from its state and never undoes the control.
+func (s *Service) followed(req Request) {
+	if s.capacity == nil {
+		return
+	}
+	switch req.Action {
+	case store.ControlEmergencyStop:
+		_ = s.capacity.Lower(req.Earlier, true, req.Capped)
+		s.overtaken(req)
+	case store.ControlUndoEmergencyStop:
+		_ = s.capacity.Forget()
+	}
+}
+
+// overtaken puts the cap back when an undo, on this copy or another, ended the stop while the cap went down. One that
+// cannot be put back keeps its note, so the next stop and undo still know the cap before it.
+func (s *Service) overtaken(req Request) {
+	held, err := s.State()
+	if err == nil && held.Action != store.ControlEmergencyStop && s.capacity.Restore(req.Earlier) == nil {
+		_ = s.capacity.Forget()
+	}
+}
+
+// nextOf is the state a move leads to, and whether it is allowed from the state in force the caller read.
+func nextOf(req Request, held store.ControlState) (string, bool) {
+	next, allowed := moves()[held.Action][req.Action]
+	return next, allowed && (req.Revision < 0 || req.Revision == held.Revision)
+}
+
+// stateOf is the state a move leads to; with no control in force it names nobody.
+func (s *Service) stateOf(req Request, held store.ControlState, next string) store.ControlState {
+	if next == store.ControlNone {
+		return store.ControlState{Action: next, Revision: held.Revision + 1}
+	}
+	return store.ControlState{
+		Action: next, Revision: held.Revision + 1, Who: req.Who, At: s.clock.Now(), Reason: Clean(req.Reason),
+	}
 }
 
 // Refuse records an attempt refused before it reached the state, such as one with no permission, and gives the

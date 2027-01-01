@@ -21,11 +21,12 @@ const options = {
   digest: { type: 'string' },
   account: { type: 'string' },
   region: { type: 'string' },
+  application: { type: 'string' },
   credentials: { type: 'string' },
   'sign-key': { type: 'string' },
 } as const
 
-const imageOnly = ['digest', 'account', 'region', 'credentials', 'sign-key'] as const
+const imageOnly = ['digest', 'account', 'region', 'application', 'credentials', 'sign-key'] as const
 
 /** The kept image road's flags; each goes with --target, and --to names a release of the other road. */
 function keptOf(values: Record<string, unknown>, environment: string): KeptRollback | undefined {
@@ -50,6 +51,7 @@ function keptOf(values: Record<string, unknown>, environment: string): KeptRollb
     digest: text(values.digest),
     account: text(values.account),
     region: text(values.region),
+    application: text(values.application),
     credentials: text(values.credentials),
     signKey: text(values['sign-key']),
   }

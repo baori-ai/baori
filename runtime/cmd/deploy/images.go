@@ -71,9 +71,7 @@ func cloudLogin(target Target, o Options, repository string) agentimage.Login {
 		if err != nil {
 			return dockerengine.RegistryAuth{}, err
 		}
-		location, err := driver.CreateLocation(ctx, drivers.Location{
-			Account: o.Flags.Account, Region: o.Flags.Region, Tags: map[string]string{"baori.company": o.Flags.Company},
-		})
+		location, err := driver.CreateLocation(ctx, locationOf(o.Flags))
 		if err != nil {
 			return dockerengine.RegistryAuth{}, err
 		}
@@ -116,10 +114,16 @@ func pushAgent(ctx context.Context, target Target, o Options, runtime drivers.Im
 	if err != nil {
 		return Result{}, refuse(StepPush, CodeBadFlag, nameRepo(o.Flags.Target), err)
 	}
-	if err := granted(ctx, target, o, repository); err != nil {
+	driver, err := granted(ctx, target, o, repository)
+	if err != nil {
 		return Result{}, err
 	}
-	pushed, err := agentimage.Push(ctx, localEngine(env), refOf(runtime), o.Flags.Push, repository,
+	engine := localEngine(env)
+	digest, _ := engine.PushedAs(ctx, o.Flags.Push, repository)
+	if err := roomFor(ctx, driver, o.Flags, digest); err != nil {
+		return Result{}, err
+	}
+	pushed, err := agentimage.Push(ctx, engine, refOf(runtime), o.Flags.Push, repository,
 		loginOf(target, o, repository))
 	switch {
 	case errors.Is(err, agentimage.ErrNotFrom) || errors.Is(err, agentimage.ErrNoRuntimeLayers):
@@ -130,4 +134,145 @@ func pushAgent(ctx context.Context, target Target, o Options, runtime drivers.Im
 		return Result{}, refuse(StepPush, CodeFailed, rerun, err)
 	}
 	return Result{OK: true, Step: StepPush, Pushed: pushed}, nil
+}
+
+// The agent image steps of a cloud target, named in every refusal.
+const (
+	StepPrintPin = "print the runtime pin"
+	StepPush     = "push the agent image"
+	StepImage    = "check the agent image"
+)
+
+const (
+	rebuildAgent = "Build the agent image FROM the runtime deploy --print-pin prints, then push it again."
+	resignAgent  = "Build, push and sign the agent image again with baori deploy, then deploy it."
+)
+
+func refOf(image drivers.ImageRef) string { return image.Repository + "@" + image.Digest }
+
+// agentInstall reads and checks the signed agent image of --image: its signature verifies under --image-key, the
+// runtime digest its payload binds equals the pin the release key checked, and it is in the customer repository the
+// target's base image setting names. No local engine is read, so it deploys from any machine.
+func agentInstall(f Flags, env func(string) string, runtime drivers.ImageRef) (installation, error) {
+	repository := ""
+	if named := env(baseKeyOf(f.Target)); named != "" {
+		repository, _, _ = agentimage.Repository(named)
+	}
+	signed, err := agentimage.Read(f.Image, agentimage.Files{
+		Payload: f.ImagePayload, Signature: f.ImageSignature, Key: f.ImageKey,
+	})
+	if err != nil {
+		return installation{}, refuse(StepImage, CodeKeyUnreadable, "Give readable --image-payload, "+
+			"--image-signature and --image-key files, then run deploy again.", err)
+	}
+	if err := agentimage.Check(signed, runtime.Digest, repository); err != nil {
+		return installation{}, refuse(StepImage, chain.CodeDeployPinMismatch, resignAgent, err)
+	}
+	return installation{image: signed.Image, environment: f.Environment, key: signed.Key}, nil
+}
+
+// granted runs the target's access check before any build or push and refuses while a right is missing, naming
+// each one and printing the scoped policy that grants them. With every right it checks whose the environment is, so an
+// image is never built or pushed for an environment the deploy would be refused. It gives the driver it asked.
+func granted(ctx context.Context, target Target, o Options, repository string) (drivers.Driver, error) {
+	driver, err := target(o)
+	if err != nil {
+		return nil, refuse(StepReach, CodeAccess, rerun, err)
+	}
+	access, err := driver.VerifyAccess(ctx, drivers.Credentials{Source: o.Flags.Credentials})
+	if err != nil {
+		return nil, refuse(StepReach, CodeAccess, rerun, err)
+	}
+	if len(access.Missing) == 0 {
+		return driver, checkOwner(ctx, driver, o.Flags, o.Flags.Environment)
+	}
+	recovery := "Grant the missing rights named in docs/drivers/" + o.Flags.Target + ".md, then run deploy again."
+	if policy := agentimage.GrantPolicy(o.Flags.Account, repository); policy != "" {
+		recovery = "Grant the missing rights with this scoped policy, putting your deployer's role in place of " +
+			agentimage.DeployerPlaceholder + ", then run deploy again: " + policy
+	}
+	return nil, refuse(StepReach, CodeAccess, recovery,
+		fmt.Errorf("the deploy credentials are missing %s", strings.Join(access.Missing, ", ")))
+}
+
+// printPin prints the runtime pin the release key checked, after the access check on a cloud target, and changes
+// nothing. Beside it is the release-signed pin bundle, which baori deploy keeps in the release record.
+func printPin(ctx context.Context, target Target, o Options, runtime drivers.ImageRef) (Result, error) {
+	if key := baseKeyOf(o.Flags.Target); key != "" {
+		repository, _, _ := agentimage.Repository(envOf(o)(key))
+		if _, err := granted(ctx, target, o, repository); err != nil {
+			return Result{}, err
+		}
+	}
+	bundle := pinnedOf(runtime)
+	return Result{OK: true, Step: StepPrintPin, Pin: refOf(runtime), PinBundle: &bundle}, nil
+}
+
+// pinnedOf is a checked image in the pin's own JSON shape.
+func pinnedOf(image drivers.ImageRef) PinnedImage {
+	return PinnedImage{Image: refOf(image), Payload: image.Payload, Signature: image.Signature}
+}
+
+// StepImages is the report of which images are still needed.
+const StepImages = "read which images are needed"
+
+// approvedUnread is the --approved of a caller that could not read the approved releases.
+const approvedUnread = "unread"
+
+func (f Flags) standing() bool { return f.Remove || f.Images }
+
+// standing does a step on an environment that is there: its removal, or the report of its images.
+func standing(ctx context.Context, target Target, o Options) (Result, error) {
+	if o.Flags.Images {
+		return reportImages(ctx, target, o)
+	}
+	return remove(ctx, target, o)
+}
+
+// CodeImagesUnsupported names a target that cannot say which images are needed.
+const CodeImagesUnsupported = "deploy-images-unsupported"
+
+// ImageOut is one image of the report: its digest and what needs it, empty when it is safe to delete.
+type ImageOut struct {
+	Digest string `json:"digest"`
+	Needed string `json:"needed_by"`
+}
+
+// approvedOf reads the image digests of the approved releases, nil when the caller could not read them.
+func approvedOf(f Flags) []string {
+	if f.Approved == approvedUnread {
+		return nil
+	}
+	return append([]string{}, strings.FieldsFunc(f.Approved, func(r rune) bool { return r == ',' })...)
+}
+
+// reportImages says which images of the environment are needed and by what. It attaches, changes and deletes nothing.
+func reportImages(ctx context.Context, target Target, o Options) (Result, error) {
+	driver, err := allowed(ctx, target, o)
+	if err != nil {
+		return Result{}, err
+	}
+	found, finds := driver.(finder)
+	reporter, reports := driver.(drivers.ImageReporter)
+	if !finds || !reports {
+		return Result{}, refuse(StepImages, CodeImagesUnsupported, "Give --images with --target aws only.",
+			errors.New("this target cannot say which images are needed"))
+	}
+	environment, there, err := found.FindEnvironment(ctx, locationOf(o.Flags), environmentOf(o.Flags, o.Flags.Environment))
+	if err != nil {
+		return Result{}, ownerRefusal(err)
+	}
+	if !there {
+		return Result{}, refuse(StepImages, CodeNoEnvironment, "Check --environment, --account, --region and "+
+			"--application, then run the command again.", errors.New("there is no environment "+o.Flags.Environment+" here"))
+	}
+	images, err := reporter.Images(ctx, environment, approvedOf(o.Flags))
+	if err != nil {
+		return Result{}, refuse(StepImages, CodeFailed, rerun, err)
+	}
+	result := Result{OK: true, Step: StepImages, Images: []ImageOut{}}
+	for _, one := range images {
+		result.Images = append(result.Images, ImageOut(one))
+	}
+	return result, nil
 }

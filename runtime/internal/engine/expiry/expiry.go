@@ -94,7 +94,7 @@ func (s Settler) expire(approvalID string, at time.Time) error {
 	if !moved {
 		return nil
 	}
-	return s.settle(listening.Handed{Approval: approval})
+	return s.Settle(listening.Handed{Approval: approval})
 }
 
 // nudge marks a pending approval's reminder and escalation that are due, each once in the store, then tells people of
@@ -106,13 +106,13 @@ func (s Settler) nudge(approvalID string, at time.Time) error {
 	}
 	found := []error{}
 	for _, kind := range marked {
-		found = append(found, s.settle(listening.Handed{Approval: approval, Nudge: kind}))
+		found = append(found, s.Settle(listening.Handed{Approval: approval, Nudge: kind}))
 	}
 	return errors.Join(found...)
 }
 
-// settle writes what the store settled under a free lock, hands it to the busy drive, or retries it each second.
-func (s Settler) settle(h listening.Handed) error {
+// Settle writes what the store settled under a free lock, hands it to the busy drive, or retries it each second.
+func (s Settler) Settle(h listening.Handed) error {
 	if took, err := s.writeIfFree(h); took {
 		return err
 	}

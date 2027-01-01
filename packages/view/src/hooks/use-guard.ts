@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, type Dispatch } from 'react'
 
 import type { Api } from '../data/api.js'
 import type { Clock } from '../data/clock.js'
+import { stopHold } from '../data/hold/stop-hold.js'
 import type { ViewAction } from '../state/reduce-view.js'
 
 const POLL_MS = 2000
@@ -46,7 +47,7 @@ export function useGuard(
   }, [api, dispatch])
   useEffect(() => {
     const shown = (): void => {
-      if (!document.hidden) void refresh()
+      if (!document.hidden && !stopHold.held()) void refresh()
     }
     shown()
     const stop = clock.every(POLL_MS, shown)

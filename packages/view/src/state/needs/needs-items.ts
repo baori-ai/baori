@@ -4,8 +4,11 @@ import { isLessonApproval } from '../learning/lesson-evidence.js'
 import { agentWords, approvalQuestion, stepWords } from './need-words.js'
 import type { ParkedRow, PendingRow, RunRow } from '../run-rows.js'
 
-/** What an agent waits on: a person's yes or no, a run parked at its budget, a write that may have happened, a lesson. */
-export type NeedKind = 'approval' | 'budget' | 'parked' | 'lesson'
+/**
+ * What an agent waits on: a person's yes or no, a run parked at its budget, a write that may have happened, a lesson, or
+ * a run no version may finish any more.
+ */
+export type NeedKind = 'approval' | 'budget' | 'parked' | 'lesson' | 'version'
 
 /** One question in the Needs you inbox, bound to its run and step. */
 export interface NeedItem {
@@ -14,7 +17,7 @@ export interface NeedItem {
   readonly kind: NeedKind
   readonly runId: string
   readonly agent: string
-  /** The step the question stands on; empty when the run's events name it, as for a budget park. */
+  /** The step the question stands on; empty when the run's events name it, as for a budget or version park. */
   readonly path: string
   readonly created: string
   /** The question in plain words. */
@@ -30,6 +33,7 @@ const TITLES: Readonly<Record<NeedKind, string>> = {
   budget: 'A run stopped at its budget',
   parked: 'Did this write happen?',
   lesson: 'Momo learned a lesson and asks to use it',
+  version: 'A run can no longer go on',
 }
 
 /** The kind's word on the item's eyebrow. */
@@ -38,12 +42,16 @@ const KIND_WORDS: Readonly<Record<NeedKind, string>> = {
   budget: 'Budget',
   parked: 'Unsure write',
   lesson: 'Lesson',
+  version: 'Version gone',
 }
 
 const BUDGET = 'budget'
 
 const isBudgetPark = (run: RunRow): boolean =>
   run.reason === BUDGET && (run.state === 'waiting' || run.state === 'parked')
+
+const isVersionPark = (run: RunRow): boolean =>
+  run.reason === 'version-unavailable' && run.state === 'parked'
 
 interface Lists {
   readonly rows: ReadonlyMap<string, RunRow>
@@ -84,7 +92,7 @@ const newestFirst = (a: NeedItem, b: NeedItem): number => b.created.localeCompar
 
 /**
  * The Needs you inbox from the lists the app already polls: open approvals (lesson approvals told apart), parked
- * writes and runs parked at their budget. It makes no read of its own.
+ * writes, runs parked at their budget and runs whose version is gone. It makes no read of its own.
  */
 export const needsItemsFor =
   (plan: Plan | undefined) =>
@@ -99,6 +107,9 @@ export const needsItemsFor =
       ...open.map((row) => approvalItem(row, lists)),
       ...parked.map((row) => parkedItem(row, lists)),
       ...runs.filter(isBudgetPark).map((run) => item('budget', { runId: run.id, path: '' }, lists)),
+      ...runs
+        .filter(isVersionPark)
+        .map((run) => item('version', { runId: run.id, path: '' }, lists)),
     ].sort(newestFirst)
   }
 
@@ -123,15 +134,18 @@ export const nextItem = (
 /** What a yes does, for the answer's side: one plain sentence per kind. */
 export const YES_WORDS: Readonly<Record<NeedKind, string>> = {
   approval: 'Yes lets the agent go on with this step; no stops it here.',
-  budget: 'Raising the limit lets the run go on; stopping ends it here.',
+  budget:
+    'Raising the limit lets the run go on, finishing the step ends it after that step, and stopping ends it here.',
   parked: 'Say whether the write happened, so the run goes on without doing it twice.',
   lesson: 'Yes puts the lesson in use for the next runs; no leaves it out.',
+  version:
+    'There is nothing to answer. Start the work again if it is still needed. To end this run, hold it under Controls and cancel it there, or cancel the waiting runs of its release at the location gate.',
 }
 
 /** What the person sees after an answer: what they said and what happens now. */
 export const outcomeOf = (kind: NeedKind, status: string | undefined): string => {
   if (kind === 'budget')
-    return 'Your answer reached the run. The guard keeps the new limit or stops it.'
+    return 'Your answer reached the run. The guard keeps the new limit, ends the run after this step or stops it.'
   if (kind === 'parked')
     return 'Your answer reached the run. It goes on without doing the write twice.'
   if (status === 'declined') return 'You said no. The run stops at this step.'

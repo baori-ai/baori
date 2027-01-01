@@ -29,6 +29,12 @@ export const models = defineModels({
 
 With `config/models.ts` present, each of these stops the build with a sentence that says the fix: a model name no entry answers, a driver no installed `@baori/model-*` package declares, a model id the driver does not declare (a `-latest` alias never is), a connection not declared with that driver, a price in a currency other than the agent's run budget currency, and a prompt file missing from the module folder. A project with no `config/models.ts` builds as before and runs on fakes only.
 
+## Skills
+
+An AI step can name a skill in `agent.yaml`, as `skill: refund-replies@1.0.0`. The skill is `skills/refund-replies/SKILL.md` in the agent's module folder, beside `prompts/`, in the open Agent Skills form: `name` and `description` in the head, the version under `metadata` in quotes, then the text. `baori make:skill` writes one.
+
+The build puts the text of the skill before the step's prompt in `.baori/models.json`, so it is part of the built image and nothing is loaded while an agent runs. The guard counts it like any other prompt text, so it is in what a call reserves of the budget. Another version than the named one, or no file, stops the build and names the skill, also in a project with no `config/models.ts`. The plan holds the name and the version only.
+
 ## baori dev --live
 
 `baori dev --live` checks that every model connection the agents grant is green, and stops before starting anything when one is grey, naming the connection and its env key. It prints each live model per name in fallback order, each run budget with its currency, and that tools stay on fakes. Only the guard receives the key; the worker and its sealed child never do. The view's badge says: live models, real tokens, tools on fakes.
@@ -68,12 +74,15 @@ budget:
   park: { most: { money: { amount: 10, currency: EUR } }, wait: 1h }
 ```
 
-With `park`, a call refused at the budget parks the run: steps already under way finish and settle, no new paid step starts, and `run.parked` names the budget reached, the spend so far and the limit. The run waits with the reason `budget`. A person who may answer approvals on this machine answers with `POST /api/runs/{id}/budget`:
+With `park`, a call refused at the budget parks the run: steps already under way finish and settle, no new paid step starts, and `run.parked` names the budget reached, the spend so far, the limit and an estimate of what is left. The run waits with the reason `budget`. A person who may answer approvals on this machine answers with `POST /api/runs/{id}/budget`:
 
 - `{"raise": 5, "by": "sara"}` raises the limit, which must be above the spend so far and at most `park.most`; `budget.raised` records who, and the old and new limit, and the run resumes the step it parked on.
-- `{"stop": true, "by": "sara"}` ends the run as stopped, with `budget.stopped` naming who.
+- `{"finish": true, "by": "sara"}` lets only the parked step finish, with `budget.finish_allowed`, and then ends the run: it completes when that step was the last one, and otherwise stops, with `budget.stopped` naming who. The spend stays at or under `park.most` for the run and for the month, and no limit on record changes. It is refused (400) and the run stays parked when the step could cost more than is left under `park.most`. In a loop only the parked item's step runs.
+- `{"stop": true, "by": "sara"}` ends the run as stopped, with `budget.stopped` naming who. When a write of the run was sent with no answer, the run parks after that event and ends as stopped once a person has settled the write.
 
-The first answer wins; a later one is told the run already moved on (409). A parked run nobody answers within `park.wait` stops on its own, and its `budget.stopped` says the budget stopped it. A budget answer never answers or changes an approval. Without `park` the run fails at its budget as before, and steps and time limits never park.
+In a loop the estimate is what each finished item cost so far, times the items left, rounded up to the cent, with the number of items it rests on. Outside a loop it is the worst case of the step that did not fit. It is the word `unknown`, never zero, when the source gives no total, no item has finished or a cost is not known.
+
+An answer gives exactly one of raise, finish and stop. The first answer wins; a later one is told the run already moved on (409). A parked run nobody answers within `park.wait` stops on its own, and its `budget.stopped` says the budget stopped it. A budget answer never answers or changes an approval. Without `park` the run fails at its budget as before, and steps and time limits never park.
 
 At a steps or time limit the step's fallback takes over when it has one, otherwise the run ends with a sentence naming the limit.
 

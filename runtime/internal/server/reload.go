@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -161,6 +162,9 @@ func (s *Server) startOn(p *plan.Plan, req startSpec) (string, error) {
 		Plan: p, Input: req.Input, ThreadID: req.ThreadID, Entry: req.entry, Actor: req.actor, Waiting: req.waiting,
 		Deliver: req.deliver,
 	})
+	if errors.Is(err, engine.ErrInput) {
+		return "", err
+	}
 	if err != nil {
 		return "", fmt.Errorf("starting a run of %s: %w", req.Agent, err)
 	}

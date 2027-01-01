@@ -121,6 +121,12 @@ func opsRoundTrip(t suite.T, s store.Store) {
 	if err != nil || !reflect.DeepEqual(got, []store.Operation{op}) {
 		t.Fatalf("unresolved gave %+v (%v)", got, err)
 	}
+	if one, err := s.Operation(opID); err != nil || !reflect.DeepEqual(one, op) {
+		t.Fatalf("the operation reads as %+v (%v)", one, err)
+	}
+	if _, err := s.Operation("nope"); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("a missing operation read gave %v", err)
+	}
 	changed := op
 	changed.Digest = "other"
 	if err := s.CreateOperation(changed); !errors.Is(err, store.ErrDigestChanged) {

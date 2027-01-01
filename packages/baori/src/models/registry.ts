@@ -67,6 +67,6 @@ export function asDriver(model: ModelDriver): Driver {
     hosts: hosted,
     secret: (setting) => setting === model.key,
     fake: 'optional',
-    ...(hosted && { address: model.url }),
+    ...(hosted && { address: model.url, offMachine: true as const }),
   }
 }

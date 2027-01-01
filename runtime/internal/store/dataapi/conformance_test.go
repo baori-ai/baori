@@ -27,6 +27,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/checkpoints"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance"
 	"github.com/baori-ai/baori/runtime/internal/store/conformance/loops"
+	"github.com/baori-ai/baori/runtime/internal/store/conformance/operatortables"
 	"github.com/baori-ai/baori/runtime/internal/store/dataapi"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/learntable"
@@ -294,4 +295,14 @@ func TestDataAPIPassesThePictureSuite(t *testing.T) {
 		db, tx, q := s.TableParts()
 		return picturetable.New(picturetable.Dialect{DB: db, Tx: tx, Q: q}, settings, nil, nil)
 	}})
+}
+
+// TestAC99AC103AC106TheOperatorTablesOnTheDataAPI proves the folder days and the kept and pulled releases on the Data
+// API, read back on a second handle.
+func TestAC99AC103AC106TheOperatorTablesOnTheDataAPI(t *testing.T) {
+	endpoint, admin := emulator(t)
+	database := freshDatabase(t, admin)
+	first, second := openOn(t, endpoint, database), openOn(t, endpoint, database)
+	t.Cleanup(func() { _, _ = first.Close(), second.Close() })
+	operatortables.Run(t, first, second)
 }

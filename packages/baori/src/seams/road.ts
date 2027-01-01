@@ -28,6 +28,8 @@ export interface DesiredSend {
   readonly approvalBundle?: Uint8Array
   /** The keyless Sigstore bundle of the desired state, sent beside it by a --ci release (gap 1c). */
   readonly desiredBundle?: Uint8Array
+  /** The location gate it goes to; absent, it goes to the server's own environment. */
+  readonly location?: string
 }
 
 /** One release the server has approved for an environment. */

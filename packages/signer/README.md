@@ -21,6 +21,12 @@ policy's `limits.max_environments` is already reached; a policy with no limits h
 The presence helper signs a release, a trust policy, an approval statement, an erase request or a config version.
 A config version is signed only when its exact payload bytes pass `checkConfigVersion` from `@baori/contract`.
 
+`installedKey` gives the key the installed helper holds and `presenceStore` where it says the private key sits. The
+protocol carries no attestation, so that is the helper's word. The installed helper starts only when it and every folder
+it is in are owned by root and closed to others. A strict key needs its store, and a store in software is refused.
+
+The helpers themselves, how to install one and what each refusal means are in [helpers/presence](../../helpers/presence/README.md).
+
 See [the Egret module page](../../docs/modules/egret/index/summary.md) for how the signed release travels.
 
 ## Install

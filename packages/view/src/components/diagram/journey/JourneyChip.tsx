@@ -12,6 +12,7 @@ export const JourneyChip = ({ status, word }: JourneyChipProps): ReactElement | 
   if (said === '') return null
   return (
     <span
+      data-journey-chip={status}
       className={`node-status journey-chip ${status === 'next' ? 'is-next' : ''}`}
       data-chip={status}
     >

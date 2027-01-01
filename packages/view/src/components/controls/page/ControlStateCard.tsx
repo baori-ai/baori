@@ -6,7 +6,7 @@ import { keep, type ControlPartProps } from '../buttons.js'
 
 /** The state card: everything normal, or the control in force with who, when, the reason and its undo. */
 export const ControlStateCard = ({ model, buttons }: ControlPartProps): ReactElement => {
-  const card = stateCard(model.read)
+  const card = stateCard(model.read, model.last)
   const { undo } = card
   return (
     <section

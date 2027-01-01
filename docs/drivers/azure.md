@@ -165,7 +165,27 @@ Every create is idempotent: a PUT of the same resource, a conflict on a role ass
 attach that finds the app already there stops before changing anything. A call retries only throttling and server errors
 under an overall deadline.
 
+## After an upgrade
+
+An environment deployed before environments had an owner is refused as `deploy-environment-unclaimed` on its next deploy,
+and nothing is changed. If it is yours, run the same `baori deploy` command once with `--claim-environment`, and without
+`--application`. Its id, runs and secrets stay. See [whose environment it is](aws.md#whose-environment-it-is).
+
+## Live mode
+
+A deployed image serves on fakes until `BAORI_GUARD_MODE=live` is set in its environment: no model and no vendor is
+called, and nothing real is sent or changed. No deploy sets it, and `baori deploy` has no flag for it. The guard's start
+line says which mode it serves in (`mode=fakes` or `mode=live`), so read it in the log before you trust an answer.
+
+Set it in three places, since each keeps its own environment variables: the container app of the environment, its
+`<environment>-due` job and its `<environment>-run` job. On the app, a changed variable makes a new revision, and it is
+live when the traffic goes to the latest revision, as it does after a deploy. After a rollback the traffic stays on the
+chosen revision until the next deploy. Set on the app alone, a run a schedule starts would still be on fakes. A later
+deploy changes the image and keeps the variables of the app and of both jobs.
+
 ## Deploy, pinned revisions and rollback
+
+Only the plan is pinned. A waiting run keeps the plan it started with, but its next step runs on the code of the release that is live then. Continuing on the version a run started on works on AWS alone ([TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y](../instructions/tech-debt/TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y.md)).
 
 A deploy checks the image first with `runtime/internal/imagesig`, the check the AWS driver uses: an unsigned image, one
 signed with another key, one named by tag only, or a payload naming another digest is refused before any call. Then it

@@ -65,7 +65,7 @@ const park: BudgetPark = parkOf(
   (parkedAt(3) as unknown as { value: Record<string, unknown> }).value,
 )
 const card = (props: Partial<Parameters<typeof BudgetCard>[0]> = {}): string =>
-  render(BudgetCard, { park, live: true, onRaise: noop, onStop: noop, ...props })
+  render(BudgetCard, { park, live: true, onRaise: noop, onFinish: noop, onStop: noop, ...props })
 
 void test('AC-24: an empty, non-number or not-higher limit gives a plain message under the field', () => {
   assert.equal(raiseProblem('', park), 'Enter the new limit.')
@@ -127,7 +127,7 @@ void test('AC-25: the card names the budget reached, the spend and the limit, th
 void test('AC-25: a refusal such as a run that moved on shows on the open card, and the actions wait', () => {
   const markup = card({ refused: 'the run already moved on', settling: true })
   assert.match(markup, /data-refused="yes">the run already moved on/)
-  assert.equal(markup.split('disabled=""').length - 1, 2)
+  assert.equal(markup.split('disabled=""').length - 1, 3)
 })
 
 void test('AC-25: a replay shows the wait without actions; tokens are counted when the budget is tokens', () => {
@@ -173,9 +173,11 @@ void test('AC-25: a raise and a stop post the word to the run budget endpoint as
     return Promise.resolve(new Response('{}', { status: 200 }))
   })
   await api.budget('run 1', { raise: 5 })
+  await api.budget('run 1', { finish: true })
   await api.budget('run 1', { stop: true })
   assert.deepEqual(posts, [
     { url: '/api/runs/run%201/budget', body: { raise: 5, by: LOCAL_DEVELOPER } },
+    { url: '/api/runs/run%201/budget', body: { finish: true, by: LOCAL_DEVELOPER } },
     { url: '/api/runs/run%201/budget', body: { stop: true, by: LOCAL_DEVELOPER } },
   ])
 })
@@ -228,7 +230,7 @@ void test('FR-29: a replay shows the budget wait as a beat with the recorded ans
   assert.ok(!unknown.beats.some(({ kind }) => kind === 'raised'))
   const write = buildStory(
     refundPlan(),
-    [started, custom(2, 'run.parked', { step, reason: 'no answer' })],
+    [started, custom(2, 'run.parked', { step, reason: 'unknown-write', sentence: 'no answer' })],
     {
       pace: PACES.normal,
       reduced: false,
@@ -270,7 +272,10 @@ void test('FR-29: the budget captions read only the events of their own beats', 
       ['omar', true],
     ],
   )
-  const others = [started, custom(2, 'run.parked', { step, reason: 'no answer' })]
+  const others = [
+    started,
+    custom(2, 'run.parked', { step, reason: 'unknown-write', sentence: 'no answer' }),
+  ]
   const none = { plan: refundPlan(), events: others, run: reduceAll(others) }
   assert.match(
     budget(none, { kind: 'budget', focus: 'type', from: 0, to: 2 }),

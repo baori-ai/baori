@@ -54,7 +54,7 @@ export const needLoaded = (shown: Shown, need: NeedItem): boolean => {
   if (asks(need)) return withNeed(shown, need).run.approvals[need.path] !== undefined
   if (need.kind === 'parked')
     return shown.parked.some(({ runId, step }) => runId === need.runId && step === need.path)
-  return shown.run.budget !== undefined
+  return need.kind === 'version' || shown.run.budget !== undefined
 }
 
 /**

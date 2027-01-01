@@ -1,5 +1,6 @@
 // The guard and deploy programs on their way from the build jobs to the pack job: each build gives the sha256 of its two
-// programs as an output of its own, and the pack refuses any other program, or a build that gave none, before it packs.
+// programs and of the list of each as an output of its own, and the pack refuses any other file, or a build that gave
+// none, before it packs.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -11,6 +12,7 @@ import { parse } from 'yaml'
 
 import type { Workflow } from './ci/checks.js'
 import { folder, load, releaseRepo, repoRoot } from './release-kit/kit.js'
+import { listFor } from './release-kit/lists.js'
 
 const { outputLines } = await load<{ outputLines: (files: readonly string[]) => string }>(
   'scripts/runtime-binaries.mjs',
@@ -36,11 +38,12 @@ const builds = (): { binaries: string; outputs: Record<string, string> } => {
   const binaries = folder('programs')
   const files = PLATFORMS.flatMap((platform) => {
     mkdirSync(join(binaries, platform))
-    return PROGRAMS.map((program) => {
+    const programs = PROGRAMS.map((program) => {
       const file = join(binaries, platform, program)
       writeFileSync(file, `${program} of ${platform}`)
       return file
     })
+    return [...programs, ...programs.map(listFor)]
   })
   const lines = outputLines(files).trim().split('\n')
   const outputs: Record<string, string> = {}
@@ -58,10 +61,9 @@ void test('AC-25: each platform gives one output, the sha256 of its guard and of
   const { outputs } = builds()
   assert.deepEqual(Object.keys(outputs), PLATFORMS)
   const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex')
-  assert.equal(
-    outputs['linux-x64'],
-    `${sha256('guard of linux-x64')} ${sha256('deploy of linux-x64')}`,
-  )
+  const [guard, deploy, ...lists] = outputs['linux-x64']?.split(' ') ?? []
+  assert.deepEqual([guard, deploy], [sha256('guard of linux-x64'), sha256('deploy of linux-x64')])
+  assert.equal(lists.length, 2, 'the list of each program has its sha256 too')
 })
 
 void test('AC-25: the programs the builds made are packed, with and without a tag', () => {

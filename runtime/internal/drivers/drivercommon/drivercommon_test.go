@@ -10,6 +10,8 @@ import (
 
 	"github.com/baori-ai/baori/runtime/internal/drivers"
 	"github.com/baori-ai/baori/runtime/internal/drivers/drivercommon"
+	"github.com/baori-ai/baori/runtime/internal/drivers/drivertest"
+	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
 var errRefused = errors.New("refused")
@@ -75,7 +77,7 @@ func TestAnEnvironmentIsNamedFromItsCompanyNameAndADigestAndOnlyThoseIdsAreTaken
 		t.Errorf("the slug is %q", got)
 	}
 	environment := drivers.Environment{Company: company, Name: "Prod"}
-	id := drivercommon.EnvironmentID(drivers.LocationRef{ID: "here"}, environment, 12)
+	id := drivercommon.EnvironmentID(drivers.LocationRef{ID: hereID}, environment, 12)
 	if !strings.HasPrefix(id, "baori-acme-prod-") || len(id) != len("baori-acme-prod-")+8 {
 		t.Errorf("the id is %q", id)
 	}
@@ -163,5 +165,30 @@ func TestARepeatingWakeIsEveryFewMinutesHourlyOrDaily(t *testing.T) {
 		if _, err := drivercommon.Cadence(drivers.Wake{Every: bad}, errRefused); !errors.Is(err, errRefused) {
 			t.Errorf("every %v gave %v", bad, err)
 		}
+	}
+}
+
+func TestADeployStartsOnlyWithTheCustomersSignatureAndAnEnvironmentTheDriverNames(t *testing.T) {
+	customer, other := drivertest.NewSigner(t), drivertest.NewSigner(t)
+	digest := drivertest.Digest(1)
+	image := customer.Image(t, "registry.example.com/shop", digest)
+	named := func(ref drivers.EnvironmentRef) (string, error) { return "named " + ref.ID, nil }
+	environment := drivers.EnvironmentRef{ID: envID}
+	names, reference, err := drivercommon.Checked(customer.Public(), image, environment, named)
+	if err != nil || names != "named "+envID || reference != "registry.example.com/shop@"+digest {
+		t.Fatalf("got %q %q %v", names, reference, err)
+	}
+	unread := func(drivers.EnvironmentRef) (string, error) {
+		t.Error("the environment was read before the signature was checked")
+		return "", nil
+	}
+	if _, reference, err = drivercommon.Checked(other.Public(), image, environment, unread); reference != "" ||
+		!errors.Is(err, imagesig.ErrWrongKey) {
+		t.Errorf("another key gave %q %v", reference, err)
+	}
+	refuse := func(drivers.EnvironmentRef) (string, error) { return "half", errRefused }
+	names, reference, err = drivercommon.Checked(customer.Public(), image, environment, refuse)
+	if names != "" || reference != "" || !errors.Is(err, errRefused) {
+		t.Errorf("an environment of nobody gave %q %q %v", names, reference, err)
 	}
 }

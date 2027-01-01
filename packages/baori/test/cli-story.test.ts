@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { createServer, type Server, type ServerResponse } from 'node:http'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -38,6 +46,7 @@ interface Guard {
   readonly mode?: string
   readonly rows?: readonly object[]
   readonly broken?: boolean
+  readonly stream?: readonly string[]
 }
 
 const answerOf = (path: string, { mode, rows }: Required<Pick<Guard, 'mode' | 'rows'>>) => {
@@ -49,17 +58,22 @@ const answerOf = (path: string, { mode, rows }: Required<Pick<Guard, 'mode' | 'r
   return answers[path]
 }
 
-const streamTo = (response: ServerResponse): void => {
+const streamTo = (response: ServerResponse, stream: readonly string[]): void => {
   response.writeHead(200, { 'content-type': 'text/event-stream' })
-  for (const line of events) response.write(`id: 1\ndata: ${line}\n\n`)
+  for (const line of stream) response.write(`id: 1\ndata: ${line}\n\n`)
 }
 
 /** A guard on a port, answering what baori story reads, and keeping the stream open as it does. */
-const guardOn = async ({ mode = 'fakes', rows = [row], broken = false }: Guard = {}) => {
+const guardOn = async ({
+  mode = 'fakes',
+  rows = [row],
+  broken = false,
+  stream = events,
+}: Guard = {}) => {
   const server = createServer((request, response) => {
     const path = request.url ?? ''
     if (!broken && path.startsWith('/api/runs/run_1/events')) {
-      streamTo(response)
+      streamTo(response, stream)
       return
     }
     const body = broken ? undefined : answerOf(path, { mode, rows })
@@ -136,6 +150,29 @@ void test('AC-8: baori story stops with one sentence and writes nothing', async 
     assert.match(io.errors.join('\n'), said)
   }
   assert.ok(!existsSync(join(cwd, 'refund-story-run_1.html')))
+})
+
+void test('AC-29: baori story refuses a run that called a real model and writes no file', async () => {
+  const cwd = scratch()
+  const attempt = JSON.stringify({
+    ...(JSON.parse(events[1] ?? '{}') as object),
+    type: 'CUSTOM',
+    name: 'model.attempt',
+    value: { step: { path: 'classify' } },
+  })
+  const guards = [
+    await guardOn({ rows: [{ ...row, cost: { amount: 0.1, tokens: 9, called: true } }] }),
+    await guardOn({ stream: [events[0] ?? '', attempt, ...events.slice(1)] }),
+  ]
+  for (const url of guards) {
+    const io = keep(cwd)
+    assert.equal(await main(['story', 'run_1', '--url', url], io), 1)
+    assert.match(
+      io.errors.join('\n'),
+      /This run called a real model, so it is not saved as a story\. Run it on fakes to save one\./,
+    )
+  }
+  assert.deepEqual(readdirSync(cwd), [])
 })
 
 void test('AC-8: baori story names the build when the view has no story template', () => {

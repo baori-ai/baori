@@ -43,6 +43,10 @@ export const addedContracts: Readonly<Record<string, string>> = {
   'config-upload.json': 'ConfigUploadRequest',
   'location-request.json': 'LocationRequest',
   'location-upload.json': 'LocationUploadRequest',
+  'slice-policy.json': 'SlicePolicy',
+  'gate-request.json': 'GateRequest',
+  'gate-upload.json': 'GateUploadRequest',
+  'pinned-runs.json': 'PinnedRuns',
 }
 
 /** The route contracts: OpenAPI documents whose type is the UploadRequest the connector checks before the body. */
@@ -54,11 +58,12 @@ export const routeContractFiles: ReadonlySet<string> = new Set([
   'people-upload.json',
   'config-upload.json',
   'location-upload.json',
+  'gate-upload.json',
 ])
 
 /** The schemas that refer to common.json by its address. */
 export const newContractFiles =
-  /^(release|trust-policy|state|case|receipt|approval-statement|case-test|attack-library|signer-helper|project|people-map|erase-request|people-document|rollback-request|view-link|pull-request|run-log-read|run-log|environments|licence|erase-receipt|draft|code-settings|config-version|enrol-request|location-request)\.json$/
+  /^(release|trust-policy|state|case|receipt|approval-statement|case-test|attack-library|signer-helper|project|people-map|erase-request|people-document|rollback-request|view-link|pull-request|run-log-read|run-log|environments|licence|erase-receipt|draft|code-settings|config-version|enrol-request|location-request|pinned-runs|gate-request)\.json$/
 
 const read = (dir: string, file: string): unknown =>
   JSON.parse(readFileSync(join(dir, file), 'utf8'))
@@ -101,10 +106,15 @@ function withoutItemLimits(dir: string, node: unknown): unknown {
   return Object.fromEntries(entries.map(([key, value]) => [key, withoutItemLimits(dir, value)]))
 }
 
-/** A schema that refers to common.json by its address refers to the file next to it while types are made. */
+/**
+ * A schema that refers to common.json by its address refers to the file next to it while types are made. The rules that
+ * say which values go with which operation of a gate request are left out, because a type cannot say them.
+ */
 export function localRefs(dir: string, file: string): JSONSchema {
   const text = JSON.stringify(read(dir, file)).split(commonUrl).join('common.json#/')
-  return withoutItemLimits(dir, JSON.parse(text)) as JSONSchema
+  const schema = JSON.parse(text) as Record<string, unknown>
+  if (file === 'gate-request.json') delete schema.allOf
+  return withoutItemLimits(dir, schema) as JSONSchema
 }
 
 /** A route upload is an OpenAPI document; its checkable schemas sit under components.schemas. */
@@ -133,19 +143,27 @@ export function signingLists(dir: string): string {
 }
 
 interface EventsSchema {
-  $defs: { custom: { properties: { name: { enum: string[] } } } }
+  $defs: {
+    custom: { properties: { name: { enum: string[] } } }
+    runParked: { properties: { reason: { enum: string[] } } }
+  }
 }
 
-/** The names of the CUSTOM events Baori emits, as a list and a type. */
+/** The names of the CUSTOM events Baori emits and the reasons a run parks for, each as a list and a type. */
 export function customEvents(dir: string): string {
-  const names = (read(dir, 'events.json') as EventsSchema).$defs.custom.properties.name.enum
-  const items = names.map((name) => `  '${name}',\n`).join('')
+  const { custom, runParked } = (read(dir, 'events.json') as EventsSchema).$defs
+  const lines = (names: readonly string[]): string => names.map((name) => `  '${name}',\n`).join('')
+  const items = lines(custom.properties.name.enum)
+  const reasons = lines(runParked.properties.reason.enum)
   return [
     '/**',
     ' * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.',
     ' */',
     `export const customEventNames = [\n${items}] as const\n`,
     'export type CustomEventName = (typeof customEventNames)[number]\n',
+    '/** Why a run parks, from the reason enum of run.parked in events.json. */',
+    `export const parkReasons = [\n${reasons}] as const\n`,
+    'export type ParkReason = (typeof parkReasons)[number]\n',
   ].join('\n')
 }
 

@@ -1,5 +1,5 @@
-import { compiled } from './runtime-ajv.js'
-import { run, type Checked } from './validate.js'
+import { compiled, compiledForAll } from './runtime-ajv.js'
+import { run, type Checked, type Problem } from './validate.js'
 
 const UNREADABLE = 'the schema itself cannot be read'
 
@@ -15,5 +15,17 @@ export function checkValue(schema: object, value: unknown): Checked<unknown> {
   } catch (error) {
     const why = error instanceof Error ? error.message : String(error)
     return { ok: false, problems: [{ path: '/', message: `${UNREADABLE}: ${why}` }] }
+  }
+}
+
+/**
+ * Every problem a value has with a JSON Schema document, for a person who corrects them all at once. The schema is
+ * compiled once and the check it gives may be asked again. A schema that does not compile throws.
+ */
+export function everyProblem(schema: object): (value: unknown) => readonly Problem[] {
+  const validate = compiledForAll(schema)
+  return (value) => {
+    const checked = run(validate, value)
+    return checked.ok ? [] : checked.problems
   }
 }

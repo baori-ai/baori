@@ -230,6 +230,16 @@
           "requester_id": "internal",
           "created_at": "internal",
           "updated_at": "internal"
+        },
+        "says": {
+          "field": "ticket.comment.body",
+          "within": [
+            "ticket_id"
+          ],
+          "when": {
+            "field": "ticket.comment.public",
+            "equals": true
+          }
         }
       },
       "get-ticket": {

@@ -68,8 +68,9 @@ export interface Settlement {
   readonly output?: Readonly<Record<string, unknown>>
 }
 
-/** A person's word on a run parked at its budget: a new limit, or stop the run. */
-export type BudgetWord = { readonly raise: number } | { readonly stop: true }
+/** A person's word on a run parked at its budget: a new limit, finish the parked step and end, or stop the run. */
+export type BudgetWord =
+  { readonly raise: number } | { readonly finish: true } | { readonly stop: true }
 
 export interface Api {
   readonly agents: () => Promise<AgentsAnswer>

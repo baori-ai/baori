@@ -90,7 +90,7 @@ func TestTheTestFastProfileHasTheValuesOfSection11(t *testing.T) {
 		p.ParkThreshold != 2*time.Second {
 		t.Fatalf("test-fast is %+v", p)
 	}
-	policy := slice.Clamp(slice.ForPlan(slice.ProfileTestFast))
+	policy := slice.Clamp(slice.Default().ForPlan(slice.ProfileTestFast))
 	if policy.CheckpointEvery() != 5*time.Second {
 		t.Errorf("interval %s", policy.CheckpointEvery())
 	}
@@ -100,7 +100,7 @@ func TestTheTestFastProfileHasTheValuesOfSection11(t *testing.T) {
 	if policy.ShouldHandOver(slice.Times{Elapsed: time.Hour}) {
 		t.Error("a server with no end handed over under test-fast")
 	}
-	if slice.ForPlan("") != slice.Policy(slice.Default()) {
+	if slice.Default().ForPlan("") != slice.Policy(slice.Default()) {
 		t.Error("no profile is not the default")
 	}
 }

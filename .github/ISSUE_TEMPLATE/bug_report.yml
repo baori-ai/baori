@@ -35,7 +35,7 @@ body:
     attributes:
       label: The version of baori
       description: '`npm view baori version` prints the latest; `npm ls baori` prints yours.'
-      placeholder: 0.1.2
+      placeholder: 0.2.0
     validations:
       required: true
   - type: input

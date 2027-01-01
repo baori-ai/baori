@@ -176,6 +176,19 @@ void test('AC-67: a tool the machine should not have fails the check, and a use 
   assert.equal(machine.goRan(), true)
 })
 
+void test('AC-24: npm on the clean machine trusts the extra CA the check was given, and has none when it was not', (t) => {
+  const given = process.env.NODE_EXTRA_CA_CERTS
+  t.after(() => {
+    if (given === undefined) delete process.env.NODE_EXTRA_CA_CERTS
+    else process.env.NODE_EXTRA_CA_CERTS = given
+  })
+  const envNow = () => machineAt({ work: mkdtempSync(join(scratch, 'machine-')) }).env
+  process.env.NODE_EXTRA_CA_CERTS = '/extra-ca.pem'
+  assert.equal(envNow().NODE_EXTRA_CA_CERTS, '/extra-ca.pem')
+  delete process.env.NODE_EXTRA_CA_CERTS
+  assert.equal('NODE_EXTRA_CA_CERTS' in envNow(), false)
+})
+
 /** A stand-in for baori dev: it prints the banner, serves the View and one run, holds a child and stops as told. */
 const standIn = (asked: { status: string; exit: number }): string => `
 import { createServer } from 'node:http'

@@ -94,7 +94,10 @@ function deskFiles(desk: Desk): Record<string, string> {
 }
 
 const compiled = (desk: Desk) =>
-  within(deskFiles(desk), (root) => compileWithWarnings({ root, agent: 'desk' }))
+  within(deskFiles(desk), async (root) => {
+    const built = await compileWithWarnings({ root, agent: 'desk' })
+    return { ...built, notices: built.notices.filter((line) => line.includes('no timing')) }
+  })
 
 const approvalOf = (plan: Plan, cls: string) => kindOf(plan, cls.toLowerCase(), 'approval')
 
@@ -200,7 +203,7 @@ void test('AC-6: the build prints one notice naming the approval that took the d
     within(deskFiles(desk), async (root) => {
       const io = keep(root)
       const code = await main(['build'], io)
-      return { code, err: io.errors.filter((line) => line.startsWith('notice: ')) }
+      return { code, err: io.errors.filter((line) => /^notice: .*timing/u.test(line)) }
     })
   const asked = [{ cls: 'Plain' }, { cls: 'Timed', verbs: '.within(1, "days")' }]
   const owned = await run({ asked })

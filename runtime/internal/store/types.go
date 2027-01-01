@@ -1,7 +1,9 @@
 package store
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
@@ -81,6 +83,9 @@ type Run struct {
 	ParkedAt time.Time `json:"parkedAt,omitzero"`
 	// Raised holds the run and month envelopes a person raised while the run was parked, by envelope name.
 	Raised map[string]*plan.Envelope `json:"raised,omitempty"`
+	// Finish is set once a person let the parked step finish: only that step runs, and then the run ends. It is saved
+	// with the run's new status, so a guard that dies while the step runs still ends the run after it.
+	Finish *Finish `json:"finish,omitempty"`
 	// HeldFrom is the status a held run had before Emergency stop held it, and goes back to on release.
 	HeldFrom string `json:"heldFrom,omitempty"`
 	// HeldAt is when Emergency stop held the run, so its deadlines continue on release from the time they had left.
@@ -89,7 +94,21 @@ type Run struct {
 	Deadline time.Time `json:"deadline,omitzero"`
 	// Delivery is where the run's outcome is sent when it ends, nil when the caller asked for no delivery.
 	Delivery *Delivery `json:"delivery,omitempty"`
+	// Disclosure is the sentence the calling app shows a person first, that this is an AI agent; empty when an earlier
+	// run of the conversation completed with it, or the agent talks to nobody.
+	Disclosure string `json:"disclosure,omitempty"`
+	// Origin is what the run started on. A store keeps the one of the run's creation, whatever an update says.
+	Origin
 }
+
+// Finish names the step of a parked run that may finish, and who said so.
+type Finish struct {
+	Step string `json:"step"`
+	By   string `json:"by"`
+}
+
+// ReasonFinished is the reason of a run that stopped because a person let only its parked step finish.
+const ReasonFinished = "budget-finished"
 
 // ReasonBudget is the reason of a run waiting at its budget for a person to raise the limit or stop it.
 const ReasonBudget = "budget"
@@ -118,6 +137,8 @@ type StepResult struct {
 	Parked string `json:"parked,omitempty"`
 	// ParkedField names the field of that envelope it reached, money or tokens, the one a raise changes.
 	ParkedField string `json:"parkedField,omitempty"`
+	// ParkedWorst is the worst case of the call that did not fit, so letting the step finish is checked before it runs.
+	ParkedWorst *events.Cost `json:"parkedWorst,omitempty"`
 	// Resumed marks an AI step set to run again after a raise. It took its step of the steps budget when it first
 	// started, so it takes none again.
 	Resumed     bool            `json:"resumed,omitempty"`
@@ -134,6 +155,8 @@ type StepResult struct {
 	Expired bool `json:"expired,omitempty"`
 	// Operation is the operation id of a slow write, kept so a retry after its ticket deadline goes under it again.
 	Operation string `json:"operation,omitempty"`
+	// HandedOver marks a failed step whose line handed the run to a team that was told.
+	HandedOver bool `json:"handedOver,omitempty"`
 }
 
 // WithPaths gives the step results kept by path, each carrying its path, which a result saved in memory does not.
@@ -170,15 +193,45 @@ type Operation struct {
 	Status  string    `json:"status"`
 	Key     []string  `json:"key,omitempty"`
 	Created time.Time `json:"created"`
-	// Answer is the write's answer, kept once it is done when the write lies inside a loop, so an item that runs again
-	// after a crash gives it and sends nothing (B6). Erasing a run's content removes it.
+	// Answer is the write's output, kept in the update that records it done, so a run that comes back after a crash
+	// gives it again and sends nothing. Erasing a run's content removes it.
 	Answer json.RawMessage `json:"answer,omitempty"`
+	// Facts is what the answer said beside its output. A row an older guard wrote has none.
+	Facts *AnswerFacts `json:"facts,omitempty"`
+}
+
+// AnswerFacts is what a kept answer holds beside its output, so a replay gives the same step result.
+type AnswerFacts struct {
+	Untrusted bool         `json:"untrusted,omitempty"`
+	Cost      *events.Cost `json:"cost,omitempty"`
+	Ticket    *KeptTicket  `json:"ticket,omitempty"`
+}
+
+// KeptTicket is the ticket a slow write left open: the attempt it was minted for and when it closes.
+type KeptTicket struct {
+	Attempt  int       `json:"attempt"`
+	Deadline time.Time `json:"deadline"`
+}
+
+// Take moves an operation to an outcome. One that failed, or is done with its answer kept, takes no more. One that is
+// done with no kept answer takes its answer once and nothing else, so it never reads as a write that may be sent.
+func (op *Operation) Take(outcome Outcome) error {
+	answers := op.Status == OpDone && op.Answer == nil && outcome.Status == OpDone && outcome.Answer != nil
+	if (op.Status == OpDone || op.Status == OpFailed) && !answers {
+		return fmt.Errorf("operation %s: %w", op.ID, ErrSettled)
+	}
+	op.Status = outcome.Status
+	if outcome.Answer != nil {
+		op.Answer, op.Facts = bytes.Clone(outcome.Answer), outcome.Facts
+	}
+	return nil
 }
 
 // Outcome is a new status for an operation, with the answer to keep when it is done.
 type Outcome struct {
 	Status string          `json:"status"`
 	Answer json.RawMessage `json:"answer,omitempty"`
+	Facts  *AnswerFacts    `json:"facts,omitempty"`
 }
 
 // SettledOperation is the refusal of a new attempt of an operation already done. It matches ErrSettled and carries the
@@ -295,4 +348,13 @@ type Card struct {
 	State      string   `json:"state"`
 	Nudged     []string `json:"nudged,omitempty"`
 	ReplacedBy string   `json:"replacedBy,omitempty"`
+}
+
+// Origin is what a run started on, recorded once at its creation: the digest of the release, the version of the
+// function that ran it and the schema version of the store. All three are empty for a run that started where no
+// release is named, as on a server.
+type Origin struct {
+	ReleaseDigest   string `json:"releaseDigest,omitempty"`
+	FunctionVersion string `json:"functionVersion,omitempty"`
+	SchemaVersion   int    `json:"schemaVersion,omitempty"`
 }

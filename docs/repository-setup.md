@@ -13,6 +13,7 @@ Settings and tooling to put in place as CI, GitHub and releases are set up. Thes
 - [ ] Add typecheck to the pre-commit hook and the unit tests to pre-push now that tech debt items 1 and 11 are fixed.
 - [ ] `.nvmrc` pinned.
 - [x] `engines.node` raised to `>=22.8` for the coverage flags.
+- [x] Behind a proxy that re-signs TLS, an image build gets the proxy's CA file alone, never the folder it lies in. The scripts copy the file named in `BAORI_DOCKER_EXTRA_CA` or `--ca-file` into a folder of its own; a build you start by hand needs a folder that holds that file and nothing else. See [building behind a proxy](../CONTRIBUTING.md#building-behind-a-tls-inspecting-proxy).
 
 ## Commits and DCO
 
@@ -36,14 +37,44 @@ Settings and tooling to put in place as CI, GitHub and releases are set up. Thes
 
 ## Release
 
-- [x] Release notes without changesets: the `v<version>` tag sets the version. `CHANGELOG.md` holds 0.1.1 and 0.1.2 by hand. After each `npm-release`, `.github/workflows/release-notes.yml` writes the GitHub release of the tag with notes generated from the merged pull requests, and leaves a release that exists as it is.
+- [x] Release notes without changesets: the `v<version>` tag sets the version. `CHANGELOG.md` holds 0.1.1 and 0.2.0 by hand. After each `npm-release`, `.github/workflows/release-notes.yml` writes the GitHub release of the tag with notes generated from the merged pull requests, and leaves a release that exists as it is.
 - [x] npm trusted publishing (OIDC) with provenance; no long-lived npm token; publishing only from a `v<semver>` tag in CI. `.github/workflows/npm-release.yml` publishes every public package from a `v*` tag in the `npm-publish` environment, at the version of the tag. The repository files of `@baori/contract`, `@baori/view` and `@baori/tokens` stay at `1.0.0` before launch; their npm copy carries the version of the release. Before it publishes, the workflow runs the checks of `checks.yml` on the tagged commit as parallel slices (the workspaces, the framework in four, the view, the tooling in eight and the Go runtime in two), each about ten minutes, behind one `verify` job that `publish` needs. It also needs the `pack` job, which makes the tarballs, and the clean-machine jobs, which install and walk those tarballs on Linux and macOS. After the release `after-release.yml` runs the same walk against npm.
 - [x] The `npm-publish` GitHub environment, with a required reviewer.
 - [ ] The seven new npm names and their trusted publishers: [the owner's steps](#the-public-install-the-owners-steps).
 - [x] A `contract-v<version>` tag runs `.github/workflows/contract-pack.yml`: it packs the contract tarballs and publishes them as an OCI artifact on GHCR (`packages: write`), pinned in `pins.json`.
-- [ ] S6, signing with platform keys: a person signs one envelope on a Mac (Secure Enclave), a Windows PC (Windows Hello) and a Linux machine (hardware key), commits what `scripts/s6-signature.mjs assemble` writes, and runs `.github/workflows/signing-s6.yml` by hand; each signature is checked in TypeScript and Go.
+- [ ] S6, signing with platform keys: a person signs one envelope on a Mac (Secure Enclave), a Windows PC (Windows Hello) and a Linux machine (hardware key), commits what `scripts/s6-signature.mjs sign --helper <presence helper>` writes (on Windows, which has no helper, `assemble`), and runs `.github/workflows/signing-s6.yml` by hand; each signature is checked in TypeScript and Go.
 - [ ] `0.x` until the first stable; the workspace packages release in lockstep.
 - [ ] The runtime binary built reproducibly (`-trimpath`, `CGO_ENABLED=0`, pinned Go), signed, with a checksum and an SBOM (requirements sections 10 and 11).
+
+## Presence helpers: the owner's steps
+
+The `presence-helpers` workflow builds and tests both helpers on every change and uploads no program. To release them:
+
+- [ ] The GitHub environment `presence-release`, with a required reviewer and `main` as its only branch.
+- [ ] Test the Linux helper with a real hardware key, and the Mac helper with Touch ID and with the password of the Mac.
+- [ ] On your Mac, build with `scripts/presence-helper.mjs build mac`, sign the program (`codesign --options runtime --timestamp`), pack it, sign the installer (`productsign`) with Baori's Developer ID, and have Apple notarise and staple it. The certificate stays on that Mac, never in CI.
+- [ ] Name Baori's Apple Team ID in `helpers/presence/release-team`: its ten characters, as in the brackets of `Developer ID Installer: <name> (<team>)`. It is no secret. Until the file is there, no Mac installer passes the check, whoever signed it.
+- [ ] Name the public SSH key that signs the Linux programs in `helpers/presence/release-signers`, as `release@baori <public key>`. Use a key on a hardware key.
+- [ ] Build the Linux helper on x64 and on arm64 as `baori-presence-helper-linux-<processor>`, write its list with `scripts/presence-helper.mjs sbom <file> > <file>.cdx.json`, and sign it with `ssh-keygen -Y sign -n baori-presence-helper -f <key> <file>`.
+- [ ] Make a draft release `presence-v<version>` with `baori-presence-helper-<version>.pkg`, the two Linux programs and their `.sig` and `.cdx.json` files, then run the workflow by hand on `main` with that tag. It checks every signature and every list, and publishes the release only when all are right and no file changed meanwhile. A run that stopped half way can be run again.
+- [ ] Copy the last block of the run's summary into `packages/baori/presence-helpers.json`, so `baori doctor` knows the released helpers. It holds the sha256 of the program each system has once it is installed (`darwin-arm64`, `darwin-x64`, `linux-x64`, `linux-arm64`), which on a Mac is not that of the installer. `scripts/presence-helper.mjs record <file>...` prints the same.
+
+## Plugins, Homebrew and the marketplace: the owner's steps
+
+After each finished npm release `plugin-after-release` starts `plugin-publish` on the tag of that release. It follows only a push to this repository, so no pull request can start it; `after-release` and `release-notes` follow the same rule. Each of its three writing jobs is off, and green, until its repository variable is exactly `on`. A job that is on without its token is red and names the secret.
+
+| Job           | Variable                    | Environment and secret                           | The token may write to                                            |
+| ------------- | --------------------------- | ------------------------------------------------ | ----------------------------------------------------------------- |
+| `push`        | `BAORI_PLUGIN_PUBLISH`      | `plugin-release`, `BAORI_PLUGIN_TOKEN`           | `baori-ai/baori-claude-plugin` and `baori-ai/baori-openai-plugin` |
+| `homebrew`    | `BAORI_HOMEBREW_PUBLISH`    | `homebrew-release`, `BAORI_HOMEBREW_TOKEN`       | `Eliyce/homebrew-tap`                                             |
+| `marketplace` | `BAORI_MARKETPLACE_PUBLISH` | `marketplace-release`, `BAORI_MARKETPLACE_TOKEN` | `Eliyce/plugins`                                                  |
+
+- [ ] The three environments, each with a required reviewer and, under "Deployment branches and tags", one rule and no other: the tag `v*`. The workflow runs on the release tag, so a rule for `main` would hold every job back. Do [step 4 of the public install](#the-public-install-the-owners-steps) first: it lets only you make such a tag. Each secret is a fine-grained token with contents write on the repositories of its row and nothing else.
+- [ ] Add Baori's entry once, by hand, to `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json` in `Eliyce/plugins`. A release only moves that entry and touches no other.
+- [ ] Run it by hand on the tag of a release: `gh workflow run plugin-publish.yml --repo baori-ai/baori --ref v0.2.0`. It runs dry, needs no secret and says what each job would change. A run on a branch is refused.
+- [ ] To push a release again after a red job, or one that went out before its variable was `on`: `gh workflow run plugin-publish.yml --repo baori-ai/baori --ref v0.2.0 -f dry_run=false`.
+- [ ] Set the variables: the plugins and the formula once a release installs from npm, the marketplace on launch day.
+- [ ] Install the Codex plugin once in Codex itself. Its files follow the shape of Paqad's published plugin; no Codex has loaded Baori's yet.
 
 ## GitHub
 
@@ -99,15 +130,15 @@ Do these in this order. None asks you to edit, build or commit anything. Do step
    - Expect: `gh api repos/baori-ai/baori/rulesets --jq '.[] | [.name, .target, .enforcement] | @tsv'` shows `Only the owner makes release tags`, `tag`, `active`. The number 66885940 is the GitHub user `HLasani`, the only one who may then make these tags. An administrator of the repository can still edit or remove the ruleset, so keep that list short.
    - If the owner changes: open the ruleset under Settings, Rules, Rulesets, and put the new owner in its bypass list in place of `HLasani`.
    - If not: an answer 403 or 404 means that `gh` is signed in as somebody else: run `gh auth login` as the owner. An answer 422 names the field it refuses; send it to the developer and go on with step 5.
-5. **Tag the release, straight after step 3.**
-   - Do: `git switch main && git pull && git tag v0.1.2 && git push origin v0.1.2`.
-   - Expect: `gh run list --repo baori-ai/baori --workflow npm-release.yml --limit 1` shows a run for `v0.1.2`.
+5. **Tag the release, straight after step 3.** The tag is the version in `packages/baori/package.json` on `main`, which is 0.2.0 now; a tag of another version is refused. Tag after the pull request of the development items is merged, or 0.2.0 goes out without them.
+   - Do: `git switch main && git pull && git tag v0.2.0 && git push origin v0.2.0`.
+   - Expect: `gh run list --repo baori-ai/baori --workflow npm-release.yml --limit 1` shows a run for `v0.2.0`.
    - If not: "the tag already exists" means it was pushed before; look at its run.
 6. **Approve the publish.** Wait until `verify`, `pack`, `clean-machine` and `clean-machine-macos` are green in that run.
    - If one of these four is red or was skipped: do not approve. This run has published nothing; npm holds only the seven placeholders of step 3. Run `gh run rerun <run id> --failed --repo baori-ai/baori` once. If a job is red again, send its name and the run to the developer and stop here. Until a release is out, `npm install baori@0.1.1` ends without an error, but `baori` does not work.
    - Do: open the run with `gh run view --repo baori-ai/baori --web <run id>`, choose Review deployments, `npm-publish`, Approve.
-   - Expect: `publish` ends green, and `npm view baori version` and `npm view create-baori version` both say `0.1.2`. The `after-release` workflow then starts by itself and ends green on Linux and macOS.
-   - If not: a red `publish` names what it refused and has published nothing that is wrong. Choose "Re-run failed jobs"; it skips what npm already holds with the same content. When `after-release` says "not on npm yet", run it again later with `gh workflow run after-release.yml --repo baori-ai/baori -f version=0.1.2`. When it says "broken", send its last line to the developer.
+   - Expect: `publish` ends green, and `npm view baori version` and `npm view create-baori version` both say `0.2.0`. The `after-release` workflow then starts by itself and ends green on Linux and macOS.
+   - If not: a red `publish` names what it refused and has published nothing that is wrong. Choose "Re-run failed jobs"; it skips what npm already holds with the same content. When `after-release` says "not on npm yet", run it again later with `gh workflow run after-release.yml --repo baori-ai/baori -f version=0.2.0`. When it says "broken", send its last line to the developer.
 
 **When a release turns out bad.** Publish a new version. Until it is there, move `latest` back by hand on your own machine, for `baori` and for `create-baori`: `npm dist-tag add baori@<the good version> latest`. No workflow or script moves a tag.
 

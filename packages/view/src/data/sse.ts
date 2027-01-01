@@ -4,6 +4,7 @@ import { isLiveOnly } from '../state/stream/text.js'
 import type { Clock } from './clock.js'
 import { fetchSource } from './fetch-source.js'
 import { keyHold } from './key-hold.js'
+import { stopHold, type StopHold } from './hold/stop-hold.js'
 
 export const RETRY_MS = 2000
 
@@ -25,14 +26,31 @@ export interface StreamPlace {
   readonly from: number
   readonly clock: Clock
   readonly make?: (url: string) => StreamSource
+  /** What closes the stream while an emergency stop lasts; the page's own hold unless told. */
+  readonly hold?: StopHold
 }
 
 const realSource = (url: string): StreamSource => fetchSource(url, keyHold().current())
 const isLast = ({ type }: Event): boolean => type === 'RUN_FINISHED' || type === 'RUN_ERROR'
 
+/** Connects now and each time the hold ends, drops while it lasts, and gives what ends both for good. */
+const whileFree = (hold: StopHold, connect: () => void, drop: () => void): (() => void) => {
+  const follow = (): void => {
+    if (hold.held()) drop()
+    else connect()
+  }
+  const unwatch = hold.watch(follow)
+  follow()
+  return () => {
+    unwatch()
+    drop()
+  }
+}
+
 /**
  * The one live stream of the page. It closes itself on the run's last event, since a browser
- * reconnect there would wait forever. When the guard goes it says so, and retries from the last seq.
+ * reconnect there would wait forever. When the guard goes it says so, and retries from the last seq. An emergency
+ * stop that leaves the guard a small capacity closes it until the stop is released, then it goes on from the last seq.
  */
 export function openStream(place: StreamPlace, listener: StreamListener): () => void {
   const make = place.make ?? realSource
@@ -40,11 +58,12 @@ export function openStream(place: StreamPlace, listener: StreamListener): () => 
   let source: StreamSource | undefined
   let cancelRetry: (() => void) | undefined
   let gone = false
-  const close = (): void => {
+  const drop = (): void => {
     source?.close()
     source = undefined
     cancelRetry?.()
   }
+  let close = drop
   const connect = (): void => {
     const opened = make(`${place.url}?from=${String(next)}`)
     source = opened
@@ -65,7 +84,7 @@ export function openStream(place: StreamPlace, listener: StreamListener): () => 
       cancelRetry = place.clock.after(RETRY_MS, connect)
     }
   }
-  connect()
+  close = whileFree(place.hold ?? stopHold, connect, drop)
   return close
 }
 

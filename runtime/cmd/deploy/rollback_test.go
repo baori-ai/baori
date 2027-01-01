@@ -168,6 +168,34 @@ func TestAC62AKeptImageFromBeforeARuntimeUpgradeIsDeployedByDigestWhenTheDriverN
 	}
 }
 
+// fullFake is a driver whose Deploy is held back by the releases that hold waiting runs.
+type fullFake struct{ *keeperFake }
+
+func (fullFake) Deploy(context.Context, drivers.EnvironmentRef, drivers.ImageRef) (drivers.Release, error) {
+	return drivers.Release{}, &drivers.PinLimitError{Releases: 6, Allowed: 5, Runs: 6}
+}
+
+func (f fullFake) Restore(ctx context.Context, e drivers.EnvironmentRef, image drivers.ImageRef,
+) (drivers.Release, error) {
+	return f.keeperFake.Deploy(ctx, e, image)
+}
+
+// @obligation AC-103
+// TestAC103ARollbackIsNotHeldBackByTheReleasesWithWaitingRuns proves that a kept image AWS no longer holds a version
+// of goes out again however many older releases hold runs that are not finished.
+func TestAC103ARollbackIsNotHeldBackByTheReleasesWithWaitingRuns(t *testing.T) {
+	b, fake, customer := keptBench(t)
+	b.deps.Targets[awsdriver.Target] = func(o Options) (drivers.Driver, error) {
+		fake.key = o.Key
+		return fullFake{fake}, nil
+	}
+	b.record(t, 4, keptOne{n: 5, runtime: 1, signer: customer}, keptOne{n: 4, runtime: 1, signer: customer})
+	result, code, _ := b.run(t, b.rollbackArgs())
+	if code != 0 || result.Digest != drivertest.Digest(4) || len(fake.installs) != 1 {
+		t.Fatalf("AC-103 got %d %+v, installs %v", code, result, fake.installs)
+	}
+}
+
 // @obligation AC-62
 // TestAC62ANamedKeptDigestIsTheOneRolledBackTo proves --rollback-digest picks a kept release other than the default.
 func TestAC62ANamedKeptDigestIsTheOneRolledBackTo(t *testing.T) {

@@ -13,7 +13,9 @@ import type { Io } from './io.js'
 import { guardFiles, plansFolder } from './build/plans-folder.js'
 import { projectSamples, startChoiceOf, writeSamples, type StartChoice } from './dev/samples.js'
 import { viewPart } from './dev/view-bundle.js'
-import { plansFingerprint, watchRebuilds, type RebuildWatch } from './dev/landed-plans.js'
+import { guardSlotOf, type GuardSlot } from './dev/rebuild/guard-slot.js'
+import { guardFilesDigest, sourcesFingerprint } from './dev/rebuild/sources.js'
+import { plansNow, watchRebuilds, type RebuildWatch } from './dev/rebuild/rebuild-watch.js'
 import { goLive, showDoctor, type LiveStart } from './dev/live.js'
 import { printLiveTools } from './doctor/doctor-tools.js'
 import { watchSignals, type Signals } from './dev/signals.js'
@@ -39,7 +41,7 @@ interface Stage {
   readonly signals: Signals
   readonly binary: string
   readonly start: StartChoice
-  readonly baseline: string
+  readonly baseline: RebuildWatch['baseline']
   readonly live?: LiveStart
 }
 
@@ -49,34 +51,44 @@ const samplesFolder = (scratch: string): string => join(scratch, 'samples')
 const rebuildWatchOf = (
   stage: Stage,
   built: Built,
-  guard: { readonly guardUrl: string; readonly set: WorkerSet },
+  guard: { readonly guard: GuardSlot; readonly set: WorkerSet },
 ): RebuildWatch => ({
   root: built.project.root,
   baseline: stage.baseline,
   samples: samplesFolder(stage.scratch),
   io: stage.io,
+  live: stage.live !== undefined,
   ...guard,
 })
 
+/** Starts the guard on the files of the build, once now and again when a change of config asks for it. */
+function guardOf(stage: Stage, root: string, worker: string): Promise<GuardSlot> {
+  const { flags, io, signals, live } = stage
+  const start = (at: string, port: number) =>
+    startGuardProcess({
+      binary: stage.binary,
+      port,
+      plans: join(root, plansFolder),
+      ...guardFiles(root),
+      worker: at,
+      samples: samplesFolder(stage.scratch),
+      ...viewPart(),
+      ...(live && { live }),
+      signal: signals.abort,
+      onLog: (line) => {
+        io.out(line.startsWith('guard:') ? line : `guard: ${line}`)
+      },
+    })
+  const digest = (): string => guardFilesDigest(root, live !== undefined)
+  return guardSlotOf(start, { worker, port: flags.port, digest })
+}
+
 /** Runs the guard beside a started worker, prints the block and holds both until the end. */
 async function beside(stage: Stage, worker: RunningWorker, built: Built): Promise<number> {
-  const { flags, io, signals } = stage
+  const { io, signals } = stage
   const set = workerSetOf(worker)
-  const guard = await startGuardProcess({
-    binary: stage.binary,
-    port: flags.port,
-    plans: join(built.project.root, plansFolder),
-    ...guardFiles(built.project.root),
-    worker: worker.url,
-    samples: samplesFolder(stage.scratch),
-    ...viewPart(),
-    ...(stage.live && { live: stage.live }),
-    signal: signals.abort,
-    onLog: (line) => {
-      io.out(line.startsWith('guard:') ? line : `guard: ${line}`)
-    },
-  })
-  const guardPart = { name: 'guard', exited: guard.exited, stop: guard.stop } as const
+  const guard = await guardOf(stage, built.project.root, worker.url)
+  const guardPart = guard.part
   if (signals.received()) {
     await stopInOrder(set.part, guardPart)
     return 0
@@ -84,7 +96,7 @@ async function beside(stage: Stage, worker: RunningWorker, built: Built): Promis
   io.out(
     devBanner(built, guard.url, { start: stage.start, liveTools: stage.live?.tools !== undefined }),
   )
-  const stopWatching = watchRebuilds(rebuildWatchOf(stage, built, { guardUrl: guard.url, set }))
+  const stopWatching = watchRebuilds(rebuildWatchOf(stage, built, { guard, set }))
   const stopState = await startDevState({ root: built.project.root, say: io.err })
   const part = {
     ...set.part,
@@ -99,8 +111,9 @@ async function beside(stage: Stage, worker: RunningWorker, built: Built): Promis
 
 async function serve(stage: Omit<Stage, 'binary' | 'start' | 'baseline'>): Promise<number> {
   const { io, seams, scratch, signals } = stage
+  const sources = sourcesFingerprint(io.cwd)
   const built = await buildProject(io.cwd)
-  const baseline = plansFingerprint(join(built.project.root, plansFolder))
+  const baseline = { sources, plans: plansNow(built.project.root) }
   printBuilt(built.agents, io)
   showDoctor(built.project.root, stage.flags.live === true, io)
   const asked = { plans: built.plans, liveTools: built.project.config.dev?.liveTools === true }

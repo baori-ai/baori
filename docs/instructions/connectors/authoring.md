@@ -122,6 +122,8 @@ A `webhook` block also declares `registration`: the date (`checked`) and the ven
 
 A write that sends to, invites or posts for people declares who it addresses, so its approval card always names them whatever a flow's `shows` lists. `addresses` maps each such input field, by its dotted path through objects and lists, to its role: `to`, `cc`, `bcc`, `replyTo` or `invitees`. `sender` says where its From comes from: `{ "connection": "mail.from" }` for a setting of the connection, `{ "field": "From" }` for an input field, or `{ "signedIn": true }` for the account signed in to the connection. A write whose input only looks like it addresses people, such as a HubSpot association's `to`, declares `"addresses": {}`. The build copies both into `.baori/tools.json`, and the guard and the framework read the same declaration.
 
+A write that sends a message to people says where its words are, so the guard can start the first one with "This is an AI agent, not a person.": `"says": { "field": "text" }`, by its dotted path. Add `"markup": "parse_mode"` when another input says the text is `HTML` or `MarkdownV2`, so the sentence is escaped for it, and `"within": ["ticket_id"]` when the message names a conversation and no person. When an input says whether the write reaches the person or stays private, add `"when": { "field": "ticket.comment.public", "equals": true }`: only a write that holds that value carries the sentence and counts as having told them. A write with `addresses` and no `says`, such as an approved template, is named by the build with the sentence to put in it. Declare `says` only where the vendor's own description shows that the words reach a person. Where they may and it does not say so, declare the field with `"maySay": "reason"`: the guard adds nothing and the build names the write.
+
 A package that carries an approval channel declares `"approvals": { "channel": "slack", "scopes": ["chat:write"] }`. The suite's approval channel rule checks that it also declares a webhook block, since every answer arrives signed, and that each scope the channel needs is in `scopes`. See [Approval channels](../approval-channels/README.md).
 
 ## The fake
@@ -200,10 +202,9 @@ A project that installs an MCP-backed package gets the pin and answers it ships 
 | [`@baori/connector-email`](../../../packages/connector-email/README.md)                       | `search-mail`, `read-mail` (read), `send-mail` (write)                                                                                                        |
 | [`@baori/connector-postgres`](../../../packages/connector-postgres/README.md)                 | none of its own: each statement a `postgres` connection declares becomes a read or write tool                                                                 |
 
-Each is private to this repository for now. Each plays on its fake with no key and runs live through the guard, as [Running connectors live](live.md) says. Each runs the suite with `npm test --workspace packages/connector-<name>`.
+Each is on npm, at the version of the Baori release. Each plays on its fake with no key and runs live through the guard, as [Running connectors live](live.md) says. Each runs the suite with `npm test --workspace packages/connector-<name>`.
 
 ## Not built yet
 
 - Registering through a vendor API that holds one topic per registration, sets one address per bot or number, is a GraphQL mutation, or needs a person's sign-in (WooCommerce, Telegram, Twilio, Shopify, GitHub, Zendesk): those print the paste lines for now.
-- Real calls. The guard will make them, and a package will still hold no call code.
-- Publishing a package and the verified listing (L7).
+- The verified listing (L7).

@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 
 import type { ControlsModel } from '../../hooks/controls/use-controls.js'
+import { capacityLines, lastKnownLines } from '../../state/controls/capacity.js'
 import { bannerOf } from '../../state/controls/controls.js'
 import { Notice } from '../Notice.js'
 
@@ -15,10 +16,12 @@ export interface ControlsProps {
  */
 export const Controls = ({ model }: ControlsProps): ReactElement | null => {
   if (model.read?.state.action === 'none') return null
-  const banner = bannerOf(model.read)
+  const banner = bannerOf(model.read, model.last)
+  const { read, last } = model
+  const more = read === undefined ? lastKnownLines(last) : capacityLines(read)
   return (
     <div className="controls" data-controls={model.read?.state.action ?? 'unknown'}>
-      <Notice tone={banner.tone} text={banner.lines[0] ?? ''} />
+      <Notice tone={banner.tone} text={[banner.lines[0] ?? '', ...more].join(' ')} />
       <a href="#controls" className="action" data-controls-link="yes">
         Open Controls
       </a>

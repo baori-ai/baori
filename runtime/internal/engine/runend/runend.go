@@ -4,6 +4,7 @@ package runend
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/plan"
@@ -48,4 +49,16 @@ func Output(
 		return nil, fmt.Errorf("asking for the output of %s: %w", p.Agent, err)
 	}
 	return resp.Output, nil
+}
+
+// Moved regenerates a run's index after its record moved on. The index is a copy of the record, so a failure is logged
+// and the run goes on. A guard with no run folders keeps none.
+func Moved(folders seams.RunFolders, logger *slog.Logger, runID string) {
+	if folders == nil {
+		return
+	}
+	if err := folders.Moved(context.Background(), runID); err != nil {
+		logger.Error("the run's index could not be written", slog.String("runId", runID),
+			slog.String("error", err.Error()))
+	}
 }

@@ -1,0 +1,6 @@
+{
+  "contract_version": "1",
+  "lanes": 6,
+  "checkpoint_seconds": 30,
+  "slice_seconds": 600
+}

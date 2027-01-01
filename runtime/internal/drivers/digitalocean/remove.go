@@ -40,12 +40,12 @@ func (d *Driver) Remove(ctx context.Context, environment drivers.EnvironmentRef)
 		if err != nil && !missing(err) {
 			return removed, fmt.Errorf("stopping the app %s: %w", n.app(), err)
 		}
-		removed.Stopped = append(removed.Stopped, drivers.Item{Kind: "app", ID: appURN + held.ID, Tags: maps.Clone(tags)})
+		removed.Stopped = append(removed.Stopped, drivers.Item{Kind: kindApp, ID: appURN + held.ID, Tags: maps.Clone(tags)})
 	}
 	database, err := d.findDatabase(ctx, n.database())
 	if database.ID != "" {
 		removed.KeptData = append(removed.KeptData,
-			drivers.Item{Kind: "dbaas", ID: databaseURN + database.ID, Tags: maps.Clone(tags)})
+			drivers.Item{Kind: kindDatabase, ID: databaseURN + database.ID, Tags: maps.Clone(tags)})
 	}
 	return removed, err
 }

@@ -5,14 +5,9 @@
  */
 import { roadError } from '../errors/road/road.js'
 import { runtimeOrigin } from '../cli/policy/send-address.js'
-import type {
-  DesiredSend,
-  RoadAnswer,
-  RoadClient,
-  RoadClientFor,
-  ServerRecord,
-} from '../seams/road.js'
+import type { RoadAnswer, RoadClient, RoadClientFor, ServerRecord } from '../seams/road.js'
 import { answerFrom, jsonOf, refusalOf, releasesIn } from './answer.js'
+import { desiredBody, desiredPath, environmentPath } from './desired-send.js'
 import { marked, runLogOf } from './reads.js'
 
 const waitMs = 30_000
@@ -32,8 +27,6 @@ export interface SourceSending extends RoadClient {
     releaseBundle?: Uint8Array,
   ): Promise<RoadAnswer>
 }
-
-const base64 = (bytes: Uint8Array): string => Buffer.from(bytes).toString('base64')
 
 const isTimeout = (error: unknown): boolean =>
   error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
@@ -89,17 +82,6 @@ function carrier(
     return response
   }
 }
-
-const environmentPath = (environment: string, tail: string): string =>
-  `/_baori/v1/environments/${environment}/${tail}`
-
-const desiredBody = (send: DesiredSend): string =>
-  JSON.stringify({
-    desired: JSON.parse(Buffer.from(send.desired).toString('utf8')) as unknown,
-    release_bundle: base64(send.releaseBundle),
-    ...(send.approvalBundle === undefined ? {} : { approval_bundle: base64(send.approvalBundle) }),
-    ...(send.desiredBundle === undefined ? {} : { desired_bundle: base64(send.desiredBundle) }),
-  })
 
 const isCount = (value: unknown): value is number =>
   Number.isSafeInteger(value) && Number(value) >= 0
@@ -160,7 +142,7 @@ export const roadClientFor: RoadClientFor = (server, fetchWith) => {
       ),
     putDesired: (environment, send) =>
       put(
-        environmentPath(environment, 'desired'),
+        desiredPath(environment, send.location),
         { 'content-type': desiredType },
         desiredBody(send),
       ),

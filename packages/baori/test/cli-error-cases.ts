@@ -15,18 +15,22 @@ import {
   explainNoPlan,
   explainUnknownAgent,
   rebuildKept,
+} from '../src/errors/cli.js'
+import {
   storyNoGuard,
   storyNoTemplate,
   storyNotFakes,
+  storyRealModel,
   storyRunOpen,
   storyUnknownRun,
-} from '../src/errors/cli.js'
+} from '../src/errors/story/story-errors.js'
 import {
   programCannotStart,
   programMismatch,
   programNoPlatform,
   programNotInstalled,
 } from '../src/errors/programs/programs.js'
+import { makeCases } from './cases/cli/make-error-cases.js'
 
 const raising = (raise: () => unknown) => async (): Promise<void> => {
   await Promise.resolve()
@@ -77,6 +81,7 @@ export const cliCases: readonly [CatalogCode, string, () => Promise<unknown>][] 
   ['explain-no-plan', 'explain with no built plan', refusing(explainNoPlan('refund'))],
   ['story-no-guard', 'story with no guard at the url', refusing(storyNoGuard('http://x'))],
   ['story-not-fakes', 'story from a live guard', refusing(storyNotFakes('live'))],
+  ['story-real-model', 'story from a real model run', refusing(storyRealModel())],
   ['story-unknown-run', 'story of a run the guard lacks', refusing(storyUnknownRun('run_2'))],
   ['story-run-open', 'story of a run still going', refusing(storyRunOpen('run_1', 'running'))],
   ['story-no-template', 'story with no built view', refusing(storyNoTemplate())],
@@ -86,4 +91,5 @@ export const cliCases: readonly [CatalogCode, string, () => Promise<unknown>][] 
     refusing(explainUnknownAgent('a', ['b'])),
   ],
   ['explain-bad-plan', 'explain on a bad plan file', refusing(explainBadPlan('a.json'))],
+  ...makeCases,
 ]

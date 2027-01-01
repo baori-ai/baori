@@ -1,5 +1,5 @@
 // Package compiled reads what the guard starts on from the build: the connections and connector tools files, the
-// lanes setting, and whether the worker answers.
+// lanes setting, the slice policy, and whether the worker answers.
 package compiled
 
 import (
@@ -45,6 +45,18 @@ func Tools(path string, live bool, logger *slog.Logger) *connections.Tools {
 // Lanes is the lanes setting of the name given: policy, in-order or shuffled.
 func Lanes(name string) (slice.Lanes, error) {
 	return slice.LanesNamed(name, lanesSeed)
+}
+
+// Dials reads the slice policy file of the runtime image and logs the pace every run is held to, and where it came
+// from. A file that cannot be used stops the start.
+func Dials(path string, logger *slog.Logger) (slice.Standard, error) {
+	dials, err := slice.ReadDials(path)
+	if err != nil {
+		return dials, err
+	}
+	logger.Info("the slice policy is in force", slog.String("file", path), slog.Int("lanes", dials.Lanes),
+		slog.Duration("checkpoint", dials.Every), slog.Duration("slice", dials.Slice))
+	return dials, nil
 }
 
 // Worker is the worker as its health check sees it.

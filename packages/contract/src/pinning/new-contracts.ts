@@ -18,6 +18,7 @@ export type {
   CaseTest,
   AttackLibrary,
   AttackLibraryFixture,
+  SignerHelperKeyStore,
   SignerHelperRequest,
   SignerHelperReply,
   SignerHelperSignature,
@@ -28,6 +29,8 @@ export type {
   EraseRequest,
 } from '../types.js'
 export * from './road-contracts.js'
+export * from './gate-contracts.js'
+export * from './contract-names.js'
 export * from './phase-i-contracts.js'
 export {
   policyRuleCodes,
@@ -38,9 +41,7 @@ export {
 export {
   conformanceFixtures,
   defChecker,
-  contractNames,
   verdict as fixtureVerdict,
-  type ContractName,
   type Expect,
   type Fixture,
   type SchemaMode,

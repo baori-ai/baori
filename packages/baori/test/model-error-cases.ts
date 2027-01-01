@@ -15,6 +15,7 @@ import {
   shopSpecs,
 } from './model-support.js'
 import { within } from './config-support.js'
+import { skillCases } from './cases/cli/skill-error-cases.js'
 import { checkMeaning } from '../src/store/knowledge-meaning.js'
 import { compilePinned, pinnedPlan } from './__fixtures__/knowledge-support.js'
 
@@ -43,6 +44,7 @@ function liveIn(models: boolean): void {
 }
 
 export const modelCases: readonly Case[] = [
+  ...skillCases,
   [
     'model-unanswered',
     'AC-13: a manifest model name no config/models.ts entry answers',

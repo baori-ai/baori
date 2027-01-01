@@ -15,6 +15,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/egret"
 	"github.com/baori-ai/baori/runtime/internal/egret/chain"
 	"github.com/baori-ai/baori/runtime/internal/egret/seams"
+	"github.com/baori-ai/baori/runtime/internal/imagesig"
 )
 
 // The names the deploy tests use more than once.
@@ -40,6 +41,10 @@ type deployDriver struct {
 	refs   []drivers.EnvironmentRef
 	images []drivers.ImageRef
 	fail   map[string]bool
+	// wrongKey is the digest of the image another key signed.
+	wrongKey string
+	// refuses is what every deploy is refused with.
+	refuses error
 }
 
 func (d *deployDriver) Deploy(_ context.Context, ref drivers.EnvironmentRef, img drivers.ImageRef,
@@ -47,6 +52,12 @@ func (d *deployDriver) Deploy(_ context.Context, ref drivers.EnvironmentRef, img
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.refs, d.images = append(d.refs, ref), append(d.images, img)
+	if d.refuses != nil {
+		return drivers.Release{}, d.refuses
+	}
+	if img.Digest == d.wrongKey {
+		return drivers.Release{}, imagesig.ErrWrongKey
+	}
 	if d.fail[img.Digest] {
 		return drivers.Release{}, errors.New("UpdateFunctionCode failed for arn:aws:lambda:eu-west-1:123456789012")
 	}
@@ -227,5 +238,99 @@ func TestAC26TheDeployGateFailsClosedWithoutItsParts(t *testing.T) {
 	}
 	if _, ok, err := (&AttachedFiles{Dir: t.TempDir()}).Of(place, qa); ok || err != nil {
 		t.Fatalf("an environment never attached reads as attached (%v, %v)", ok, err)
+	}
+}
+
+// A gate with no image key refuses every deploy before the road takes its sequence, and lists the refusal; the image
+// signed with another key is refused with its own code, and nothing is rolled back for it.
+//
+// @obligation AC-50
+func TestAC50TheImageKeyRefusalsHaveTheirOwnCodesAndRollNothingBack(t *testing.T) {
+	r := newDeployRig(t, nil)
+	r.noKey = true
+	r.mount()
+	body := r.upload(t, 1, 1)
+	for range 2 {
+		r.send(t, stagingPath, body).is(t, http.StatusConflict, chain.CodeGateImageKeyMissing)
+	}
+	r.recorder.has(t, staging, release(1), chain.CodeGateImageKeyMissing)
+	r.noKey = false
+	r.mount()
+	r.send(t, stagingPath, body).is(t, http.StatusCreated, "")
+	r.deploy.wrongKey = image(2)
+	r.send(t, stagingPath, r.upload(t, 2, 2)).is(t, http.StatusConflict, chain.CodeGateImageKeyWrong)
+	if want := []string{image(1), image(2)}; !slices.Equal(r.deploy.deployed(), want) {
+		t.Fatalf("AC-50 Driver.Deploy ran %v, want %v", r.deploy.deployed(), want)
+	}
+}
+
+// An upload for one location, sent first to another behind the same connector and then to its own, is refused at the
+// other with nothing deployed and no sequence taken, and the same bytes succeed once at its own. One that names no
+// location is refused at both, in both orders, also when an older connector kept it as the live upload.
+//
+// @obligation AC-72
+func TestAC72AnUploadGoesLiveOnlyAtTheLocationItWasSignedFor(t *testing.T) {
+	r := newDeployRig(t, nil)
+	const other = "berlin"
+	attachment := Attachment{LocationID: "123456789012:eu-west-1", EnvironmentID: "baori-env-berlin"}
+	if err := r.attached.Mark(other, staging, attachment); err != nil {
+		t.Fatal(err)
+	}
+	otherPath := locations + other + "/environments/staging/desired"
+	body := r.upload(t, 1, 5)
+	for range 2 {
+		r.send(t, otherPath, body).is(t, http.StatusConflict, chain.CodeDesiredOtherLocation)
+	}
+	r.recorder.has(t, staging, release(1), chain.CodeDesiredOtherLocation)
+	r.send(t, stagingPath, body).is(t, http.StatusCreated, "")
+	r.send(t, stagingPath, body).is(t, http.StatusOK, "")
+	r.send(t, otherPath, body).is(t, http.StatusConflict, chain.CodeDesiredOtherLocation)
+	for i, paths := range [][]string{{otherPath, stagingPath}, {stagingPath, otherPath}} {
+		none := r.uploadFor(t, "", 2, int64(6+i))
+		for _, path := range paths {
+			r.send(t, path, none).is(t, http.StatusConflict, chain.CodeDesiredOtherLocation)
+		}
+	}
+	kept := r.uploadFor(t, "", 1, 9)
+	if err := r.handler.memo.put(keyOf(place, staging), live{Release: release(1), Upload: digestOf(kept)}); err != nil {
+		t.Fatal(err)
+	}
+	r.send(t, stagingPath, kept).is(t, http.StatusConflict, chain.CodeDesiredOtherLocation)
+	if want := []string{image(1)}; !slices.Equal(r.deploy.deployed(), want) {
+		t.Fatalf("AC-72 Driver.Deploy ran %v, want once %v", r.deploy.deployed(), want)
+	}
+}
+
+// fullDriver is a driver whose Deploy is held back by the releases that hold waiting runs once so many deploys ran.
+type fullDriver struct {
+	*deployDriver
+	after int
+}
+
+func (d fullDriver) Deploy(ctx context.Context, ref drivers.EnvironmentRef, img drivers.ImageRef,
+) (drivers.Release, error) {
+	if len(d.deployed()) >= d.after {
+		return drivers.Release{}, &drivers.PinLimitError{Releases: 6, Allowed: 5}
+	}
+	return d.deployDriver.Deploy(ctx, ref, img)
+}
+
+func (d fullDriver) Restore(ctx context.Context, ref drivers.EnvironmentRef, img drivers.ImageRef,
+) (drivers.Release, error) {
+	return d.deployDriver.Deploy(ctx, ref, img)
+}
+
+// @obligation AC-103
+// AC-103: the gate goes back to the last live release after a failed deploy however many older releases hold waiting
+// runs.
+func TestAC103TheGatesWayBackIsNotHeldBackByWaitingRuns(t *testing.T) {
+	full := fullDriver{after: 2}
+	r := newDeployRig(t, func(context.Context, Place) (drivers.Driver, error) { return full, nil })
+	full.deployDriver = r.deploy
+	r.send(t, stagingPath, r.upload(t, 1, 1)).is(t, http.StatusCreated, "")
+	r.deploy.fail[image(2)] = true
+	r.send(t, stagingPath, r.upload(t, 2, 2)).is(t, http.StatusBadGateway, chain.CodeLocationDriverFailed)
+	if want := []string{image(1), image(2), image(1)}; !slices.Equal(r.deploy.deployed(), want) {
+		t.Fatalf("AC-103 the driver deployed %v, want the way back to the first %v", r.deploy.deployed(), want)
 	}
 }

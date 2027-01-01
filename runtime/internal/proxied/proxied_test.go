@@ -61,3 +61,25 @@ func TestAnUnreadableConnectionAddressNamesNoCaller(t *testing.T) {
 		t.Fatal("an unreadable connection address named a caller")
 	}
 }
+
+func TestTheHostAProxyNamesCountsOnlyFromTheLoopbackBesideTheCallersAddress(t *testing.T) {
+	const loopback, own, caller, reached = "127.0.0.1:4000", "own.example", "198.51.100.7", "guard.shop.example"
+	for _, c := range []struct{ from, address, host, want string }{
+		{loopback, caller, reached, reached},
+		{loopback, "", reached, own},
+		{loopback, caller, "", own},
+		{"203.0.113.9:4000", caller, reached, own},
+	} {
+		r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+own+"/", http.NoBody)
+		r.RemoteAddr = c.from
+		if c.address != "" {
+			r.Header.Set(proxied.Header, c.address)
+		}
+		if c.host != "" {
+			r.Header.Set(proxied.HostHeader, c.host)
+		}
+		if got := proxied.Host(r); got != c.want {
+			t.Errorf("from %s with %q and %q the host is %q, want %q", c.from, c.address, c.host, got, c.want)
+		}
+	}
+}

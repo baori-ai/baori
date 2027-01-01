@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"slices"
@@ -146,34 +147,51 @@ func (s *Server) settleParked(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"operationId": op.ID, "status": settledStatus(*req.Happened)})
 }
 
-// budgetRequest is a person's word on a run parked at its budget: raise with a new limit, or stop.
+// budgetRequest is a person's word on a run parked at its budget: raise with a new limit, finish the parked step and
+// end, or stop.
 type budgetRequest struct {
-	Raise *float64 `json:"raise"`
-	Stop  bool     `json:"stop"`
-	By    string   `json:"by"`
+	Raise  *float64 `json:"raise"`
+	Finish bool     `json:"finish"`
+	Stop   bool     `json:"stop"`
+	By     string   `json:"by"`
 }
 
-// budgetAnswered is what a budget answer gives back.
+// one says that the request gives exactly one of the three answers, and who answers.
+func (b budgetRequest) one() bool {
+	given := 0
+	for _, answer := range []bool{b.Raise != nil, b.Finish, b.Stop} {
+		if answer {
+			given++
+		}
+	}
+	return given == 1 && b.By != ""
+}
+
+// budgetAnswered is what a budget answer gives back: the status the run has now, and stopped only when it did stop. A
+// stop leaves a run parked while one of its writes was sent with no answer.
 type budgetAnswered struct {
-	RunID   string `json:"runId"`
-	Stopped bool   `json:"stopped"`
+	RunID     string `json:"runId"`
+	Status    string `json:"status"`
+	Stopped   bool   `json:"stopped"`
+	Finishing bool   `json:"finishing"`
 }
 
-// answerBudget takes a raise or a stop for a run parked at its budget, from anyone who may answer approvals here.
+// answerBudget takes a raise, a finish or a stop for a run parked at its budget, from anyone who may answer approvals
+// here.
 func (s *Server) answerBudget(w http.ResponseWriter, r *http.Request) {
 	var req budgetRequest
 	if !decodeBody(w, r, &req) {
 		return
 	}
-	if (req.Raise == nil) == !req.Stop || req.By == "" {
+	if !req.one() {
 		writeSentence(w, http.StatusBadRequest,
-			"a budget answer gives either raise with the new limit or stop, and who answers as by")
+			"a budget answer gives one of raise with the new limit, finish or stop, and who answers as by")
 		return
 	}
 	if !s.guardRun(w, r, r.PathValue("id")) || !s.liveAnswerAllowed(w, r) {
 		return
 	}
-	answer := engine.BudgetAnswer{Stop: req.Stop, By: req.By}
+	answer := engine.BudgetAnswer{Stop: req.Stop, Finish: req.Finish, By: req.By}
 	if req.Raise != nil {
 		answer.Raise = *req.Raise
 	}
@@ -181,7 +199,14 @@ func (s *Server) answerBudget(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, budgetAnswered{RunID: r.PathValue("id"), Stopped: req.Stop})
+	run, _, err := s.options.Store.LoadRun(r.PathValue("id"))
+	if err != nil {
+		s.writeError(w, r, fmt.Errorf("the answer was taken, but its run cannot be read now: %w", err))
+		return
+	}
+	writeJSON(w, http.StatusOK, budgetAnswered{
+		RunID: run.ID, Status: run.Status, Stopped: run.Status == store.RunStopped && req.Stop, Finishing: req.Finish,
+	})
 }
 
 func settledStatus(happened bool) string {

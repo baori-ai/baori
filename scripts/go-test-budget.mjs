@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { performance } from 'node:perf_hooks'
 import process from 'node:process'
 
-import { shardOf, sliceOf } from './checks/shard.mjs'
+import { shardOf, sliceOf, weightsOf } from './checks/shard.mjs'
 
 // Runs the Go test command it is given with cgo on, which the race detector needs, and reports a
 // run over the time budget (RL-f26f: 5 minutes on a developer machine) without failing it: the
@@ -29,6 +29,7 @@ const shardPackages = (shard) => {
   return sliceOf(
     listed.stdout.split('\n').filter((line) => line !== ''),
     shard,
+    weightsOf('go-race'),
   )
 }
 

@@ -3,9 +3,12 @@ import { BuildError } from './BuildError.js'
 
 const commands =
   'Run baori create, baori build, baori dev, baori doctor, baori explain, baori story, baori entries:list, ' +
-  'baori connections:accept, baori connections:record, baori make:connector, baori make:memory, ' +
-  'baori make:knowledge, baori knowledge:sync, baori key:create, ' +
-  'baori key:list, baori key:revoke, baori subject:show, baori subject:erase, baori subject:correct, baori erase, baori release, ' +
+  'baori connections:accept, baori connections:record, baori make:agent, baori make:step, baori make:tool, ' +
+  'baori make:approval, baori make:notification, baori make:event, baori make:connector, baori make:memory, ' +
+  'baori make:knowledge, baori make:channel, baori make:skill, baori make:eval, baori make:package, ' +
+  'baori stub:publish, baori eval:capture, ' +
+  'baori knowledge:sync, baori key:create, ' +
+  'baori key:list, baori key:revoke, baori key:presence, baori subject:show, baori subject:erase, baori subject:correct, baori erase, baori release, ' +
   'baori rollback, baori deploy, baori band, baori preview, baori receipt, baori risk, baori trust-card, ' +
   'baori leave or baori test --scale.'
 
@@ -101,41 +104,6 @@ export function explainBadPlan(file: string): BuildError {
   return new BuildError(
     'explain-bad-plan',
     `${file} is not a plan baori explain can read. Run baori build to write it again.`,
-  )
-}
-
-export function storyNoGuard(url: string): BuildError {
-  return new BuildError(
-    'story-no-guard',
-    `Nothing answers at ${url}. Start baori dev, then pass the View link it prints to --url.`,
-  )
-}
-
-export function storyNotFakes(mode: string): BuildError {
-  return new BuildError(
-    'story-not-fakes',
-    `This guard runs in ${mode} mode. A story file holds a run's data as it is, so baori story saves only runs on fakes.`,
-  )
-}
-
-export function storyUnknownRun(run: string): BuildError {
-  return new BuildError(
-    'story-unknown-run',
-    `The guard has no run ${run}. Runs live in its memory, so name one from this baori dev's run list.`,
-  )
-}
-
-export function storyRunOpen(run: string, state: string): BuildError {
-  return new BuildError(
-    'story-run-open',
-    `Run ${run} is ${state}, not ended. Save its story once it has finished.`,
-  )
-}
-
-export function storyNoTemplate(): BuildError {
-  return new BuildError(
-    'story-no-template',
-    'The living view is not built, so there is no story template. Run npm run build, then baori story again.',
   )
 }
 

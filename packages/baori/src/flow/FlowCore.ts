@@ -50,12 +50,12 @@ export class FlowCore<C> {
     return this.amend('orContinue', { optional: true })
   }
 
-  /** When the line does not resolve, stop with a reason. */
+  /** When the line does not resolve, stop with a reason, which the run's outcome holds. */
   orStop(reason: string): this {
     return this.amend('orStop', { otherwise: { action: 'stop', reason } })
   }
 
-  /** When the line does not resolve, hand the run to a team. */
+  /** When the line does not resolve, stop and tell a team, once, that the run is theirs. */
   orHandOver(team: string): this {
     return this.amend('orHandOver', { otherwise: { action: 'handover', to: team } })
   }

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/baori-ai/baori/runtime/internal/engine/answering"
+	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -70,5 +71,17 @@ func TestAC30AC31ASettledWriteKeepsItsOutputOrWhoSettledIt(t *testing.T) {
 	kept, err := answering.Saved(json.RawMessage(`{"type":"object"}`), true, "sara", nil)
 	if saved, _ := kept.(map[string]any); err != nil || saved["settledBy"] != "sara" || saved["happened"] != true {
 		t.Errorf("with nothing required the saved value names who settled it, got %v %v", kept, err)
+	}
+}
+
+func TestASettledStepIsDoneWithItsOutputOrFailedWithNoFallback(t *testing.T) {
+	parked := store.StepResult{Status: events.StatusParked, Error: "no answer came back", Attempt: 2}
+	if got := answering.Ended(parked, true, "dana", "kept"); got.Status != events.StatusDone || got.Error != "" ||
+		got.Output != "kept" || got.Attempt != 2 || got.NoFallback {
+		t.Errorf("a write that happened left %+v", got)
+	}
+	if got := answering.Ended(parked, false, "dana", nil); got.Status != events.StatusFailed || !got.NoFallback ||
+		got.Error != "the write did not happen, dana said so" {
+		t.Errorf("a write that did not happen left %+v", got)
 	}
 }

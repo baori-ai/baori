@@ -119,8 +119,8 @@ func DesiredRoute() Route {
 	codes := bodyCodes()
 	codes[http.StatusForbidden] = []string{CodeSignerNotTrusted, CodeDesiredOutsidePolicy, CodeKeyPausedRemoval}
 	codes[http.StatusConflict] = []string{
-		CodeDesiredOtherEnvironment, CodeDesiredOtherServer, CodeDesiredOldSequence, CodePlanLimitEnvironments,
-		CodeDesiredReleasePulled,
+		CodeDesiredOtherEnvironment, CodeDesiredOtherServer, CodeDesiredOtherLocation, CodeDesiredOldSequence,
+		CodePlanLimitEnvironments, CodeDesiredReleasePulled,
 	}
 	return Route{Pattern: DesiredPattern, Param: paramEnvironment, MaxBody: DesiredMaxBody, Codes: codes}
 }
@@ -143,7 +143,7 @@ func PeopleRoute() Route {
 // RollbackRoute is PUT /_baori/v1/environments/{environment}/rollback, the route of rollback-request.json.
 func RollbackRoute() Route {
 	codes := bodyCodes()
-	codes[http.StatusForbidden] = []string{CodeRollbackNotPerson}
+	codes[http.StatusForbidden] = []string{CodeSignerNotTrusted, CodeRollbackNotPerson}
 	codes[http.StatusConflict] = slices.Concat([]string{
 		CodeRollbackOldSequence, CodeRollbackStale, CodeRollbackPolicyChanged, CodeRollbackNotApproved,
 	}, RollbackPinnedCodes())
@@ -260,6 +260,11 @@ type Refused struct {
 	Status    int
 	Code      string
 	ChainCode string
+	// Sentence, when set, is said in place of the code's own: one that names what this refusal is about.
+	Sentence string
+	// WaitingRuns is how many runs that are not finished hold the operation back, and Oldest when the first started.
+	WaitingRuns int64
+	Oldest      string
 }
 
 // Refuse gives the refusal a route answers for a code: a route code with the status its schema lists it under, a C10

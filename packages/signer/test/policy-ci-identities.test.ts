@@ -32,6 +32,7 @@ const base = (extra: Partial<PolicyInput> = {}): PolicyInput => ({
       keyId: keyA,
       publicKey: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEexample',
       scopes: ['test', 'strict'],
+      store: 'secure-enclave',
     },
   ],
   issuedAt,

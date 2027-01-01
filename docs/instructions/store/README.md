@@ -75,6 +75,8 @@ Version 9 adds two tables on the embedded file and on Postgres: `leases`, which 
 
 - A run lease lasts 30 seconds and is renewed every 10 while the run is driven. A sync lease has the same term and is renewed the same way while the sync runs; a sync that loses it stops.
 - Every guard start, serve and `guard wake` resumes each running run whose lease lapsed, and gives each waiting run its kept ticket answers not yet delivered. Both are read 100 at a time until none is left. An answer is marked delivered in the same write that saves its step result.
+- One run that cannot be read or written, such as one a newer release planned before a rollback, stops no start: it is logged with its run id and left to the next sweep. A list of runs that cannot be read does stop the start.
+- Before a run goes on, the guard reads which of its writes were sent and got no answer. While that list cannot be read the run does nothing and stays running, and a later sweep tries again.
 - Version 9 steps down only while no ticket answer is kept, since a run waiting on it would never get it.
 
 ## Controls (version 10)

@@ -670,6 +670,21 @@ export interface PlanManifest {
   success?: string[]
   never?: string[]
   riskDrivers?: string[]
+  disclosure?: PlanDisclosure
+}
+/**
+ * Whether the agent says it is an AI, and in which words. Absent in a plan an older build wrote, which the guard adds no sentence for.
+ */
+export interface PlanDisclosure {
+  on: boolean
+  /**
+   * The words the guard says, set when it is on: baori's own sentence, or the project's from baori.config.ts, one per language in order.
+   */
+  sentence?: string
+  /**
+   * Why an agent that talks to people says nothing, when agent.yaml turns the sentence off.
+   */
+  warning?: string
 }
 /**
  * The project's stricter crypto setting, compiled from defineConfig crypto after the compiler checked it is only stricter than the shipped crypto suite (D179). The guard applies it: a higher floor to suite version agreement, shorter key change periods and two locks on request signatures. Absent means the suite's own values.
@@ -1146,6 +1161,7 @@ export type Custom = {
     | 'approval.refused'
     | 'approval.expired'
     | 'budget.raised'
+    | 'budget.finish_allowed'
     | 'model.text'
     | 'connector.called'
     | 'approval.answer_refused'
@@ -1219,6 +1235,10 @@ export interface RunStarted {
    * AG-UI requires it; the runtime generates one when the caller gives none.
    */
   threadId: string
+  /**
+   * What the calling app shows the person first: the sentence that says this is an AI agent. Set on the first run of a conversation, and on each run whose first contact cannot be proved.
+   */
+  disclosure?: string
 }
 /**
  * Who started the run, set by the guard alone: a named api key, the scheduler, a call with no key on a public route, the dev key in fakes mode, a person signed in through an issuer config/signin.ts lists (user), or an OAuth client carrying its person (client). Never the key or a token itself.
@@ -1244,11 +1264,15 @@ export interface RunFinished {
     [k: string]: unknown
   }
   stoppedBy?: StepRef
+  /**
+   * Why the run stopped, as the flow says with .orStop(reason) on the line of that step. Absent when it says nothing.
+   */
+  reason?: string
   cost?: Cost
   durationMs?: number
 }
 /**
- * The gate or approval that stopped the run.
+ * The step that stopped the run: a gate, an approval or a step that failed.
  */
 export interface StepRef {
   id: string
@@ -2169,6 +2193,10 @@ export type SqlType =
   | 'bit'
   | 'binary'
   | 'json'
+/**
+ * The input field whose words may reach a person, by its dotted path, where the vendor's description does not show that they do. The guard adds nothing there, and the build names the write with the sentence to put in it. A write that has says needs none.
+ */
+export type MaySay = string
 
 /**
  * Every connector tool of the project, compiled by the build from the pinned tool lists of mcp connections, the API descriptions of openapi connections and the connector packages. The compiler, the worker, baori doctor and the guard read this document. It never holds a key, a token or a value read through env().
@@ -2253,6 +2281,8 @@ export interface ConnectorTool {
      */
     size?: string
   }
+  says?: Says
+  maySay?: MaySay
 }
 /**
  * A JSON Schema 2020-12 document. Properties may carry dataClass: public | internal | personal | secret. On the run input, a property may carry untrusted: true (ruling A): the compiler stamps it on every free-text field not marked trusted, and the guard marks that field's value untrusted wherever it flows. Ids, numbers and fixed choices carry no mark and are trusted.
@@ -2374,6 +2404,44 @@ export interface Statement {
   timeout: number
   columns: {
     [k: string]: SqlType
+  }
+}
+/**
+ * Where a write that sends a message to people takes its words, so the guard can put the AI disclosure at the top of the first one. A write that addresses people and has no says is named by the build, which cannot tell its message.
+ */
+export interface Says {
+  /**
+   * The input field that holds the text a person reads, by its dotted path through objects.
+   */
+  field: string
+  /**
+   * The input field that says how the text is marked up, HTML or MarkdownV2, so the added sentence is escaped for it.
+   */
+  markup?: string
+  /**
+   * The input fields that name the conversation a message goes to, such as a ticket, for a write that names nobody in addresses.
+   *
+   * @minItems 1
+   * @maxItems 5
+   */
+  within?:
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+  /**
+   * When the write reaches a person outside: the input field that says so and the value it then holds. A write that holds another value, or none, is a private one: it carries no disclosure and proves none. Without it every such write reaches a person.
+   */
+  when?: {
+    /**
+     * The input field with the public or private switch, by its dotted path through objects.
+     */
+    field: string
+    /**
+     * The value that sends it to the person.
+     */
+    equals: boolean | string
   }
 }
 
@@ -2715,7 +2783,7 @@ export type WebhookRegistration1 = {
  */
 export type FieldName = string
 /**
- * Where the From of a write that addresses people comes from, shown on its approval card: a setting of the compiled connection by dotted path, such as mail.from, an input field by dotted path, or the account signed in to the connection.
+ * The input field whose words may reach a person, by its dotted path, where the vendor's description does not show that they do. The guard adds nothing there, and the build names the write with the sentence to put in it. A write that has says needs none.
  */
 export interface DocumentHome {
   /**
@@ -3100,6 +3168,8 @@ export interface PackageTool {
    */
   query?: boolean
   addresses?: Addresses
+  says?: Says
+  maySay?: MaySay
   sender?: Sender
   compose?: Compose
   message?: Message
@@ -3364,7 +3434,7 @@ export interface VerifiedMcp {
 export type Identity = string
 
 /**
- * Who may answer an approval from a channel, compiled from config/approvers.ts by the build to .baori/approvers.json. Each person is keyed by the identity an approval slot or a role names, with the roles they hold and, per connection, the channel's own user id. A channel user id is matched exactly; it is never a display name or an email. The guard reads this document read-only.
+ * Who may answer an approval from a channel, compiled from config/approvers.ts by the build to .baori/approvers.json. Each person is keyed by the identity an approval slot or a role names, with the roles they hold and, per connection, the channel's own user id. A channel user id is matched exactly; it is never a display name or an email. An address under emails only says where an approval email goes, and nobody is matched by it. The guard reads this document read-only.
  */
 export interface Approvers {
   /**
@@ -3393,6 +3463,12 @@ export interface Person {
     [k: string]: string
   }
   /**
+   * Per mail connection name, the address the person's approval emails go to. The answer comes back through the sealed link of that email alone, so an address never identifies anyone.
+   */
+  emails?: {
+    [k: string]: string
+  }
+  /**
    * Per issuer config/signin.ts names, the person's subject at that issuer: a signed-in person is user:<issuer>#<subject>, matched exactly, never by email. Two people sharing an email under another issuer or subject never share a role.
    */
   users?: {
@@ -3402,6 +3478,10 @@ export interface Person {
    * The owner's operator mark: a console session signed in as this person gets operator rights (pause, release, rollback) while its sign-in is inside the reconfirm window. Read only by the guard from this file, never from a token claim or the browser. Absent or false gives no operator rights.
    */
   operator?: boolean
+  /**
+   * The owner's personal-data mark: a console session signed in as this person may show, erase and correct a person's records, each action after its own step-up. The operator mark never implies it. Read only by the guard from this file. Absent or false gives no such right.
+   */
+  personalData?: boolean
 }
 
 /**
@@ -4392,6 +4472,10 @@ export interface Controls {
    * The oldest held runs, for the release screen; only the operator gets them.
    */
   heldRuns?: ControlRun[]
+  /**
+   * Given only during an emergency stop of a guard that caps its running copies: lowered to what the console needs, not lowered so the stop is held by its flag alone, or not put back so the stop stays in force.
+   */
+  capacity?: 'lowered' | 'notLowered' | 'restoreFailed'
 }
 export interface ControlState {
   action: Control
@@ -5739,9 +5823,13 @@ export type SignerHelperLine = SignerHelperRequest | SignerHelperReply
  * What the helper answers: a signature, a public key, or a refusal.
  */
 export type SignerHelperReply = SignerHelperSignature | SignerHelperPublicKey | SignerHelperRefused
+/**
+ * Where the helper says the private key sits. It is the helper's word: the protocol carries no attestation. software is a test build, whose key never counts as presence.
+ */
+export type SignerHelperKeyStore = 'secure-enclave' | 'hardware-key' | 'software'
 
 /**
- * What baori asks: sign the PAE bytes under one key, or give the public key of one key.
+ * What baori asks: sign the PAE bytes under one key, or give the public key of one key. A public-key request that names no key asks for the one key the helper holds, as when a person enrols it.
  */
 export interface SignerHelperRequest {
   protocol: 1
@@ -5749,7 +5837,7 @@ export interface SignerHelperRequest {
   /**
    * The id of a trusted key, as an envelope signature names it.
    */
-  key_id: string
+  key_id?: string
   /**
    * The DSSE payload type of each signed document, one per document. The verifier refuses an envelope whose payloadType differs from the one it expects before it reads the payload.
    */
@@ -5776,6 +5864,7 @@ export interface SignerHelperRequest {
     | 'application/vnd.baori.licence.v1+json'
     | 'application/vnd.baori.config-version.v1+json'
     | 'application/vnd.baori.location-request.v1+json'
+    | 'application/vnd.baori.gate-request.v1+json'
     | 'application/vnd.baori.crypto-export.v1+json'
   /**
    * The standard base64 of the exact PAE bytes to sign.
@@ -5793,6 +5882,7 @@ export interface SignerHelperSignature {
   key_id: string
   scheme: 'ecdsa-p256-sha256' | 'rsa-pkcs1v15-sha256'
   signature_base64: string
+  store?: SignerHelperKeyStore
 }
 /**
  * The public key of the key named, for the public-key op.
@@ -5808,6 +5898,7 @@ export interface SignerHelperPublicKey {
    * The public key as SubjectPublicKeyInfo DER, base64. A public key only, never a private one.
    */
   public_key_base64: string
+  store?: SignerHelperKeyStore
 }
 /**
  * The helper could not sign: the person cancelled, the key is missing or the device failed.
@@ -5959,7 +6050,7 @@ export interface PeopleUploadRequest {
 }
 
 /**
- * A request to run an earlier approved release again, with no rebuild (I15.2). baori rollback signs it with a person's presence key of the current trust policy and sends it as a Sigstore bundle v0.3 to PUT /_baori/v1/environments/{environment}/rollback; a test key or CI is refused with rollback-not-person. It is pinned to one target, binds to the release serving when the person signed and to the policy in force, works once, and expires at most 300 seconds after issued_at; the server allows 5 seconds of clock skew. Payload type application/vnd.baori.rollback-request.v1+json.
+ * A request to run an earlier approved release again, with no rebuild (I15.2). baori rollback signs it with a person's presence key of the current trust policy and sends it as a Sigstore bundle v0.3 to PUT /_baori/v1/environments/{environment}/rollback; a test key or CI is refused with rollback-not-person, and a key Egret signs gate requests with is refused with signer-not-trusted. It is pinned to one target, binds to the release serving when the person signed and to the policy in force, works once, and expires at most 300 seconds after issued_at; the server allows 5 seconds of clock skew. Payload type application/vnd.baori.rollback-request.v1+json.
  */
 export interface RollbackRequest {
   /**
@@ -6034,7 +6125,7 @@ export interface ViewLink {
 }
 
 /**
- * A request to pull one approved release so it can never serve again. baori pull signs it with a person's presence key of the current trust policy and sends it as a Sigstore bundle v0.3 to PUT /_baori/v1/releases/{digest}/pull; a test key or CI is refused with pull-not-person. Pulled is final: there is no un-pull. It binds to the release serving when the person signed and to the policy in force, and expires at most 300 seconds after issued_at; the server allows 5 seconds of clock skew. Payload type application/vnd.baori.pull-request.v1+json.
+ * A request to pull one approved release so it can never serve again. baori pull signs it with a person's presence key of the current trust policy and sends it as a Sigstore bundle v0.3 to PUT /_baori/v1/releases/{digest}/pull; a test key or CI is refused with pull-not-person, and a key Egret signs gate requests with is refused with signer-not-trusted. Pulled is final: there is no un-pull. It binds to the release serving when the person signed and to the policy in force, and expires at most 300 seconds after issued_at; the server allows 5 seconds of clock skew. Payload type application/vnd.baori.pull-request.v1+json.
  */
 export interface PullRequest {
   /**
@@ -6725,6 +6816,160 @@ export interface LocationUploadRequest {
 }
 
 /**
+ * How the guard divides long loops on one host: how many items run at once, how often a checkpoint is written and how long one invocation works before it hands over. It is one file at a fixed path in the runtime image, covered by the image signature, and is read once when the guard starts. It holds numbers in bounds and never code, a path or an address. A dial left out keeps the guard's own default, and with no file every dial does. A project cannot set it.
+ */
+export interface SlicePolicy {
+  /**
+   * Slice policy format version.
+   */
+  contract_version: '1'
+  /**
+   * The most items of a for each loop that run at once; 4 when left out. A loop that runs in order always has one.
+   */
+  lanes?: number
+  /**
+   * The longest a loop runs between two checkpoints, in seconds; 60 when left out.
+   */
+  checkpoint_seconds?: number
+  /**
+   * How long one invocation with an end works before it hands the run over, in seconds. When left out it works until its time runs low.
+   */
+  slice_seconds?: number
+}
+
+/**
+ * One operation asked of a location gate for the parts of the customer's cloud Baori runs. It is signed by Egret's gate key or a person's key of the current trust policy and sent as a Sigstore bundle v0.3 whose DSSE envelope has payload type application/vnd.baori.gate-request.v1+json, to POST /_baori/v1/locations/{location}/operations. It names an operation of the closed list, places and choices, and never carries an account, an ARN, an address, a capacity, a command or key material. It works once and expires at most 300 seconds after issued_at, which the reader checks beside this schema; a retry is signed afresh with a new nonce and the same idempotency_key.
+ */
+export interface GateRequest {
+  /**
+   * What to do. Egret's key may ask all but the last three, which only a person's key may: emergency_stop.release, pinned_runs.choose and egret_access.restore. In production running.remove also needs a present person. Any other name is refused with gate-operation-not-offered, before the shape is read.
+   */
+  operation:
+    | 'sleep.set'
+    | 'run_database.wake'
+    | 'console.wake'
+    | 'lifecycle.set'
+    | 'running.remove'
+    | 'emergency_stop.raise'
+    | 'pinned_runs.read'
+    | 'egret_access.end'
+    | 'emergency_stop.release'
+    | 'pinned_runs.choose'
+    | 'egret_access.restore'
+  /**
+   * The server this request is for: the server fingerprint the connector prints, as 64 lowercase hex characters. Another server refuses it with gate-other-server.
+   */
+  server: string
+  /**
+   * The location; it equals the path location, or the request is refused with location-other-location.
+   */
+  location: string
+  /**
+   * The environment the operation acts on. It is left out for egret_access.end and egret_access.restore, which cover every environment of the location, and required for every other operation.
+   */
+  environment?: string
+  /**
+   * The choices of an operation that takes any: mode for sleep.set, run_folder_days for lifecycle.set, release_digest and choice for pinned_runs.choose. Every other operation has no values.
+   */
+  values?: {
+    /**
+     * pause lets the run database pause after 300 idle seconds; stay_awake keeps it on.
+     */
+    mode?: 'pause' | 'stay_awake'
+    /**
+     * How many days a run folder is kept after its run is resolved.
+     */
+    run_folder_days?: number
+    /**
+     * The one release whose waiting runs the choice is about.
+     */
+    release_digest?: string
+    /**
+     * keep lets its waiting runs go on beside one version more; cancel ends them as stopped.
+     */
+    choice?: 'keep' | 'cancel'
+  }
+  /**
+   * Names this one wish. The same key with the same operation, environment and values answers the outcome kept for 24 hours; with others it is refused with gate-idempotency-mismatch.
+   */
+  idempotency_key: string
+  /**
+   * At least 128 random bits in base64url without padding; a nonce seen before is refused with gate-request-replayed, also after a failure in the cloud.
+   */
+  nonce: string
+  /**
+   * When the request was signed.
+   */
+  issued_at: string
+  /**
+   * At most 300 seconds after issued_at; else gate-request-expired.
+   */
+  expires_at: string
+  contract_version: '1'
+}
+
+/**
+ * A location name.
+ */
+export interface GateUploadRequest {
+  location: Location
+  content_type: 'application/vnd.dev.sigstore.bundle.v0.3+json'
+  content_length?: number
+}
+
+/**
+ * Which releases still have runs that are not finished in one environment, so nobody removes or replaces what a waiting run needs. It is the answer of the gate operation pinned_runs.read and of guard pins. It holds counts and times only: never a run id, an input, a result or a person.
+ */
+export interface PinnedRuns {
+  /**
+   * Pinned runs format version.
+   */
+  contract_version: '1'
+  /**
+   * One entry for each release a run that is not finished started on, the release of the oldest run first. A release with no such run is not listed.
+   */
+  releases: PinnedRelease[]
+  /**
+   * True when more than 100 releases have such runs and the rest are left out.
+   */
+  more: boolean
+  /**
+   * The runs that are not finished and carry no release, started before releases were recorded. Left out when there are none. While it is here nobody can say which release those runs need.
+   */
+  unrecorded?: {
+    /**
+     * How many of its runs are not finished: running, waiting, parked, queued or held.
+     */
+    runs: number
+    /**
+     * When the oldest of them started.
+     */
+    oldest_started_at: string
+  }
+}
+/**
+ * One release and the runs that started on it and are not finished.
+ */
+export interface PinnedRelease {
+  /**
+   * The release the runs started on.
+   */
+  release_digest: string
+  /**
+   * How many of its runs are not finished: running, waiting, parked, queued or held.
+   */
+  runs: number
+  /**
+   * When the oldest of them started.
+   */
+  oldest_started_at: string
+  /**
+   * True when a person signed keep for this release, so one version more may hold waiting runs, 10 at most. Left out otherwise.
+   */
+  kept?: boolean
+}
+
+/**
  * The names of the CUSTOM events Baori emits, from the CUSTOM name enum in events.json.
  */
 export const customEventNames = [
@@ -6752,6 +6997,7 @@ export const customEventNames = [
   'approval.refused',
   'approval.expired',
   'budget.raised',
+  'budget.finish_allowed',
   'model.text',
   'connector.called',
   'approval.answer_refused',
@@ -6779,6 +7025,11 @@ export const customEventNames = [
 ] as const
 
 export type CustomEventName = (typeof customEventNames)[number]
+
+/** Why a run parks, from the reason enum of run.parked in events.json. */
+export const parkReasons = ['budget', 'unknown-write', 'version-unavailable'] as const
+
+export type ParkReason = (typeof parkReasons)[number]
 
 /** The B7 table, word for word, from the controlTable const in controls.json. */
 export const controlTableData: ControlTable = {
@@ -7066,6 +7317,7 @@ export const payloadTypes = [
   'application/vnd.baori.licence.v1+json',
   'application/vnd.baori.config-version.v1+json',
   'application/vnd.baori.location-request.v1+json',
+  'application/vnd.baori.gate-request.v1+json',
   'application/vnd.baori.crypto-export.v1+json',
 ] as const
 

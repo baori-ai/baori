@@ -3,6 +3,7 @@
  * trust policy the person signs under from .baori/trust/trust-policy.json (git-ignored, written by Egret's client),
  * and the trusted keys it lists. Each file is read here and nowhere else in the release.
  */
+import { createPublicKey } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 
@@ -75,14 +76,21 @@ const created = (root: string, creating: Creating): Release['project'] => {
   return project
 }
 
-/** The pinned project, created once when the file is missing. */
-export function pinnedProject(root: string, creating: Creating): Release['project'] {
+const held = (root: string): Release['project'] | undefined => {
   const bytes = bytesOf(root, projectPath)
-  if (bytes === undefined) return created(root, creating)
+  if (bytes === undefined) return undefined
   const read = readProject(jsonOf(bytes, projectPath))
   if (!read.ok) throw releaseInputBroken(projectPath, 'it does not match the project schema')
   return { id: read.value.id, name: nameOf(read.value.name) }
 }
+
+/** The pinned project, created once when the file is missing. */
+export function pinnedProject(root: string, creating: Creating): Release['project'] {
+  return held(root) ?? created(root, creating)
+}
+
+/** The project's name as a release would name it, creating nothing: the pinned one, else its package's. */
+export const projectNameOf = (root: string): string => held(root)?.name ?? nameOf(packageName(root))
 
 /** The local trust policy: the digest of its exact bytes and the keys it trusts. */
 export interface LocalPolicy {
@@ -92,6 +100,17 @@ export interface LocalPolicy {
 
 const pemOf = (base64: string): string =>
   `-----BEGIN PUBLIC KEY-----\n${(base64.match(/.{1,64}/gu) ?? []).join('\n')}\n-----END PUBLIC KEY-----\n`
+
+/** The PEM of a policy key, refused by the policy file's name when its public key is not one. */
+const checkedPem = (keyid: string, base64: string): string => {
+  const pem = pemOf(base64)
+  try {
+    createPublicKey(pem)
+    return pem
+  } catch {
+    throw releaseInputBroken(trustPolicyPath, `the public key of ${keyid} is not a key`)
+  }
+}
 
 /** Reads the trust policy the release is signed under. Refuses release-no-trust-policy when it is missing. */
 export function localPolicy(root: string): LocalPolicy {
@@ -104,7 +123,7 @@ export function localPolicy(root: string): LocalPolicy {
     const scheme = schemeOfAlgorithm(key.algorithm)
     return scheme === undefined
       ? []
-      : [{ keyid: key.key_id, scheme, publicKeyPem: pemOf(key.public_key) }]
+      : [{ keyid: key.key_id, scheme, publicKeyPem: checkedPem(key.key_id, key.public_key) }]
   })
   return { digest: digestOf(bytes), keys }
 }

@@ -41,10 +41,17 @@ const AwayMarker = "a parallel group waits for the branches that run in their ow
 const StoppedBySibling = "a sibling branch ended the parallel group, so this branch stopped at its next child step"
 
 // The claims of a group whose branches run in their own invocations, under the store's once-only claim: each branch
-// is armed once per run, group and branch, and the group joins once.
+// is armed once per run, group and branch, its wake is marked started, and the group joins once.
 const (
-	claimArmed  = "branch:armed"
-	claimJoined = "branch:joined"
+	claimArmed   = "branch:armed"
+	claimStarted = "branch:started"
+	claimJoined  = "branch:joined"
+)
+
+// The holders of claimStarted: the invocation that started the wake, and a group entered again that found no such mark.
+const (
+	holderStarted = "started"
+	holderAgain   = "again"
 )
 
 // claimInParent marks a branch whose wake could not be started, so it runs in the group's own invocation: its holder is
@@ -126,27 +133,35 @@ func awayable(r Run, g group, i int) bool {
 }
 
 // Ended tells whether a step has a saved end, reading the store again for one this drive has not seen end, as a
-// branch in its own invocation saves it there.
-func Ended(r Run, path string) bool {
+// branch in its own invocation saves it there. An end that cannot be read is an error and never read as none, as the
+// branch may have ended.
+func Ended(r Run, path string) (bool, error) {
 	if res, ok := r.Result(path); ok && res.Status != store.StepRunning {
-		return true
+		return true, nil
 	}
 	res, err := r.Arms().Store.Step(r.Record().ID, path)
-	if err != nil || res.Status == store.StepRunning {
-		return false
+	if errors.Is(err, store.ErrNotFound) || (err == nil && res.Status == store.StepRunning) {
+		return false, nil
+	}
+	if err != nil {
+		return false, unreadEnd(path, err)
 	}
 	r.Keep(path, res)
-	return true
+	return true, nil
 }
 
-// awayEnded tells whether every branch of the group that runs in its own invocation has a saved end.
-func awayEnded(r Run, g group) bool {
+// awayEnded tells whether every branch of the group that runs in its own invocation has a saved end, with an error when
+// one cannot be read.
+func awayEnded(r Run, g group) (bool, error) {
 	for i := range g.step.Steps {
-		if awayable(r, g, i) && !Ended(r, plan.Join(g.path, g.step.Steps[i].ID)) {
-			return false
+		if !awayable(r, g, i) {
+			continue
+		}
+		if ended, err := Ended(r, plan.Join(g.path, g.step.Steps[i].ID)); !ended {
+			return false, err
 		}
 	}
-	return true
+	return true, nil
 }
 
 // awayGroup finds the entered parallel group whose path key is given and whose branches may run away.

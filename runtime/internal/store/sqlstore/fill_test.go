@@ -36,11 +36,14 @@ func TestAC22RunsStoredBeforeVersionSixAreFilledInBatchesAndThenFound(t *testing
 	}
 }
 
-func unfilled(t *testing.T, s store.Store) {
+func unfilled(t *testing.T, s *embedded.Store) {
 	t.Helper()
 	at := events.Stamp{Time: time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC)}
 	for _, id := range []string{firstOld, "old2", "old3"} {
 		if err := s.CreateRun(store.Run{ID: id, Agent: filledAgent, Status: store.RunFailed, Created: at.Time}); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.AsBeforeSix(id); err != nil {
 			t.Fatal(err)
 		}
 		for _, event := range []store.Event{

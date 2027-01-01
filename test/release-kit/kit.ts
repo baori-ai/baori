@@ -6,6 +6,8 @@ import { dirname, join } from 'node:path'
 import { after } from 'node:test'
 import { pathToFileURL } from 'node:url'
 
+import { listFor } from './lists.js'
+
 export const repoRoot = join(import.meta.dirname, '../..')
 export const load = async <T>(path: string): Promise<T> =>
   (await import(pathToFileURL(join(repoRoot, path)).href)) as T
@@ -123,8 +125,10 @@ export function packed(root: string, word = 'program'): { dir: string; packages:
   const binaries = folder('binaries')
   for (const platform of ['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64']) {
     mkdirSync(join(binaries, platform))
-    for (const program of ['guard', 'deploy'])
+    for (const program of ['guard', 'deploy']) {
       writeFileSync(join(binaries, platform, program), `${word} ${program} ${platform}\n`)
+      listFor(join(binaries, platform, program))
+    }
   }
   const dir = join(folder('out'), 'release')
   const io = { lockfileCurrent: () => true, pinProblems: () => [] }

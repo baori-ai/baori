@@ -34,6 +34,9 @@ const (
 // The rights and services an environment's role policy names that other policies of the driver name too.
 const (
 	getSecret        = "secretsmanager:GetSecretValue"
+	createSecret     = "secretsmanager:CreateSecret"
+	tagSecret        = "secretsmanager:TagResource"
+	listSecrets      = "secretsmanager:ListSecrets"
 	invokeFunction   = "lambda:InvokeFunction"
 	createSchedule   = "scheduler:CreateSchedule"
 	updateSchedule   = "scheduler:UpdateSchedule"
@@ -105,9 +108,9 @@ type PolicyDocument struct {
 // roles named baori-, the four rights that write a role's permissions only when the request names the baori-boundary
 // policy as its permissions boundary, an explicit deny on removing that boundary or editing that policy, the role pass
 // only to Lambda and the scheduler, the policy simulation only on the deployer's own role, the image and push rights
-// only on the base image's repository, and ecr:GetAuthorizationToken alone in its own statement on every resource,
-// which AWS requires. It refuses an input outside the account and a deployer role named baori-, which the role rights
-// would let rewrite its own policy.
+// only on the base image's repository, rds:ModifyDBCluster only on the clusters named baori-, and
+// ecr:GetAuthorizationToken alone in its own statement on every resource, which AWS requires. It refuses an input
+// outside the account and a deployer role named baori-, which the role rights would let rewrite its own policy.
 func ScopedPolicy(account, repositoryARN, deployerARN string) (string, error) {
 	return scopedPolicy(Needed(), account, repositoryARN, deployerARN)
 }
@@ -130,6 +133,7 @@ func scopedPolicy(actions []string, account, repositoryARN, deployerARN string) 
 		{Sid: "BaseImageRepository", Resource: repositoryARN},
 		{Sid: "Everything", Resource: everyResource},
 		{Sid: "RegistryAuthorizationToken", Resource: everyResource},
+		{Sid: "RunDatabaseSleep", Resource: "arn:aws:rds:*:" + account + ":cluster:" + rolesPrefix + "*"},
 	}
 	for _, action := range actions {
 		at, err := placed(action)
@@ -166,6 +170,8 @@ func placed(action string) (int, error) {
 		return 4, nil
 	case action == registryToken:
 		return 6, nil
+	case action == modifyCluster:
+		return 7, nil
 	case strings.HasPrefix(action, rolePrefix), strings.HasPrefix(action, imagePrefix),
 		!strings.Contains(action, ":"), strings.Contains(action, everyResource):
 		return 0, fmt.Errorf("%w: no statement places %q", ErrPolicy, action)
@@ -204,8 +210,9 @@ type scopedStatement struct {
 }
 
 // environmentPolicy is the inline policy of an environment's own execution role: every right names that environment's
-// resources alone, its table, objects, secrets path, run database and the secret RDS keeps its password in, its
-// queues, schedules, log group and its own function, so a staging role can never read production. The RDS secret is
+// resources alone, its table, objects, secrets path, key folder, run database and the secret RDS keeps its password
+// in, its queues, schedules, log group and its own function, so a staging role can never read production. Listing the
+// secrets takes no resource, so it is granted on every one; it gives names and tags, never values. The RDS secret is
 // named by RDS, so it is matched by the cluster ARN RDS tags it with.
 // https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/rds-secrets-manager.html
 func environmentPolicy(n names) (string, error) {
@@ -218,9 +225,10 @@ func environmentPolicy(n names) (string, error) {
 	return string(out), err
 }
 
-// dataStatements reach the environment's data: its front desk, objects, secrets path and run database.
+// dataStatements reach the environment's data: its front desk, objects, secrets path, key folder and run database.
 func dataStatements(n names, scope string) []scopedStatement {
 	cluster := rds.ClusterARN(n.region, n.account, n.cluster())
+	secret := "arn:aws:secretsmanager:" + scope + ":secret:"
 	return []scopedStatement{
 		{Sid: "FrontDesk", Action: []string{
 			"dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem",
@@ -228,16 +236,19 @@ func dataStatements(n names, scope string) []scopedStatement {
 		{Sid: "Objects", Action: []string{"s3:GetObject", "s3:PutObject"}, Resource: []string{
 			"arn:aws:s3:::" + n.bucket() + "/*",
 		}},
-		{Sid: "Secrets", Action: []string{getSecret}, Resource: []string{
-			"arn:aws:secretsmanager:" + scope + ":secret:" + n.secrets() + "/*",
-		}},
+		{Sid: "Secrets", Action: []string{getSecret}, Resource: []string{secret + n.secrets() + "/*"}},
+		{
+			Sid: "KeyStore", Action: []string{createSecret, tagSecret, getSecret},
+			Resource: []string{secret + n.keys() + "/*"},
+		},
+		{Sid: "KeyStoreList", Action: []string{listSecrets}, Resource: []string{everyResource}},
 		{Sid: "RunDatabase", Action: []string{
 			"rds-data:ExecuteStatement", "rds-data:BatchExecuteStatement", "rds-data:BeginTransaction",
 			"rds-data:CommitTransaction", "rds-data:RollbackTransaction",
 		}, Resource: []string{cluster}},
 		{
 			Sid: "RunDatabaseSecret", Action: []string{getSecret},
-			Resource:  []string{"arn:aws:secretsmanager:" + scope + ":secret:rds!cluster-*"},
+			Resource:  []string{secret + "rds!cluster-*"},
 			Condition: map[string]map[string][]string{stringEquals: {rdsSecretTag: {cluster}}},
 		},
 	}
@@ -266,7 +277,13 @@ func workStatements(n names, scope string) []scopedStatement {
 			Sid: "SelfInvoke", Action: []string{invokeFunction},
 			Resource: []string{n.functionARN(), n.functionARN() + ":*"},
 		},
+		{Sid: "OwnCapacity", Action: capacityRights(), Resource: []string{n.functionARN()}},
 	}
+}
+
+// capacityRights are the two rights an emergency stop moves the cap of the function's own running copies with.
+func capacityRights() []string {
+	return []string{"lambda:PutFunctionConcurrency", "lambda:DeleteFunctionConcurrency"}
 }
 
 // rdsSecretTag is the tag RDS puts on the secret it keeps a cluster's master password in, naming the cluster.

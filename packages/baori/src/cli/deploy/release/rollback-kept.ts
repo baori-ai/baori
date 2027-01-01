@@ -14,13 +14,14 @@ export interface KeptRollback {
   readonly digest?: string | undefined
   readonly account?: string | undefined
   readonly region?: string | undefined
+  readonly application?: string | undefined
   readonly credentials?: string | undefined
   readonly signKey?: string | undefined
 }
 
 /** The usage line of baori rollback for a kept agent image, said in every refusal of that road. */
 export const keptRollbackUsage =
-  'baori rollback --target aws|azure|gcp|digitalocean --sign-key <cosign private key> --region <name> [--account <id>] [--credentials env|env:<PREFIX>] [--digest sha256:<64 hex>] [--env <name>]'
+  'baori rollback --target aws|azure|gcp|digitalocean --sign-key <cosign private key> --region <name> [--account <id>] [--application <name>] [--credentials env|env:<PREFIX>] [--digest sha256:<64 hex>] [--env <name>]'
 
 const credentialsForm = /^env(:[A-Za-z_][A-Za-z0-9_]*)?$/u
 const digestForm = /^([^\s@]+@)?sha256:[0-9a-f]{64}$/u
@@ -73,6 +74,7 @@ export async function rollbackKept(
     estimate: false,
     ...(kept.account === undefined ? {} : { account: kept.account }),
     ...(kept.region === undefined ? {} : { region: kept.region }),
+    ...(kept.application === undefined ? {} : { application: kept.application }),
     ...(kept.credentials === undefined ? {} : { credentials: kept.credentials }),
     ...(kept.signKey === undefined ? {} : { signKey: kept.signKey }),
   }

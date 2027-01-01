@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -6,6 +7,7 @@ import { test } from 'node:test'
 import { parse } from 'yaml'
 
 import { root } from './aws-sandbox/harness.js'
+import { goProof } from './go-proofs/runner.js'
 
 const FILE = '.github/workflows/aws-sandbox-nightly.yml'
 
@@ -127,5 +129,82 @@ void test('AC-52: the real-AWS suites build only under the awssandbox tag, and t
   }
   for (const file of ['names_test.go', 'names_unit_test.go']) {
     assert.ok(!readFileSync(join(folder, file), 'utf8').startsWith('//go:build'), file)
+  }
+})
+
+const MEASURES = [
+  'TestSandboxDataAPILimits',
+  'TestSandboxDataAPICallsPerRun',
+  'TestSandboxColdAndWarmPercentiles',
+  'TestSandboxWarmCopiesUnderLoad',
+  'TestSandboxObjectExpiry',
+  'TestSandboxCronLateness',
+]
+const SANDBOX = 'runtime/internal/drivers/aws/sandbox'
+
+// @obligation AC-149
+void test('AC-149: with no AWS account every measurement test compiles and says by its name that it is off', () => {
+  const source = readFileSync(join(root, SANDBOX, 'measure_test.go'), 'utf8')
+  assert.ok(source.startsWith('//go:build awssandbox\n'))
+  const written = [...source.matchAll(/^func (Test\w+)\(/gmu)].map(([, name]) => name)
+  assert.deepEqual(written, MEASURES)
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !/^(BAORI_)?AWS_/u.test(key)),
+  )
+  const ran = spawnSync(
+    'go',
+    ['test', '-tags', 'awssandbox', '-count=1', '-v', '-run', `^(${MEASURES.join('|')})$`, '.'],
+    { cwd: join(root, SANDBOX), env, encoding: 'utf8' },
+  )
+  assert.equal(ran.status, 0, ran.stdout + ran.stderr)
+  for (const name of MEASURES) {
+    assert.ok(
+      ran.stdout.includes(`${name} is off and measured nothing: set BAORI_AWS_SANDBOX_ACCOUNT`),
+    )
+  }
+})
+
+const sandboxTest = (name: string): string => `internal/drivers/aws/sandbox/${name}`
+
+void test(
+  'AC-149: the p95 of fixed samples is the known one',
+  goProof(sandboxTest('TestAC149TheP95OfFixedSamplesIsTheKnownOne')),
+)
+
+void test(
+  'AC-149: the lateness of a schedule counts the first start of each due time',
+  goProof(sandboxTest('TestAC149TheLatenessOfAScheduleCountsTheFirstStartOfEachDueTime')),
+)
+
+void test(
+  'AC-149: the largest size a service takes is found to within the step',
+  goProof(sandboxTest('TestAC149TheLargestSizeAServiceTakesIsFoundToWithinTheStep')),
+)
+
+void test('AC-149: the sandbox job runs every measure, before its roles end', () => {
+  const measures = job.steps.find(
+    (step) => step.run?.includes(MEASURES[0]?.slice(11) ?? '') === true,
+  )
+  const names = /-run 'TestSandbox\(([^)]+)\)\$'/u.exec(measures?.run ?? '')?.[1]?.split('|')
+  assert.deepEqual(
+    names?.map((name) => `TestSandbox${name}`),
+    MEASURES,
+  )
+  const limits = job.steps.flatMap((step) => /-timeout (\d+)m/u.exec(step.run ?? '')?.[1] ?? [])
+  const longest = limits.map(Number).reduce((sum, one) => sum + one, 0)
+  assert.ok(job['timeout-minutes'] > longest && job['timeout-minutes'] <= 120)
+})
+
+void test('AC-149: the pages that name a measure say it was not run and give no number from it', () => {
+  const pages = ['docs/drivers/aws.md', 'docs/drivers/aws-sandbox-run-2026-11.md']
+  for (const page of pages) {
+    const lines = readFileSync(join(root, page), 'utf8')
+      .split('\n')
+      .filter((line) => MEASURES.some((name) => line.includes(name)))
+    assert.ok(lines.length >= MEASURES.length, `${page} does not name every measure`)
+    for (const line of lines) {
+      assert.match(line, /not run yet/iu, line)
+      assert.doesNotMatch(line, /\d[\d,.]*\s*(ms|s|seconds|minutes|bytes|KB|MB|calls|USD)\b/u, line)
+    }
   }
 })

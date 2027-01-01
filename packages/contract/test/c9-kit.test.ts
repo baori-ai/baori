@@ -15,12 +15,14 @@ const read = (path: string): string => readFileSync(join(root, path), 'utf8')
 const readJson = (path: string): Json => JSON.parse(read(path)) as Json
 const CASES = [
   'valid',
+  'valid-for-a-location',
   'wrong-key',
   'wrong-signature',
   'changed-bytes',
   'wrong-payload-type',
   'jws',
   'document-shape',
+  'location-shape',
   'off-list-action',
   'outside-window',
   'lifetime-too-long',
@@ -67,7 +69,7 @@ void test('AC-4: the conformance sample holds the policy digest and sequence onl
 })
 
 // @obligation AC-5
-void test('AC-5: the kit generator rewrites the same twelve cases, each carrying the policy digest and sequence', async () => {
+void test('AC-5: the kit generator rewrites the same fourteen cases, each carrying the policy digest and sequence', async () => {
   const out = join(mkdtempSync(join(tmpdir(), 'c9-kit-')), 'kit.json')
   const run = (): Kit => {
     execFileSync(process.execPath, ['--import', 'tsx', 'scripts/make-c9-kit.ts', out], {
@@ -101,7 +103,7 @@ void test('AC-6: every case of the regenerated kit gives its verdict in TypeScri
     assert.equal(got.verdict, one.verdict, one.name)
     if (got.verdict === 'refuse') assert.equal(got.code, one.code, one.name)
   }
-  assert.equal(kit.cases.filter((one) => one.verdict === 'accept').length, 1)
+  assert.equal(kit.cases.filter((one) => one.verdict === 'accept').length, 2)
 })
 
 const filesUnder = (dir: string): string[] =>

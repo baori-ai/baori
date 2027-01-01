@@ -212,7 +212,7 @@ func TestAC90TheLocationDriverAndTheOwnerMarkComeFromTheSettings(t *testing.T) {
 		!strings.Contains(err.Error(), locationDriverSetting) {
 		t.Fatalf("an unknown driver gave %v", err)
 	}
-	place := drivers.LocationRef{ID: "123456789012:eu-west-1"}
+	place := drivers.LocationRef{ID: testPlaceID}
 	environment := drivers.EnvironmentRef{Location: place, ID: "baori-acme-staging-0123456789"}
 	made, names := awsdriver.Names(place, environment), awsNames(place, environment)
 	if len(made) == 0 || len(names) != len(made) {

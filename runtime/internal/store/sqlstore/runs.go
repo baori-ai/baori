@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/sqlstore/claimtable"
@@ -24,17 +25,26 @@ func (s *Store) CreateRun(run store.Run) error {
 	if err != nil {
 		return err
 	}
-	insert, args := `INSERT INTO runs (id, status, created, doc, plan) VALUES (?, ?, ?, ?, ?)
-		ON CONFLICT (id) DO NOTHING`, []any{run.ID, run.Status, nanos(run.Created), doc, string(run.Plan)}
-	if s.Current() >= learningVersion {
-		insert = `INSERT INTO runs (id, status, created, doc, plan, tenant) VALUES (?, ?, ?, ?, ?, ?)
-		ON CONFLICT (id) DO NOTHING`
-		args = append(args, run.Tenant)
-	}
+	insert, args := s.insertRun(run, doc)
 	return s.tx(s.ctx(), false, func(tx *sql.Tx) error {
 		result, err := tx.ExecContext(s.ctx(), s.q(insert), args...)
 		return created(result, err, "run", run.ID)
 	})
+}
+
+// insertRun is the statement that stores a new run in the columns this schema version has. Its agent is set here, not
+// by its first event, so a run that appends none, as a knowledge sync, is found by a search from the start.
+func (s *Store) insertRun(run store.Run, doc string) (string, []any) {
+	columns := []string{"id", "status", "created", "doc", "plan"}
+	args := []any{run.ID, run.Status, nanos(run.Created), doc, string(run.Plan)}
+	if s.Current() >= searchVersion {
+		columns, args = append(columns, "agent", "filled"), append(args, run.Agent, 1)
+	}
+	if s.Current() >= learningVersion {
+		columns, args = append(columns, "tenant"), append(args, run.Tenant)
+	}
+	return `INSERT INTO runs (` + strings.Join(columns, ", ") + `) VALUES (?` +
+		strings.Repeat(", ?", len(columns)-1) + `) ON CONFLICT (id) DO NOTHING`, args
 }
 
 func created(result sql.Result, err error, kind, id string) error {
@@ -57,20 +67,20 @@ func changed(result sql.Result, err error, kind, id string) error {
 	return nil
 }
 
-// UpdateRun replaces a run's record. The tenant it was created under stays: an update never moves a run to another
-// tenant.
+// UpdateRun replaces a run's record. The tenant it was created under and what it started on stay. A run as it was
+// loaded carries both, so it is written with no read before it; any other takes them from its record first.
 func (s *Store) UpdateRun(run store.Run) error {
 	return s.tx(s.ctx(), false, func(tx *sql.Tx) error {
-		if err := s.keptTenant(tx, &run); err != nil {
+		if run.Tenant != "" {
+			err := s.replaceRun(tx, run, ` AND `+runsearch.Recorded(s.d.Field(releaseField))+` = ?`, run.ReleaseDigest)
+			if !errors.Is(err, store.ErrNotFound) {
+				return err
+			}
+		}
+		if err := s.keptCreation(tx, &run); err != nil {
 			return err
 		}
-		doc, err := s.encodeRun(run)
-		if err != nil {
-			return err
-		}
-		result, err := tx.ExecContext(s.ctx(), s.q(`UPDATE runs SET status = ?, doc = ?, plan = ? WHERE id = ?`),
-			run.Status, doc, string(run.Plan), run.ID)
-		return changed(result, err, "run", run.ID)
+		return s.replaceRun(tx, run, "")
 	})
 }
 
@@ -259,7 +269,7 @@ func (s *Store) runOf(doc, plan string) (store.Run, error) {
 }
 
 func (s *Store) searchDB() runsearch.DB {
-	return runsearch.DB{Query: s.db, Rewrite: s.q}
+	return runsearch.DB{Query: s.db, Rewrite: s.q, Actor: s.d.Field("actor")}
 }
 
 // SearchRuns gives one page of the matching runs from the runs columns, newest first, marked filling while runs

@@ -52,6 +52,44 @@ export function signerHelperMissing(): SignerRefusal {
   )
 }
 
+/** A helper at the fixed location that others than the system's administrator can change is never started. */
+export function signerHelperUnsafe(): SignerRefusal {
+  return new SignerRefusal(
+    'signer-helper-unsafe',
+    'The installed Baori presence helper, or a folder it is in, can be changed by someone other than the administrator of this computer, so Baori did not start it. Install it again with the Baori installer, then run the command again.',
+  )
+}
+
+/** Enrolment reads the installed helper only, so a variable cannot make another program answer for it. */
+export function signerHelperVariable(): SignerRefusal {
+  return new SignerRefusal(
+    'signer-helper-variable',
+    'BAORI_PRESENCE_HELPER is set, and a presence key is enrolled from the installed helper only. Run baori key:presence again after you unset BAORI_PRESENCE_HELPER.',
+  )
+}
+
+export function signerHelperNoKey(): SignerRefusal {
+  return new SignerRefusal(
+    'signer-helper-no-key',
+    'The presence helper does not hold this key. Run baori key:presence to see how to make and enrol the key of this device, then sign again.',
+  )
+}
+
+export function signerHelperDeviceFailed(): SignerRefusal {
+  return new SignerRefusal(
+    'signer-helper-device-failed',
+    'The device with your presence key did not answer. Check the device, unlock it or connect it again, on Linux in a desktop session where the PIN can be asked, then try again.',
+  )
+}
+
+/** A test build keeps its key in software, so its answer proves no person was there. */
+export function signerHelperTestBuild(): SignerRefusal {
+  return new SignerRefusal(
+    'signer-helper-test-build',
+    'This presence helper is a test build with a software key, and a real presence key is needed. Install the released Baori presence helper, then run the command again.',
+  )
+}
+
 export function signerHelperExit(exitCode: number): SignerRefusal {
   return new SignerRefusal(
     'signer-helper-exit',

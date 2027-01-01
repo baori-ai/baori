@@ -4,6 +4,7 @@ import type { PolicyLimits } from '@baori/signer'
 import type { SignImage } from '../cli/build/image/cosign.js'
 import type { BuildImage } from '../cli/build/image/docker.js'
 import type { RunTool, ToolResult } from '../cli/build/image/run-tool.js'
+import type { EstimateScaling } from '../cli/deploy/estimate-scaling.js'
 import type { FirstPolicySeams } from '../cli/deploy/first-policy.js'
 import type { OnInterrupt } from '../cli/deploy/image/aws-redact.js'
 
@@ -11,7 +12,7 @@ import type { OnInterrupt } from '../cli/deploy/image/aws-redact.js'
 export type GoRunner = (args: readonly string[]) => Promise<ToolResult>
 
 /** What the set-up is asked: the same answers baori deploy takes as flags, plus the seams a caller may replace. */
-export interface SetUpOptions extends FirstPolicySeams {
+export interface SetUpOptions extends FirstPolicySeams, EstimateScaling {
   /** server, aws, azure, gcp or digitalocean. */
   readonly target?: string
   /** The runtime's own address the first trust policy is sent to. */
@@ -23,6 +24,10 @@ export interface SetUpOptions extends FirstPolicySeams {
   /** production unless named. */
   readonly environment?: string
   readonly company?: string
+  /** One application of a company that has more, so two of them share no environment. */
+  readonly application?: string
+  /** Takes, once, an environment made before environments had an owner. */
+  readonly claimEnvironment?: boolean
   /** A reference, env or env:<PREFIX>, never a value. */
   readonly credentials?: string
   readonly account?: string
@@ -80,12 +85,17 @@ export const known: ReadonlySet<string> = new Set([
   'environment',
   'limits',
   'company',
+  'application',
+  'claimEnvironment',
   'credentials',
   'account',
   'region',
   'state',
   'signKey',
   'estimate',
+  'lanes',
+  'reserved',
+  'memoryMb',
   'root',
   'enrolmentCode',
   'say',

@@ -7,7 +7,9 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/engine/planpath"
 	"github.com/baori-ai/baori/runtime/internal/plan"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 // CrossesLine finds the first number at or past the line, at any depth. Exactly at the line, > does not cross and >=
@@ -134,6 +136,21 @@ func SkipCrossed(path string, judged *plan.Check, input any) error {
 	if field, value, crossed := CrossesLine(judged, input); crossed {
 		return fmt.Errorf("the approval at %s was skipped, and the fallback's %s is %s, which crosses %s%s",
 			path, FieldWords(field), ValueWords(value), LineMarker, Words(judged))
+	}
+	return nil
+}
+
+// SkipsCrossed holds an input to the line of the check of each approval, at the paths given, that a skip cleared.
+func SkipsCrossed(top *plan.Plan, paths []string, result func(string) (store.StepResult, bool), input any) error {
+	for _, path := range paths {
+		approval, _ := result(path)
+		judged := SkippedCheck(planpath.StepAt(top, path))
+		if approval.Binding == nil || !approval.Binding.Skipped || judged == nil {
+			continue
+		}
+		if err := SkipCrossed(path, judged, input); err != nil {
+			return err
+		}
 	}
 	return nil
 }

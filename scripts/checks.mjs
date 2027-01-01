@@ -4,7 +4,7 @@
 // side (BAORI_CHECKS_JOBS at once, 3 by default) and the first failure stops the others. Only the checks the change
 // needs run (scripts/checks/scope.mjs, against --base, origin/main by default); --all runs every check. On a clean
 // tree a green check leaves a stamp under .git, so the same tree is not checked twice on this laptop; CI never reads
-// one. BAORI_CHECKS_STAGES names another stages module, for the runner's own tests. Flags: --stage <name> or
+// one, and a part of a check (BAORI_SHARD, BAORI_PLATFORM) neither reads nor leaves one. BAORI_CHECKS_STAGES names another stages module, for the runner's own tests. Flags: --stage <name> or
 // --only <name> to run part, --plan to print what would run as JSON, and --github-output to give CI one
 // name=true|false line per check (dashes as underscores) for its job conditions.
 import { spawn, spawnSync } from 'node:child_process'
@@ -17,6 +17,7 @@ import { ALL_AREAS, areasOf, changedFiles } from './checks/scope.mjs'
 const root = join(import.meta.dirname, '..')
 const { STAGES } = await import(process.env.BAORI_CHECKS_STAGES ?? './checks/stages.mjs')
 const onCi = process.env.CI === 'true'
+const inPart = [process.env.BAORI_SHARD, process.env.BAORI_PLATFORM].some(Boolean)
 const flag = (name) => {
   const at = process.argv.indexOf(name)
   return at === -1 ? undefined : process.argv[at + 1]
@@ -164,7 +165,7 @@ async function main() {
     process.stdout.write(`${JSON.stringify(stages, null, 2)}\n`)
     return 0
   }
-  const tree = cleanTree()
+  const tree = inPart ? undefined : cleanTree()
   for (const stage of stages) {
     const failed = await runStage(stage, tree)
     if (failed !== undefined) {

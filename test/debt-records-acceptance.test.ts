@@ -29,11 +29,11 @@ const CLOSED_SINCE: ReadonlySet<string> = new Set([GROUPS, CALLBACKS, BRANCHES])
 
 // @obligation AC-2
 // @obligation SD-01
-void test('AC-2: the deploy-AWS entry is closed, the pin entry is narrowed to the owner step, the CI signing entry is closed by a test', () => {
+void test('AC-2: the deploy-AWS entry is closed, the pin entry was narrowed to the owner step and is closed since the pin is filled, the CI signing entry is closed by a test', () => {
   assert.equal(statusOf(td(FIXED)), 'closed')
   assert.match(td(FIXED), /6e910747/u)
   const pins = td(PINS)
-  assert.equal(statusOf(pins), 'open')
+  assert.equal(statusOf(pins), 'closed')
   assert.match(pins, /Narrowed to the owner step/u)
   assert.match(pins, /runtime-pin\.json/u)
   assert.equal(statusOf(td(CI_KEY)), 'closed')

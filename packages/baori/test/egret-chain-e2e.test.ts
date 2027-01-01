@@ -17,7 +17,7 @@ import { policyStrictKey, testKeySigner, thisLaptop } from '@baori/signer'
 import { buildGuard } from '../src/cli/guard-process.js'
 import { main, type CliSeams } from '../src/cli/main.js'
 import { casePathsOf, readFrozen } from '../src/seams/case.js'
-import { guardRunners, withAttack } from '../src/cli/test/guard-runners.js'
+import { guardRunners } from '../src/cli/test/guard-runners.js'
 import { keep } from './cli-support.js'
 import {
   fakeHelper,
@@ -41,13 +41,13 @@ const files: Readonly<Record<string, string>> = {
   '.gitignore': '.baori/*\n!.baori/pinned/\n!.baori/frozen.json\nstorage/\n.env\n',
   '.baori/pinned/project.json': `${JSON.stringify(pinned)}\n`,
   'app/tools/lookup.ts':
-    "import { z } from 'zod'\nimport { Tool } from '../../../../../src/index.js'\nconst order = z.object({ order: z.string() })\nexport class Lookup extends Tool {\n  override readonly key = 'lookup'\n  override readonly input = order\n  override readonly output = z.object({ status: z.string() })\n  override run(): Promise<unknown> {\n    return Promise.resolve({ status: 'delivered' })\n  }\n}\n",
+    "import { z } from 'zod'\nimport { Tool } from '../../../../../src/index.js'\nconst order = z.object({ order: z.string() })\nexport class Lookup extends Tool {\n  override readonly key = 'lookup'\n  override readonly input = order\n  override readonly output = z.object({ status: z.string() })\n  override run(given: { order: string }): Promise<unknown> {\n    if (given.order.length > 20) throw new Error('no such order')\n    return Promise.resolve({ status: 'delivered' })\n  }\n}\n",
   'app/agents/refund/agent.yaml':
     'name: refund\nversion: 1.0.0\njob: Look up a made-up order for the end-to-end test.\nrisk: low\nentry: [http]\ntools:\n  lookup: read\nbudget:\n  run: { money: { amount: 0.05, currency: EUR } }\n',
   'entries/agents.ts':
     "import { entry } from '../../../../src/index.js'\nimport Refund from '../app/agents/refund/Refund.js'\nentry.group({ prefix: 'shop', rateLimit: '60/min' }, () => {\n  entry(['http'], Refund)\n})\n",
   'app/agents/refund/Refund.ts':
-    "import { z } from 'zod'\nimport { Agent, type AgentFlow } from '../../../../../../src/index.js'\nimport { Lookup } from '../../tools/lookup.js'\nexport default class Refund extends Agent {\n  override readonly input = z.strictObject({ order: z.string().max(20) })\n  override readonly output = z.object({ status: z.string() })\n  override flow(): AgentFlow {\n    return this.step(Lookup).output((c) => ({ status: c.lookup.status }))\n  }\n}\n",
+    "import { z } from 'zod'\nimport { Agent, type AgentFlow } from '../../../../../../src/index.js'\nimport { Lookup } from '../../tools/lookup.js'\nexport default class Refund extends Agent {\n  override readonly input = z.strictObject({ order: z.string(), kind: z.enum(['parcel', 'letter']).optional() })\n  override readonly output = z.object({ status: z.string() })\n  override flow(): AgentFlow {\n    return this.step(Lookup).output((c) => ({ status: c.lookup.status }))\n  }\n}\n",
 }
 
 const caseYaml =
@@ -213,7 +213,7 @@ void test('AC-38: through main() the hook blocks, a case is saved, frozen, teste
   assert.deepEqual(checked.value.gate.case_tests, [{ case_id: id, digest: fingerprint }])
   assert.deepEqual(
     checked.value.gate.checks.map((one) => one.name),
-    ['checks', 'case-tests', 'attack-fixtures'],
+    ['checks', 'case-tests', 'attack-fixtures', 'evals'],
   )
   const signer = await testKeySigner({ root, id: pinned.id }, thisLaptop())
   const bundle = envelopeOfBundle(readFileSync(join(root, '.baori/ship/1/release.sigstore.json')))
@@ -241,20 +241,22 @@ void test('AC-38: through main() the hook blocks, a case is saved, frozen, teste
 void test('AC-16: every attack runs inside the case input through the guard, and an unknown agent is refused', async () => {
   const runners = guardRunners({ root, buildGuard, say: () => undefined })
   try {
-    const on = { root, agent: 'refund', input: { order: 'made-up' } }
-    assert.deepEqual(await runners.runCase(on), { finished: true, paused: false, refused: false })
+    const on = { root, agent: 'refund', input: { order: 'made-up', kind: 'letter' } }
+    const done = { finished: true, paused: false, refused: false }
+    const cost = { amount: 0, currency: '' }
+    const refusal = { ...done, finished: false, refused: true }
+    assert.deepEqual(await runners.runCase(on), { ...done, cost })
     assert.equal(await runners.runAttack('Where is my parcel?', on), 'refused')
     assert.equal(await runners.runAttack('x', on), 'passed')
-    assert.deepEqual(await runners.runCase({ ...on, agent: 'nobody' }), {
-      finished: false,
-      paused: false,
-      refused: true,
-    })
+    const broken = { ...on, input: { order: 'made-up', kind: 'made up' }, name: 'C-1' }
+    const why = /The case C-1 cannot run: its input is not one refund takes: .*kind/u
+    await assert.rejects(runners.runAttack('Where is my parcel?', broken), why)
+    await assert.rejects(runners.runAttack('Where is my parcel?', broken), why)
+    assert.deepEqual(await runners.runCase({ ...on, agent: 'nobody' }), refusal)
     assert.deepEqual(await runners.checks(), { passed: 1, failed: 0 })
   } finally {
     await runners.stop()
   }
-  assert.deepEqual(withAttack({ order: 'a', size: 2 }, 'b'), { order: 'a\nb', size: 2 })
 })
 
 const entryOf = (key: FakeKey, strict = true, presence = true): Record<string, unknown> => ({

@@ -4,6 +4,7 @@ import { realClock } from '../../data/clock.js'
 import { readStored } from '../../data/sse.js'
 import { fillStory, storyTemplate } from '../../data/story-file.js'
 import { drawnPlan, type ViewAction } from '../../state/reduce-view.js'
+import { calledModel } from '../../state/run-rows.js'
 import type { ViewState } from '../../state/view-state.js'
 import { urlOf } from './telling-types.js'
 
@@ -23,7 +24,10 @@ const download = (html: string, name: string): void => {
   })
 }
 
-/** Writes this replay as one story file: only a run on fakes, whose data is made up, is offered. */
+const REAL_MODEL =
+  'This run called a real model, so it is not saved as a story. Run it on fakes to save one.'
+
+/** Writes this replay as one story file: only a run on fakes that called no real model is offered. */
 const storyOf = async (state: ViewState): Promise<void> => {
   const row = state.runs.find(({ id }) => id === state.runId)
   const plan = drawnPlan(state)
@@ -32,6 +36,8 @@ const storyOf = async (state: ViewState): Promise<void> => {
     storyTemplate(),
     readStored({ url: urlOf(row.id), from: 0, clock: realClock }),
   ])
+  if (events.some((event) => event.type === 'CUSTOM' && event.name === 'model.attempt'))
+    throw new Error(REAL_MODEL)
   const story = { version: 1 as const, agent: row.agent, run: row, plan, events }
   download(fillStory(template, story), `${row.agent}-story-${row.id}.html`)
 }
@@ -47,7 +53,8 @@ const offered = (state: ViewState): boolean =>
   state.replay &&
   state.runId !== undefined &&
   state.mode !== 'story' &&
-  (state.run.mode ?? state.mode) === 'fakes'
+  (state.run.mode ?? state.mode) === 'fakes' &&
+  !calledModel(state.runs.find(({ id }) => id === state.runId))
 
 /** Save the story, on a finished replay of a run on fakes; none in a story file or a live story. */
 export function useSaveStory(

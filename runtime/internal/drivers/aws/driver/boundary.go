@@ -90,6 +90,10 @@ func BoundaryPolicy(account string) (string, error) {
 			Sid: "InvokeFunctions", Action: []string{"lambda:InvokeFunction"},
 			Resource: []string{"arn:aws:lambda:" + scope + ":function:baori-*"},
 		},
+		{
+			Sid: "EmergencyStopCapacity", Action: capacityRights(),
+			Resource: []string{"arn:aws:lambda:" + scope + ":function:baori-*"},
+		},
 	}...)
 	statements = append(statements, environmentUse(account, scope)...)
 	for at := range statements {
@@ -112,10 +116,10 @@ func dataUse(scope, secret string) []boundaryStatement {
 		{Sid: "Objects", Action: []string{"s3:GetObject", "s3:PutObject"}, Resource: []string{"arn:aws:s3:::baori-*/*"}},
 		{Sid: "Secrets", Action: []string{getSecret}, Resource: []string{secret + "baori/*"}},
 		{
-			Sid: "KeyStore", Action: []string{"secretsmanager:CreateSecret", "secretsmanager:TagResource"},
+			Sid: "KeyStore", Action: []string{createSecret, tagSecret},
 			Resource: []string{secret + keyStorePrefix + "*"},
 		},
-		{Sid: "KeyStoreList", Action: []string{"secretsmanager:ListSecrets"}, Resource: []string{everyResource}},
+		{Sid: "KeyStoreList", Action: []string{listSecrets}, Resource: []string{everyResource}},
 	}
 }
 

@@ -100,7 +100,7 @@ func bringUpWith(t *testing.T, environment string, first chain.Signed, before fu
 	if err := p.prepare(); err != nil {
 		t.Fatalf("preparing the compose settings: %v", err)
 	}
-	built.once.Do(func() { built.err = p.buildImages() })
+	built.once.Do(func() { built.err = p.buildImages(t) })
 	if built.err != nil {
 		t.Fatalf("building the images: %v", built.err)
 	}
@@ -130,27 +130,18 @@ func bringUpWith(t *testing.T, environment string, first chain.Signed, before fu
 	return p
 }
 
-func (p *proof) buildImages() error {
+func (p *proof) buildImages(t *testing.T) error {
+	t.Helper()
 	if os.Getenv("BAORI_TEST_SKIP_BUILD") != "" {
 		return nil
 	}
 	for name, image := range images() {
-		args := append([]string{"build", "-q"}, extraCAFlags()...)
+		args := append([]string{"build", "-q"}, extraCAFlags(t, os.Getenv("BAORI_DOCKER_EXTRA_CA"))...)
 		if err := p.run("docker", append(args, "-f", image[1], "-t", p.lookup(name), ".")...); err != nil {
 			return fmt.Errorf("building %s: %w", image[0], err)
 		}
 	}
 	return nil
-}
-
-// extraCAFlags hands a TLS-inspecting proxy's CA to the image builds when BAORI_DOCKER_EXTRA_CA names its PEM file,
-// the same flags scripts/docker-extra-ca.mjs gives; unset, there are none.
-func extraCAFlags() []string {
-	file := os.Getenv("BAORI_DOCKER_EXTRA_CA")
-	if file == "" {
-		return nil
-	}
-	return []string{"--build-context", "extra-ca=" + filepath.Dir(file), "--build-arg", "EXTRA_CA_FILE=" + filepath.Base(file)}
 }
 
 // withPolicy writes the first trust policy where the connector's install reads it, as the install command does.

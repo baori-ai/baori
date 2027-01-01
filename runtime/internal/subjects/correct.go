@@ -25,6 +25,16 @@ var ErrNoRecord = errors.New("the subject has no such memory record")
 // ErrNotText marks a correction of a memory field that holds no text, such as a count or a list.
 var ErrNotText = errors.New("only the text of a memory record can be corrected")
 
+// ErrChanged marks a correction of a record that was written again after the person read it.
+var ErrChanged = errors.New("the record changed after you opened it, so nothing was corrected")
+
+// changedError is ErrChanged with the text the record holds now.
+type changedError struct{ current string }
+
+func (e *changedError) Error() string { return ErrChanged.Error() }
+
+func (e *changedError) Unwrap() error { return ErrChanged }
+
 // recordName is how a correction names one text field of one memory record: <memory>.<field>.
 var recordName = regexp.MustCompile(`^([a-z][a-z0-9-]*)\.([A-Za-z_][A-Za-z0-9_]*)$`)
 
@@ -34,6 +44,9 @@ type Correction struct {
 	ID     string `json:"id"`
 	Record string `json:"record"`
 	Text   string `json:"text"`
+	// Expected is the text the person saw when they wrote the new one. A record that holds another text by then is
+	// refused with ErrChanged. Nil corrects whatever text is there, as the command does.
+	Expected *string `json:"expected,omitempty"`
 	// Who is the caller who asked, set by the guard; the corrected record is written by that person.
 	Who string `json:"-"`
 }
@@ -85,12 +98,16 @@ func (s *Service) replace(ctx context.Context, found wire.Record, field string, 
 	if err != nil {
 		return err
 	}
-	current, held := body.Fields[field]
-	if !held {
+	current, there := body.Fields[field]
+	if !there {
 		return noRecord(c.Record)
 	}
-	if _, text := current.(string); !text {
+	held, text := current.(string)
+	if !text {
 		return fmt.Errorf("%w; %s holds no text", ErrNotText, c.Record)
+	}
+	if c.Expected != nil && held != *c.Expected {
+		return &changedError{current: held}
 	}
 	if current == c.Text {
 		return nil
@@ -107,7 +124,7 @@ func (s *Service) replace(ctx context.Context, found wire.Record, field string, 
 		return fmt.Errorf("the memory store could not correct the record: %w", err)
 	}
 	if result.Outcome != wire.OutcomeStored {
-		return fmt.Errorf("%s changed while it was corrected; send the correction again", c.Record)
+		return fmt.Errorf("%w; %s was written at the same moment, so send the correction again", ErrChanged, c.Record)
 	}
 	return nil
 }

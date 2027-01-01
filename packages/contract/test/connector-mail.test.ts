@@ -28,3 +28,21 @@ void test('AC-4: a write declares each addressee role and one sender, and an unk
   assert.equal(checkConnector(withTool({ addresses: { 'to.': 'to' } })).ok, false)
   assert.equal(checkConnector(withTool({ sender: { field: 'from', signedIn: true } })).ok, false)
 })
+
+void test('AC-132: a message may name the switch that sends it to a person, by one field and one value', () => {
+  const tool = example.tools['send-message'] ?? {}
+  const withWhen = (when: unknown): boolean =>
+    checkConnector({
+      ...example,
+      tools: { 'send-message': { ...tool, says: { field: 'body', when } } },
+    }).ok
+  assert.equal(withWhen({ field: 'visibility', equals: 'public' }), true)
+  assert.equal(withWhen({ field: 'comment.public', equals: true }), true)
+  assert.equal(withWhen({ field: 'comment.public' }), false)
+  assert.equal(withWhen({ field: 'comment.', equals: true }), false)
+  assert.equal(withWhen({ field: 'public', equals: 1 }), false)
+  const maySay = (field: unknown): boolean =>
+    checkConnector({ ...example, tools: { 'send-message': { ...tool, maySay: field } } }).ok
+  assert.equal(maySay('message.reason'), true)
+  assert.equal(maySay('message.'), false)
+})

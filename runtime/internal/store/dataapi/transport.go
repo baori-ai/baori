@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync/atomic"
 
 	"github.com/baori-ai/baori/runtime/internal/sigv4"
 )
@@ -37,7 +38,11 @@ type reply struct {
 }
 
 // transport signs and sends one Data API request, and holds the configuration every request reads.
-type transport struct{ cfg Config }
+type transport struct {
+	cfg Config
+	// heard is when the cluster last answered a call, in Unix nanoseconds; zero before the first.
+	heard atomic.Int64
+}
 
 type executeRequest struct {
 	ResourceArn           string      `json:"resourceArn"`
@@ -149,6 +154,9 @@ func (t *transport) post(ctx context.Context, path string, body []byte) (reply, 
 	}
 	defer func() { _ = answer.Body.Close() }()
 	data, _ := io.ReadAll(io.LimitReader(answer.Body, answerLimit))
+	if answer.StatusCode == http.StatusOK {
+		t.heard.Store(t.cfg.Clock.Now().UnixNano())
+	}
 	return reply{status: answer.StatusCode, errorType: answer.Header.Get(headerErrorType), body: data}, nil
 }
 

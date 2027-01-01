@@ -112,4 +112,4 @@ A press of a Slack approval card arrives at `POST /webhooks/<connection>/answers
 
 ## Known limits
 
-Delivery ids and rate limit buckets live in the guard's memory: a restart forgets them and two guards do not share them. Both are recorded as tech debt.
+Delivery ids and rate limit counters live in the guard's store, so they survive a restart, and guards that share one Postgres store share them. Only `--store memory` keeps them in the process, where a restart forgets them. See [the store](../store/README.md).

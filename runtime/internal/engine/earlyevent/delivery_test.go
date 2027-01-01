@@ -2,6 +2,7 @@ package earlyevent_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -82,5 +83,39 @@ func TestAwaitingGivesTheStepsWaitingForTheEventInPathOrder(t *testing.T) {
 	}
 	if got := earlyevent.Awaiting(saved, paidEvent); len(got) != 2 || got[0] != "a" || got[1] != "b" {
 		t.Fatalf("awaiting %v", got)
+	}
+}
+
+// runsOf lists one run under each status, or fails.
+type runsOf struct{ err error }
+
+func (r runsOf) Runs(status string) ([]store.Run, error) { return []store.Run{{ID: status}}, r.err }
+
+func TestAnEventIsOfferedToEveryLiveRunOrOnlyToTheOneItNames(t *testing.T) {
+	refused := errors.New("the payload is refused")
+	for name, one := range map[string]struct {
+		runs    runsOf
+		runID   string
+		give    error
+		reached bool
+		want    []string
+	}{
+		"to all":          {reached: true, want: []string{store.RunRunning, store.RunWaiting}},
+		"to one":          {runID: store.RunWaiting, reached: true, want: []string{store.RunWaiting}},
+		"to nobody":       {runID: "ended"},
+		"refused":         {give: refused, reached: true, want: []string{store.RunRunning}},
+		"no list of runs": {runs: runsOf{err: refused}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var given []string
+			reached, err := earlyevent.Offer(one.runs, earlyevent.Delivery{RunID: one.runID}, func(id string) error {
+				given = append(given, id)
+				return one.give
+			})
+			failed := one.give != nil || one.runs.err != nil
+			if reached != one.reached || !slices.Equal(given, one.want) || (err != nil) != failed {
+				t.Errorf("got %v, %v, %v", reached, given, err)
+			}
+		})
 	}
 }

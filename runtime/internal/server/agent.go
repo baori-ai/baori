@@ -13,6 +13,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/entrywait"
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/mcp"
+	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
 // Reach is one connector tool a live run calls and the hosts its connection reaches, never a key.
@@ -72,14 +73,28 @@ func (s *Server) samplesOf(agent string) []json.RawMessage {
 const guardVersion = "0.1.0"
 
 func (s *Server) mcpHandler() http.HandlerFunc {
-	return mcp.Handler(mcp.Backend{List: s.mcpTools, Start: s.mcpStart, Finish: s.mcpFinish}, guardVersion)
+	return mcp.Handler(mcp.Backend{
+		List: s.mcpTools, Start: s.mcpStart, Finish: s.mcpFinish, Now: s.now,
+	}, guardVersion)
+}
+
+// answerOf is the answer of a finished run, with the sentence that this is an AI agent on the run that says it.
+func answerOf(run store.Run) map[string]any {
+	answer := entrywait.Answer(run)
+	if run.Disclosure != "" {
+		answer["disclosure"] = run.Disclosure
+	}
+	return answer
 }
 
 // mcpFinish answers a started tools/call with the run id, or, when the caller sent Prefer: wait and the run finished
-// within the cap, with how it ended and its checked output.
+// within the cap, with how it ended and its checked output. A task status read gets the run as it stands.
 func (s *Server) mcpFinish(r *http.Request, runID string) any {
+	if mcp.Probing(r.Context()) {
+		return s.taskStanding(r, runID)
+	}
 	if run, waited := s.waitFor(r, runID); waited {
-		return entrywait.Answer(run)
+		return answerOf(run)
 	}
 	return map[string]string{runIDKey: runID}
 }
@@ -146,6 +161,9 @@ func (s *Server) mcpStart(w http.ResponseWriter, r *http.Request, name string, i
 	verdict := s.options.Door.Admit(route, s.callOf(r))
 	if !verdict.Passed() {
 		s.refuse(w, r, verdict)
+		return "", false
+	}
+	if !s.awake(w, r) {
 		return "", false
 	}
 	runID, err := s.startThrough(route, verdict.Actor, runRequest{Agent: name, Input: input, waiting: s.callerWaits(r)})

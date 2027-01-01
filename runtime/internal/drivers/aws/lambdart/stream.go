@@ -24,6 +24,9 @@ const (
 	errUnknownEvent
 	errBufferedLimit
 	errWakeFailed
+	errControlRefused
+	errControlFailed
+	errGuardNotReady
 )
 
 // report is the error type and sentence of a failure, as the Runtime API is told it.
@@ -32,21 +35,24 @@ type report struct {
 	Message string `json:"errorMessage"`
 }
 
+// reports is what each failure is told as, a broken stream aside.
+func reports() map[failure]report {
+	return map[failure]report{
+		errGuardUnreachable: {"Baori.GuardUnreachable", "The runtime could not reach its guard."},
+		errTimeLimit:        {"Baori.TimeLimit", "The answer reached the invocation's time limit."},
+		errSizeLimit:        {"Baori.SizeLimit", "The answer reached the most a streamed answer may hold."},
+		errUnknownEvent:     {"Baori.UnknownEvent", "The runtime does not know this kind of invocation."},
+		errBufferedLimit:    {"Baori.SizeLimit", "The answer is larger than a buffered answer may hold."},
+		errWakeFailed:       {"Baori.WakeFailed", "The guard did not handle the wake."},
+		errControlRefused:   {"Baori.ControlRefused", "The runtime does not take this control event."},
+		errControlFailed:    {"Baori.ControlFailed", "The guard did not apply the control."},
+		errGuardNotReady:    {"Baori.GuardNotReady", "The guard does not serve, so its schedules may not be armed."},
+	}
+}
+
 func (f failure) report() report {
-	switch f {
-	case errGuardUnreachable:
-		return report{"Baori.GuardUnreachable", "The runtime could not reach its guard."}
-	case errTimeLimit:
-		return report{"Baori.TimeLimit", "The answer reached the invocation's time limit."}
-	case errSizeLimit:
-		return report{"Baori.SizeLimit", "The answer reached the most a streamed answer may hold."}
-	case errUnknownEvent:
-		return report{"Baori.UnknownEvent", "The runtime does not know this kind of invocation."}
-	case errBufferedLimit:
-		return report{"Baori.SizeLimit", "The answer is larger than a buffered answer may hold."}
-	case errWakeFailed:
-		return report{"Baori.WakeFailed", "The guard did not handle the wake."}
-	case errStreamBroken:
+	if told, ok := reports()[f]; ok {
+		return told
 	}
 	return report{"Baori.StreamBroken", "The answer stopped before it was complete."}
 }

@@ -41,11 +41,13 @@ func b28Table() []string {
 
 func neutralTypes() map[string]string {
 	return map[string]string{ //nolint:gosec // type names, not credentials
-		"Credentials":    "struct{Source string}",
-		"Access":         "struct{Missing []string; Extra []string}",
-		"Location":       "struct{Account string; Region string; Tags map[string]string}",
-		"LocationRef":    "struct{ID string}",
-		"Environment":    "struct{Name string; Company string; Tags map[string]string; Settings map[string]string}",
+		"Credentials": "struct{Source string}",
+		"Access":      "struct{Missing []string; Extra []string}",
+		"Location":    "struct{Account string; Region string; Tags map[string]string}",
+		"LocationRef": "struct{ID string}",
+		"Environment": "struct{Name string; Company string; Tags map[string]string; Settings map[string]string; " +
+			"Application string; Project string; Attached string; Claim bool}",
+		"OwnerChecker":   "interface{CheckOwner(ctx context.Context, location Location, environment Environment) error}",
 		"EnvironmentRef": "struct{Location LocationRef; ID string}",
 		"ImageRef":       "struct{Repository string; Digest string; Payload []byte; Signature []byte}",
 		"Release":        "struct{Digest string; Kept []string}",
@@ -98,6 +100,10 @@ func methodsOf(t *testing.T, set *token.FileSet, file *ast.File) []string {
 
 func structOf(t *testing.T, set *token.FileSet, expr ast.Expr) string {
 	t.Helper()
+	if seam, ok := expr.(*ast.InterfaceType); ok {
+		method := seam.Methods.List[0]
+		return "interface{" + method.Names[0].Name + strings.TrimPrefix(render(t, set, method.Type), "func") + "}"
+	}
 	shape, ok := expr.(*ast.StructType)
 	if !ok {
 		return render(t, set, expr)
@@ -131,7 +137,7 @@ func checkTypes(t *testing.T, set *token.FileSet, file *ast.File) {
 	}
 }
 
-// @obligation AC-1
+// @obligation AC-1 AC-45
 func TestDriverMatchesTheB28Table(t *testing.T) {
 	set, file := parseContract(t)
 	if got := methodsOf(t, set, file); !slices.Equal(got, b28Table()) {

@@ -13,6 +13,16 @@ const scopesOf = (scopes: readonly string[]): Key['scope'] => {
   return kept
 }
 
+/** A strict key counts as a person present, so it sits in hardware its helper named and never in software. */
+const storeOf = (store: Key['store'] | undefined, strict: boolean): Key['store'] => {
+  if (!strict) return store ?? 'software'
+  if (store === undefined || store === 'software')
+    throw new Error(
+      'A strict key needs a real presence key, and its key store as the presence helper names it. Enrol one with baori key:presence, then build again.',
+    )
+  return store
+}
+
 const personOf = (
   persons: ReadonlyMap<string, string>,
   samePersonAs: string | undefined,
@@ -34,15 +44,15 @@ export function keysOf(input: PolicyInput, randomBytes: RandomBytes, now: () => 
   return input.keys.map((given) => {
     const scope = scopesOf(given.scopes)
     const kept = before.get(given.keyId)
-    if (kept !== undefined) return { ...kept, scope }
+    const presence = scope.includes('strict')
+    if (kept !== undefined) return { ...kept, scope, store: storeOf(kept.store, presence) }
     const person = personOf(persons, given.samePersonAs, () => newPersonId(randomBytes, now))
     persons.set(given.keyId, person)
-    const presence = scope.includes('strict')
     return {
       key_id: given.keyId,
       algorithm: 'ecdsa-p256-sha256',
       public_key: given.publicKey,
-      store: presence ? 'secure-enclave' : 'software',
+      store: storeOf(given.store, presence),
       label: presence ? 'Presence key' : 'Test key',
       added_at: utc(input.issuedAt),
       scope,

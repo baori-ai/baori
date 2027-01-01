@@ -74,6 +74,14 @@ export const exampleUnknown = (name: string, shipped: readonly string[]): Create
     `The examples are: ${shipped.join(', ')}.`,
   )
 
+/** A Baori example whose files this build does not hold: a build from the repository has them only once shipped. */
+export const exampleNotShipped = (name: string): CreateRefusal =>
+  new CreateRefusal(
+    'create_example_unknown',
+    `This build of Baori does not hold the files of ${name}.`,
+    'Use a released baori, or run node packages/baori/scripts/ship-examples.mjs in your clone, then run baori create again.',
+  )
+
 export const folderNotEmpty = (folder: string): CreateRefusal =>
   new CreateRefusal(
     'create_folder_not_empty',

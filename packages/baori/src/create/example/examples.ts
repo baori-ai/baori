@@ -2,15 +2,24 @@ import { existsSync, readdirSync } from 'node:fs'
 import { cp, mkdir, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { exampleUnknown, folderNotEmpty } from '../errors.js'
+import { exampleNotShipped, exampleUnknown, folderNotEmpty } from '../errors.js'
 import { packageRoot } from './root.js'
 
 const examplesFolder = join(packageRoot, 'examples')
 
-/** The examples in the packed package, sorted: exactly the folders under <package root>/examples. */
-export function shippedExamples(): readonly string[] {
-  if (!existsSync(examplesFolder)) return []
-  return readdirSync(examplesFolder, { withFileTypes: true })
+/** Every example a release ships, as scripts/ship-examples.mjs copies them: named where a build holds no files. */
+const released = [
+  'acme-shop',
+  'ask-the-handbook',
+  'lead-follow-up',
+  'meeting-follow-up',
+  'support-triage',
+]
+
+/** The examples: the folders under <package root>/examples, sorted, or the released names where a build has none. */
+export function shippedExamples(folder: string = examplesFolder): readonly string[] {
+  if (!existsSync(folder)) return released
+  return readdirSync(folder, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort()
@@ -29,11 +38,17 @@ async function undo(target: string, existed: boolean, added: readonly string[]):
  * Copies one shipped example into an empty or new folder, with no network call. The app lands under agents/
  * (AF-D165). A folder with anything in it is refused untouched, and a failed copy leaves nothing behind.
  */
-export async function copyExample(name: string, target: string): Promise<{ app: string }> {
-  if (!shippedExamples().includes(name)) throw exampleUnknown(name, shippedExamples())
+export async function copyExample(
+  name: string,
+  target: string,
+  folder: string = examplesFolder,
+): Promise<{ app: string }> {
+  const names = shippedExamples(folder)
+  if (!names.includes(name)) throw exampleUnknown(name, names)
+  const from = join(folder, name)
+  if (!existsSync(from)) throw exampleNotShipped(name)
   const existed = existsSync(target)
   if (existed && !isEmpty(target)) throw folderNotEmpty(target)
-  const from = join(examplesFolder, name)
   await mkdir(target, { recursive: true })
   const added = readdirSync(from)
   try {

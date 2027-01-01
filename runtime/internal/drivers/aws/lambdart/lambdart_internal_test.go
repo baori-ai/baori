@@ -69,9 +69,10 @@ func TestAStreamTheRuntimeAPIStopsReadingEndsAsBroken(t *testing.T) {
 }
 
 func TestTheDefaultsAreTheSystemClockTheDefaultMarginAndTheGivenClient(t *testing.T) {
-	client := &http.Client{}
+	client := &http.Client{Timeout: time.Minute}
 	l := Loop{Client: client}
-	if l.client() != client || l.margin() != DefaultMargin || l.maxStream() != DefaultMaxStream ||
+	if l.client().Timeout != client.Timeout || client.CheckRedirect != nil ||
+		l.margin() != DefaultMargin || l.maxStream() != DefaultMaxStream ||
 		time.Since(l.now()) > time.Minute {
 		t.Fatal("the defaults are not the documented ones")
 	}

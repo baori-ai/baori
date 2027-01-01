@@ -91,18 +91,21 @@ func routeCodes(route Route) []string {
 }
 
 type openAPI struct {
-	Paths map[string]map[string]struct {
-		Parameters []struct {
-			Name string `json:"name"`
-			In   string `json:"in"`
-		} `json:"parameters"`
-		RequestBody struct {
-			MaxBody int64 `json:"x-baori-max-body-bytes"`
-		} `json:"requestBody"`
-		Responses map[string]struct {
-			Refusals []string `json:"x-baori-refusals"`
-		} `json:"responses"`
-	} `json:"paths"`
+	Paths map[string]map[string]openAPIOperation `json:"paths"`
+}
+
+// openAPIOperation is one method of a path.
+type openAPIOperation struct {
+	Parameters []struct {
+		Name string `json:"name"`
+		In   string `json:"in"`
+	} `json:"parameters"`
+	RequestBody struct {
+		MaxBody int64 `json:"x-baori-max-body-bytes"`
+	} `json:"requestBody"`
+	Responses map[string]struct {
+		Refusals []string `json:"x-baori-refusals"`
+	} `json:"responses"`
 }
 
 // schemaRoute reads a route schema into the Route it describes.

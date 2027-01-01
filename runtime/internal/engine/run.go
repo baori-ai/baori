@@ -9,12 +9,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/baori-ai/baori/runtime/internal/engine/branchrun"
 	"github.com/baori-ai/baori/runtime/internal/engine/heldctx"
 	"github.com/baori-ai/baori/runtime/internal/engine/hidden"
 	"github.com/baori-ai/baori/runtime/internal/engine/inputcheck"
 	"github.com/baori-ai/baori/runtime/internal/engine/ledger"
-	"github.com/baori-ai/baori/runtime/internal/engine/outbox"
+	"github.com/baori-ai/baori/runtime/internal/engine/replay"
 	"github.com/baori-ai/baori/runtime/internal/engine/runend"
 	"github.com/baori-ai/baori/runtime/internal/engine/runlock"
 	"github.com/baori-ai/baori/runtime/internal/engine/scope"
@@ -68,6 +67,10 @@ type runner struct {
 	// ledger holds what the run spent and the reservations of its model calls.
 	ledger  *ledger.Ledger
 	failure error
+	// stated is the budget as the plan and the raises give it, which every event shows.
+	stated *plan.Budget
+	// loops counts, by loop path, the finished items of each running loop and the items it had left.
+	loops ledger.Counts
 	// budgetStop is the stated sentence once the run reached its budget.
 	budgetStop string
 	// month is the agent's month envelope in the spend store, nil when none is enforced.
@@ -81,6 +84,8 @@ type runner struct {
 	hidden *hidden.Set
 	// holds keeps, by loop path, the done inner results each running loop writes with its next checkpoint.
 	holds map[string][]heldStep
+	// unsettled is the writes earlier drives sent with no answer, as readUnsettled read them before this drive.
+	unsettled []store.Operation
 	// contexts is what the worker holds of this drive's loop contexts (FR-18).
 	contexts heldctx.Contexts
 }
@@ -105,7 +110,10 @@ func (e *Engine) load(runID string) (*runner, error) {
 		return nil, fmt.Errorf("reading the plan of run %s: %w", runID, err)
 	}
 	top.Budget = ledger.Raised(top.Budget, run.Raised)
-	r := &runner{e: e, run: run, top: top, saved: make(map[string]store.StepResult, len(steps))}
+	r := &runner{e: e, run: run, top: top, saved: make(map[string]store.StepResult, len(steps)), stated: top.Budget}
+	if run.Finish != nil {
+		top.Budget = ledger.AtMost(top.Budget)
+	}
 	r.hidden = hidden.New(top, e.options.Memory.SubjectKey(), run.Input)
 	r.month, r.steps = r.monthOf(), run.Steps
 	r.ledger = ledger.ForRun(r.month, r.top.Budget)
@@ -126,17 +134,31 @@ func (e *Engine) drive(ctx context.Context, runID string) {
 		return
 	}
 	defer r.contexts.Drop(ctx, r.held())
-	if finalStatus(r.run.Status) {
+	if finalStatus(r.run.Status) || e.anothers(r.run) {
 		return
 	}
 	r.setStatus(store.RunRunning)
-	r.stretch = r.e.options.Clock.Now()
-	top := frame{scope: r.newScope(r.run.Input, r.top.UntrustedInput(r.run.Input)), parent: r.run.RootSpan}
-	if sentence := r.monthRefused(); sentence != "" {
-		r.finish(ctx, top.scope, flow{kind: flowFail, code: codeBudget, message: sentence})
+	if r.unsettledUnread() {
 		return
 	}
-	r.finish(ctx, top.scope, r.runSteps(ctx, top, r.top.Steps))
+	r.stretch = r.e.options.Clock.Now()
+	r.atBudget().Rerun(r.saved)
+	if sentence := r.monthRefused(); sentence != "" {
+		refused := r.unlessOpen(ctx, "", flow{kind: flowFail, code: codeBudget, message: sentence})
+		r.finish(ctx, nil, r.endFinishing(ctx, refused))
+		return
+	}
+	sc, final := r.runTop(ctx)
+	if r.heldBack(final) {
+		sc, final = r.runTop(ctx)
+	}
+	r.finish(ctx, sc, r.endFinishing(ctx, r.unlessOpen(ctx, "", final)))
+}
+
+// runTop drives the plan's steps on a fresh context, which the saved results fill again.
+func (r *runner) runTop(ctx context.Context) (*scope.Scope, flow) {
+	top := frame{scope: r.newScope(r.run.Input, r.top.UntrustedInput(r.run.Input)), parent: r.run.RootSpan}
+	return top.scope, r.runSteps(ctx, top, r.top.Steps)
 }
 
 // newScope starts a context with the input, its untrusted fields as the plan states them (ruling A), and the run's
@@ -159,8 +181,8 @@ func (r *runner) runSteps(ctx context.Context, f frame, steps []plan.Step) flow 
 		if i > 0 && f.prefix == "" && r.handsOver() {
 			return r.continueNext()
 		}
-		if branchrun.Stopped(ctx) {
-			return flow{kind: flowFail, cutOff: true, message: branchrun.StoppedBySibling}
+		if stop := r.siblingStop(ctx); stop.kind != flowNext {
+			return stop
 		}
 		s := &steps[i]
 		outcome := r.runStep(ctx, at{step: s, path: plan.Join(f.prefix, s.ID), key: s.ID, frame: f})
@@ -185,6 +207,10 @@ func (r *runner) finish(ctx context.Context, sc *scope.Scope, final flow) {
 		}
 		r.setStatus(final.status)
 		r.armWaits()
+		return
+	}
+	if r.failed() != nil && replay.Leaves(r.e.options.Store, r.top, r.run.ID, r.e.failedLater) {
+		r.continueNext()
 		return
 	}
 	var result any
@@ -251,6 +277,7 @@ func (r *runner) endWithOutcome(final flow, result any) {
 	status := store.RunCompleted
 	if final.kind == flowStop {
 		status, outcome.Outcome, outcome.StoppedBy = store.RunStopped, events.OutcomeStopped, final.stoppedBy
+		outcome.Reason = r.stopReason(final.stoppedBy)
 	}
 	if final.kind == flowFail {
 		status, outcome.Outcome = store.RunFailed, events.OutcomeFailed
@@ -258,8 +285,13 @@ func (r *runner) endWithOutcome(final flow, result any) {
 	}
 	r.run.Result = result
 	r.setStatus(status)
+	if status == store.RunCompleted {
+		r.e.teller().Answered(r.run)
+	}
 	r.append(outcome, r.rootTrace())
 }
+
+func (r *runner) indexMoved() { runend.Moved(r.e.options.RunFolders, r.e.options.Logger, r.run.ID) }
 
 func (r *runner) alert() {
 	action := r.top.OnFailed
@@ -318,39 +350,5 @@ func (r *runner) saveNow(path string, res store.StepResult) {
 	}
 	if !strings.Contains(path, "/") {
 		r.indexMoved()
-	}
-}
-
-// Keep holds a step result read again from the store, as a branch in its own invocation saved it there.
-func (a acting) Keep(path string, res store.StepResult) {
-	a.r.mu.Lock()
-	defer a.r.mu.Unlock()
-	a.r.saved[path] = res
-	a.r.count(path, res)
-}
-
-func (r *runner) count(path string, res store.StepResult) {
-	if !r.ledger.Count(path, res.Cost) {
-		r.e.options.Logger.Warn("a cost in another currency is left out of the run total",
-			slog.String("runId", r.run.ID), slog.String("stepId", path))
-	}
-}
-
-func (r *runner) saveOutbox(via map[string]any, path, text string) []string {
-	message := store.Message{RunID: r.run.ID, Path: path, Text: text}
-	return outbox.Save(r.e.options.Store.SaveOutbox, r.e.options.Clock.Now, message, via, func(err error) {
-		r.fail(fmt.Errorf("writing to the outbox: %w", err))
-	})
-}
-
-// indexMoved regenerates the run's index after its record moved on. The index is a copy of the record, so a failure is
-// logged and the run goes on.
-func (r *runner) indexMoved() {
-	if r.e.options.RunFolders == nil {
-		return
-	}
-	if err := r.e.options.RunFolders.Moved(context.Background(), r.run.ID); err != nil {
-		r.e.options.Logger.Error("the run's index could not be written", slog.String("runId", r.run.ID),
-			slog.String("error", err.Error()))
 	}
 }
