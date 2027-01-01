@@ -7,7 +7,7 @@ import { buildStory } from '../src/state/story/story.js'
 import { PACES } from '../src/state/story/timing.js'
 import { requireFreshBundle } from './bundle-support.js'
 import { recorded } from './events-support.js'
-import { heldRow, opened } from './page-support.js'
+import { clocked, heldRow } from './page-support.js'
 import { withFallback } from './story/fallback-text-support.js'
 import { onStage } from './story/step-box-support.js'
 import { captionIs, onTitle } from './story-page-support.js'
@@ -36,7 +36,12 @@ void test('AC-128: a Fallback title too long for its step box is read in full in
   const { beats } = buildStory(plan, events, { pace: PACES.normal, reduced: false })
   const takesOver = beats.findIndex(({ caption }) => caption.includes('the fallback takes over'))
   assert.ok(takesOver > 0)
-  const { page, done } = await opened(browser, { mode: 'fakes', plan, runs: [finishedRow], events })
+  const { page, done } = await clocked(browser, {
+    mode: 'fakes',
+    plan,
+    runs: [finishedRow],
+    events,
+  })
   try {
     await page.setViewportSize({ width: 1440, height: 900 })
     await onTitle(page, 'run_done', beats[0]?.caption ?? '')
@@ -51,11 +56,11 @@ void test('AC-128: a Fallback title too long for its step box is read in full in
       'the step box holds the start of it only',
     )
     await page.locator('[data-step="refund"]').click()
-    const fact = page
+    const title = page
       .getByRole('complementary', { name: 'Step detail' })
-      .locator('.fact', { hasText: VERY_LONG })
-    assert.equal(await fact.innerText(), `Fallback\n${VERY_LONG}`)
-    const { cut, hidden } = await fact.evaluate((shown) => ({
+      .getByText(VERY_LONG, { exact: true })
+    assert.equal(await title.locator('..').innerText(), `Fallback\n${VERY_LONG}`)
+    const { cut, hidden } = await title.evaluate((shown) => ({
       cut: shown.scrollHeight - shown.clientHeight,
       hidden: shown.scrollWidth - shown.clientWidth,
     }))
