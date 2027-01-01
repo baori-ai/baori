@@ -101,7 +101,8 @@ func (v Versions) give(ctx context.Context, run store.Run) error {
 		return err
 	}
 	if verdict.Outcome != seams.OutcomeAsToday {
-		return effects.Runs.Act(run.ID, verdict)
+		_, err = effects.Runs.Act(run.ID, verdict)
+		return err
 	}
 	return v.hand(ctx, run)
 }

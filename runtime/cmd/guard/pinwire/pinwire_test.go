@@ -10,6 +10,7 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/contract"
 	"github.com/baori-ai/baori/runtime/internal/controls/command"
 	"github.com/baori-ai/baori/runtime/internal/controls/gateevent"
+	"github.com/baori-ai/baori/runtime/internal/engine/control"
 	"github.com/baori-ai/baori/runtime/internal/engine/seams"
 	"github.com/baori-ai/baori/runtime/internal/store"
 	"github.com/baori-ai/baori/runtime/internal/store/embedded"
@@ -23,7 +24,7 @@ const (
 
 type nobody struct{}
 
-func (nobody) Act(string, seams.Verdict) error { return nil }
+func (nobody) Act(string, seams.Verdict) (bool, error) { return true, nil }
 
 func opened(t *testing.T) *embedded.Store {
 	t.Helper()
@@ -113,5 +114,38 @@ func TestAnyOtherControlKeepsItsAnswerAndAClosedStoreMarksNothing(t *testing.T) 
 	_ = held.Close()
 	if _, err := pinwire.Mark(t.Context(), held, pins); err == nil {
 		t.Error("a closed store marked the pins")
+	}
+}
+
+// steps records what a cancel does to each run by its status, as the engine rules it.
+type steps struct {
+	runs  store.Store
+	taken map[string]string
+}
+
+func (s steps) Act(runID string, verdict seams.Verdict) (bool, error) {
+	run, _, err := s.runs.LoadRun(runID)
+	s.taken[run.Status] = control.Step(run.Status, verdict)
+	return err == nil, err
+}
+
+// AC-8: the cancel of a release ends its queued, waiting and parked runs, though none was ever held.
+func TestAC8ACancelOfAReleaseReachesRunsThatWereNeverHeld(t *testing.T) {
+	held := opened(t)
+	for _, status := range []string{store.RunQueued, store.RunParked} {
+		run := store.Run{ID: status, Agent: "refund", Status: status, Created: time.Unix(1000, 0), ReleaseDigest: first}
+		if err := held.CreateRun(run); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ends := steps{runs: held, taken: map[string]string{}}
+	event := asks(gateevent.ChoosePins, first, gateevent.Cancel)
+	if _, err := pinwire.Event(t.Context(), held, ends, event, gateevent.Answer{}); err != nil {
+		t.Fatal(err)
+	}
+	for _, status := range []string{store.RunQueued, store.RunWaiting, store.RunParked} {
+		if ends.taken[status] != control.StepEnd {
+			t.Errorf("AC-8 a %s run took the step %q, want it ended", status, ends.taken[status])
+		}
 	}
 }

@@ -53,7 +53,7 @@ type ControlRecord struct {
 	Reason  string    `json:"reason,omitempty"`
 	// Why is the sentence a refused attempt was given.
 	Why string `json:"why,omitempty"`
-	// Runs counts the runs a release or cancel acted on.
+	// Runs counts the held runs a release or cancel moved; zero says it reached none.
 	Runs int `json:"runs,omitempty"`
 }
 

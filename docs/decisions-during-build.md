@@ -5773,3 +5773,18 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Security, us and customers:_ the job reads the code and holds no secret. The slices take only what their own run made, and nothing that is published is built from it.
 
 **Earlier suite edited once every CI job ended within eight minutes:** `egret-asks-progress.test.ts` (the item left the list of open ones, and a new test holds it ticked with its run).
+
+## 2027-01-01: the 20 open development issues of tracker 199 (change 01MB879AMNYRFANMV0HW81BQHZ)
+
+Status: being built. The owner answered eleven decisions on 1 January 2027; the packets are `.paqad/decisions/resolved/D-01MB897*.json`.
+
+### Tests seen to fail without their fix
+
+Each line names the issue, the test and the one change that turned it red on 1 January 2027, on the builder's machine. The change was put back after each try.
+
+- **183.** `held_only_test.go` AC-4, AC-6 and AC-7, `control_test.go` AC-5, AC-6 and AC-7, and `service_test.go` AC-1, AC-2 and AC-3: red with the held-only field taken out of Release and Cancel, and with every named run counted. AC-8 in `act_test.go` and `pinwire_test.go`: red with the rule keyed on the action name. AC-7 on the engine: red with a failed write of an event read as a move that was not saved.
+
+### Edits to earlier suites
+
+- `runtime/internal/engine/control/control_test.go` `TestFR36AReleaseOrCancelReachesTheNamedHeldRunsOrEveryOne`: title kept. It expected 1 run for a cancel whose save failed and now expects 0, as the record counts only runs that moved (issue 183).
+- The stand-ins for the engine in `control_test.go`, `pinning_test.go` and `pinwire_test.go` now also say whether a run moved (issue 183).

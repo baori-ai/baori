@@ -116,7 +116,7 @@ func (c Choice) end(id string, verdict seams.Verdict, answer *gateevent.Answer) 
 		answer.Stays = append(answer.Stays, id)
 		return nil
 	}
-	if err := c.Ends.Act(id, verdict); err != nil {
+	if _, err := c.Ends.Act(id, verdict); err != nil {
 		return err
 	}
 	run, _, err := c.Runs.LoadRun(id)

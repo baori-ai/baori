@@ -348,17 +348,29 @@ func (r *runner) controlled(verdict seams.Verdict) flow {
 	return flow{kind: flowStop, message: r.run.Reason}
 }
 
-// Act brings one waiting, parked, queued or held run in line with a control, under the run's lock.
-func (e *Engine) Act(runID string, verdict seams.Verdict) error {
+// Act brings one waiting, parked, queued or held run in line with a control, under the run's lock, and says whether the
+// run moved and its new status was saved.
+func (e *Engine) Act(runID string, verdict seams.Verdict) (bool, error) {
 	unlock := e.runs.Lock(runID)
 	r, err := e.load(runID)
 	if err != nil {
 		unlock()
-		return err
+		return false, err
 	}
 	moved := e.acting().Move(acting{r}, verdict)
+	saved := moved.Step != "" && r.movedTo(moved.Status)
 	unlock()
-	return errors.Join(moved.Err, r.failed(), moved.GoOn(e.resume, e.answering().Redeliver))
+	return saved, errors.Join(moved.Err, r.failed(), moved.GoOn(e.resume, e.answering().Redeliver))
+}
+
+// movedTo says whether the run's move to a status was saved. A write that failed may be another one, such as an event,
+// so the saved record then says it.
+func (r *runner) movedTo(status string) bool {
+	if r.failed() == nil {
+		return true
+	}
+	run, _, err := r.e.options.Store.LoadRun(r.run.ID)
+	return err == nil && run.Status == status
 }
 
 // ResumeLapsed resumes every running run no guard process drives, from its record, gives every waiting run its kept
