@@ -102,3 +102,17 @@ void test('AC-90: the source names the file, search and shell tools of each host
     args: ['hook:app-guard', '{host}'],
   })
 })
+
+// @obligation AC-95
+void test('AC-95: the guide says to stop after create in an existing repository and to open a new session in agents/', () => {
+  const guide = readFileSync(join(root, 'plugins/baori/skills/baori-guide/SKILL.md'), 'utf8')
+  const step = guide.split('\n').find((line) => line.startsWith('3. ')) ?? ''
+  for (const words of ['`baori create`', '`app_create`'])
+    assert.ok(step.includes(words), `step 3 does not name ${words}`)
+  assert.match(
+    step,
+    /In an existing repository[^:]*: stop, and ask the person to open a new session in `agents\/`/u,
+  )
+  assert.match(step, /Do not go on in this session/u)
+  assert.match(step, /In a new project[^.]* at the top, and the work goes on there/u)
+})
