@@ -144,7 +144,7 @@ void test('AC-30: a finished run replays with no new run, labelled, with final s
   const { page, guard, done } = await clocked(browser, { runs: [finishedRow], events: shortRun() })
   try {
     const choice = (await runOption(page, 'run_done').textContent()) ?? ''
-    assert.match(choice, /^Refund agent · Finished · 2026-11-06 00:00 · #done$/)
+    assert.match(choice, /^Refund agent · Finished · 2026-11-06 01:00 CET · #done$/)
     assert.doesNotMatch(choice, /dev key|completed/)
     await pickRun(page, 'run_done')
     await page.locator('text=Replay of a stored run').waitFor()
