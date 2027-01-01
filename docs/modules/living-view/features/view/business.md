@@ -51,7 +51,9 @@ The flow compiles to the plan, plays on fakes, pauses for an approval and contin
 - Policies shows only what the compiled plan holds: no region, month spend, typical cost, summary lines or source links. Try it appears only when the plan's approval checks are numeric and read one value.
 - Source shows the compiled plan, not the source files. A lesson switched off on What Momo learned comes back only through Go back. Run history's search box and status chips (All, then each status in plain words with its count, Queued, Held and Skipped among them, with a legend saying what each means) look within the rows already loaded. On the Living view the control banner shows only while a control is in force; with none, the sidebar footer says all agents are running. Stuck or unhandled on Controls shows only when the guard serves the Brain's board.
 - On Needs you, picking a question shows its full answer card, on fakes too, built from the approvals the console already checks. Until that question's data has loaded the card says "Loading this question."; a budget question on fakes waits for its run's events. A run whose version is gone is listed too: it says why it cannot go on and what you can do, and has nothing to answer.
-- The run picker names each choice in plain words with a short run id, like "Refund agent · Finished · 2026-11-06 00:00 · #done".
+- The run picker names each choice in plain words with a short run id, like "Refund agent · Finished · 2026-11-06 00:00 CET · #done".
+- A run's start shows with its time zone, in the zone of the person who looks, the same in Run history and the run picker. Today, Last 7 days and Last 30 days start at midnight in that zone.
+- In a story the box of a step that has a fallback is high enough to show the Fallback text and the title once the fallback took over, up to 6 lines each. The side panel shows the whole title.
 - Run history rows share one status column, as wide as the longest chip; under 40rem each row takes two lines.
 - On a phone the title bar hides the step and time counters, puts the choices on one row and Explain, Technical and Play on another.
 - The narrowest supported window is 1024px wide.
