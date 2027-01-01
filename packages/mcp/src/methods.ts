@@ -44,7 +44,10 @@ async function listed(deps: ToolDeps, params: unknown, pageSize: number): Promis
   }
 }
 
-/** The methods the server answers. */
+/**
+ * The methods the server answers. The host writes `_meta` beside the arguments of a call, and the arguments are all
+ * that the AI writes, so the session id is read from `_meta` alone.
+ */
 export function methodsOf(
   deps: ToolDeps,
   pageSize: number = toolsPageSize,
@@ -65,7 +68,6 @@ export function methodsOf(
       (params) => {
         if (!isObject(params) || typeof params.name !== 'string')
           throw invalid('tools/call needs a tool name.', 'input_invalid')
-        // The host writes _meta beside the arguments, which are all that the AI writes.
         const caller = { client, sessionId: textIn(params._meta, 'sessionId') }
         return callTool({ ...deps, caller }, params.name, params.arguments)
       },

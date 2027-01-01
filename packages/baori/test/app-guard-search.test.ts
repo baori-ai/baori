@@ -144,9 +144,9 @@ void test('AC-147: a search tool that a dated try shows to read ignored files is
     assert.equal(call('Grep', { pattern: 'a', path: 'src' }), undefined)
   }))
 
+/** The globs were tried with ripgrep 14.1.1 on 1 January 2027 on a case that .gitignore leaves out. */
 void test('AC-86: a glob is read as ripgrep reads it, and one that cannot be read counts as taking every file', () => {
   const file = `agents/.baori/cases/${savedCase}.yaml`
-  // Tried with ripgrep 14.1.1 on 1 January 2027 on a case that .gitignore leaves out.
   for (const glob of ['*', '**', '**/*', '*/**', '**/.baori/**', 'agents/**', '{src,agents}/**'])
     assert.ok(takesIn(glob, file), glob)
   for (const glob of ['', '!x', '*.yaml', '*.ts', 'src/**', 'd*', 'cases', '**/cases/**', '*/'])

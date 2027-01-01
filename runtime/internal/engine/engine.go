@@ -357,20 +357,9 @@ func (e *Engine) Act(runID string, verdict seams.Verdict) (bool, error) {
 		unlock()
 		return false, err
 	}
-	moved := e.acting().Move(acting{r}, verdict)
-	saved := moved.Step != "" && r.movedTo(moved.Status)
+	moved, saved := e.acting().Move(acting{r}, verdict).Kept(e.options.Store, r.failed)
 	unlock()
 	return saved, errors.Join(moved.Err, r.failed(), moved.GoOn(e.resume, e.answering().Redeliver))
-}
-
-// movedTo says whether the run's move to a status was saved. A write that failed may be another one, such as an event,
-// so the saved record then says it.
-func (r *runner) movedTo(status string) bool {
-	if r.failed() == nil {
-		return true
-	}
-	run, _, err := r.e.options.Store.LoadRun(r.run.ID)
-	return err == nil && run.Status == status
 }
 
 // ResumeLapsed resumes every running run no guard process drives, from its record, gives every waiting run its kept

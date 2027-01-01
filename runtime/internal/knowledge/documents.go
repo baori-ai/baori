@@ -217,29 +217,13 @@ func (d *Documents) end(at int, name string, listing Listing, after string, held
 	return loop.Item{Key: strconv.Itoa(at), Value: entry{kind: ItemEnd, at: at, source: name, whole: whole, marker: after}}
 }
 
-// versions gives the versions the store keeps of a source's documents, read once per source.
-func (d *Documents) versions(ctx context.Context, at int, name string) (map[string]string, error) {
-	if held, ok := d.held[at]; ok {
-		return held, nil
-	}
-	refs, err := d.driver.ListDocuments(ctx, wire.Scope{Tenant: Tenant, Set: d.set.Set, Source: name})
-	if err != nil {
-		return nil, fmt.Errorf("the knowledge store could not list %s: %w", name, err)
-	}
-	held := make(map[string]string, len(refs))
-	for _, ref := range refs {
-		held[ref.Document] = ref.Version
-	}
-	d.held[at], d.listed[at] = held, map[string]bool{}
-	return held, nil
-}
-
-// sort puts a listed document in the report as new, changed, waiting or unchanged, and gives its item.
+// sort puts a listed document in the report as new, changed, waiting or unchanged, and gives its item. One that was
+// taken away earlier in this sync is stored again even when its text is the same.
 func (d *Documents) sort(at int, doc wire.Document, held map[string]string) entry {
 	d.flag(doc)
 	was, kept := held[doc.Document]
 	if d.dropped[keyOf(at, doc.Document)] {
-		was = "" // Taken away earlier in this sync, so it is stored again even when its text is the same.
+		was = ""
 	}
 	item := entry{kind: ItemStored, at: at, source: doc.Source, name: doc.Document, doc: doc, embed: d.embeds}
 	switch {
@@ -260,23 +244,6 @@ func (d *Documents) sort(at int, doc wire.Document, held map[string]string) entr
 		d.tokens += WorstTokens(textsOf(doc))
 	}
 	return item
-}
-
-func (d *Documents) flag(doc wire.Document) {
-	text := strings.Builder{}
-	for _, passage := range doc.Passages {
-		text.WriteString(passage.Text + "\n")
-	}
-	if Unheaded(doc) {
-		d.report.Unstructured = append(d.report.Unstructured, doc.Document)
-	}
-	if isPersonal(d.set) && d.set.PersonalEmbedding {
-		d.report.Personal = append(d.report.Personal, Flag{Document: doc.Document, Kinds: []string{"a personal set"}})
-		return
-	}
-	if kinds := personalIn(text.String()); len(kinds) > 0 && !isPersonal(d.set) {
-		d.report.Personal = append(d.report.Personal, Flag{Document: doc.Document, Kinds: kinds})
-	}
 }
 
 // handle runs one item: a document stored, embedded first when it may be, a document deleted at its source removed,

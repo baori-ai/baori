@@ -202,7 +202,6 @@ void test('AC-88: outside agents/ of an existing repository a call the hook cann
 
 void test('AC-88: a fault inside the hook ends in a refusal in such a session, and in nothing where the guard has no work', () =>
   withRepo(existingRepo, async (repo) => {
-    // A file where the folder of saved cases belongs: listing it fails inside the hook.
     repo.write('agents/.baori/cases', '')
     assert.match(ran('grep -r needle .', repo.top) ?? 'passed', unread)
     await withRepo(newProject, (fresh) => {
