@@ -19,7 +19,7 @@ const ofGh = byOption(
   /^(?:-[lHBrS]|--(?:branch|label|add-label|remove-label|head|base|ref|search|name))$/u,
 )
 const ofCluster = byOption(/^(?:-[nl]|--(?:namespace|selector))$/u)
-const folderOrFile = /^(?:-[CdfIoW]|--(?:directory|file|makefile|include-dir|justfile|old-file))$/u
+const folderOrFile = /^(?:-[CfIoW]|--(?:directory|file|makefile|include-dir|old-file))$/u
 
 type IsName = (args: readonly string[], at: number) => boolean
 
@@ -31,7 +31,7 @@ const target: IsName = (args, at) =>
 /** The programs that take names, such as a message, a branch, a label, a namespace or a script, and how to tell them. */
 const namesOf = new Map<string, IsName>([
   ...['npm', 'pnpm', 'yarn', 'bun'].map((name) => [name, script] as const),
-  ...['make', 'gmake', 'just'].map((name) => [name, target] as const),
+  ...['make', 'gmake'].map((name) => [name, target] as const),
   ...['kubectl', 'helm'].map((name) => [name, ofCluster] as const),
   ['pytest', byOption(/^-[km]$/u)],
   ['git', (args, at) => messages.has(args[verbAt(args)] ?? '') && message.test(args[at - 1] ?? '')],

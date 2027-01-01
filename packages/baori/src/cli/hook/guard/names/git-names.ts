@@ -19,7 +19,7 @@ const namesOnly = set(
 const namesThenFiles = set(
   'log diff show rev-list shortlog whatchanged reflog range-diff diff-tree diff-index difftool format-patch bisect blame annotate grep',
 )
-/** Commands that take one name at most, and then files. */
+/** Commands that take one name at most, and then files. Of these, checkout also takes back a file gone from the disk. */
 const oneName = set('checkout reset archive ls-tree')
 
 /** The options of every command whose value is a file. */
@@ -81,7 +81,6 @@ function readingOf(verb: string, rest: readonly string[], files: Files): Reading
   if (!namesThenFiles.has(verb) && !oneName.has(verb)) return every
   if (rest.includes('--')) return { ...text, files: pathIn }
   if (namesThenFiles.has(verb)) return { ...text, files: (word) => maybeFile(word, files.onDisk) }
-  // git checkout also takes back a file that is gone from the disk, when no branch has that name.
   const isFile = (word: string): boolean =>
     files.onDisk(word) || (verb === 'checkout' && files.inIndex(word))
   return { ...text, files: (word, place) => (place === 0 ? maybeFile(word, isFile) : [word]) }
