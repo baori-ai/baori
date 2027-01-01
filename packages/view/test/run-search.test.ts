@@ -21,11 +21,11 @@ import {
 } from '../src/state/search/run-search.js'
 import { render } from './draw-support.js'
 
-void test('AC-26: a start time says UTC, also on a phone, where the head that says it is hidden', () => {
+void test('AC-24: no rule adds a zone to a start time, which carries its own, also on a phone where the heads are hidden', () => {
   const css = readFileSync(join(import.meta.dirname, '../src/styles/runs.css'), 'utf8')
   const phone = css.slice(css.indexOf('@media (max-width: 40rem)'))
   assert.match(phone, /\.run-table \.run-heads \{\s*display: none;/u)
-  assert.match(phone, /\.run-table \.run-when::after \{\s*content: ' UTC';/u)
+  assert.doesNotMatch(css, /run-when::|UTC/u)
 })
 
 void test('AC-32: the filters live in the page address, and the next page keeps them', () => {

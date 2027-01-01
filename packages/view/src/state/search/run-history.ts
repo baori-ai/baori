@@ -76,35 +76,6 @@ export const tookWords = (ms: number | undefined): string => {
   return `${String(Math.round(ms / 60_000))} min`
 }
 
-/** When a run started, in UTC to the minute, the one form the table and the drawer show. */
-export const startedAt = (created: string): string => {
-  const at = Date.parse(created)
-  return Number.isNaN(at)
-    ? 'not recorded'
-    : new Date(at).toISOString().replace('T', ' ').slice(0, 16)
-}
-
-/** The time choices, each mapped onto the guard search's from filter. */
-export const TIME_CHOICES = [
-  { id: '', label: 'Any time', days: 0 },
-  { id: 'today', label: 'Today', days: 1 },
-  { id: 'week', label: 'Last 7 days', days: 7 },
-  { id: 'month', label: 'Last 30 days', days: 30 },
-] as const
-
-export type TimeChoice = (typeof TIME_CHOICES)[number]['id']
-
-const DAY_MS = 86_400_000
-
-/** The from filter of a time choice: midnight today, or that many days back; empty for any time. */
-export const fromOf = (choice: TimeChoice, now: Date): string => {
-  const found = TIME_CHOICES.find(({ id }) => id === choice)
-  if (found === undefined || found.days === 0) return ''
-  const midnight = new Date(now)
-  midnight.setUTCHours(0, 0, 0, 0)
-  return new Date(midnight.getTime() - (found.days - 1) * DAY_MS).toISOString()
-}
-
 /** A row from the polled run list. */
 export const rowOfRun = (run: RunRow): HistoryRow => ({
   id: run.id,

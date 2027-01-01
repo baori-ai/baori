@@ -189,6 +189,11 @@
   font-size: var(--text-sm);
 }
 
+/* A start time may wrap between its minute and its zone, and nowhere else. */
+.start-part {
+  white-space: nowrap;
+}
+
 .step-squares {
   display: flex;
   flex-wrap: wrap;
@@ -257,10 +262,6 @@
 
   .run-table .run-heads {
     display: none;
-  }
-
-  .run-table .run-when::after {
-    content: ' UTC';
   }
 
   .run-table .run-what {
