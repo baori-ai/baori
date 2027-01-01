@@ -29,12 +29,12 @@ func (l lasting) Declare() knowledgewire.Declaration {
 	return declared
 }
 
-// leftGuard is a guard whose folder holds the large set.
+// leftGuard is a guard whose folder holds the set.
 func leftGuard(t *testing.T, mode string) *wakeGuard {
 	t.Helper()
 	g := newWakeGuard(t, map[string]string{"helpdesk": syncPlan}, `[]`)
 	g.options.Mode = mode
-	for i := range syncDocs {
+	for i := range leftDocs {
 		writeFile(t, fmt.Sprintf("knowledge/policies/part%d/doc%04d.md", i%4, i),
 			fmt.Sprintf("# Policy %d\n\n## Rule\n\nRule %d holds.\n", i, i))
 	}
@@ -98,9 +98,9 @@ func holdsEvery(t *testing.T, api http.Handler) {
 		t.Fatalf("the plan gave %d %s", answer.Code, answer.Body.String())
 	}
 	report := planned.Report
-	if report.Unchanged != syncDocs || len(report.New)+len(report.Changed)+len(report.Deleted) != 0 {
+	if report.Unchanged != leftDocs || len(report.New)+len(report.Changed)+len(report.Deleted) != 0 {
 		t.Errorf("the guard holds %d of %d documents as they are, lacks %d and has %d older ones",
-			report.Unchanged, syncDocs, len(report.New), len(report.Changed))
+			report.Unchanged, leftDocs, len(report.New), len(report.Changed))
 	}
 }
 
@@ -133,7 +133,7 @@ func liveHoldsEvery(t *testing.T, held kept) {
 	for _, doc := range listing.Docs {
 		want[doc.Document] = doc.Version
 	}
-	if len(refs) != syncDocs || len(want) != syncDocs {
+	if len(refs) != leftDocs || len(want) != leftDocs {
 		t.Errorf("the live store holds %d of %d documents", len(refs), len(want))
 	}
 	for _, ref := range refs {
@@ -147,7 +147,7 @@ func liveHoldsEvery(t *testing.T, held kept) {
 // document in and completes the sync.
 func TestAC14AKilledSyncOnFakesEndsWithEveryDocumentAfterTheRestart(t *testing.T) {
 	g := leftGuard(t, engine.ModeFakes)
-	runID := syncDyingOn(t, g, knowledgefake.New())
+	runID := syncDyingOn(t, g, leftDieAt, knowledgefake.New())
 	again, api := inMode(t, g, engine.ModeFakes)
 	run := syncRun(t, again, runID)
 	if _, found, _ := again.loops.Checkpoint(t.Context(), runID, syncs.DocumentsStep); found ||
@@ -166,10 +166,10 @@ func TestAC16AC17ALiveGuardReadsASyncOfAnotherStoreFromTheBeginning(t *testing.T
 			g := leftGuard(t, engine.ModeFakes)
 			var runID string
 			if older {
-				runID = syncDyingOn(t, g, lasting{knowledgefake.New()})
+				runID = syncDyingOn(t, g, leftDieAt, lasting{knowledgefake.New()})
 				unnamed(t, g, runID)
 			} else {
-				runID = syncDyingOn(t, g, knowledgefake.New())
+				runID = syncDyingOn(t, g, leftDieAt, knowledgefake.New())
 			}
 			again, _ := inMode(t, g, engine.ModeLive)
 			if run := syncRun(t, again, runID); run.Status != store.RunCompleted || run.KnowledgeStore != again.kind {
@@ -185,11 +185,11 @@ func TestAC16AC17ALiveGuardReadsASyncOfAnotherStoreFromTheBeginning(t *testing.T
 // that changed meanwhile keeps its older text, as that page is not read again.
 func TestAC19ALiveGuardGoesOnFromTheCheckpointOfItsOwnStore(t *testing.T) {
 	g := leftGuard(t, engine.ModeLive)
-	runID := syncDyingGuard(t, g)
+	runID := syncDyingGuard(t, g, leftDieAt)
 	first := "knowledge/policies/part0/doc0000.md"
 	writeFile(t, first, "# Policy 0\n\n## Rule\n\nChanged while the guard was down.\n")
 	again, _ := inMode(t, g, engine.ModeLive)
-	keptEveryDocument(t, again, syncRun(t, again, runID))
+	keptEveryDocument(t, again, syncRun(t, again, runID), leftDocs)
 	writeFile(t, first, "# Policy 0\n\n## Rule\n\nRule 0 holds.\n")
 	liveHoldsEvery(t, again)
 	noneRunning(t, again)
@@ -201,16 +201,16 @@ func TestAC139AC142AnOlderSyncOnFakesEndsFailedAndNamesTheSyncThatReadEveryDocum
 	for name, killed := range map[string]bool{"at the first start": false, "after a guard died between the two": true} {
 		t.Run(name, func(t *testing.T) {
 			g := leftGuard(t, engine.ModeLive)
-			runID := syncDyingGuard(t, g)
+			runID := syncDyingGuard(t, g, leftDieAt)
 			unnamed(t, g, runID)
 			if killed {
-				syncDyingOn(t, g, knowledgefake.New())
+				syncDyingOn(t, g, leftDieAt, knowledgefake.New())
 			}
 			again, api := inMode(t, g, engine.ModeFakes)
 			old := syncRun(t, again, runID)
 			madeGood(t, again, old)
-			if got := len(liveDocuments(t, again)); got != syncDieAt-1 {
-				t.Errorf("the live store holds %d documents, want the %d it held", got, syncDieAt-1)
+			if got := len(liveDocuments(t, again)); got != leftDieAt-1 {
+				t.Errorf("the live store holds %d documents, want the %d it held", got, leftDieAt-1)
 			}
 			holdsEvery(t, api)
 			noneRunning(t, again)
@@ -245,7 +245,7 @@ func madeGood(t *testing.T, held kept, old store.Run) {
 // from the checkpoint and completes it.
 func TestAC140AC141AGuardOnFakesLeavesALiveSyncForALiveGuard(t *testing.T) {
 	g := leftGuard(t, engine.ModeLive)
-	runID := syncDyingGuard(t, g)
+	runID := syncDyingGuard(t, g, leftDieAt)
 	var before checkpoints.Checkpoint
 	for at := range 2 {
 		again, api := inMode(t, g, engine.ModeFakes)
@@ -264,7 +264,7 @@ func TestAC140AC141AGuardOnFakesLeavesALiveSyncForALiveGuard(t *testing.T) {
 		syncsAgain(t, api)
 	}
 	again, _ := inMode(t, g, engine.ModeLive)
-	keptEveryDocument(t, again, syncRun(t, again, runID))
+	keptEveryDocument(t, again, syncRun(t, again, runID), leftDocs)
 	liveHoldsEvery(t, again)
 	noneRunning(t, again)
 }
