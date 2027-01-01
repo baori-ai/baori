@@ -5869,6 +5869,12 @@ This replaces two earlier rulings: "no loop agent in the examples" (P3-14 of 4 D
 - No dated record says "not shown" for a tool that can use settings in `agents/`, so the rule that puts the settings of such a tool back at the top (AC-97) has nothing to do today. Codex with a project that is not trusted reads no project settings at the top either, so moving the file would not help there.
 - The matcher of the guard names, next to the tools of AC-85, the other tools of Claude Code that change files or run commands: NotebookEdit, Monitor and PowerShell.
 - `Glob` lists names and reads nothing, so a broad one passes until a dated try says that it shows ignored files.
+- **Names that are spelled like the folder (review of 1 January 2027).** The team's ordinary work is never refused, so the guard tells branches from files as git does:
+  - The words of `push`, `fetch`, `pull`, `branch`, `tag`, `merge`, `rebase`, `switch`, `cherry-pick`, `revert`, `rev-parse` and their like are names. So are the new branch of `checkout -b` and `worktree add -b` and the `--source` of `restore`.
+  - `log`, `diff`, `show`, `reset`, `blame` and `checkout` take both. Before `--` a word is a name. Without `--` it is the file while there is one: git then stops with "ambiguous argument" or takes the file, so `git checkout agents` and `git log agents` stay refused, and `git switch agents` or `git log agents --` is the way. `git log agents/new` passes until a file `agents/new` exists.
+  - `git checkout agents/<file>` also brings back a committed file that is gone from the disk, so for this command the index of git is asked too.
+  - After `--`, after `<commit>:` and after options such as `-F` and `--output` a word is always a file.
+  - The names of `gh` (`--branch`, `--label` and their like, and the branch after `gh pr checkout`), `-n` of `kubectl` and `helm`, a target of `make` with no slash, and `-k` and `-m` of `pytest` pass. In any other program, and in a git alias, a bare `agents` is still the folder and is refused; the page for users says so.
 - Known ways past the guard: a copy of the whole repository (`cp -R`, `tar`, `rsync`), a script that opens files by itself, a name built from variables or odd quoting, and a search program that is not in the list. None of them leaves a record.
 - Codex counts as not protected at the top, and the lines of issue 195 on such a session are not met for Codex, until a dated try shows that the hook runs there.
 

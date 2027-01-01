@@ -3,11 +3,12 @@ import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, relative, sep } from 'node:path'
 
-import { topOf } from '../../../sandbox/app-home.js'
+import { inIndex, topOf } from '../../../sandbox/app-home.js'
 import { ignoreGlob } from './ignore-glob.js'
+import type { Files } from './names/git-names.js'
+import { pathWords } from './names/path-words.js'
 import { everyCommand, programOf } from './programs.js'
 import { placeOf, type Reach, type Reached } from './reach.js'
-import { searchOf } from './search/searches.js'
 import { UNKNOWN } from './shell-words.js'
 import type { SimpleCommand } from './simple-command.js'
 
@@ -72,37 +73,6 @@ export function foldersOf(line: readonly SimpleCommand[], start: string): string
 const resolved = (path: string, folder: string): string =>
   isAbsolute(path) ? path : `${folder}${sep}${path}`
 
-/** Commands of git that take names of branches, and those that take a message. */
-const branches = new Set(['push', 'fetch', 'pull', 'branch', 'tag', 'merge', 'rebase'])
-const messages = new Set(['commit', 'notes', 'stash'])
-const message = /^(?:-[a-z]*m|--message|--body|--title|-b|-t)(?:=|$)/u
-const leftOut = /^--(?:exclude|ignore)[\w-]*$/u
-const runners = new Set(['npm', 'pnpm', 'yarn', 'bun'])
-
-/** Whether a word is a text or a name by what stands before it, such as a commit message or the name of a script. */
-function isNoPath(name: string, command: string, before: string): boolean {
-  if (runners.has(name)) return /^(?:run|run-script)$/u.test(before)
-  return (name === 'gh' || (name === 'git' && messages.has(command))) && message.test(before)
-}
-
-/** The words of a command that may be paths: not what a search looks for or leaves out, a message, or a branch. */
-function pathWords(command: SimpleCommand, line: readonly SimpleCommand[]): readonly string[] {
-  const search = searchOf(command, line)
-  if (search !== undefined) return search.paths.filter((word) => !word.startsWith('!'))
-  const { name, args } = programOf(command.words)
-  if (moving.has(name)) return args
-  const verb = args.findIndex(
-    (word, index) => !word.startsWith('-') && !/^-[Cc]$/u.test(args[index - 1] ?? ''),
-  )
-  const told = args[verb] ?? ''
-  if (name === 'git' && branches.has(told)) return args.slice(0, verb)
-  return command.words.filter((word, index) => {
-    const before = command.words[index - 1] ?? ''
-    if (word.startsWith('!') || leftOut.test(before)) return false
-    return !leftOut.test(word.split('=')[0] ?? '') && !isNoPath(name, told, before)
-  })
-}
-
 /** A piece of text that may name a path; `anywhere` when what it is taken from is not known, or is the top for git. */
 interface Piece {
   readonly text: string
@@ -127,13 +97,13 @@ function piecesOf(word: string, ofGit: boolean): Piece[] {
 const dataFor = new Set(['cat', 'git', 'gh'])
 
 /** Every piece of text in a line that may name a path. */
-function textsOf(line: readonly SimpleCommand[]): Piece[] {
+function textsOf(line: readonly SimpleCommand[], files: Files): Piece[] {
   const isData = ({ pipeline }: SimpleCommand): boolean =>
     line.every((one) => one.pipeline !== pipeline || dataFor.has(programOf(one.words).name))
   return line.flatMap((command) => {
     const ofGit = programOf(command.words).name === 'git'
     const documents = isData(command) ? [] : command.documents
-    return [...pathWords(command, line), ...command.targets, ...documents].flatMap((word) =>
+    return [...pathWords(command, line, files), ...command.targets, ...documents].flatMap((word) =>
       piecesOf(word, ofGit),
     )
   })
@@ -168,7 +138,12 @@ export function namedIn(
 ): Reached | undefined {
   const near = reach.near()
   const everywhere = near === undefined ? folders : [...folders, topOf(near)]
-  for (const piece of textsOf(line))
+  const files: Files = {
+    onDisk: (word) => folders.some((folder) => existsSync(resolved(word, folder))),
+    inIndex: (word) =>
+      folders.some((folder) => reach.at(word, folder) !== undefined && inIndex(folder, word)),
+  }
+  for (const piece of textsOf(line, files))
     for (const folder of piece.anywhere ? everywhere : folders) {
       const found = reachedBy(piece, folder, reach)
       if (found !== undefined) return found

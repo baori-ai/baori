@@ -59,6 +59,10 @@ const git = (folder: string, args: readonly string[]): string | undefined => {
   return ran.status === 0 ? ran.stdout : undefined
 }
 
+/** True when git knows a file at a path, also one that is gone from the disk, or cannot say. */
+export const inIndex = (folder: string, path: string): boolean =>
+  git(folder, ['--literal-pathspecs', 'ls-files', '--', path]) !== ''
+
 /** The last committed text of a settings file, for one that is gone or changed in the folder. */
 const committed = (top: string, folder: string, file: string): string | undefined =>
   git(top, ['show', `HEAD:${relative(top, join(folder, file)).replaceAll('\\', '/')}`])
