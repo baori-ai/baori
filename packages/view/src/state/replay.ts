@@ -1,5 +1,15 @@
+import type { RunStatus } from './run-state.js'
+import type { ViewState } from './view-state.js'
+
 export const liveCardRun = (state: string, pendingApprovals: number): boolean =>
   pendingApprovals > 0 || state === 'waiting' || state === 'parked' || state === 'running'
+
+/** How a run ends, as opposed to one that goes on, waits its turn or never began. */
+const ENDED: ReadonlySet<RunStatus> = new Set<RunStatus>(['completed', 'failed', 'stopped'])
+
+/** Whether the run on screen has ended and can be replayed: never a replay, and never the run of a story file. */
+export const replayOffered = ({ runId, replay, mode, run }: ViewState): boolean =>
+  runId !== undefined && !replay && mode !== 'story' && ENDED.has(run.status)
 
 /** The run a page address names with ?run=, as an approval card's link gives it. */
 export const runAsked = (search: string): string | undefined => {
