@@ -40,7 +40,7 @@ A flow line `this.waitFor(Event, { within, otherwise })` parks a run until a nam
 
 ## Doctor
 
-`baori doctor [--json] [--fakes]`. `src/cli/doctor/doctor-report.ts` reads `.baori/connections.json` and the grants in `.baori/plans/*.json`, both checked against the contract, and the env key names from `environmentKeys` in `src/config.ts`, the one place a value is read: the process environment over `.env`, an empty value counting as none. `connectionHealth` gives each connection green or grey with what is missing and one fix line. The table, `--json` (`{ doctor: 1, mode, ready, connections }`) and the exit code come from that one report: 1 when a granted connection is grey in live mode, else 0, and always 0 with `--fakes`. `baori dev` prints the same table after its build through `printDoctor`, on fakes.
+`baori doctor [--json] [--fakes] [--console] [--url] [--key]`. `src/cli/doctor/doctor-report.ts` reads `.baori/connections.json` and the grants in `.baori/plans/*.json`, both checked against the contract, and the env key names from `environmentKeys` in `src/config.ts`, the one place a value is read: the process environment over `.env`, an empty value counting as none. `connectionHealth` gives each connection green or grey with what is missing and one fix line. The table, `--json` (`{ doctor: 1, mode, ready, connections }`) and the exit code come from that one report: 1 when a granted connection is grey in live mode, else 0, and always 0 with `--fakes`. `baori dev` prints the same table after its build through `printDoctor`, on fakes.
 
 ## Live connector tools
 

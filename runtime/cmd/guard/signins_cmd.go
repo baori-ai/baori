@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -24,7 +23,6 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/callers/stepup"
 	"github.com/baori-ai/baori/runtime/internal/connections"
 	"github.com/baori-ai/baori/runtime/internal/door"
-	"github.com/baori-ai/baori/runtime/internal/keys"
 	memoryrules "github.com/baori-ai/baori/runtime/internal/memory"
 	"github.com/baori-ai/baori/runtime/internal/signin"
 	"github.com/baori-ai/baori/runtime/internal/signing"
@@ -164,48 +162,6 @@ func signInVerb(
 
 func (o signInOptions) asked() signin.Asked {
 	return signin.Asked{Connection: o.connection, Actor: o.actor, After: o.after, Limit: o.limit}
-}
-
-// remoteSignIns runs a verb on the running guard that holds the store, through its owner's sign-in routes, with the
-// key the --key-env variable holds, or the dev key a guard on fakes takes.
-func remoteSignIns(
-	ctx context.Context, verb string, options signInOptions, out io.Writer, env func(string) string,
-) error {
-	if verb == verbKeep {
-		return errors.New("guard store sign-in keep: a running guard holds the store; stop it, then keep the token")
-	}
-	address := strings.TrimSuffix(options.url, "/") + signin.OwnerPrefix + verb
-	if options.url == "" {
-		address = "http://" + options.Addr + signin.OwnerPrefix + verb
-	}
-	body, _ := json.Marshal(options.asked())
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, address, //nolint:gosec // the owner's own guard
-		bytes.NewReader(body))
-	if err != nil {
-		return fmt.Errorf("guard store sign-in %s: %w", verb, err)
-	}
-	key := keys.DevKey
-	if options.keyEnv != "" {
-		key = env(options.keyEnv)
-	}
-	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", "Bearer "+key)
-	answer, err := (&http.Client{Timeout: 30 * time.Second}).Do(request) //nolint:gosec // the owner's own guard
-	if err != nil {
-		return fmt.Errorf("guard store sign-in %s: a running guard holds the store and does not answer at %s; "+
-			"give its address with --url", verb, address)
-	}
-	defer func() { _ = answer.Body.Close() }()
-	data, _ := io.ReadAll(io.LimitReader(answer.Body, 1<<20))
-	if answer.StatusCode != http.StatusOK {
-		said := struct {
-			Error string `json:"error"`
-		}{Error: "the guard answered " + answer.Status}
-		_ = json.Unmarshal(data, &said)
-		return fmt.Errorf("guard store sign-in %s: %s", verb, said.Error)
-	}
-	_, err = fmt.Fprintln(out, strings.TrimSpace(string(data)))
-	return err
 }
 
 // signInFile is the compiled sign-in config, beside the entries file.

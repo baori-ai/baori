@@ -179,6 +179,21 @@ Shows what protects this server, in plain words: the suite version, the floor an
 
 Exports this server's keys to a new file, for a move to another server. You give only a file name, such as `keys-2026-12-08.json`: a letter or digit, then up to 127 letters, digits, dots, underscores or hyphens, not ending in a dot. A name with a folder in it, `..` or an absolute path is refused before anything is sent. The guard writes the file only into its own exports folder, `crypto/exports/` beside its store file (made owner-only when missing), never anywhere else, and the command prints the full path it wrote. It asks for your presence on a strict key every run, and the signed statement names the file name, so it cannot be used for another name. The guard refuses a name that already exists in the folder, writes an owner-only (0600) file, and the command logs who exported, when, and the key ids only (to `.baori/crypto-export.log`). A declined or timed-out presence check sends nothing. A guard on `--store memory` has no store file, so no exports folder, and refuses the export.
 
+## `baori doctor [--json] [--fakes] [--console <address>] [--url <a running guard>] [--key <an operator key>]`
+
+Shows each connection green or grey with its fix, then the store, the tools a live run calls, the sign-ins and the webhooks. While a guard runs it holds the store, so doctor asks that guard for the sign-ins.
+
+| Flag                  | Does                                                                                                                                                           |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--json`              | Prints the report as one JSON object.                                                                                                                          |
+| `--fakes`             | Reports for fakes only, and exits 0.                                                                                                                           |
+| `--console <address>` | The guard's public address, for the webhooks and the crypto warnings.                                                                                          |
+| `--url <address>`     | Where the running guard answers, as `baori dev` printed it. With no `--url`, doctor reads `BAORI_GUARD_URL`, and with neither it asks `http://127.0.0.1:4317`. |
+| `--key <key>`         | An operator key of that guard. A guard on fakes needs none.                                                                                                    |
+| `--help`              | Prints the flags.                                                                                                                                              |
+
+When the guard does not answer, or refuses the key, one grey row under `Sign-ins:` says why and what to do, and the rest of the report still prints. No output holds the key, or a user or password written in an address.
+
 ## Crypto warnings in `baori doctor`
 
 After its usual checks `baori doctor` prints crypto warnings, each one sentence naming the fix: this Node cannot make ML-DSA-65 signatures; an older algorithm reaches its end date within 30 days; a key change is overdue; and the key folder sits on the container's own writable layer, so the keys would be lost when the container is replaced. Read from a running guard with `--console <address>`. With `--json` the warnings go to stderr. The exit code does not change.

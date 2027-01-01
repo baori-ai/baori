@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { connectionsFile } from '../build/config-files.js'
-import { signInGuard } from '../connections/signin-guard.js'
+import { type RunningGuard, signInGuard } from '../connections/signin-guard.js'
 import { buildGuard } from '../guard-process.js'
 
 /** One person-sign-in connection as the guard reports it: never a token, and never a person for an end-user one. */
@@ -72,11 +72,13 @@ function signsInByPerson(root: string): boolean {
 export async function guardSignIns(
   root: string,
   build: typeof buildGuard = buildGuard,
+  { url, key }: RunningGuard = {},
 ): Promise<SignInsLine | undefined> {
   if (!signsInByPerson(root)) return undefined
   const scratch = mkdtempSync(join(tmpdir(), 'baori-doctor-'))
   try {
-    return signInGuard(await build({ scratch }), root)('states', []) as SignInsLine
+    const running = { ...(url !== undefined && { url }), ...(key !== undefined && { key }) }
+    return signInGuard(await build({ scratch }), root, running)('states', []) as SignInsLine
   } catch (error) {
     const said =
       (error instanceof Error ? error.message : String(error)).trim().split('\n')[0] ?? ''

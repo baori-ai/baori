@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -127,4 +127,23 @@ void test('AC-26: Acme Shop builds with no compile warning, only its deliberate 
     built.entryWarnings.map(({ file }) => file),
     ['entries/agents.ts'],
   )
+})
+
+void test('AC-62: baori doctor --help, the command page and the sign-in guide each name --url, --key and BAORI_GUARD_URL', () => {
+  const help = spawnSync(process.execPath, [bin, 'doctor', '--help'], {
+    cwd: repo,
+    encoding: 'utf8',
+    env: environment,
+  })
+  assert.equal(help.status, 0, help.stderr)
+  const api = readFileSync(join(repo, 'docs/modules/framework/features/cli/api.md'), 'utf8')
+  const guide = readFileSync(join(repo, 'docs/instructions/connectors/sign-in.md'), 'utf8')
+  const said = {
+    help: help.stdout,
+    api: /^## `baori doctor .*?(?=^## )/msu.exec(api)?.[0] ?? '',
+    guide: guide.split('\n').find((line) => line.startsWith('`baori doctor` shows')) ?? '',
+  }
+  for (const [where, text] of Object.entries(said))
+    for (const name of ['--url', '--key', 'BAORI_GUARD_URL'])
+      assert.ok(text.includes(name), `${where} does not name ${name}`)
 })
