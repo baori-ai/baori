@@ -1,0 +1,3123 @@
+{
+  "id": "D-01MB8974TNTZ6BRB55S6GBQ5VA",
+  "category": "architecture-path",
+  "title": "Issue 197: what happens to the lead-list example agent?",
+  "context": "PR 201 put a loop example in a new agent, lead-list, in the lead follow-up example. The owner ruled that the loop belongs in the Nightly report agent of Acme Shop, with no sixth example project. The issue says to decide what happens to lead-list.",
+  "options": [
+    {
+      "option_key": "remove",
+      "label": "Remove it; Nightly report takes its test",
+      "one_line_preview": "lead-list leaves the lead follow-up example with its steps, schema, entry line, own tests and README part. Its proof moves in the same change: the play test now runs the Nightly report agent of Acme Shop on fakes, whose new loop goes over the five orders with .each and .keyedBy('id'). The test checks that the run completes, that exactly five steps of the loop finished, one for each order, and that the count of returned orders is the same as before. A compile test checks that the loop is kept by the order id. lead-list goes only when these tests pass, so there is no moment without a test that plays a keyed loop. Nightly report is then the one loop example to copy and to keep. The changelog, the module summary, the test weights and the entry in docs/decisions-during-build.md are corrected. This binds the shape of the loop: Nightly report must use .each with a key, not .reduce, which issue 197 would also allow.",
+      "trade_off": "Fits the request and past rulings: The loop moves to the Nightly report agent that the owner named, lead-list and its entry in the decisions log are settled, and no example project is added.",
+      "evidence": {}
+    },
+    {
+      "option_key": "reuse-loop-project",
+      "label": "Remove it; test the present loop fixture",
+      "one_line_preview": "lead-list leaves the lead follow-up example with its steps, schema, entry line, own tests and README part, and no new fixture is made. The loop project that already stands at test/fixtures/loop-project gets a key on its loop, so its list holds items with an id instead of plain words, and the play test runs that project on fakes and checks one finished step for each item. Its present test, which checks that a changed slice policy gives no notice about lanes (slice-policy-no-lane-count.test.ts:32), keeps using it; it changes the loop line by its text, so that line keeps its form. The proof of keyed loops then does not depend on an example, and Nightly report may use .each or .reduce, as issue 197 allows. The changelog, the module summary, the test weights and the entry in docs/decisions-during-build.md are corrected. The price: a change to how loops are written touches this fixture as well as Nightly report, and two tests share one fixture.",
+      "trade_off": "Easy to maintain: It reuses the loop fixture that exists, but a change to how loops are written touches that fixture as well as Nightly report, and two tests lean on the text of one loop line. (misses: A later change to this behaviour touches one module.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "remove",
+  "created_at": "2027-01-01T09:27:42.165Z",
+  "status": "resolved",
+  "change": "01MB879AMNYRFANMV0HW81BQHZ",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 27,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about this part of Baori."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1"
+  },
+  "recommendation_text": "Recommended by paqad: Fits the request and past rulings: The loop moves to the Nightly report agent that the owner named, lead-list and its entry in the decisions log are settled, and no example project is added.",
+  "scores": {
+    "remove": {
+      "stars": 5,
+      "lowest_lens": 1,
+      "missed_checks": 0,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The loop moves to the Nightly report agent that the owner named, lead-list and its entry in the decisions log are settled, and no example project is added.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 5408
+            },
+            {
+              "kind": "file",
+              "path": "examples/acme-shop/agents/app/support/agents/nightly-report/NightlyReport.ts",
+              "line": 13
+            },
+            {
+              "kind": "file",
+              "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+              "line": 21
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "The choice is about which example and test hold a loop over a few fixed items, so no growing data or shared load is part of it.",
+          "evidence": []
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The present play test and keyed loop form move to one agent, so there is one loop example to change and nothing of lead-list is left.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/lead-list-play.test.ts",
+              "line": 44
+            },
+            {
+              "kind": "file",
+              "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+              "line": 21
+            },
+            {
+              "kind": "file",
+              "path": "examples/acme-shop/agents/app/support/steps/CountRefunds.ts",
+              "line": 13
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It removes files and plays on fakes, with no service, server or repeated work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/lead-list-play.test.ts",
+              "line": 44
+            },
+            {
+              "kind": "file",
+              "path": "examples/acme-shop/agents/tests/support/entries.test.ts",
+              "line": 25
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "People who copy an example pay nothing, take no extra step and have nothing to move, as only the example itself uses the lead-list entry.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "examples/lead-follow-up/agents/entries/agents.ts",
+              "line": 10
+            },
+            {
+              "kind": "file",
+              "path": "examples/lead-follow-up/README.md",
+              "line": 41
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "There is one loop example to copy, in the shop people already know, and it runs on fakes with no setup.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "examples/acme-shop/agents/app/support/agents/nightly-report/NightlyReport.ts",
+              "line": 13
+            },
+            {
+              "kind": "file",
+              "path": "examples/lead-follow-up/README.md",
+              "line": 41
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "lead-list is used only inside its own example and tests, and the loop uses the public keyedBy line with no new package.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "examples/lead-follow-up/agents/entries/agents.ts",
+              "line": 10
+            },
+            {
+              "kind": "file",
+              "path": "examples/acme-shop/agents/app/support/agents/nightly-report/NightlyReport.ts",
+              "line": 13
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/flow/Flow.ts",
+              "line": 104
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It removes one way in from an example and opens none, and no check or record is made weaker.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "examples/acme-shop/agents/app/support/agents/nightly-report/NightlyReport.ts",
+              "line": 13
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/security.md",
+              "line": 8
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The loop goes over five made-up orders of the fake shop, and no agent gets a new right.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "examples/acme-shop/agents/app/support/steps/CountRefunds.ts",
+              "line": 13
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/security.md",
+              "line": 8
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "lead-list goes only when the new tests pass, so no moment is without a played keyed loop, and the change can be reverted as one.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/lead-list-play.test.ts",
+              "line": 44
+            },
+            {
+              "kind": "file",
+              "path": "examples/acme-shop/agents/tests/support/entries.test.ts",
+              "line": 25
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "On fakes a test counts five finished steps and the same number of returned orders, and a compile test checks the key, all visible in the diff.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/lead-list-play.test.ts",
+              "line": 44
+            },
+            {
+              "kind": "file",
+              "path": "examples/lead-follow-up/agents/tests/sales/lead-list.test.ts",
+              "line": 20
+            },
+            {
+              "kind": "file",
+              "path": "examples/acme-shop/agents/tests/support/entries.test.ts",
+              "line": 25
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Only made-up order ids are used, and nothing personal is collected, logged or moved.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "examples/acme-shop/agents/app/support/steps/CountRefunds.ts",
+              "line": 13
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/security.md",
+              "line": 8
+            }
+          ]
+        }
+      ]
+    },
+    "reuse-loop-project": {
+      "stars": 4,
+      "lowest_lens": 3,
+      "missed_checks": 1,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "lead-list and its entry in the decisions log are settled, the Nightly report stays free to use either loop that issue 197 allows, and no example project is added.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 5408
+            },
+            {
+              "kind": "file",
+              "path": "test/__fixtures__/loop-project/app/agents/solo/Solo.ts",
+              "line": 14
+            },
+            {
+              "kind": "file",
+              "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+              "line": 21
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "The choice is about which example and test hold a loop over a few fixed items, so no growing data or shared load is part of it.",
+          "evidence": []
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "3.4"
+          ],
+          "reason": "It reuses the loop fixture that exists, but a change to how loops are written touches that fixture as well as Nightly report, and two tests lean on the text of one loop line.",
+          "short": "A loop change touches the fixture and Nightly report",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/__fixtures__/loop-project/app/agents/solo/Solo.ts",
+              "line": 14
+            },
+            {
+              "kind": "file",
+              "path": "test/slice-policy-no-lane-count.test.ts",
+              "line": 42
+            },
+            {
+              "kind": "file",
+              "path": "test/__fixtures__/loop-project/app/steps/Gather.ts",
+              "line": 6
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It removes files and plays on fakes, with no service, server or repeated work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/lead-list-play.test.ts",
+              "line": 44
+            },
+            {
+              "kind": "file",
+              "path": "test/__fixtures__/loop-project/app/agents/solo/Solo.ts",
+              "line": 14
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "People who copy an example pay nothing, take no extra step and have nothing to move, as only the example itself uses the lead-list entry.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "examples/lead-follow-up/agents/entries/agents.ts",
+              "line": 10
+            },
+            {
+              "kind": "file",
+              "path": "examples/lead-follow-up/README.md",
+              "line": 41
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Nightly report is the loop people copy, in the shop they already know, and the fixture is never shown to them.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "examples/acme-shop/agents/app/support/agents/nightly-report/NightlyReport.ts",
+              "line": 13
+            },
+            {
+              "kind": "file",
+              "path": "examples/lead-follow-up/README.md",
+              "line": 41
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The present slice policy test keeps its loop line by its text and keeps working, and the loop uses the public keyedBy line with no new package.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/slice-policy-no-lane-count.test.ts",
+              "line": 42
+            },
+            {
+              "kind": "file",
+              "path": "test/__fixtures__/loop-project/app/agents/solo/Solo.ts",
+              "line": 14
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/flow/Flow.ts",
+              "line": 104
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It removes one way in from an example and changes a test fixture, and no check or record is made weaker.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/__fixtures__/loop-project/app/agents/solo/Solo.ts",
+              "line": 14
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/security.md",
+              "line": 8
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The fixture holds made-up items only, and no agent gets a new right.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/__fixtures__/loop-project/app/steps/Gather.ts",
+              "line": 6
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/security.md",
+              "line": 8
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The play test moves to the fixture in the same change, and the change can be reverted as one.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/lead-list-play.test.ts",
+              "line": 44
+            },
+            {
+              "kind": "file",
+              "path": "test/slice-policy-no-lane-count.test.ts",
+              "line": 42
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "On fakes a test counts one finished step for each item of the fixture, and a reviewer sees the key and the count in the diff.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/lead-list-play.test.ts",
+              "line": 44
+            },
+            {
+              "kind": "file",
+              "path": "test/__fixtures__/loop-project/app/agents/solo/Solo.ts",
+              "line": 14
+            },
+            {
+              "kind": "file",
+              "path": "test/slice-policy-no-lane-count.test.ts",
+              "line": 42
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Only made-up items are used, and nothing personal is collected, logged or moved.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/__fixtures__/loop-project/app/steps/Gather.ts",
+              "line": 6
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/security.md",
+              "line": 8
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 2,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "keep": {
+            "stars": 3,
+            "lowest_lens": 3,
+            "missed_checks": 4,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "1.4"
+                ],
+                "reason": "Nightly report can still get its loop and no sixth project is added, but the owner asked for one loop, in Acme Shop, and lead-list is a second one nobody asked for.",
+                "short": "A second loop example nobody asked for",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/acme-shop/agents/app/support/agents/nightly-report/NightlyReport.ts",
+                    "line": 7
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 3238
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5408
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "The question is which example agent stays in the repository, and no running path of Baori changes.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "no"
+                ],
+                "missed": [
+                  "3.4",
+                  "3.5"
+                ],
+                "reason": "A later change to loops would touch two example agents, their tests and two sets of docs, and lead-list stays as extra upkeep.",
+                "short": "Two loop examples to keep in step",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                    "line": 16
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/README.md",
+                    "line": 41
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/modules/lead-follow-up/index/summary.md",
+                    "line": 16
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "4.5"
+                ],
+                "reason": "It is an example on fakes that adds no service and no running cost.",
+                "short": "Another option leaves less to look after",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "People who copy an example are not affected in cost, waiting time or model calls.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The README says what the loop does and gives an input to try.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/README.md",
+                    "line": 41
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The agent sits in its own folder with one entry line and can be taken out later.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "An example on fakes reaches no business data, and its way in is a normal keyed entry.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The example input is a closed shape with limits, and no agent gains a power either way.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/schemas/LeadList.ts",
+                    "line": 12
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Each result is kept under the lead’s id, so a run that stops goes on with the leads left.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                    "line": 16
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The play test runs the loop on fakes with no live service.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/lead-list-play.test.ts",
+                    "line": 23
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The example keeps only made-up leads under their own id, so no personal data is involved.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/schemas/LeadList.ts",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5408
+                  }
+                ]
+              }
+            ]
+          },
+          "remove": {
+            "stars": 5,
+            "lowest_lens": 1,
+            "missed_checks": 0,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It leaves the loop only where the owner put it, in Nightly report, and corrects the decision entry as issue 197 asks.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/acme-shop/agents/app/support/agents/nightly-report/NightlyReport.ts",
+                    "line": 7
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5408
+                  },
+                  {
+                    "kind": "file",
+                    "path": "CHANGELOG.md",
+                    "line": 45
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "The question is which example agent stays in the repository, and no running path of Baori changes.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "One loop example is left, and its agent, steps, schema, entry line and docs go together.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                    "line": 8
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/modules/lead-follow-up/index/summary.md",
+                    "line": 16
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Nothing is added and fewer files are left to look after.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The changelog lists lead-list under the next release, so no released user depends on it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "CHANGELOG.md",
+                    "line": 45
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A person finds one loop to copy, in the Acme Shop example, and the lead follow-up README shows one flow.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/acme-shop/agents/app/support/agents/nightly-report/NightlyReport.ts",
+                    "line": 7
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/README.md",
+                    "line": 41
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The agent has its own entry line and nothing else imports it, and it was never in a release.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": "CHANGELOG.md",
+                    "line": 45
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "An example on fakes reaches no business data, and its way in is a normal keyed entry.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The example input is a closed shape with limits, and no agent gains a power either way.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/schemas/LeadList.ts",
+                    "line": 12
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The files stay in git history, so there is a known way back, and no stored data depends on them.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The build and the remaining tests show that the example project still works, and the removal is plain in the diff.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/lead-list-play.test.ts",
+                    "line": 23
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The example keeps only made-up leads under their own id, so no personal data is involved.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/schemas/LeadList.ts",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5408
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      },
+      {
+        "round": 1,
+        "scores": {
+          "move-to-tests": {
+            "stars": 3,
+            "lowest_lens": 3,
+            "missed_checks": 4,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.5"
+                ],
+                "reason": "Nightly report becomes the only loop example, and a fixture keeping a proof matches the earlier ruling; whether the Nightly report test makes this fixture a repeat is written down as not checked.",
+                "short": "Not checked whether the fixture repeats a proof",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/acme-shop/agents/app/support/agents/nightly-report/NightlyReport.ts",
+                    "line": 13
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 3243
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/lead-list-play.test.ts",
+                    "line": 41
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "Moving an example into a test fixture changes nothing in how Baori runs, so there is no load to judge.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "3.1",
+                  "3.4"
+                ],
+                "reason": "A loop project already stands under test/fixtures and is not reused, and a later change to loops touches this fixture as well as Nightly report.",
+                "short": "A second loop fixture beside loop-project",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/__fixtures__/loop-project/app/agents/solo/Solo.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/slice-policy-no-lane-count.test.ts",
+                    "line": 32
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "4.5"
+                ],
+                "reason": "The same test runs on fakes as today, with no service, server or recurring cost.",
+                "short": "Leaves a fixture project to look after",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/lead-list-play.test.ts",
+                    "line": 23
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It adds no fee, step or model call for anyone, and a copy a person already made keeps working.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/README.md",
+                    "line": 41
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "It takes an example away and adds no command, screen or message that a person uses.",
+                "evidence": []
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The agent is one entry line in one example and is named only under the next release, so no released caller loses it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": "CHANGELOG.md",
+                    "line": 45
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only example code moves: no check, key or right changes, and git and the decisions page show it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                    "line": 13
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No agent or session gains a right, and the fixture holds only made-up leads on fakes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/schemas/LeadList.ts",
+                    "line": 4
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Nothing stored changes, an entry left without its agent fails on its import, and git is the way back.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                    "line": 4
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The play test stays and shows one finished step for each lead on fakes, and fails with the count when a loop breaks.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/lead-list-play.test.ts",
+                    "line": 44
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The fixture keeps three made-up messages and no personal data, and adds no package.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/lead-list-play.test.ts",
+                    "line": 26
+                  }
+                ]
+              }
+            ]
+          },
+          "remove": {
+            "stars": 3,
+            "lowest_lens": 11,
+            "missed_checks": 2,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.5"
+                ],
+                "reason": "It leaves Nightly report as the only loop example, as ruled, but it assumes that the new test there will also show one step for each item, which is not written down.",
+                "short": "Assumes the Nightly report test proves the same",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/acme-shop/agents/app/support/agents/nightly-report/NightlyReport.ts",
+                    "line": 13
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5408
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/lead-list-play.test.ts",
+                    "line": 41
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "Taking an example away changes nothing in how Baori runs, so there is no load to judge.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It leaves one loop example to keep, the loop fixture that exists stays as it is, and the changelog and docs are corrected with it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/__fixtures__/loop-project/app/agents/solo/Solo.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5408
+                  },
+                  {
+                    "kind": "file",
+                    "path": "CHANGELOG.md",
+                    "line": 45
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It takes an example and its test away, and adds no service, server or recurring cost.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/lead-list-play.test.ts",
+                    "line": 23
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It adds no fee, step or model call for anyone, and a copy a person already made keeps working.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/README.md",
+                    "line": 41
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "It takes an example away and adds no command, screen or message that a person uses.",
+                "evidence": []
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The agent is one entry line in one example and is named only under the next release, so no released caller loses it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": "CHANGELOG.md",
+                    "line": 45
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only example code goes: no check, key or right changes, and git and the decisions page show it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                    "line": 13
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No agent or session gains a right, as an agent that only sorts a list on fakes goes away.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                    "line": 13
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Nothing stored changes, an entry left without its agent fails on its import, and git is the way back.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                    "line": 4
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "11.1"
+                ],
+                "reason": "This is the play test that runs a keyed loop on dev and counts one step for each item; the other loop project is only built, so that proof goes unless Nightly report brings it back.",
+                "short": "The run proof of a keyed loop goes with the test",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/lead-list-play.test.ts",
+                    "line": 41
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/slice-policy-no-lane-count.test.ts",
+                    "line": 32
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It takes made-up leads away, collects nothing and adds no package.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/schemas/LeadList.ts",
+                    "line": 4
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {
+          "move-to-tests": "Instead of a second public example, only the test value of lead-list is kept. Its docs and its place in the example project go away."
+        }
+      },
+      {
+        "round": 2,
+        "scores": {
+          "remove": {
+            "stars": 5,
+            "lowest_lens": 1,
+            "missed_checks": 0,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The loop moves to the Nightly report agent that the owner named, lead-list and its entry in the decisions log are settled, and no example project is added.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5408
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/acme-shop/agents/app/support/agents/nightly-report/NightlyReport.ts",
+                    "line": 13
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                    "line": 21
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "The choice is about which example and test hold a loop over a few fixed items, so no growing data or shared load is part of it.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The present play test and keyed loop form move to one agent, so there is one loop example to change and nothing of lead-list is left.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/lead-list-play.test.ts",
+                    "line": 44
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                    "line": 21
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/acme-shop/agents/app/support/steps/CountRefunds.ts",
+                    "line": 13
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It removes files and plays on fakes, with no service, server or repeated work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/lead-list-play.test.ts",
+                    "line": 44
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/acme-shop/agents/tests/support/entries.test.ts",
+                    "line": 25
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "People who copy an example pay nothing, take no extra step and have nothing to move, as only the example itself uses the lead-list entry.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/README.md",
+                    "line": 41
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "There is one loop example to copy, in the shop people already know, and it runs on fakes with no setup.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/acme-shop/agents/app/support/agents/nightly-report/NightlyReport.ts",
+                    "line": 13
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/README.md",
+                    "line": 41
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "lead-list is used only inside its own example and tests, and the loop uses the public keyedBy line with no new package.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/acme-shop/agents/app/support/agents/nightly-report/NightlyReport.ts",
+                    "line": 13
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/flow/Flow.ts",
+                    "line": 104
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It removes one way in from an example and opens none, and no check or record is made weaker.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/acme-shop/agents/app/support/agents/nightly-report/NightlyReport.ts",
+                    "line": 13
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The loop goes over five made-up orders of the fake shop, and no agent gets a new right.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/acme-shop/agents/app/support/steps/CountRefunds.ts",
+                    "line": 13
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "lead-list goes only when the new tests pass, so no moment is without a played keyed loop, and the change can be reverted as one.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/lead-list-play.test.ts",
+                    "line": 44
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/acme-shop/agents/tests/support/entries.test.ts",
+                    "line": 25
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "On fakes a test counts five finished steps and the same number of returned orders, and a compile test checks the key, all visible in the diff.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/lead-list-play.test.ts",
+                    "line": 44
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/tests/sales/lead-list.test.ts",
+                    "line": 20
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/acme-shop/agents/tests/support/entries.test.ts",
+                    "line": 25
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only made-up order ids are used, and nothing personal is collected, logged or moved.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/acme-shop/agents/app/support/steps/CountRefunds.ts",
+                    "line": 13
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 8
+                  }
+                ]
+              }
+            ]
+          },
+          "reuse-loop-project": {
+            "stars": 4,
+            "lowest_lens": 3,
+            "missed_checks": 1,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "lead-list and its entry in the decisions log are settled, the Nightly report stays free to use either loop that issue 197 allows, and no example project is added.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5408
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/__fixtures__/loop-project/app/agents/solo/Solo.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                    "line": 21
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "The choice is about which example and test hold a loop over a few fixed items, so no growing data or shared load is part of it.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "3.4"
+                ],
+                "reason": "It reuses the loop fixture that exists, but a change to how loops are written touches that fixture as well as Nightly report, and two tests lean on the text of one loop line.",
+                "short": "A loop change touches the fixture and Nightly report",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/__fixtures__/loop-project/app/agents/solo/Solo.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/slice-policy-no-lane-count.test.ts",
+                    "line": 42
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/__fixtures__/loop-project/app/steps/Gather.ts",
+                    "line": 6
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It removes files and plays on fakes, with no service, server or repeated work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/lead-list-play.test.ts",
+                    "line": 44
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/__fixtures__/loop-project/app/agents/solo/Solo.ts",
+                    "line": 14
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "People who copy an example pay nothing, take no extra step and have nothing to move, as only the example itself uses the lead-list entry.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/README.md",
+                    "line": 41
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Nightly report is the loop people copy, in the shop they already know, and the fixture is never shown to them.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "examples/acme-shop/agents/app/support/agents/nightly-report/NightlyReport.ts",
+                    "line": 13
+                  },
+                  {
+                    "kind": "file",
+                    "path": "examples/lead-follow-up/README.md",
+                    "line": 41
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The present slice policy test keeps its loop line by its text and keeps working, and the loop uses the public keyedBy line with no new package.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/slice-policy-no-lane-count.test.ts",
+                    "line": 42
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/__fixtures__/loop-project/app/agents/solo/Solo.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/flow/Flow.ts",
+                    "line": 104
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It removes one way in from an example and changes a test fixture, and no check or record is made weaker.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/__fixtures__/loop-project/app/agents/solo/Solo.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The fixture holds made-up items only, and no agent gets a new right.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/__fixtures__/loop-project/app/steps/Gather.ts",
+                    "line": 6
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The play test moves to the fixture in the same change, and the change can be reverted as one.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/lead-list-play.test.ts",
+                    "line": 44
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/slice-policy-no-lane-count.test.ts",
+                    "line": 42
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "On fakes a test counts one finished step for each item of the fixture, and a reviewer sees the key and the count in the diff.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/lead-list-play.test.ts",
+                    "line": 44
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/__fixtures__/loop-project/app/agents/solo/Solo.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/slice-policy-no-lane-count.test.ts",
+                    "line": 42
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only made-up items are used, and nothing personal is collected, logged or moved.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/__fixtures__/loop-project/app/steps/Gather.ts",
+                    "line": 6
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 8
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {
+          "remove": "Writes down the proof that was missing: the Nightly report test plays a keyed loop and counts one finished step for each order, and lead-list goes only once it passes.",
+          "reuse-loop-project": "Replaces move-to-tests. It uses the loop project that exists instead of adding a second one."
+        }
+      }
+    ],
+    "replaced": [
+      {
+        "option_key": "keep",
+        "label": "Keep lead-list as a second loop example beside Nightly report",
+        "why": "It left a second loop example that the owner did not ask for, with its own docs to keep in step with Nightly report. move-to-tests keeps its useful part, the play test of a keyed loop, out of the examples.",
+        "round": 1,
+        "stars": 3,
+        "scores": {
+          "stars": 3,
+          "lowest_lens": 3,
+          "missed_checks": 4,
+          "lenses": [
+            {
+              "lens": 1,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "1.4"
+              ],
+              "reason": "Nightly report can still get its loop and no sixth project is added, but the owner asked for one loop, in Acme Shop, and lead-list is a second one nobody asked for.",
+              "short": "A second loop example nobody asked for",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "examples/acme-shop/agents/app/support/agents/nightly-report/NightlyReport.ts",
+                  "line": 7
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 3238
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 5408
+                }
+              ]
+            },
+            {
+              "lens": 2,
+              "applicable": false,
+              "score": null,
+              "answers": [],
+              "missed": [],
+              "reason": "The question is which example agent stays in the repository, and no running path of Baori changes.",
+              "evidence": []
+            },
+            {
+              "lens": 3,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "no",
+                "no"
+              ],
+              "missed": [
+                "3.4",
+                "3.5"
+              ],
+              "reason": "A later change to loops would touch two example agents, their tests and two sets of docs, and lead-list stays as extra upkeep.",
+              "short": "Two loop examples to keep in step",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                  "line": 16
+                },
+                {
+                  "kind": "file",
+                  "path": "examples/lead-follow-up/README.md",
+                  "line": 41
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/modules/lead-follow-up/index/summary.md",
+                  "line": 16
+                }
+              ]
+            },
+            {
+              "lens": 4,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "4.5"
+              ],
+              "reason": "It is an example on fakes that adds no service and no running cost.",
+              "short": "Another option leaves less to look after",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                  "line": 8
+                }
+              ]
+            },
+            {
+              "lens": 5,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "People who copy an example are not affected in cost, waiting time or model calls.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                  "line": 8
+                }
+              ]
+            },
+            {
+              "lens": 6,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The README says what the loop does and gives an input to try.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "examples/lead-follow-up/README.md",
+                  "line": 41
+                }
+              ]
+            },
+            {
+              "lens": 7,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The agent sits in its own folder with one entry line and can be taken out later.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "lens": 8,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "An example on fakes reaches no business data, and its way in is a normal keyed entry.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "lens": 9,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The example input is a closed shape with limits, and no agent gains a power either way.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                  "line": 10
+                },
+                {
+                  "kind": "file",
+                  "path": "examples/lead-follow-up/agents/app/sales/schemas/LeadList.ts",
+                  "line": 12
+                }
+              ]
+            },
+            {
+              "lens": 10,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Each result is kept under the lead’s id, so a run that stops goes on with the leads left.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                  "line": 16
+                }
+              ]
+            },
+            {
+              "lens": 11,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The play test runs the loop on fakes with no live service.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "test/lead-list-play.test.ts",
+                  "line": 23
+                }
+              ]
+            },
+            {
+              "lens": 12,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The example keeps only made-up leads under their own id, so no personal data is involved.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "examples/lead-follow-up/agents/app/sales/schemas/LeadList.ts",
+                  "line": 12
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 5408
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "option_key": "move-to-tests",
+        "label": "Move lead-list into the test fixtures",
+        "why": "It added a second loop project under test/fixtures beside the one that is there. reuse-loop-project keeps the same proof in the existing project.",
+        "round": 2,
+        "stars": 3,
+        "scores": {
+          "stars": 3,
+          "lowest_lens": 3,
+          "missed_checks": 4,
+          "lenses": [
+            {
+              "lens": 1,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "1.5"
+              ],
+              "reason": "Nightly report becomes the only loop example, and a fixture keeping a proof matches the earlier ruling; whether the Nightly report test makes this fixture a repeat is written down as not checked.",
+              "short": "Not checked whether the fixture repeats a proof",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "examples/acme-shop/agents/app/support/agents/nightly-report/NightlyReport.ts",
+                  "line": 13
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 3243
+                },
+                {
+                  "kind": "file",
+                  "path": "test/lead-list-play.test.ts",
+                  "line": 41
+                }
+              ]
+            },
+            {
+              "lens": 2,
+              "applicable": false,
+              "score": null,
+              "answers": [],
+              "missed": [],
+              "reason": "Moving an example into a test fixture changes nothing in how Baori runs, so there is no load to judge.",
+              "evidence": []
+            },
+            {
+              "lens": 3,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "no",
+                "yes",
+                "yes",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "3.1",
+                "3.4"
+              ],
+              "reason": "A loop project already stands under test/fixtures and is not reused, and a later change to loops touches this fixture as well as Nightly report.",
+              "short": "A second loop fixture beside loop-project",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "test/__fixtures__/loop-project/app/agents/solo/Solo.ts",
+                  "line": 14
+                },
+                {
+                  "kind": "file",
+                  "path": "test/slice-policy-no-lane-count.test.ts",
+                  "line": 32
+                }
+              ]
+            },
+            {
+              "lens": 4,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "4.5"
+              ],
+              "reason": "The same test runs on fakes as today, with no service, server or recurring cost.",
+              "short": "Leaves a fixture project to look after",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "test/lead-list-play.test.ts",
+                  "line": 23
+                }
+              ]
+            },
+            {
+              "lens": 5,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "It adds no fee, step or model call for anyone, and a copy a person already made keeps working.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "examples/lead-follow-up/README.md",
+                  "line": 41
+                }
+              ]
+            },
+            {
+              "lens": 6,
+              "applicable": false,
+              "score": null,
+              "answers": [],
+              "missed": [],
+              "reason": "It takes an example away and adds no command, screen or message that a person uses.",
+              "evidence": []
+            },
+            {
+              "lens": 7,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The agent is one entry line in one example and is named only under the next release, so no released caller loses it.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                  "line": 10
+                },
+                {
+                  "kind": "file",
+                  "path": "CHANGELOG.md",
+                  "line": 45
+                }
+              ]
+            },
+            {
+              "lens": 8,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Only example code moves: no check, key or right changes, and git and the decisions page show it.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "examples/lead-follow-up/agents/app/sales/agents/lead-list/LeadList.ts",
+                  "line": 13
+                }
+              ]
+            },
+            {
+              "lens": 9,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "No agent or session gains a right, and the fixture holds only made-up leads on fakes.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "examples/lead-follow-up/agents/app/sales/schemas/LeadList.ts",
+                  "line": 4
+                }
+              ]
+            },
+            {
+              "lens": 10,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Nothing stored changes, an entry left without its agent fails on its import, and git is the way back.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "examples/lead-follow-up/agents/entries/agents.ts",
+                  "line": 4
+                }
+              ]
+            },
+            {
+              "lens": 11,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The play test stays and shows one finished step for each lead on fakes, and fails with the count when a loop breaks.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "test/lead-list-play.test.ts",
+                  "line": 44
+                }
+              ]
+            },
+            {
+              "lens": 12,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The fixture keeps three made-up messages and no personal data, and adds no package.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "test/lead-list-play.test.ts",
+                  "line": 26
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The first rating had no agent id, so a different agent could not be proven.",
+        "An agent id was missing, so a different agent could not be proven.",
+        "An agent id was missing, so a different agent could not be proven."
+      ]
+    },
+    "improvers": [],
+    "raters": []
+  },
+  "leaves_behind": {
+    "remove": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 6,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": -6
+    },
+    "reuse-loop-project": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 6,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": -6
+    }
+  },
+  "undo_class": {
+    "class": "costly",
+    "rule": "default for architecture-path",
+    "by_option": {
+      "remove": "costly",
+      "reuse-loop-project": "costly"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "chosen": "remove",
+  "rationale": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. ",
+  "resolved_at": "2027-01-01T09:52:34.861Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MB8974TNTZ6BRB55S6GBQ5VA",
+  "fingerprint": "sha256:6941a57b395a900c74202b98ed401616ebb014aec9adec389e1672615b8d7cd6",
+  "question": "Issue 197: what happens to the lead-list example agent?",
+  "recommendation_reason": "Recommended by paqad: Fits the request and past rulings: The loop moves to the Nightly report agent that the owner named, lead-list and its entry in the decisions log are settled, and no example project is added.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MB879AMNYRFANMV0HW81BQHZ",
+  "ttl_until": "2027-04-01T09:27:42.165Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "remove",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-01T09:52:34.861Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. "
+  }
+}

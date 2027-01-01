@@ -1,0 +1,3254 @@
+{
+  "id": "D-01MB89736P7TAJ4FGG6JK1Z7YF",
+  "category": "architecture-path",
+  "title": "Issue 196: should Claude Code sessions need the same hook proof?",
+  "context": "Baori trusts a case that says it comes from Claude Code, with no mark. An AI in Codex could hide the Codex sign and pass --host claude to get a real case accepted. Asking a mark of Claude Code too would refuse a real case typed in a plain terminal with --host claude.",
+  "options": [
+    {
+      "option_key": "same-proof-if-shown",
+      "label": "Hook mark for every real case, always",
+      "one_line_preview": "The word claude opens nothing any more. A real case from Claude Code needs the same proof as one from Codex: a mark under one hour old that the scrub hook left for that session, checked in the one place where the other issue 196 decision checks Codex. The gate is closed by default: a dated try in a real Claude Code must show that the session of the save is the session of the hook. If that try fails, or a later save has no mark, a real case from Claude Code is refused and a made-up case is asked for; the word claude never comes back as a way in. In a plain terminal there is no session, so baori case:add --host claude refuses a real case too, and says to save it with casesave in a session with the Baori plugin, or to save a made-up copy. The refusal says if the session id, the mark or a fresh mark was missing. The saved case records the kind of proof, its time and the host, written after the fields of the file so the file cannot set it; cases saved before stay valid and count as having no recorded proof. Marks are empty files with a digest as name in /.baori, in a folder for this user alone, and the hook deletes those over a day old. The price: a person can no longer save a real case from a plain terminal, and scripts and tests that pass --host claude alone change with it. Limits: the equal session ids are not tried yet, and with no sandbox a command could forge a mark.",
+      "trade_off": "Cost for users and agents: A person in a plain terminal must now open a session with the plugin to save a real case, and scripts that pass --host claude must change. (misses: It adds no extra step or waiting time to the common task.)",
+      "evidence": {}
+    },
+    {
+      "option_key": "mark-or-person-yes",
+      "label": "Hook mark, or a person's terminal yes",
+      "one_line_preview": "The word claude alone no longer opens the gate. In a Claude Code session, a real case needs a fresh mark of the scrub hook for that session, kept in /.baori and not in the temp folder. With no session, baori case:add asks the person at the terminal to confirm that they saved the words themselves, and stores that yes in /.baori before it saves. With no mark, no terminal or no stored yes, it refuses and says to run the command in your own terminal. The saved case records which of the two it was. So a real case typed in a plain terminal still works, with one question more. An AI in the Codex sandbox that passes --host claude has no Claude Code mark, and a yes it fakes cannot be stored, because its commands should not be able to write to /.baori. The yes says that a person vouches for the case; it does not prove that the hook ran. Neither holds when Codex runs with no sandbox. Read in code: hasScrubHook gives true for the word claude (hosts.ts:14), and a yes or no question for a person at a terminal exists (confirm.ts:13). Untested: that the session id of a Claude Code save equals the id its hook gets, and that the Codex sandbox refuses writes to /.baori. If the Claude Code ids do not match, a real case from a Claude Code session also goes through the person's own terminal; the gate does not open on the word alone. Present tests that save with --host claude and no mark change with it.",
+      "trade_off": "Fits the request and past rulings: It closes the way in by the word claude, but a person yes lets a real case in with no hook run, where the present sentence promises Baori knows the hook ran, and issue 196 asks for a gate on Codex only. (misses: It agrees with the owner's earlier answers on similar questions, or no similar one exists.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "same-proof-if-shown",
+  "created_at": "2027-01-01T09:27:40.502Z",
+  "status": "resolved",
+  "change": "01MB879AMNYRFANMV0HW81BQHZ",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 27,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about this part of Baori."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1"
+  },
+  "recommendation_text": "Best of these at 3 of 5 stars after 2 retries: Cost for users and agents: A person in a plain terminal must now open a session with the plugin to save a real case, and scripts that pass --host claude must change. (misses: It adds no extra step or waiting time to the common task.)",
+  "scores": {
+    "mark-or-person-yes": {
+      "stars": 3,
+      "lowest_lens": 1,
+      "missed_checks": 12,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "1.3",
+            "1.4"
+          ],
+          "reason": "It closes the way in by the word claude, but a person yes lets a real case in with no hook run, where the present sentence promises Baori knows the hook ran, and issue 196 asks for a gate on Codex only.",
+          "short": "A yes is not proof that the hook ran; not asked for",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 87
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/case/hosts.ts",
+              "line": 14
+            },
+            {
+              "kind": "file",
+              "path": "docs/design/ai-first.md",
+              "line": 374
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "2.5"
+          ],
+          "reason": "Marks are one small file for each session, but a save from a plain terminal now waits for an answer.",
+          "short": "A save in a plain terminal waits for a yes",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/connections/confirm.ts",
+              "line": 13
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "no"
+          ],
+          "missed": [
+            "3.4",
+            "3.5"
+          ],
+          "reason": "It reuses the terminal question and the marker store, but there are two ways to prove a case to keep in step, and the option names no one who deletes the stored yes.",
+          "short": "Two proof paths; nobody clears the stored yes",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/connections/confirm.ts",
+              "line": 13
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 102
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "4.5"
+          ],
+          "reason": "Everything is local files and one question in the terminal, with no paid service or server.",
+          "short": "Leaves more files to look after: a mark and a stored yes",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/connections/confirm.ts",
+              "line": 13
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "no",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "5.2",
+            "5.4"
+          ],
+          "reason": "A save in a plain terminal gets one more question, and a script that passes --host claude with no terminal is refused and must change, as the present tests show.",
+          "short": "One question more, and scripts with --host claude break",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/connections/confirm.ts",
+              "line": 13
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/test/case-hosts.test.ts",
+              "line": 57
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The plugin is already turned on by the project settings, a plain terminal needs only a typed yes as the connections command does, and the refusal says to run it in your own terminal.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/connections/confirm.ts",
+              "line": 13
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 59
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 87
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "7.3"
+          ],
+          "reason": "The check stays behind hosts.ts and adds no package, but callers that pass --host claude with no mark and no terminal stop working.",
+          "short": "Callers that pass only --host claude stop working",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/case/hosts.ts",
+              "line": 14
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 102
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/test/case-hosts.test.ts",
+              "line": 57
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "8.5"
+          ],
+          "reason": "It is stricter than the present trust in the word claude and records which proof was used, but with no sandbox a faked yes or mark looks genuine in that record.",
+          "short": "A faked yes or mark looks genuine in the record",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/case/hosts.ts",
+              "line": 14
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 69
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/security.md",
+              "line": 8
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A mark belongs to one session of one user, a person or a script must allow the save, and refusal is the default.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 102
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/security.md",
+              "line": 8
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "10.1"
+          ],
+          "reason": "The yes is stored before the save, so a save that fails, for example on the scan, leaves a stored yes with no case, while each refusal is clear and earlier cases stay valid.",
+          "short": "A failed save leaves a stored yes behind",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 111
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/connections/confirm.ts",
+              "line": 13
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "11.3"
+          ],
+          "reason": "The terminal question takes its streams as values so both ways can be tested, but the equal session ids and the Codex sandbox refusal need the real hosts.",
+          "short": "Session ids and the sandbox need a try in real hosts",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/test/case-hosts.test.ts",
+              "line": 57
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/connections/confirm.ts",
+              "line": 13
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The mark holds a digest and the yes holds no case words, the case stays in the ignored folder and erase still removes it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 38
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 82
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/erase/erase-case.ts",
+              "line": 50
+            }
+          ]
+        }
+      ]
+    },
+    "same-proof-if-shown": {
+      "stars": 3,
+      "lowest_lens": 5,
+      "missed_checks": 8,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "1.4"
+          ],
+          "reason": "It holds every host to what the present sentence promises, that the hook ran on the words, but issue 196 asks for a gate on Codex only and this also takes the plain terminal away.",
+          "short": "Closing the plain terminal was not asked for",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 87
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/case/hosts.ts",
+              "line": 14
+            },
+            {
+              "kind": "file",
+              "path": "docs/design/ai-first.md",
+              "line": 374
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The hook that already runs renews one small file for its session and a save reads it, with an age limit and no shared file.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/scrub-hook.ts",
+              "line": 49
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "3.5"
+          ],
+          "reason": "It uses the same check in the same place as Codex, so there is one rule to change, but a gate that waits for a dated try stays in the code until then.",
+          "short": "A closed gate stays in the code until the dated try",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/case/hosts.ts",
+              "line": 14
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 102
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Everything is local files read by the command, with no paid service, server or repeated work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/case/hosts.ts",
+              "line": 14
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "no",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "5.2",
+            "5.4"
+          ],
+          "reason": "A person in a plain terminal must now open a session with the plugin to save a real case, and scripts that pass --host claude must change.",
+          "short": "Terminal users must open a session; scripts break",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/test/case-hosts.test.ts",
+              "line": 57
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 102
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "6.1"
+          ],
+          "reason": "The refusal says which part was missing and where to save, but a person at a plain terminal first needs a session with the Baori plugin.",
+          "short": "A plain terminal needs a plugin session first",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 87
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 59
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "7.3"
+          ],
+          "reason": "One check behind hosts.ts serves each host and adds no package, but callers that pass --host claude alone stop working.",
+          "short": "Callers that pass only --host claude stop working",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/case/hosts.ts",
+              "line": 14
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/test/case-hosts.test.ts",
+              "line": 57
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "8.5"
+          ],
+          "reason": "It is stricter than the present trust in the word claude and is closed by default, but with no sandbox a forged mark looks genuine in the record.",
+          "short": "A forged mark leaves a record that looks genuine",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/case/hosts.ts",
+              "line": 14
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/security.md",
+              "line": 8
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 102
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The mark belongs to one session of one user, a script decides on it, and refusal is the default.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 102
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/security.md",
+              "line": 8
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A save only reads the mark, a missing id, mark or fresh mark is named in the refusal, and cases saved before stay valid.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 111
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/case/hosts.ts",
+              "line": 14
+            },
+            {
+              "kind": "file",
+              "path": "packages/contract/schema/case.json",
+              "line": 19
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "11.3"
+          ],
+          "reason": "The gate can be tested with a faked folder and clock, but that the save and the hook share a session id needs a real Claude Code.",
+          "short": "Equal session ids need a try in a real Claude Code",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/test/case-hosts.test.ts",
+              "line": 57
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/prompt-input.ts",
+              "line": 18
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Marks are empty files with a digest as name, the case stays in the ignored folder and erase still removes it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 38
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 82
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/erase/erase-case.ts",
+              "line": 50
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 2,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "leave-and-document": {
+            "stars": 3,
+            "lowest_lens": 1,
+            "missed_checks": 6,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "1.1"
+                ],
+                "reason": "Issue 196 allows a real case from Codex only with proof, yet hasScrubHook returns true for the word claude, so a Codex AI that passes --host claude still gets one saved without it.",
+                "short": "--host claude still passes without proof",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 2443
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Nothing changes in how the command runs.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.5"
+                ],
+                "reason": "The code stays as it is, but the written limit is one more open item that someone has to follow up.",
+                "short": "A known gap stays open to follow up",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark is a small local file, so no service, licence or infrastructure is added.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Saving with --host claude stays as it is for everyone.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 54
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The command and its sentences stay as people know them.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 54
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 18
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Every present caller keeps working.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 54
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.5"
+                ],
+                "reason": "No present check changes, but a false --host claude looks the same as a true one and is recorded nowhere.",
+                "short": "A false --host claude is not visible anywhere",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "no"
+                ],
+                "missed": [
+                  "9.4",
+                  "9.5"
+                ],
+                "reason": "The word claude alone opens the gate, so neither a person nor a script checks that the scrub ran, and the trusting side is the default.",
+                "short": "The word claude alone is trusted",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The save path does not change, so its present behaviour on failure and repeat stays.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 54
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "11.2"
+                ],
+                "reason": "The present test shows that --host claude with no mark is accepted, so no test can show that a false claim is refused.",
+                "short": "No test can show a false claim is refused",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 54
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Each save is still scanned and the case stays in the git-ignored folder.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/case-store.ts",
+                    "line": 32
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 372
+                  }
+                ]
+              }
+            ]
+          },
+          "same-proof-if-shown": {
+            "stars": 4,
+            "lowest_lens": 1,
+            "missed_checks": 5,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "1.4"
+                ],
+                "reason": "It closes the way around the Codex proof and waits for a dated try before it relies on matching ids, but issue 196 asks for a change on Codex only.",
+                "short": "Changes Claude Code, which the issue did not ask",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/scrub-hook.ts",
+                    "line": 52
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The check reads one marker file of its own session.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The same hook runs on both hosts, so one rule for the mark replaces a special case for Claude Code.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/scrub-hook.ts",
+                    "line": 52
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark is a small local file, so no service, licence or infrastructure is added.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "5.2"
+                ],
+                "reason": "The brief says a real case typed in a plain terminal with --host claude would be refused, so that person must go through a session.",
+                "short": "Plain terminal users must use a session",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 54
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Both hosts follow one rule, the plugin already brings the hook to Claude Code, and the refusal names the made-up copy as the next step.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 18
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 24
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "7.3"
+                ],
+                "reason": "A call with --host claude and no session, which the present test accepts, would be refused.",
+                "short": "--host claude in a plain terminal stops working",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 54
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.5"
+                ],
+                "reason": "The gate gets stricter and trusts a mark of the hook over a word, but the saved case still holds no record of the proof.",
+                "short": "The saved case does not record the proof",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 6
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A real case needs a mark the hook left for that session, and with no mark the answer is a refusal.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/scrub-hook.ts",
+                    "line": 52
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark is one create-only empty file and a missing mark or session id ends in the refusal that exists today, so nothing half done is left.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 47
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "11.3"
+                ],
+                "reason": "A test can give a session with and without a mark, but that the ids match is shown only by a dated try in a real Claude Code.",
+                "short": "Needs a dated try in a real Claude Code",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 32
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark is an empty file named by a digest of the session id, and the case stays in the git-ignored folder that baori erase case clears.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 372
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 375
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      },
+      {
+        "round": 1,
+        "scores": {
+          "mark-or-person-yes": {
+            "stars": 4,
+            "lowest_lens": 1,
+            "missed_checks": 6,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.5"
+                ],
+                "reason": "The word claude alone opens the gate today, so an AI in Codex can pass it; this closes that road while the terminal road of today stays, but equal ids in Claude Code and the Codex write refusal are untested.",
+                "short": "Equal ids and the sandbox refusal are untested",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 2443
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "2.3"
+                ],
+                "reason": "Marks are one small file per session with no shared lock; no limit or clean-up is named for the marks and the stored yes in the home folder.",
+                "short": "No clean-up for old marks and stored answers",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/connections/confirm.ts",
+                    "line": 13
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "3.4"
+                ],
+                "reason": "It reuses the terminal question that erase already asks and the marker way of the hook, but a change to the rule touches the hook, the case command and the MCP package that must pass the session id.",
+                "short": "The rule spans hook, command and MCP package",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/connections/confirm.ts",
+                    "line": 13
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/erase/erase-entry.ts",
+                    "line": 18
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/commands.ts",
+                    "line": 25
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It uses the hook that already runs and a question at the terminal, with no service, server or recurring work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "5.2"
+                ],
+                "reason": "A Claude Code session saves as before, but a person who types the command in a plain terminal answers one question more.",
+                "short": "One question more in a plain terminal",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/connections/confirm.ts",
+                    "line": 18
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 98
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It asks a plain yes or no as erase does, works with the plugin as installed, and a refusal says to run the command in your own terminal.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/connections/confirm.ts",
+                    "line": 13
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/erase/erase-entry.ts",
+                    "line": 18
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "7.3"
+                ],
+                "reason": "The question and the mark sit behind seams that tests can replace, but a script or test that passes --host claude with no terminal and no mark is refused from now on.",
+                "short": "Scripts with --host claude and no terminal now fail",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/connections/confirm.ts",
+                    "line": 17
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 57
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It makes the present check stricter, asks for no new right, and the saved case says if a hook mark or the yes of a person stood behind it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 62
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No agent gains anything: a mark counts only for its session, a person confirms the rest, and with neither the save is refused.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/spike-s1-sandbox.md",
+                    "line": 22
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The refusal comes before any write, a missing terminal gives a clear answer, saved cases are not touched and the old rule can be put back.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/connections/confirm.ts",
+                    "line": 17
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "11.3"
+                ],
+                "reason": "Tests can give a mark, a yes, a no and no terminal, and the case records which it was; the equal ids and the sandbox refusal need the real hosts.",
+                "short": "Equal ids and the sandbox need the real hosts",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 54
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/spike-s1-sandbox.md",
+                    "line": 22
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark and the yes hold no customer words, and the real case stays in the git-ignored folder where erase removes it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 77
+                  }
+                ]
+              }
+            ]
+          },
+          "same-proof-if-shown": {
+            "stars": 3,
+            "lowest_lens": 1,
+            "missed_checks": 9,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "1.1"
+                ],
+                "reason": "It waits for a dated try before it relies on equal ids, but when the try fails the word claude keeps opening the gate, so an AI in Codex can still save a real case with no proof.",
+                "short": "If the try fails, --host claude stays a way round",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 374
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "2.3"
+                ],
+                "reason": "It asks for the same small mark per session with no shared lock; no limit or clean-up of marks is named.",
+                "short": "No clean-up for old marks",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "3.4"
+                ],
+                "reason": "One proof for both hosts reuses the marker way, but a change to it touches the hook, the case command and the MCP package that must pass the session id.",
+                "short": "The proof spans hook, command and MCP package",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 13
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/commands.ts",
+                    "line": 25
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It uses the hook that already runs and a small local file, with no service, server or recurring work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A Claude Code session with the plugin leaves the mark by itself, so a save there has no step or model call more.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/scrub-hook.ts",
+                    "line": 49
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/i10-commands.ts",
+                    "line": 54
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "6.3"
+                ],
+                "reason": "It acts the same on both hosts, but it does not say what a person in a plain terminal is told when the mark is missing.",
+                "short": "No next step named for a plain terminal",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 86
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "7.3"
+                ],
+                "reason": "The check sits in one place behind the host rule, but a real case typed in a plain terminal with --host claude has no session mark and is refused once the proof is asked.",
+                "short": "A plain terminal with --host claude stops working",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 57
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 13
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.5"
+                ],
+                "reason": "It is never looser than today, but it names no record of the proof, so a case saved from Codex under the word claude looks like any other.",
+                "short": "A misused host word leaves no trace in the case",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 69
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "9.5"
+                ],
+                "reason": "No agent gains a power it lacks today, but until the try succeeds the default keeps trusting the word claude alone.",
+                "short": "The fallback keeps trusting the word claude",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A refusal comes before any write, saved cases are not touched, and the present rule is the way back.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "11.3",
+                  "11.4"
+                ],
+                "reason": "Tests can show the save with and without a mark, but the deciding try needs the real host, and nothing recorded in the case tells which proof it had.",
+                "short": "Needs the real host; the case records no proof",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 54
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 69
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark is an empty file with a digest name, and the real case stays in the git-ignored folder where erase removes it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 77
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {
+          "mark-or-person-yes": "Replaces the written limit with a check. It keeps the plain terminal road that a mark-only rule would close, refuses by default, and records which proof was used."
+        }
+      },
+      {
+        "round": 2,
+        "scores": {
+          "mark-or-person-yes": {
+            "stars": 3,
+            "lowest_lens": 1,
+            "missed_checks": 12,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "1.3",
+                  "1.4"
+                ],
+                "reason": "It closes the way in by the word claude, but a person yes lets a real case in with no hook run, where the present sentence promises Baori knows the hook ran, and issue 196 asks for a gate on Codex only.",
+                "short": "A yes is not proof that the hook ran; not asked for",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 87
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 374
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "2.5"
+                ],
+                "reason": "Marks are one small file for each session, but a save from a plain terminal now waits for an answer.",
+                "short": "A save in a plain terminal waits for a yes",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/connections/confirm.ts",
+                    "line": 13
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "no"
+                ],
+                "missed": [
+                  "3.4",
+                  "3.5"
+                ],
+                "reason": "It reuses the terminal question and the marker store, but there are two ways to prove a case to keep in step, and the option names no one who deletes the stored yes.",
+                "short": "Two proof paths; nobody clears the stored yes",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/connections/confirm.ts",
+                    "line": 13
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "4.5"
+                ],
+                "reason": "Everything is local files and one question in the terminal, with no paid service or server.",
+                "short": "Leaves more files to look after: a mark and a stored yes",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/connections/confirm.ts",
+                    "line": 13
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "5.2",
+                  "5.4"
+                ],
+                "reason": "A save in a plain terminal gets one more question, and a script that passes --host claude with no terminal is refused and must change, as the present tests show.",
+                "short": "One question more, and scripts with --host claude break",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/connections/confirm.ts",
+                    "line": 13
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 57
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The plugin is already turned on by the project settings, a plain terminal needs only a typed yes as the connections command does, and the refusal says to run it in your own terminal.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/connections/confirm.ts",
+                    "line": 13
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 59
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 87
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "7.3"
+                ],
+                "reason": "The check stays behind hosts.ts and adds no package, but callers that pass --host claude with no mark and no terminal stop working.",
+                "short": "Callers that pass only --host claude stop working",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 57
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.5"
+                ],
+                "reason": "It is stricter than the present trust in the word claude and records which proof was used, but with no sandbox a faked yes or mark looks genuine in that record.",
+                "short": "A faked yes or mark looks genuine in the record",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 69
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A mark belongs to one session of one user, a person or a script must allow the save, and refusal is the default.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "10.1"
+                ],
+                "reason": "The yes is stored before the save, so a save that fails, for example on the scan, leaves a stored yes with no case, while each refusal is clear and earlier cases stay valid.",
+                "short": "A failed save leaves a stored yes behind",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 111
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/connections/confirm.ts",
+                    "line": 13
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "11.3"
+                ],
+                "reason": "The terminal question takes its streams as values so both ways can be tested, but the equal session ids and the Codex sandbox refusal need the real hosts.",
+                "short": "Session ids and the sandbox need a try in real hosts",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 57
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/connections/confirm.ts",
+                    "line": 13
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark holds a digest and the yes holds no case words, the case stays in the ignored folder and erase still removes it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 82
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/erase/erase-case.ts",
+                    "line": 50
+                  }
+                ]
+              }
+            ]
+          },
+          "same-proof-if-shown": {
+            "stars": 3,
+            "lowest_lens": 5,
+            "missed_checks": 8,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "1.4"
+                ],
+                "reason": "It holds every host to what the present sentence promises, that the hook ran on the words, but issue 196 asks for a gate on Codex only and this also takes the plain terminal away.",
+                "short": "Closing the plain terminal was not asked for",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 87
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 374
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The hook that already runs renews one small file for its session and a save reads it, with an age limit and no shared file.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/scrub-hook.ts",
+                    "line": 49
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.5"
+                ],
+                "reason": "It uses the same check in the same place as Codex, so there is one rule to change, but a gate that waits for a dated try stays in the code until then.",
+                "short": "A closed gate stays in the code until the dated try",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Everything is local files read by the command, with no paid service, server or repeated work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "5.2",
+                  "5.4"
+                ],
+                "reason": "A person in a plain terminal must now open a session with the plugin to save a real case, and scripts that pass --host claude must change.",
+                "short": "Terminal users must open a session; scripts break",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 57
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "6.1"
+                ],
+                "reason": "The refusal says which part was missing and where to save, but a person at a plain terminal first needs a session with the Baori plugin.",
+                "short": "A plain terminal needs a plugin session first",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 87
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 59
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "7.3"
+                ],
+                "reason": "One check behind hosts.ts serves each host and adds no package, but callers that pass --host claude alone stop working.",
+                "short": "Callers that pass only --host claude stop working",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 57
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.5"
+                ],
+                "reason": "It is stricter than the present trust in the word claude and is closed by default, but with no sandbox a forged mark looks genuine in the record.",
+                "short": "A forged mark leaves a record that looks genuine",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 8
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark belongs to one session of one user, a script decides on it, and refusal is the default.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A save only reads the mark, a missing id, mark or fresh mark is named in the refusal, and cases saved before stay valid.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 111
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/contract/schema/case.json",
+                    "line": 19
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "11.3"
+                ],
+                "reason": "The gate can be tested with a faked folder and clock, but that the save and the hook share a session id needs a real Claude Code.",
+                "short": "Equal session ids need a try in a real Claude Code",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 57
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/prompt-input.ts",
+                    "line": 18
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Marks are empty files with a digest as name, the case stays in the ignored folder and erase still removes it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 82
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/erase/erase-case.ts",
+                    "line": 50
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {
+          "same-proof-if-shown": "A failed try now closes the gate instead of leaving the word claude trusted. Says what a person in a plain terminal is told, records the proof in the saved case, names the broken link in the refusal and cleans up old marks."
+        }
+      }
+    ],
+    "replaced": [
+      {
+        "option_key": "leave-and-document",
+        "label": "Leave Claude Code as it is and write the gap down as a limit",
+        "why": "A note does not stop a Codex AI that passes --host claude, so the proof that issue 196 asks of Codex could be walked around. Its strong part, that a person can still save from a plain terminal, is kept in mark-or-person-yes.",
+        "round": 1,
+        "stars": 3,
+        "scores": {
+          "stars": 3,
+          "lowest_lens": 1,
+          "missed_checks": 6,
+          "lenses": [
+            {
+              "lens": 1,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "no",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "1.1"
+              ],
+              "reason": "Issue 196 allows a real case from Codex only with proof, yet hasScrubHook returns true for the word claude, so a Codex AI that passes --host claude still gets one saved without it.",
+              "short": "--host claude still passes without proof",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/case/hosts.ts",
+                  "line": 14
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 102
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 2443
+                }
+              ]
+            },
+            {
+              "lens": 2,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Nothing changes in how the command runs.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/case/hosts.ts",
+                  "line": 14
+                }
+              ]
+            },
+            {
+              "lens": 3,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "3.5"
+              ],
+              "reason": "The code stays as it is, but the written limit is one more open item that someone has to follow up.",
+              "short": "A known gap stays open to follow up",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/case/hosts.ts",
+                  "line": 14
+                }
+              ]
+            },
+            {
+              "lens": 4,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The mark is a small local file, so no service, licence or infrastructure is added.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 38
+                }
+              ]
+            },
+            {
+              "lens": 5,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Saving with --host claude stays as it is for everyone.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/test/case-hosts.test.ts",
+                  "line": 54
+                }
+              ]
+            },
+            {
+              "lens": 6,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The command and its sentences stay as people know them.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/test/case-hosts.test.ts",
+                  "line": 54
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/case/hosts.ts",
+                  "line": 18
+                }
+              ]
+            },
+            {
+              "lens": 7,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Every present caller keeps working.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/test/case-hosts.test.ts",
+                  "line": 54
+                }
+              ]
+            },
+            {
+              "lens": 8,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "8.5"
+              ],
+              "reason": "No present check changes, but a false --host claude looks the same as a true one and is recorded nowhere.",
+              "short": "A false --host claude is not visible anywhere",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/case/hosts.ts",
+                  "line": 14
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 102
+                }
+              ]
+            },
+            {
+              "lens": 9,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "no",
+                "no"
+              ],
+              "missed": [
+                "9.4",
+                "9.5"
+              ],
+              "reason": "The word claude alone opens the gate, so neither a person nor a script checks that the scrub ran, and the trusting side is the default.",
+              "short": "The word claude alone is trusted",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/case/hosts.ts",
+                  "line": 14
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 102
+                }
+              ]
+            },
+            {
+              "lens": 10,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The save path does not change, so its present behaviour on failure and repeat stays.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/test/case-hosts.test.ts",
+                  "line": 54
+                }
+              ]
+            },
+            {
+              "lens": 11,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "no",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "11.2"
+              ],
+              "reason": "The present test shows that --host claude with no mark is accepted, so no test can show that a false claim is refused.",
+              "short": "No test can show a false claim is refused",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/test/case-hosts.test.ts",
+                  "line": 54
+                }
+              ]
+            },
+            {
+              "lens": 12,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Each save is still scanned and the case stays in the git-ignored folder.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/case/case-store.ts",
+                  "line": 32
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/design/ai-first.md",
+                  "line": 372
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The first rating had no agent id, so a different agent could not be proven.",
+        "An agent id was missing, so a different agent could not be proven.",
+        "An agent id was missing, so a different agent could not be proven."
+      ]
+    },
+    "improvers": [],
+    "raters": []
+  },
+  "leaves_behind": {
+    "mark-or-person-yes": {
+      "added": {
+        "files": 3,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 3
+    },
+    "same-proof-if-shown": {
+      "added": {
+        "files": 1,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 1
+    }
+  },
+  "undo_class": {
+    "class": "costly",
+    "rule": "default for architecture-path",
+    "by_option": {
+      "mark-or-person-yes": "costly",
+      "same-proof-if-shown": "costly"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "chosen": "same-proof-if-shown",
+  "rationale": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. ",
+  "resolved_at": "2027-01-01T09:52:33.122Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MB89736P7TAJ4FGG6JK1Z7YF",
+  "fingerprint": "sha256:9900926ac59a9c792995ccdc3be2c05970b4c3e91960af814cc5c322fd0904f4",
+  "question": "Issue 196: should Claude Code sessions need the same hook proof?",
+  "recommendation_reason": "Best of these at 3 of 5 stars after 2 retries: Cost for users and agents: A person in a plain terminal must now open a session with the plugin to save a real case, and scripts that pass --host claude must change. (misses: It adds no extra step or waiting time to the common task.)",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MB879AMNYRFANMV0HW81BQHZ",
+  "ttl_until": "2027-04-01T09:27:40.502Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "same-proof-if-shown",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-01T09:52:33.122Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. "
+  }
+}

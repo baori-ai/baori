@@ -1,0 +1,3623 @@
+{
+  "id": "D-01MB897411D96AN6M4GD21EVYQ",
+  "category": "architecture-path",
+  "title": "Issue 195: how far should the new plugin hook protect saved cases and the app?",
+  "context": "In an existing repository the AI-tool settings move into agents/, so they no longer cover a session opened at the top. Issue 195 asks that saved cases stay blocked there, that such a session does not work on the agent, and that the rest of the team code is not affected. A broad search from the top can print case text without naming the cases folder.",
+  "options": [
+    {
+      "option_key": "app-closed-at-top",
+      "label": "App folder closed, plain searches pass",
+      "one_line_preview": "The rule works only when the Baori settings are inside the app folder (agents/) and the session was opened outside it. A new project, with its settings at the top, and a repository with no Baori app see no change. In such a session the plugin hook refuses a file, search or shell call that names the app folder, to read or to change, and says to open agents/ for work on the agent. A search of the whole repository goes through when it skips files that git ignores, as plain rg and git grep do, because baori case:add puts the saved cases in .gitignore. Only a search that reads ignored files too, such as grep -r or rg --no-ignore, started at or above agents/, is refused, and only while a saved case exists; the refusal gives the same search in a form that skips them. So the team's own code, its git push and its plain searches are not affected. Limits: the forms that read ignored files are a short list kept by hand; a script that opens files by itself is missed, and a miss leaves no record; the hook works only where the plugin is on and, in Codex, approved by the person. Untested: that the hook runs for file, search and shell calls in a real Codex, and that the search tool of each host skips ignored files. If a host's search tool does not skip them, it joins the refused forms. If the hook does not run in Codex, that is written in the issue and the docs, and Codex counts as not protected at the top.",
+      "trade_off": "Provable: Calls can be tested by feeding the hook its input, but that it runs in each host needs a real host, and a miss leaves no record to find it by. (misses: The test needs no live outside service.)",
+      "evidence": {}
+    },
+    {
+      "option_key": "cases-closed-misses-recorded",
+      "label": "Cases, app edits closed; misses logged",
+      "one_line_preview": "The rule works only when the Baori settings are inside agents/ and the session was opened outside it, so new projects see no change. From the top the AI may still read the app code. The plugin hook refuses three things: a call that names a saved case folder (.baori/cases/); an edit of a file in agents/ or a baori command for that app, with the answer to open agents/; and, while a saved case exists, a search at or above agents/ that reads files git ignores, such as grep -r or rg --no-ignore, with the same search in a form that skips them. Plain searches go through, because baori case:add puts the cases in .gitignore. While a saved case exists, a second check after each call looks for the ids of saved cases in the output. When it finds one, it tells the person that case text may have reached the AI and writes the time, the tool and the case id to a local file, never the words. That record shows a miss; it cannot take the text back, and it does not see output that holds case words without the id. Limits: a shell command that changes an app file without the edit tool can be missed; the forms that read ignored files are a short list kept by hand; both checks work only where the plugin is on and, in Codex, approved. Untested: that hooks before and after a call run in a real Codex, and that the search tool of each host skips ignored files. If they do not run in Codex, that is written in the issue and the docs, and Codex counts as not protected at the top.",
+      "trade_off": "Fits the request and past rulings: Cases named by path are refused, but a shell command can still change app files from the top, where issue 195 says such a session does not work on the agent, and the output check with its record was not asked for. (misses: It does what the request or acceptance criterion asks.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "app-closed-at-top",
+  "created_at": "2027-01-01T09:27:41.346Z",
+  "status": "resolved",
+  "change": "01MB879AMNYRFANMV0HW81BQHZ",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 27,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about this part of Baori."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1"
+  },
+  "recommendation_text": "Best of these at 3 of 5 stars after 2 retries: Provable: Calls can be tested by feeding the hook its input, but that it runs in each host needs a real host, and a miss leaves no record to find it by. (misses: The test needs no live outside service.)",
+  "scores": {
+    "app-closed-at-top": {
+      "stars": 3,
+      "lowest_lens": 11,
+      "missed_checks": 9,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A call that names agents/ is refused with the folder to open, saved cases fall under that refusal, and plain searches and git push of the team stay free, as issue 195 asks.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 12
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/create/create.ts",
+              "line": 153
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 82
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "2.5"
+          ],
+          "reason": "The check looks at one call at a time with no shared file, but it starts a process before each file, search and shell call.",
+          "short": "A hook process runs before each file or shell call",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "plugins/build/hooks.mjs",
+              "line": 103
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "3.5"
+          ],
+          "reason": "It is one more hook beside the present ones and builds on the ignored cases folder, but the list of search forms that read ignored files is kept by hand.",
+          "short": "The list of search forms is kept by hand",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 12
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 82
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "4.4"
+          ],
+          "reason": "It runs on the laptop with no paid service, but a person must add each new search form that reads ignored files.",
+          "short": "A person must add new search forms to the list",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 82
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "no",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "5.2"
+          ],
+          "reason": "No fee, model call or move of files is added, but each tool call in the repository waits for the hook.",
+          "short": "Each tool call waits for the hook",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/create/create.ts",
+              "line": 153
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "6.1"
+          ],
+          "reason": "The refusal names the folder to open or gives the same search in a safe form, but the plugin must be on and, in Codex, approved.",
+          "short": "Works only with the plugin on and approved",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 59
+            },
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It is one entry in plugin.json for both hosts, can be taken out alone, and leaves projects with settings at the top as they are.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "plugins/build/hooks.mjs",
+              "line": 103
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/create/create.ts",
+              "line": 153
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "8.5"
+          ],
+          "reason": "It only adds refusals over the app folder and opens nothing, but the option says that a miss leaves no record.",
+          "short": "A miss leaves no record",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 12
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 45
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/observability.md",
+              "line": 6
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The app folder is closed from the top by default, and no agent gets a right it did not have.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 12
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/security.md",
+              "line": 8
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "10.3"
+          ],
+          "reason": "The hook keeps no state so a stop or a second run changes nothing, but when the plugin is off nothing says that the top is not protected.",
+          "short": "With the plugin off nothing says it is unprotected",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 59
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "11.3",
+            "11.4"
+          ],
+          "reason": "Calls can be tested by feeding the hook its input, but that it runs in each host needs a real host, and a miss leaves no record to find it by.",
+          "short": "Needs real hosts to prove; a miss leaves no trace",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/observability.md",
+              "line": 6
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It stores nothing, the cases stay in their ignored folder and erase still removes them.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 12
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 82
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/erase/erase-case.ts",
+              "line": 50
+            }
+          ]
+        }
+      ]
+    },
+    "cases-closed-misses-recorded": {
+      "stars": 3,
+      "lowest_lens": 1,
+      "missed_checks": 12,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "1.1",
+            "1.4"
+          ],
+          "reason": "Cases named by path are refused, but a shell command can still change app files from the top, where issue 195 says such a session does not work on the agent, and the output check with its record was not asked for.",
+          "short": "Shell edits of the app pass; the miss log is extra",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 12
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/create/create.ts",
+              "line": 153
+            },
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "2.5"
+          ],
+          "reason": "The checks look at one call at a time, but a process starts before each call and, while a case exists, another one after it.",
+          "short": "Hook processes run before and after each call",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "plugins/build/hooks.mjs",
+              "line": 103
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "no"
+          ],
+          "missed": [
+            "3.4",
+            "3.5"
+          ],
+          "reason": "It follows the present hook entries, but a change of the rule touches the check before, the check after and the record, and the list of search forms is kept by hand.",
+          "short": "Two hooks and a record; search forms kept by hand",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 12
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 82
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "no"
+          ],
+          "missed": [
+            "4.4",
+            "4.5"
+          ],
+          "reason": "It runs on the laptop with no paid service, but a person must add each new search form that reads ignored files.",
+          "short": "A person must add new search forms to the list",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 82
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "no",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "5.2"
+          ],
+          "reason": "No fee, model call or move of files is added, but each tool call in the repository waits for one or two hooks.",
+          "short": "Each tool call waits for one or two hooks",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/create/create.ts",
+              "line": 153
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "6.1"
+          ],
+          "reason": "The refusal names the folder to open or gives the same search in a safe form, but the plugin must be on and, in Codex, approved.",
+          "short": "Works only with the plugin on and approved",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 59
+            },
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Both checks are entries in plugin.json for both hosts, can be taken out alone, and leave projects with settings at the top as they are.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "plugins/build/hooks.mjs",
+              "line": 103
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/create/create.ts",
+              "line": 153
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It only adds refusals and opens nothing, and when the id of a case shows up in an output the time, tool and id are written down.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 12
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 45
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/observability.md",
+              "line": 6
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Cases and app edits are closed from the top by default, and no agent gets a right it did not have.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 12
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/security.md",
+              "line": 8
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "10.3"
+          ],
+          "reason": "A refused call changes nothing and can be repeated, but when the plugin is off nothing says that the top is not protected.",
+          "short": "With the plugin off nothing says it is unprotected",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/sandbox/host-settings.ts",
+              "line": 59
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "11.3"
+          ],
+          "reason": "Calls and outputs can be tested by feeding the hooks their input and a miss with an id is recorded, but that the hooks run in each host needs a real host.",
+          "short": "Needs real hosts to prove that both hooks run",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/observability.md",
+              "line": 6
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "12.5"
+          ],
+          "reason": "The record holds no case words, but erase removes only files under cases or receipts inside .baori, so a record that names an erased case stays and is only listed.",
+          "short": "Erase does not remove the record that names a case",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/erase/erase-case.ts",
+              "line": 50
+            },
+            {
+              "kind": "file",
+              "path": "docs/design/ai-first.md",
+              "line": 380
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 82
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 2,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "direct-paths-only": {
+            "stars": 3,
+            "lowest_lens": 1,
+            "missed_checks": 11,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "1.1",
+                  "1.3"
+                ],
+                "reason": "Issue 195 asks that saved cases stay blocked in a session at the top and decision A-09 says real case data never reaches the model, but a broad search would still print it.",
+                "short": "A broad search still prints saved cases",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 2978
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 45
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "2.5"
+                ],
+                "reason": "The hook decides each call on its own with no shared state, but it adds a program start to tool calls that have none from Baori today.",
+                "short": "A hook now runs before each tool call",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.5"
+                ],
+                "reason": "It can reuse the one cases pattern and the plugin hook list, but the written limit is an open item that someone has to follow up.",
+                "short": "A known gap stays open to follow up",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The hook ships in the plugin that is already there and runs on the laptop.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Team work outside the app is not refused, and the check uses no model call.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "6.1"
+                ],
+                "reason": "The refusal can say which folder to open, but on Codex the person must first approve the plugin hooks.",
+                "short": "Codex hooks need approval first",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 24
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The hook is one entry in the plugin manifest that can be taken out alone, and it does nothing where there is no Baori app.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.2",
+                  "8.5"
+                ],
+                "reason": "The sandbox read deny covers every command at the top today; here a broad search gets through, and a search that prints case text leaves no record.",
+                "short": "Broad searches pass what is denied today",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 20
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 45
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "9.3",
+                  "9.5"
+                ],
+                "reason": "An AI in a session at the top could read case text with a broad search, which the sandbox read deny stops today, and that is the default.",
+                "short": "The AI can read cases by searching",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 45
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 2978
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The hook only allows or refuses a call and writes nothing, so a repeat or a stop leaves no state.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "11.2"
+                ],
+                "reason": "A test can show that named paths are refused, but for a broad search it would show that case text comes out.",
+                "short": "A broad search does not fail safely",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "12.1"
+                ],
+                "reason": "A broad search can hand the text of a real customer case to the model, which does not happen today.",
+                "short": "Case text can reach the model",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 372
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 2978
+                  }
+                ]
+              }
+            ]
+          },
+          "paths-and-searches": {
+            "stars": 4,
+            "lowest_lens": 1,
+            "missed_checks": 6,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.5"
+                ],
+                "reason": "It keeps saved cases blocked at the top, as issue 195 and decision A-09 ask, and leaves a repository with no app alone; it assumes a hook can tell from the call which searches print case text.",
+                "short": "Assumes every such search can be recognised",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 2978
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "2.5"
+                ],
+                "reason": "The hook decides each call on its own with no shared state, but it adds a program start to tool calls that have none from Baori today.",
+                "short": "A hook now runs before each tool call",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.5"
+                ],
+                "reason": "It can reuse the one cases pattern and the plugin hook list, but the forms of search it knows must be kept up as tools change.",
+                "short": "The list of search forms needs upkeep",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The hook ships in the plugin that is already there and runs on the laptop.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "5.2"
+                ],
+                "reason": "A team member’s broad search from the top that would reach the cases folder is refused and has to be run again without it.",
+                "short": "Some broad searches must be run again",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 20
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "6.1"
+                ],
+                "reason": "The refusal can say which folder to open or leave out, but on Codex the person must first approve the plugin hooks.",
+                "short": "Codex hooks need approval first",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 24
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The hook is one entry in the plugin manifest that can be taken out alone, and it does nothing where there is no Baori app.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.5"
+                ],
+                "reason": "It carries the read deny of today over to searches from the top, though a program that reads files by itself may not be recognised, and a refusal is shown but kept in no record.",
+                "short": "A refused or missed call leaves no record",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 20
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 45
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Searches that would print case text stay refused by default, so the AI gets no new way to read a case by searching.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 45
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 2978
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The hook only allows or refuses a call and writes nothing, so a repeat or a stop leaves no state.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A test can give the hook each kind of call with and without an app and check the answer, with no live host.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Case text stays in its folder and is kept from the model for named paths and for searches.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 372
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 2978
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      },
+      {
+        "round": 1,
+        "scores": {
+          "app-closed-at-top": {
+            "stars": 3,
+            "lowest_lens": 1,
+            "missed_checks": 12,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.3",
+                  "1.5"
+                ],
+                "reason": "It blocks saved cases and work on the agent from the top, but the ruling is that the rest of the team code is not affected, and a plain search of the whole repository is now refused; the hook running in Codex is untested.",
+                "short": "A plain search of the whole repository is refused",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 346
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/repository-setup.md",
+                    "line": 77
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "2.5"
+                ],
+                "reason": "The rule looks at one call at a time and shares nothing between sessions, but a hook process now runs before every file, search and shell call.",
+                "short": "A hook process before every file and shell call",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/build/hooks.mjs",
+                    "line": 47
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 20
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.5"
+                ],
+                "reason": "One path rule in one hook follows the hook way of the plugin, but the list of search commands and the ways to leave a folder out must be kept up by hand as tools change.",
+                "short": "Search commands and exclude forms need upkeep",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/build/hooks.mjs",
+                    "line": 103
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/plugin-bundle-hooks.test.ts",
+                    "line": 241
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It is a local script inside the plugin, with no service, server or recurring cost.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 20
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "no",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "5.2",
+                  "5.3"
+                ],
+                "reason": "A broad search from the top must leave agents/ out, and each refused search costs the AI one more turn on work that has nothing to do with the agent.",
+                "short": "Broad searches are refused and must be sent again",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 48
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 20
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "6.1"
+                ],
+                "reason": "The refusal says which folder to open or how to leave it out of the search, but in Codex the person must first approve the plugin hooks.",
+                "short": "Codex hooks need the approval of the person first",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/repository-setup.md",
+                    "line": 77
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/gate.ts",
+                    "line": 16
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "7.3"
+                ],
+                "reason": "It is one plugin entry that can be taken out, but a project whose settings sit at the top with the app under agents/ is worked on from the top today, and the rule as written would refuse that.",
+                "short": "Would refuse work from the top in new projects",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/create/create.ts",
+                    "line": 144
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 20
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.5"
+                ],
+                "reason": "It adds a block where Codex has none and weakens nothing, but a script that opens the files itself is missed and leaves no record.",
+                "short": "A script that reads the files leaves no record",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 45
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 67
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It only takes reach away, judges the call and not text from files, and refuses by place without guessing what the output holds.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 15
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 67
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "10.3"
+                ],
+                "reason": "The hook changes no file and can be removed, but when it is not approved or does not run in Codex nothing says that the protection is missing.",
+                "short": "A hook that does not run in Codex is silent",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 67
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/repository-setup.md",
+                    "line": 77
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "11.3",
+                  "11.4"
+                ],
+                "reason": "A rule on paths can be tested both ways with made-up calls, but that the hook runs in Codex needs the real host, and a call it misses leaves no record.",
+                "short": "Needs real Codex; a missed call leaves no record",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/plugin-bundle-hooks.test.ts",
+                    "line": 241
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/repository-setup.md",
+                    "line": 77
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It reads the place a call points to, stores nothing and keeps saved cases where they are.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 12
+                  }
+                ]
+              }
+            ]
+          },
+          "paths-and-searches": {
+            "stars": 2,
+            "lowest_lens": 11,
+            "missed_checks": 11,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.5"
+                ],
+                "reason": "It covers saved cases and work from the wrong folder and leaves the rest of the team code alone, but it rests on telling beforehand which search would print case text, and on the hook running in Codex.",
+                "short": "Assumes the hook can tell which search prints cases",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 346
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/repository-setup.md",
+                    "line": 77
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "2.5"
+                ],
+                "reason": "It judges one call at a time and shares nothing between sessions, but a hook process now runs before every call it must judge.",
+                "short": "A hook process before every call it judges",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/build/hooks.mjs",
+                    "line": 47
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 20
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.5"
+                ],
+                "reason": "It can share the saved-case pattern and follows the hook way of the plugin, but what each search command prints by default must be kept up by hand.",
+                "short": "Knowledge of each search command needs upkeep",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/build/hooks.mjs",
+                    "line": 103
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It is a local script inside the plugin, with no service, server or recurring cost.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 20
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Reading the app and ordinary searches from the top go on as before, and only calls that reach saved cases or change the app are stopped.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 48
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 20
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "6.1",
+                  "6.3"
+                ],
+                "reason": "It names no next step for a refused call, and in Codex the person must first approve the plugin hooks.",
+                "short": "No next step named; Codex hooks need approval",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/repository-setup.md",
+                    "line": 77
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/gate.ts",
+                    "line": 16
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It is one plugin entry that can be taken out, and it stops changes only from the wrong folder, so projects with their settings at the top keep working from there.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/create/create.ts",
+                    "line": 144
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 20
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.5"
+                ],
+                "reason": "It adds a block where Codex has none and weakens nothing, but a search or script it misjudges prints case text and leaves no record.",
+                "short": "A misjudged search leaves no record",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 45
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 67
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "9.5"
+                ],
+                "reason": "It only takes reach away, but a search the rule does not recognise goes through, so the unknown case is allowed and not refused.",
+                "short": "A search it does not know is let through",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "10.3"
+                ],
+                "reason": "The hook changes no file and can be removed, but when it is not approved or does not run in Codex nothing says that the protection is missing.",
+                "short": "A hook that does not run in Codex is silent",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 67
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/repository-setup.md",
+                    "line": 77
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 2,
+                "answers": [
+                  "yes",
+                  "no",
+                  "no",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "11.2",
+                  "11.3",
+                  "11.4"
+                ],
+                "reason": "Tests can show the known calls, but not that every search that would print case text is caught, the hook in Codex needs the real host, and a miss leaves no record.",
+                "short": "No test can show that every such search is caught",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/plugin-bundle-hooks.test.ts",
+                    "line": 241
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/repository-setup.md",
+                    "line": 77
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It reads the call, stores nothing and keeps saved cases where they are.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 12
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {
+          "app-closed-at-top": "Broad searches that reach the app are now refused instead of written down as a limit. The border is the whole app folder, which needs no list of searches that print case text and also covers that a session at the top does not work on the agent."
+        }
+      },
+      {
+        "round": 2,
+        "scores": {
+          "app-closed-at-top": {
+            "stars": 3,
+            "lowest_lens": 11,
+            "missed_checks": 9,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A call that names agents/ is refused with the folder to open, saved cases fall under that refusal, and plain searches and git push of the team stay free, as issue 195 asks.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/create/create.ts",
+                    "line": 153
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 82
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "2.5"
+                ],
+                "reason": "The check looks at one call at a time with no shared file, but it starts a process before each file, search and shell call.",
+                "short": "A hook process runs before each file or shell call",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/build/hooks.mjs",
+                    "line": 103
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.5"
+                ],
+                "reason": "It is one more hook beside the present ones and builds on the ignored cases folder, but the list of search forms that read ignored files is kept by hand.",
+                "short": "The list of search forms is kept by hand",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 82
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "4.4"
+                ],
+                "reason": "It runs on the laptop with no paid service, but a person must add each new search form that reads ignored files.",
+                "short": "A person must add new search forms to the list",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 82
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "5.2"
+                ],
+                "reason": "No fee, model call or move of files is added, but each tool call in the repository waits for the hook.",
+                "short": "Each tool call waits for the hook",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/create/create.ts",
+                    "line": 153
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "6.1"
+                ],
+                "reason": "The refusal names the folder to open or gives the same search in a safe form, but the plugin must be on and, in Codex, approved.",
+                "short": "Works only with the plugin on and approved",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 59
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It is one entry in plugin.json for both hosts, can be taken out alone, and leaves projects with settings at the top as they are.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/build/hooks.mjs",
+                    "line": 103
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/create/create.ts",
+                    "line": 153
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.5"
+                ],
+                "reason": "It only adds refusals over the app folder and opens nothing, but the option says that a miss leaves no record.",
+                "short": "A miss leaves no record",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 45
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/observability.md",
+                    "line": 6
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The app folder is closed from the top by default, and no agent gets a right it did not have.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "10.3"
+                ],
+                "reason": "The hook keeps no state so a stop or a second run changes nothing, but when the plugin is off nothing says that the top is not protected.",
+                "short": "With the plugin off nothing says it is unprotected",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 59
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "11.3",
+                  "11.4"
+                ],
+                "reason": "Calls can be tested by feeding the hook its input, but that it runs in each host needs a real host, and a miss leaves no record to find it by.",
+                "short": "Needs real hosts to prove; a miss leaves no trace",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/observability.md",
+                    "line": 6
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It stores nothing, the cases stay in their ignored folder and erase still removes them.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 82
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/erase/erase-case.ts",
+                    "line": 50
+                  }
+                ]
+              }
+            ]
+          },
+          "cases-closed-misses-recorded": {
+            "stars": 3,
+            "lowest_lens": 1,
+            "missed_checks": 12,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "1.1",
+                  "1.4"
+                ],
+                "reason": "Cases named by path are refused, but a shell command can still change app files from the top, where issue 195 says such a session does not work on the agent, and the output check with its record was not asked for.",
+                "short": "Shell edits of the app pass; the miss log is extra",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/create/create.ts",
+                    "line": 153
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "2.5"
+                ],
+                "reason": "The checks look at one call at a time, but a process starts before each call and, while a case exists, another one after it.",
+                "short": "Hook processes run before and after each call",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/build/hooks.mjs",
+                    "line": 103
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "no"
+                ],
+                "missed": [
+                  "3.4",
+                  "3.5"
+                ],
+                "reason": "It follows the present hook entries, but a change of the rule touches the check before, the check after and the record, and the list of search forms is kept by hand.",
+                "short": "Two hooks and a record; search forms kept by hand",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 82
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "no"
+                ],
+                "missed": [
+                  "4.4",
+                  "4.5"
+                ],
+                "reason": "It runs on the laptop with no paid service, but a person must add each new search form that reads ignored files.",
+                "short": "A person must add new search forms to the list",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 82
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "5.2"
+                ],
+                "reason": "No fee, model call or move of files is added, but each tool call in the repository waits for one or two hooks.",
+                "short": "Each tool call waits for one or two hooks",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/create/create.ts",
+                    "line": 153
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "6.1"
+                ],
+                "reason": "The refusal names the folder to open or gives the same search in a safe form, but the plugin must be on and, in Codex, approved.",
+                "short": "Works only with the plugin on and approved",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 59
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Both checks are entries in plugin.json for both hosts, can be taken out alone, and leave projects with settings at the top as they are.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/build/hooks.mjs",
+                    "line": 103
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/create/create.ts",
+                    "line": 153
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It only adds refusals and opens nothing, and when the id of a case shows up in an output the time, tool and id are written down.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 45
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/observability.md",
+                    "line": 6
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Cases and app edits are closed from the top by default, and no agent gets a right it did not have.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "10.3"
+                ],
+                "reason": "A refused call changes nothing and can be repeated, but when the plugin is off nothing says that the top is not protected.",
+                "short": "With the plugin off nothing says it is unprotected",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/sandbox/host-settings.ts",
+                    "line": 59
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "11.3"
+                ],
+                "reason": "Calls and outputs can be tested by feeding the hooks their input and a miss with an id is recorded, but that the hooks run in each host needs a real host.",
+                "short": "Needs real hosts to prove that both hooks run",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/observability.md",
+                    "line": 6
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "12.5"
+                ],
+                "reason": "The record holds no case words, but erase removes only files under cases or receipts inside .baori, so a record that names an erased case stays and is only listed.",
+                "short": "Erase does not remove the record that names a case",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/erase/erase-case.ts",
+                    "line": 50
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 380
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 82
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {
+          "app-closed-at-top": "The rule now depends on where the settings are, so new projects keep working from the top. Plain whole-repository searches go through; only those that read git-ignored files are refused, and only while a saved case exists. The refusal gives a search that works.",
+          "cases-closed-misses-recorded": "Replaces paths-and-searches. The guess about which search would print case text becomes one test: does it read files that git ignores. Each refusal names the next step, and a second check records misses it can recognise."
+        }
+      }
+    ],
+    "replaced": [
+      {
+        "option_key": "direct-paths-only",
+        "label": "Refuse only calls that name the saved cases folder and app changes from the wrong folder; write broad searches down as a limit",
+        "why": "It let a broad search print the text of a saved case to the model, against issue 195 and decision A-09, and no wording of that option changes it. Its plain check on paths is kept in app-closed-at-top, with a wider border.",
+        "round": 1,
+        "stars": 3,
+        "scores": {
+          "stars": 3,
+          "lowest_lens": 1,
+          "missed_checks": 11,
+          "lenses": [
+            {
+              "lens": 1,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "no",
+                "yes",
+                "no",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "1.1",
+                "1.3"
+              ],
+              "reason": "Issue 195 asks that saved cases stay blocked in a session at the top and decision A-09 says real case data never reaches the model, but a broad search would still print it.",
+              "short": "A broad search still prints saved cases",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 2978
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/sandbox/host-settings.ts",
+                  "line": 45
+                }
+              ]
+            },
+            {
+              "lens": 2,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "2.5"
+              ],
+              "reason": "The hook decides each call on its own with no shared state, but it adds a program start to tool calls that have none from Baori today.",
+              "short": "A hook now runs before each tool call",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "plugins/baori/plugin.json",
+                  "line": 38
+                }
+              ]
+            },
+            {
+              "lens": 3,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "3.5"
+              ],
+              "reason": "It can reuse the one cases pattern and the plugin hook list, but the written limit is an open item that someone has to follow up.",
+              "short": "A known gap stays open to follow up",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "plugins/baori/plugin.json",
+                  "line": 38
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/sandbox/host-settings.ts",
+                  "line": 15
+                }
+              ]
+            },
+            {
+              "lens": 4,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The hook ships in the plugin that is already there and runs on the laptop.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "plugins/baori/plugin.json",
+                  "line": 38
+                }
+              ]
+            },
+            {
+              "lens": 5,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Team work outside the app is not refused, and the check uses no model call.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "plugins/baori/plugin.json",
+                  "line": 38
+                }
+              ]
+            },
+            {
+              "lens": 6,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "no",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "6.1"
+              ],
+              "reason": "The refusal can say which folder to open, but on Codex the person must first approve the plugin hooks.",
+              "short": "Codex hooks need approval first",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "plugins/baori/plugin.json",
+                  "line": 38
+                },
+                {
+                  "kind": "file",
+                  "path": "plugins/baori/plugin.json",
+                  "line": 24
+                }
+              ]
+            },
+            {
+              "lens": 7,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The hook is one entry in the plugin manifest that can be taken out alone, and it does nothing where there is no Baori app.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "plugins/baori/plugin.json",
+                  "line": 38
+                }
+              ]
+            },
+            {
+              "lens": 8,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "yes",
+                "no",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "8.2",
+                "8.5"
+              ],
+              "reason": "The sandbox read deny covers every command at the top today; here a broad search gets through, and a search that prints case text leaves no record.",
+              "short": "Broad searches pass what is denied today",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/sandbox/host-settings.ts",
+                  "line": 20
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/sandbox/host-settings.ts",
+                  "line": 45
+                }
+              ]
+            },
+            {
+              "lens": 9,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "yes",
+                "yes",
+                "no",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "9.3",
+                "9.5"
+              ],
+              "reason": "An AI in a session at the top could read case text with a broad search, which the sandbox read deny stops today, and that is the default.",
+              "short": "The AI can read cases by searching",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/sandbox/host-settings.ts",
+                  "line": 45
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 2978
+                }
+              ]
+            },
+            {
+              "lens": 10,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The hook only allows or refuses a call and writes nothing, so a repeat or a stop leaves no state.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/sandbox/host-settings.ts",
+                  "line": 15
+                }
+              ]
+            },
+            {
+              "lens": 11,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "no",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "11.2"
+              ],
+              "reason": "A test can show that named paths are refused, but for a broad search it would show that case text comes out.",
+              "short": "A broad search does not fail safely",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "plugins/baori/plugin.json",
+                  "line": 38
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/sandbox/host-settings.ts",
+                  "line": 15
+                }
+              ]
+            },
+            {
+              "lens": 12,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "no",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "12.1"
+              ],
+              "reason": "A broad search can hand the text of a real customer case to the model, which does not happen today.",
+              "short": "Case text can reach the model",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "docs/design/ai-first.md",
+                  "line": 372
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 2978
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "option_key": "paths-and-searches",
+        "label": "In a repository with a Baori app, refuse calls on saved cases, app changes from the wrong folder and searches that would print case text; do nothing in a repository with no app",
+        "why": "It had to know beforehand which search prints case text, gave no next step and kept no record of a miss. cases-closed-misses-recorded keeps its narrow border, with a simpler test and a record.",
+        "round": 2,
+        "stars": 2,
+        "scores": {
+          "stars": 2,
+          "lowest_lens": 11,
+          "missed_checks": 11,
+          "lenses": [
+            {
+              "lens": 1,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "1.5"
+              ],
+              "reason": "It covers saved cases and work from the wrong folder and leaves the rest of the team code alone, but it rests on telling beforehand which search would print case text, and on the hook running in Codex.",
+              "short": "Assumes the hook can tell which search prints cases",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "docs/design/ai-first.md",
+                  "line": 346
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/sandbox/host-settings.ts",
+                  "line": 12
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/repository-setup.md",
+                  "line": 77
+                }
+              ]
+            },
+            {
+              "lens": 2,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "2.5"
+              ],
+              "reason": "It judges one call at a time and shares nothing between sessions, but a hook process now runs before every call it must judge.",
+              "short": "A hook process before every call it judges",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "plugins/build/hooks.mjs",
+                  "line": 47
+                },
+                {
+                  "kind": "file",
+                  "path": "plugins/baori/plugin.json",
+                  "line": 20
+                }
+              ]
+            },
+            {
+              "lens": 3,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "3.5"
+              ],
+              "reason": "It can share the saved-case pattern and follows the hook way of the plugin, but what each search command prints by default must be kept up by hand.",
+              "short": "Knowledge of each search command needs upkeep",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/sandbox/host-settings.ts",
+                  "line": 12
+                },
+                {
+                  "kind": "file",
+                  "path": "plugins/build/hooks.mjs",
+                  "line": 103
+                }
+              ]
+            },
+            {
+              "lens": 4,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "It is a local script inside the plugin, with no service, server or recurring cost.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "plugins/baori/plugin.json",
+                  "line": 20
+                }
+              ]
+            },
+            {
+              "lens": 5,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Reading the app and ordinary searches from the top go on as before, and only calls that reach saved cases or change the app are stopped.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/sandbox/host-settings.ts",
+                  "line": 48
+                },
+                {
+                  "kind": "file",
+                  "path": "plugins/baori/plugin.json",
+                  "line": 20
+                }
+              ]
+            },
+            {
+              "lens": 6,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "no",
+                "yes",
+                "no",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "6.1",
+                "6.3"
+              ],
+              "reason": "It names no next step for a refused call, and in Codex the person must first approve the plugin hooks.",
+              "short": "No next step named; Codex hooks need approval",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "docs/repository-setup.md",
+                  "line": 77
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/sandbox/gate.ts",
+                  "line": 16
+                }
+              ]
+            },
+            {
+              "lens": 7,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "It is one plugin entry that can be taken out, and it stops changes only from the wrong folder, so projects with their settings at the top keep working from there.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/create/create.ts",
+                  "line": 144
+                },
+                {
+                  "kind": "file",
+                  "path": "plugins/baori/plugin.json",
+                  "line": 20
+                }
+              ]
+            },
+            {
+              "lens": 8,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "8.5"
+              ],
+              "reason": "It adds a block where Codex has none and weakens nothing, but a search or script it misjudges prints case text and leaves no record.",
+              "short": "A misjudged search leaves no record",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/sandbox/host-settings.ts",
+                  "line": 45
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/sandbox/host-settings.ts",
+                  "line": 67
+                }
+              ]
+            },
+            {
+              "lens": 9,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "9.5"
+              ],
+              "reason": "It only takes reach away, but a search the rule does not recognise goes through, so the unknown case is allowed and not refused.",
+              "short": "A search it does not know is let through",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/sandbox/host-settings.ts",
+                  "line": 15
+                }
+              ]
+            },
+            {
+              "lens": 10,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "no",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "10.3"
+              ],
+              "reason": "The hook changes no file and can be removed, but when it is not approved or does not run in Codex nothing says that the protection is missing.",
+              "short": "A hook that does not run in Codex is silent",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/sandbox/host-settings.ts",
+                  "line": 67
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/repository-setup.md",
+                  "line": 77
+                }
+              ]
+            },
+            {
+              "lens": 11,
+              "applicable": true,
+              "score": 2,
+              "answers": [
+                "yes",
+                "no",
+                "no",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "11.2",
+                "11.3",
+                "11.4"
+              ],
+              "reason": "Tests can show the known calls, but not that every search that would print case text is caught, the hook in Codex needs the real host, and a miss leaves no record.",
+              "short": "No test can show that every such search is caught",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "test/plugin-bundle-hooks.test.ts",
+                  "line": 241
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/repository-setup.md",
+                  "line": 77
+                }
+              ]
+            },
+            {
+              "lens": 12,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "It reads the call, stores nothing and keeps saved cases where they are.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/sandbox/host-settings.ts",
+                  "line": 12
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The first rating had no agent id, so a different agent could not be proven.",
+        "An agent id was missing, so a different agent could not be proven.",
+        "An agent id was missing, so a different agent could not be proven."
+      ]
+    },
+    "improvers": [],
+    "raters": []
+  },
+  "leaves_behind": {
+    "app-closed-at-top": {
+      "added": {
+        "files": 3,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 3
+    },
+    "cases-closed-misses-recorded": {
+      "added": {
+        "files": 5,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 5
+    }
+  },
+  "undo_class": {
+    "class": "costly",
+    "rule": "default for architecture-path",
+    "by_option": {
+      "app-closed-at-top": "costly",
+      "cases-closed-misses-recorded": "costly"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "chosen": "app-closed-at-top",
+  "rationale": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. ",
+  "resolved_at": "2027-01-01T09:52:34.013Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MB897411D96AN6M4GD21EVYQ",
+  "fingerprint": "sha256:993ecd1d518bd4c34d3f6834f7af12e5d2841f139f9a336757083850a130f677",
+  "question": "Issue 195: how far should the new plugin hook protect saved cases and the app?",
+  "recommendation_reason": "Best of these at 3 of 5 stars after 2 retries: Provable: Calls can be tested by feeding the hook its input, but that it runs in each host needs a real host, and a miss leaves no record to find it by. (misses: The test needs no live outside service.)",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MB879AMNYRFANMV0HW81BQHZ",
+  "ttl_until": "2027-04-01T09:27:41.346Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "app-closed-at-top",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-01T09:52:34.013Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. "
+  }
+}
