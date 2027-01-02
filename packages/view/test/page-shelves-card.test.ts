@@ -238,6 +238,22 @@ const onTheBigScreen = async (): Promise<Opened> => {
   return open
 }
 
+/**
+ * One stroke of a finger from a point straight up. Each touch is sent by hand, since Chrome's own scroll gesture
+ * sends no move between its first and its last touch on Linux, so nothing scrolls there.
+ */
+const strokeUp = async (page: Page, { x, y }: { x: number; y: number }): Promise<void> => {
+  const session = await page.context().newCDPSession(page)
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+  for (let up = 10; up <= 250; up += 10)
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x, y: y - up }],
+    })
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await session.detach()
+}
+
 /** One turn of the mouse wheel over the middle of the shelves, or one stroke of a finger up over them. */
 const strokeOver = async (page: Page, by: 'mouse' | 'touch'): Promise<void> => {
   const { left, top, right, bottom } = await boxOf(shelves(page))
@@ -248,14 +264,7 @@ const strokeOver = async (page: Page, by: 'mouse' | 'touch'): Promise<void> => {
     await page.mouse.wheel(0, 300)
     return
   }
-  const session = await page.context().newCDPSession(page)
-  await session.send('Emulation.setTouchEmulationEnabled', { enabled: true })
-  await session.send('Input.synthesizeScrollGesture', {
-    ...at,
-    yDistance: -250,
-    gestureSourceType: 'touch',
-  })
-  await session.detach()
+  await strokeUp(page, at)
 }
 
 /** Scrolls the shelves with the mouse or a finger until they go no further. */
