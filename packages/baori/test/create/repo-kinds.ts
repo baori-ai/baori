@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 import { createProject } from '../../src/create/create.js'
-import { draft, seams } from './create-support.js'
+import { draft, quietGit, seams } from './create-support.js'
 
 /** The settings a team keeps for its own code at the top of its repository. */
 export const teamSettings =
@@ -28,6 +28,7 @@ const git = (top: string, ...args: string[]): void => {
     'user.email=t@example.invalid',
     '-c',
     'core.hooksPath=/dev/null',
+    ...quietGit,
   ]
   execFileSync('git', ['-C', top, ...who, ...args], { stdio: 'ignore' })
 }

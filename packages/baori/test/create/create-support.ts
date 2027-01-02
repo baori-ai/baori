@@ -69,10 +69,20 @@ export function draftFile(folder: string, value: unknown = draft): string {
   return file
 }
 
-/** Every file under a folder with its bytes, sorted by path. */
-export function tree(root: string): Record<string, string> {
+/** Settings that keep git from tidying a repository in the background after a commit, while a test reads it. */
+export const quietGit = ['-c', 'maintenance.auto=false', '-c', 'gc.auto=0']
+
+/** Every file under a folder with its bytes, sorted by path. With `git: false` the top .git/ is not even opened. */
+export function tree(root: string, { git = true } = {}): Record<string, string> {
   const found: Record<string, string> = {}
-  const entries = readdirSync(root, { withFileTypes: true, recursive: true })
+  const tops = readdirSync(root, { withFileTypes: true }).filter(
+    (top) => git || top.name !== '.git',
+  )
+  const entries = tops.flatMap((top) =>
+    top.isDirectory()
+      ? readdirSync(join(root, top.name), { withFileTypes: true, recursive: true })
+      : [top],
+  )
   for (const entry of entries.filter((item) => item.isFile())) {
     const path = join(entry.parentPath, entry.name)
     found[path.slice(root.length + 1)] = readFileSync(path, 'utf8')
