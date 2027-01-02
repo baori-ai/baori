@@ -6,7 +6,7 @@ The app lives in `agents/` (AF-D165). Paths in this file are relative to it, and
 
 ## Install
 
-Node 25 or later. The guard comes ready with `npm install`; in a clone of the Baori repository dev builds it, which needs Go.
+Node 26 or later. The guard comes ready with `npm install`; in a clone of the Baori repository dev builds it, which needs Go.
 
 ```sh
 npm install

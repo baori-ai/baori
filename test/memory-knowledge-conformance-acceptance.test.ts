@@ -221,7 +221,7 @@ void test(
 )
 
 void test('AC-1: the suites run on Node 25 or later and the runtime builds with no network', () => {
-  assert.ok(Number(process.versions.node.split('.')[0]) >= 25, process.versions.node)
+  assert.ok(Number(process.versions.node.split('.')[0]) >= 26, process.versions.node)
   const build = spawnSync('go', ['build', './...'], {
     cwd: join(root, 'runtime'),
     encoding: 'utf8',

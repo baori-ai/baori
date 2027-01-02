@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-12-30T21:29:43.195Z
-rule_files_hash: sha256-64258a0e528c7dd1858167bf5424d3f336177d16338ca9446624431aa3a7a67f
+generated_at: 2027-01-02T08:24:18.567Z
+rule_files_hash: sha256-5644d6b7d68064a7c02d3e97d62bae7d67e144cda4ed59e624b5e825e567f18c
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -1118,8 +1118,8 @@ rules:
     scripts: []
   - id: RL-2a56
     source: docs/instructions/rules/baori/framework-surface.md
-    text: Keep @types/node on the same major as the lowest Node version in engines (25.x for node >=25) in every package that declares it.
-    text_hash: b5f4cd6087029198493f2151b3c1f0c2cff1069ff3a8593326b50fbe482ac440
+    text: Keep @types/node on the same major as the lowest Node version in engines (26.x for node >=26) in every package that declares it.
+    text_hash: 67779a087b907426a0c3f0fa7671d218929ea910f59d5a2fb90ccb3a5d43bf6e
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -1128,7 +1128,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-12T11:15:20.986Z
+        last_validated_at: 2027-01-02T08:24:31.707Z
         fixtures_passed: true
   - id: RL-71a0
     source: docs/instructions/rules/baori/framework-surface.md
@@ -2545,8 +2545,8 @@ rules:
     scripts: []
   - id: RL-d6f7
     source: docs/instructions/rules/baori/typescript.md
-    text: tsconfig target/lib track the Node engine floor (at least ES2023 as --module node20 implies, or esnext as Node's docs and nodenext imply) rather than ES2022 while engines.node is >=25.
-    text_hash: 480e3d7ca7f5f1c4f372bdebdb91358896f67e2cf20ceea8f2765660a4a81312
+    text: tsconfig target/lib track the Node engine floor (at least ES2023 as --module node20 implies, or esnext as Node's docs and nodenext imply) rather than ES2022 while engines.node is >=26.
+    text_hash: 7fe96ccf2e6e69585dffcff4b65778352af56cd47104b4bf8f2e2ef43a233f6b
     verifiability:
       kind: heuristic
     enforced_by: []

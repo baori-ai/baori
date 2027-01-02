@@ -43,7 +43,7 @@ body:
     attributes:
       label: The version of Node
       description: '`node --version` prints it.'
-      placeholder: v25.0.0
+      placeholder: v26.0.0
     validations:
       required: true
   - type: input

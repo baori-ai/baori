@@ -133,7 +133,7 @@ const REPLACED = new Set([
 const kept = (line: string): string => line.trim().replace(/, (async )?\(t?\) => \{$/, '')
 
 void test('AC-44: on Node 25 the milestone, view, store and memory acceptance keep every test and assertion they had', () => {
-  assert.ok(Number(process.versions.node.split('.')[0]) >= 25, process.versions.node)
+  assert.ok(Number(process.versions.node.split('.')[0]) >= 26, process.versions.node)
   for (const file of KEPT) {
     const before = git('show', `${BEFORE}:${file}`)
     assert.ok(before.ok, `${file} is not on main`)

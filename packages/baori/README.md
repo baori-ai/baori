@@ -16,7 +16,7 @@ npm install baori zod
 
 The guard and the deploy program come with it, ready to run, on macOS and Linux (arm64 and x64; Alpine and WSL use the Linux ones). From version 0.2.0 on, an install needs no Go and no clone. Upgrade all Baori packages together: they are released as one tested set, and upgrading only one can leave two copies of the contract in your project.
 
-Baori needs Node 25 or later: the compiler runs mappings in a `node --permission` child that loads TypeScript through Node's own type stripping.
+Baori needs Node 26 or later: the compiler runs mappings in a `node --permission` child that loads TypeScript through Node's own type stripping, and the packages that check signatures support 26.
 
 ## Example
 

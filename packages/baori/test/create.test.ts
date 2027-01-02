@@ -54,7 +54,9 @@ void test('AC-28: the written files hold the draft, the keep lines, the case lin
     }
     const asked = JSON.parse(files['agents/package.json'] ?? '') as {
       dependencies: Record<string, string>
+      engines: Record<string, string>
     }
+    assert.deepEqual(asked.engines, { node: '>=26' })
     assert.equal(asked.dependencies.baori, own.version)
     assert.equal(asked.dependencies['@baori/connector-shopify'], own.version)
     assert.deepEqual(JSON.parse(String(files['agents/.baori/draft.json'])), draft)

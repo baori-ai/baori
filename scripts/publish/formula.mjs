@@ -47,12 +47,12 @@ export const formulaEdit = (text, version) => (read) => {
 const packageIn = (tarball) =>
   JSON.parse(execFileSync('tar', ['-xOzf', tarball, 'package/package.json'], { encoding: 'utf8' }))
 
-/** The first number of an engines range such as >=25, which is the least Node Baori runs on. */
+/** The first number of an engines range such as >=26, which is the least Node Baori runs on. */
 const leastNodeOf = (engines) => {
   const least = /^>=\s*(\d+)/u.exec(engines?.node ?? '')?.[1]
   if (least === undefined)
     throw new PublishRefusal(
-      'The package names no least Node. Set engines.node to a range such as >=25.',
+      'The package names no least Node. Set engines.node to a range such as >=26.',
     )
   return Number(least)
 }

@@ -84,6 +84,7 @@ void test('AC-127: make:package writes a private package whose step works in a f
       { ...manifest, ...{ peerDependencies: undefined } },
       { ...manifest, name: '@acme/text-steps', private: true, peerDependencies: undefined },
     )
+    assert.deepEqual((manifest as { engines?: object }).engines, { node: '>=26' })
     await ran(root, 'make:agent', 'NoteDesk')
     pointAtSource(root)
     const agent = join(root, 'app/agents/note-desk/NoteDesk.ts')

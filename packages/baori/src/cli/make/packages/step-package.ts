@@ -68,7 +68,7 @@ export function stepPackageFiles(name: string): Record<string, string> {
       private: true,
       type: 'module',
       sideEffects: false,
-      engines: { node: '>=25' },
+      engines: { node: '>=26' },
       main: './index.js',
       types: './index.d.ts',
       exports: { '.': { types: './index.d.ts', import: './index.js' } },

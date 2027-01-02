@@ -18,9 +18,10 @@ import { keep } from './cli-support.js'
 const guardUrl = 'http://127.0.0.1:4317'
 const agents = [{ name: 'refund', module: 'support' }]
 
+// The floor is 26 since issue 218 (AC-35). The title keeps the numbers of the change that wrote it.
 void test('AC-25: the floor refuses 24.99.0 with its sentence and passes 25.0.0 and 26.0.0', () => {
-  assert.equal(floorRefusal('24.99.0'), 'Baori needs Node 25 or newer. This is Node 24.99.0.')
-  assert.equal(floorRefusal('25.0.0'), undefined)
+  for (const old of ['24.99.0', '25.0.0', '25.9.0'])
+    assert.equal(floorRefusal(old), `Baori needs Node 26 or newer. This is Node ${old}.`)
   assert.equal(floorRefusal('26.0.0'), undefined)
 })
 

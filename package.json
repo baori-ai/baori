@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=25"
+    "node": ">=26"
   },
   "workspaces": [
     "packages/contract",
@@ -89,7 +89,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^25.0.0",
+    "@types/node": "^26.0.0",
     "eslint": "^10.14.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "jscpd": "^5.4.2",

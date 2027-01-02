@@ -60,7 +60,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         if: steps.guard.outputs.ready == 'true'
         with:
-          node-version: 25
+          node-version: 26
       - name: Assume the deployer role
         if: steps.guard.outputs.ready == 'true'
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3

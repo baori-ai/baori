@@ -34,7 +34,7 @@ function packageJson(draft: DraftDescription): string {
     description: draft.job,
     private: true,
     type: 'module',
-    engines: { node: '>=25' },
+    engines: { node: '>=26' },
     scripts: { dev: 'baori dev', build: 'baori build', test: 'baori test' },
     dependencies: Object.fromEntries(dependencies.sort()),
   })

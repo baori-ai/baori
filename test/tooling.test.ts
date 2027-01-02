@@ -165,7 +165,7 @@ void test('runtime:build builds the guard command into bin/baori-guard', () => {
 
 void test('every workspace requires the same Node version as the root, 25 or later', () => {
   const required = manifest().engines?.node
-  assert.equal(required, '>=25')
+  assert.equal(required, '>=26')
   for (const workspace of workspaces) {
     const own = manifest(join(workspace, 'package.json')).engines?.node
     assert.equal(own, required, `${workspace} engines.node is ${own ?? 'missing'}`)
@@ -209,7 +209,7 @@ void test('AC-13: typecheck and runtime:build run green with the specified Node 
     existsSync(join(root, 'runtime/bin/baori-guard')),
     'runtime/bin/baori-guard was not built',
   )
-  assert.equal(manifest().engines?.node, '>=25')
+  assert.equal(manifest().engines?.node, '>=26')
   assert.match(manifest().scripts.test ?? '', /^npm run test --workspaces --if-present/)
   const contract = manifest('packages/contract/package.json').scripts.test ?? ''
   assert.match(contract, /--experimental-test-coverage/)

@@ -12,7 +12,7 @@ Makes a new project and prints the next commands. The app lands in `agents/` und
 | `--example <name>` | Copies a shipped example into a new or empty folder, with no network call.                                                               |
 | No flag            | In an earlier Baori project, adds its missing bundle file. Anywhere else it refuses, and names the `--example` command and the examples. |
 
-`npm create baori` runs the same command with the same arguments. With no flag, outside an earlier Baori project, it makes the `support-triage` example, in the folder named or in a new folder `support-triage`. Put `--` before the flags: `npm create baori my-app -- --example support-triage`. Below Node 25 it refuses and writes nothing.
+`npm create baori` runs the same command with the same arguments. With no flag, outside an earlier Baori project, it makes the `support-triage` example, in the folder named or in a new folder `support-triage`. Put `--` before the flags: `npm create baori my-app -- --example support-triage`. Below Node 26 it refuses and writes nothing.
 
 ### In an existing repository
 

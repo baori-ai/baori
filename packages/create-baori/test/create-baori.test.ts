@@ -81,9 +81,11 @@ const binOn = (version: string) => {
 }
 
 void test('AC-55: on Node below 25 create-baori exits 1 with that sentence and writes nothing', () => {
-  const ran = binOn('24.11.0')
-  assert.equal(ran.status, 1)
-  assert.equal(ran.stderr, 'Baori needs Node 25 or newer. This is Node 24.11.0.\n')
-  assert.equal(ran.stdout, '')
-  assert.deepEqual(readdirSync(empty), [])
+  for (const old of ['24.11.0', '25.9.0']) {
+    const ran = binOn(old)
+    assert.equal(ran.status, 1)
+    assert.equal(ran.stderr, `Baori needs Node 26 or newer. This is Node ${old}.\n`)
+    assert.equal(ran.stdout, '')
+    assert.deepEqual(readdirSync(empty), [])
+  }
 })
