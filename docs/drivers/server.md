@@ -120,9 +120,13 @@ On a real server the "Add a passkey" page is behind the server's own https front
 no https front, because a browser treats `http://localhost` as safe. Plain http is taken for `localhost` and for
 nothing else: **a real server needs https**, and the connector refuses to start with any other plain http address.
 
-**No person has tried these steps yet.** On 1 January 2027 a script opened the page of step 4 in Chromium 161 and WebKit 27.2: the
-page showed and both browsers said that they can make passkeys there. No passkey was added or used. Use a try server with nothing real on it, as
-step 7 lets a release go live.
+**The owner tried these steps on 2 January 2027**, with a connector built from source on a Mac. The owner added a passkey
+and then confirmed a made-up release with it on the Go live page. Two tries before that were refused, once for the code
+and once as the try server had no trust policy. They led to the check of the code before the browser makes a passkey.
+
+Not shown by that try: which browser it was and where it kept the passkey, a cancel (step 6), a second device, and a real
+server behind https. What changed after it is proven with Chromium's virtual authenticator, and no person has tried the
+page since. Use a try server with nothing real on it, as step 7 lets a release go live.
 
 1. Start the connector on your machine with the settings it needs ([Server settings](#server-settings)) and these two:
 

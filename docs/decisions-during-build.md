@@ -6072,6 +6072,10 @@ The table of 1 January 2027 says that it is owed. This row takes its place. The 
 
 The try was on the code before this change. The fix is proven by Chromium's virtual authenticator in `packages/view/test/server-pages.test.ts`. No person has tried the page since, and no real device or password manager was part of that proof.
 
+So `TD-01M902CJDTJEPEQWMS1ET48GYJ` is closed, and a local TLS front is a settled non-goal. The tests that read the state now take the last row of the log for a script.
+
+- **Edits to earlier suites, the state of B-56-O (issue 215).** In `owner-rulings-docs.test.ts` the helper `stateOf` takes the last row of the log for a script, and `docker-pass-decisions.test.ts` reads the non-goal of a TLS front in the closed entry. Titles are kept.
+
 ### Calls made while building, issue 215
 
 - An enrol post for a person who has a passkey is now logged as `passkey-registered` and not as `failed`.
@@ -6087,6 +6091,7 @@ The try was on the code before this change. The fix is proven by Chromium's virt
 - The chain runs the checks of the plugin build for the Claude Code copy, on the tarball it fetched. A refusal opens the pull request with "Needs a change before merge" at the top. Any other error ends the run red.
 - The edited earlier test is AC-72 in `test/paqad-chain-workflow.test.ts`: its list of names that reach the script through `env` alone gains `REFUSAL`. The title is kept.
 - A build that refuses with no words gets one fixed sentence. A refusal is cut at 1,000 characters, and the path of the tarball stays out of the log.
+- The review found that any other error of the build could put a line of the package in the log of a job that may write to the repository. Its message is now made safe in the same way, and the test of AC-25 covers it.
 
 ### Calls made while building, issue 218
 

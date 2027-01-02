@@ -39,7 +39,6 @@
 - [TD-01M902CRCXS6EZ6F58R7Y24ZEN](TD-01M902CRCXS6EZ6F58R7Y24ZEN.md) (gap, low): A trust policy that allows a GitHub ref ending in * cannot release keylessly
 - [TD-01M902CPJFQXVWBA6MFB8C7YZZ](TD-01M902CPJFQXVWBA6MFB8C7YZZ.md) (gap, low): The per-run cancel path is unreachable in the engine
 - [TD-01M902CN12DD2DYKHD0AYCEJY5](TD-01M902CN12DD2DYKHD0AYCEJY5.md) (debt, low): Firefox 159 will not start on the maintainer's Mac (macOS 27), so npm run test:firefox fails locally
-- [TD-01M902CJDTJEPEQWMS1ET48GYJ](TD-01M902CJDTJEPEQWMS1ET48GYJ.md) (gap, low): There is no local TLS front for the connector, so a browser needs a real origin
 - [TD-01M902CHJJJC3BS47MEWW49VRE](TD-01M902CHJJJC3BS47MEWW49VRE.md) (gap, low): Baori has no multi-tenancy: one guard serves one company
 - [TD-01M902CGKFCJ0XMA6NC1S6YDK0](TD-01M902CGKFCJ0XMA6NC1S6YDK0.md) (gap, low): Codex and Gemini have no scrub hook, so a real case stays refused there
 - [TD-01M902CFJF0X9E1HSN5N244ZFG](TD-01M902CFJF0X9E1HSN5N244ZFG.md) (gap, low): Mollie signed next-generation webhooks (X-Mollie-Signature) are not checked
@@ -172,13 +171,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 169 open, 174 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 168 open, 175 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 2    |
 | medium   | 29   |
-| low      | 138  |
+| low      | 137  |
 
 ## Re-rated as features
 
