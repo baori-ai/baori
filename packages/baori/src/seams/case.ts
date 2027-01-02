@@ -44,9 +44,13 @@ export function normalisedBytes(text: string): Uint8Array {
   return new TextEncoder().encode(text)
 }
 
-/** The case fingerprint: sha256: and the lowercase hex of sha256 over the normalised bytes. */
+/** The proof block as Baori writes it, at the very end of a case: how the save was proven, not what the case says. */
+const proofBlock = /(?<=\n)proof:\n {2}kind: \w+\n {2}hook_read_at: [0-9TZ:-]+\n {2}host: \w+\n$/u
+
+/** The case fingerprint: sha256: and the lowercase hex of sha256 over the normalised bytes, without the proof block. */
 export function caseFingerprint(text: string): string {
-  return `sha256:${createHash('sha256').update(normalisedBytes(text)).digest('hex')}`
+  const bytes = normalisedBytes(text.replace(proofBlock, ''))
+  return `sha256:${createHash('sha256').update(bytes).digest('hex')}`
 }
 
 /**

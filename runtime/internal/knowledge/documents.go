@@ -32,8 +32,14 @@ type entry struct {
 	at     int
 	source string
 	name   string
-	doc    wire.Document
-	embed  bool
+	// held says the set held a deleted document before this sync, so its removal counts.
+	held bool
+	// fresh says a stored document is one the set did not hold before this sync.
+	fresh bool
+	doc   wire.Document
+	embed bool
+	// waits says the set holds this very text already, for search by words.
+	waits  bool
 	whole  bool
 	marker string
 	reason string
@@ -41,18 +47,21 @@ type entry struct {
 
 // Done is the result of one item of a sync, kept in the checkpoint book: counts and names only, never a passage text.
 type Done struct {
-	Kind       string       `json:"kind"`
-	At         int          `json:"at"`
-	Source     string       `json:"source,omitempty"`
-	Document   string       `json:"document,omitempty"`
-	Passages   int          `json:"passages,omitempty"`
-	Embedded   int          `json:"embedded,omitempty"`
-	Waiting    int          `json:"waiting,omitempty"`
-	OverBudget int          `json:"overBudget,omitempty"`
-	Removed    int          `json:"removed,omitempty"`
-	Cost       *events.Cost `json:"cost,omitempty"`
-	Whole      bool         `json:"whole,omitempty"`
-	Marker     string       `json:"marker,omitempty"`
+	Kind       string `json:"kind"`
+	At         int    `json:"at"`
+	Source     string `json:"source,omitempty"`
+	Document   string `json:"document,omitempty"`
+	Passages   int    `json:"passages,omitempty"`
+	Embedded   int    `json:"embedded,omitempty"`
+	Waiting    int    `json:"waiting,omitempty"`
+	OverBudget int    `json:"overBudget,omitempty"`
+	// Removed counts documents and never their passages.
+	Removed int `json:"removed,omitempty"`
+	// New says the set did not hold the stored document before this sync.
+	New    bool         `json:"new,omitempty"`
+	Cost   *events.Cost `json:"cost,omitempty"`
+	Whole  bool         `json:"whole,omitempty"`
+	Marker string       `json:"marker,omitempty"`
 }
 
 // DoneOf reads an item result back: a Done as it is, or one a checkpoint kept as JSON.
@@ -77,6 +86,9 @@ type Documents struct {
 	report  Report
 	held    map[int]map[string]string
 	listed  map[int]map[string]bool
+	// fresh holds the documents this sync stored that the set did not hold before it, and dropped those it took away.
+	fresh   map[string]bool
+	dropped map[string]bool
 	read    map[string]loop.Page
 	tokens  int
 }
@@ -85,6 +97,20 @@ func newDocuments(driver wire.Driver, set *plan.Step, sources []Reader, embeds b
 	return &Documents{
 		driver: driver, set: set, sources: sources, embeds: embeds, report: Report{Set: set.Set},
 		held: map[int]map[string]string{}, listed: map[int]map[string]bool{}, read: map[string]loop.Page{},
+		fresh: map[string]bool{}, dropped: map[string]bool{},
+	}
+}
+
+// keyOf names a document of a source, so two sources may hold one of the same name.
+func keyOf(at int, document string) string { return strconv.Itoa(at) + "/" + document }
+
+// goOn tells the documents what a sync did before its checkpoint, so one it made itself is not taken for one the set
+// held before it.
+func (d *Documents) goOn(before []Done) {
+	for _, done := range before {
+		if done.New {
+			d.fresh[keyOf(done.At, done.Document)] = true
+		}
 	}
 }
 
@@ -136,7 +162,7 @@ func (d *Documents) page(ctx context.Context, at int, within string) (loop.Page,
 	}
 	for _, doc := range listing.Docs {
 		d.listed[at][doc.Document] = true
-		page.Items = append(page.Items, loop.Item{Key: strconv.Itoa(at) + "/" + doc.Document, Value: d.sort(at, doc, held)})
+		page.Items = append(page.Items, loop.Item{Key: keyOf(at, doc.Document), Value: d.sort(at, doc, held)})
 	}
 	page.Items = append(page.Items, d.gone(at, name, listing.Deleted)...)
 	if last {
@@ -145,17 +171,23 @@ func (d *Documents) page(ctx context.Context, at int, within string) (loop.Page,
 	return page, nil
 }
 
-// gone makes an item of each document the source says is gone, of those the set holds or this sync has listed. One it
-// never held has nothing to delete, so it is not reported.
+// gone makes an item of each document the source says is gone, once for each: of those the set held before this sync,
+// which are reported, and of those this sync stored itself, which only go again. One the set never held has nothing to
+// delete.
 func (d *Documents) gone(at int, name string, deleted []string) []loop.Item {
 	var items []loop.Item
 	for _, document := range deleted {
-		if _, kept := d.held[at][document]; !kept && !d.listed[at][document] {
+		key := keyOf(at, document)
+		_, kept := d.held[at][document]
+		if d.dropped[key] || !kept && !d.fresh[key] {
 			continue
 		}
-		d.report.Deleted = append(d.report.Deleted, document)
+		d.dropped[key], kept = true, kept && !d.fresh[key]
+		if kept {
+			d.report.Deleted = append(d.report.Deleted, document)
+		}
 		items = append(items, loop.Item{Key: strconv.Itoa(at) + "~" + document, Value: entry{
-			kind: ItemDeleted, at: at, source: name, name: document,
+			kind: ItemDeleted, at: at, source: name, name: document, held: kept,
 		}})
 	}
 	return items
@@ -177,7 +209,7 @@ func (d *Documents) end(at int, name string, listing Listing, after string, held
 	whole := !listing.Incremental
 	if whole {
 		for _, document := range slices.Sorted(maps.Keys(held)) {
-			if !d.listed[at][document] {
+			if !d.listed[at][document] && !d.dropped[keyOf(at, document)] {
 				d.report.Deleted = append(d.report.Deleted, document)
 			}
 		}
@@ -185,30 +217,18 @@ func (d *Documents) end(at int, name string, listing Listing, after string, held
 	return loop.Item{Key: strconv.Itoa(at), Value: entry{kind: ItemEnd, at: at, source: name, whole: whole, marker: after}}
 }
 
-// versions gives the versions the store keeps of a source's documents, read once per source.
-func (d *Documents) versions(ctx context.Context, at int, name string) (map[string]string, error) {
-	if held, ok := d.held[at]; ok {
-		return held, nil
-	}
-	refs, err := d.driver.ListDocuments(ctx, wire.Scope{Tenant: Tenant, Set: d.set.Set, Source: name})
-	if err != nil {
-		return nil, fmt.Errorf("the knowledge store could not list %s: %w", name, err)
-	}
-	held := make(map[string]string, len(refs))
-	for _, ref := range refs {
-		held[ref.Document] = ref.Version
-	}
-	d.held[at], d.listed[at] = held, map[string]bool{}
-	return held, nil
-}
-
-// sort puts a listed document in the report as new, changed, waiting or unchanged, and gives its item.
+// sort puts a listed document in the report as new, changed, waiting or unchanged, and gives its item. One that was
+// taken away earlier in this sync is stored again even when its text is the same.
 func (d *Documents) sort(at int, doc wire.Document, held map[string]string) entry {
 	d.flag(doc)
 	was, kept := held[doc.Document]
+	if d.dropped[keyOf(at, doc.Document)] {
+		was = ""
+	}
 	item := entry{kind: ItemStored, at: at, source: doc.Source, name: doc.Document, doc: doc, embed: d.embeds}
 	switch {
 	case !kept:
+		item.fresh, d.fresh[keyOf(at, doc.Document)] = true, true
 		d.report.New = append(d.report.New, doc.Document)
 	case strings.TrimSuffix(was, wordsOnly) != doc.Version:
 		d.report.Changed = append(d.report.Changed, doc.Document)
@@ -216,6 +236,7 @@ func (d *Documents) sort(at int, doc wire.Document, held map[string]string) entr
 		d.report.Unchanged++
 		return entry{kind: ItemUnchanged, at: at, source: doc.Source, name: doc.Document}
 	default:
+		item.waits = true
 		d.report.Waiting = append(d.report.Waiting, doc.Document)
 	}
 	if d.embeds {
@@ -225,36 +246,22 @@ func (d *Documents) sort(at int, doc wire.Document, held map[string]string) entr
 	return item
 }
 
-func (d *Documents) flag(doc wire.Document) {
-	text := strings.Builder{}
-	for _, passage := range doc.Passages {
-		text.WriteString(passage.Text + "\n")
-	}
-	if Unheaded(doc) {
-		d.report.Unstructured = append(d.report.Unstructured, doc.Document)
-	}
-	if isPersonal(d.set) && d.set.PersonalEmbedding {
-		d.report.Personal = append(d.report.Personal, Flag{Document: doc.Document, Kinds: []string{"a personal set"}})
-		return
-	}
-	if kinds := personalIn(text.String()); len(kinds) > 0 && !isPersonal(d.set) {
-		d.report.Personal = append(d.report.Personal, Flag{Document: doc.Document, Kinds: kinds})
-	}
-}
-
 // handle runs one item: a document stored, embedded first when it may be, a document deleted at its source removed,
 // and anything else only named in its result.
 func (d *Documents) handle(ctx context.Context, embed Embedder, model string, item entry) (Done, error) {
 	done := Done{Kind: item.kind, At: item.at, Source: item.source, Document: item.name}
 	switch item.kind {
 	case ItemStored:
+		done.New = item.fresh
 		return done, d.keep(ctx, embed, model, item, &done)
 	case ItemDeleted:
-		n, err := d.driver.DeleteDocument(ctx, wire.Scope{Tenant: Tenant, Set: d.set.Set, Source: item.source}, item.name)
-		if err != nil {
+		scope := wire.Scope{Tenant: Tenant, Set: d.set.Set, Source: item.source}
+		if _, err := d.driver.DeleteDocument(ctx, scope, item.name); err != nil {
 			return done, fmt.Errorf("the knowledge store could not remove %s: %w", item.name, err)
 		}
-		done.Removed = n
+		if item.held {
+			done.Removed = 1
+		}
 	case ItemEnd:
 		done.Whole, done.Marker = item.whole, item.marker
 	}
@@ -282,6 +289,9 @@ func (d *Documents) keep(ctx context.Context, embed Embedder, model string, item
 			}
 		}
 	}
+	if item.waits && done.Embedded == 0 {
+		return nil
+	}
 	if _, _, err := d.driver.StoreDocument(ctx, Tenant, stored); err != nil {
 		return fmt.Errorf("the knowledge store could not keep %s: %w", doc.Document, err)
 	}
@@ -289,7 +299,8 @@ func (d *Documents) keep(ctx context.Context, embed Embedder, model string, item
 }
 
 // finish removes, for each source read as a whole listing, every kept document its items did not name, and keeps
-// each source's marker for the next sync. It runs once the loop went through its whole list.
+// each source's marker for the next sync, and gives how many documents it removed. It runs once the loop went through
+// its whole list.
 func (d *Documents) finish(ctx context.Context, results []Done) (int, error) {
 	named := map[int]map[string]bool{}
 	for _, done := range results {
@@ -331,11 +342,10 @@ func (d *Documents) removeUnnamed(ctx context.Context, end Done, named map[strin
 		if named[ref.Document] {
 			continue
 		}
-		n, err := d.driver.DeleteDocument(ctx, scope, ref.Document)
-		if err != nil {
+		if _, err := d.driver.DeleteDocument(ctx, scope, ref.Document); err != nil {
 			return removed, fmt.Errorf("the knowledge store could not remove %s: %w", ref.Document, err)
 		}
-		removed += n
+		removed++
 	}
 	return removed, nil
 }

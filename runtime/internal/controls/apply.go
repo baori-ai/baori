@@ -27,6 +27,9 @@ type Request struct {
 const NotRestored = "The capacity could not be put back, so Emergency stop stays in force. Press Undo emergency " +
 	"stop again."
 
+// refusedNames is how many run ids the record keeps of a request refused before it reached the state.
+const refusedNames = 20
+
 // moves gives the state each allowed move leads to, by the state in force.
 func moves() map[string]map[string]string {
 	return map[string]map[string]string{
@@ -136,12 +139,13 @@ func (s *Service) stateOf(req Request, held store.ControlState, next string) sto
 }
 
 // Refuse records an attempt refused before it reached the state, such as one with no permission, and gives the
-// refusal.
+// refusal. Anyone who reaches the guard can send such a request, so its record keeps the first run ids only.
 func (s *Service) Refuse(req Request, why string) error {
 	held, err := s.State()
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrNotInForce, err)
 	}
+	req.Runs = req.Runs[:min(len(req.Runs), refusedNames)]
 	return s.refuse(req, held, why)
 }
 
@@ -157,8 +161,20 @@ func (s *Service) refuse(req Request, held store.ControlState, why string) error
 func (s *Service) record(req Request, held store.ControlState, outcome string) store.ControlRecord {
 	return store.ControlRecord{
 		Action: req.Action, Outcome: outcome, Who: req.Who, At: s.clock.Now(), Before: held.Action,
-		Reason: Clean(req.Reason),
+		Reason: Clean(req.Reason), Named: named(req),
 	}
+}
+
+// named gives the runs a release or cancel named, without control characters; none when it was for every held run.
+func named(req Request) []string {
+	if req.Action != store.ControlRelease && req.Action != store.ControlCancel {
+		return nil
+	}
+	ids := make([]string, 0, len(req.Runs))
+	for _, id := range req.Runs {
+		ids = append(ids, Clean(id))
+	}
+	return ids
 }
 
 func (s *Service) notAllowed(action string, held store.ControlState) string {

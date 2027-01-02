@@ -1,0 +1,1495 @@
+{
+  "id": "D-01MB8979JZRDQYJCA6FG48C6ZH",
+  "category": "shared-abstraction",
+  "title": "Issue 173: how does the clean-up still find a removed connection?",
+  "context": "Doctor must not count people who withdrew. Prune uses the same count to find connections that were removed from the project, also when all their rows are marked needs-sign-in. The issue suggests a list for Prune or two numbers.",
+  "options": [
+    {
+      "option_key": "one-count-zero",
+      "label": "Keep one answer: a connection with only marked rows stays in it with 0 people, and Prune reads the same answer",
+      "one_line_preview": "Keep one answer: a connection with only marked rows stays in it with 0 people, and Prune reads the same answer",
+      "trade_off": "Reliable: Rows and schema stay as they are and a second Prune finds nothing left, but Prune gives 0 when its read fails and the guard drops that number, so that failure stays silent as it is today. (misses: When something it depends on is down, it fails clearly.)",
+      "evidence": {}
+    },
+    {
+      "option_key": "second-list",
+      "label": "Count only signed-in people and give Prune a second store method that lists connection names",
+      "one_line_preview": "Count only signed-in people and give Prune a second store method that lists connection names",
+      "trade_off": "Easy to maintain: The existing count already gives every connection name that Prune needs, so a second method on the store interface, written in both stores, repeats a read that exists. (misses: It reuses what exists where a match exists.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "one-count-zero",
+  "created_at": "2027-01-01T09:27:47.039Z",
+  "status": "resolved",
+  "change": "01MB879AMNYRFANMV0HW81BQHZ",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 27,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about this part of Baori."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1"
+  },
+  "recommendation_text": "Recommended by paqad: Reliable: Rows and schema stay as they are and a second Prune finds nothing left, but Prune gives 0 when its read fails and the guard drops that number, so that failure stays silent as it is today. (misses: When something it depends on is down, it fails clearly.)",
+  "scores": {
+    "one-count-zero": {
+      "stars": 4,
+      "lowest_lens": 10,
+      "missed_checks": 1,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Marked rows no longer count as people, a connection with only such rows reads 0 as the issue expects after both withdraw, and Prune still sees its name.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/modules/guard/features/guard-command/api.md",
+              "line": 86
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/tokens/lists.go",
+              "line": 30
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/signin/withdraw.go",
+              "line": 142
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/doctor/doctor-signins.ts",
+              "line": 36
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It stays one grouped read for each tenant over the same rows, with one line for each connection and no lock.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/tokens/lists.go",
+              "line": 31
+            },
+            {
+              "kind": "file",
+              "path": "runtime/cmd/guard/channels.go",
+              "line": 253
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It changes what the existing count adds up in the two stores and leaves the interface, Prune and both other readers as they are.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/tokens/lists.go",
+              "line": 31
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/memory/signins.go",
+              "line": 150
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/signin/withdraw.go",
+              "line": 143
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It is a read of a table that exists; no service, server, recurring work or extra running cost comes with it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/tokens/lists.go",
+              "line": 31
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Doctor and the counts answer are asked for as before, with no step, fee, model call or migration, since the needs-sign-in flag is already in each row.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/tokens/steps.go",
+              "line": 15
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/doctor/doctor-signins.ts",
+              "line": 36
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Doctor keeps its plain line with the number of people signed in, now right, in words and not only a dot; a failed read still gives an error.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/doctor/doctor-signins.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/tokens/lists.go",
+              "line": 35
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The store interface and the shape of the counts answer stay, so each caller and store keeps working.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/signin.go",
+              "line": 49
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/signin.go",
+              "line": 43
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The counts answer still holds a connection name and a number only, for one tenant, and each withdrawal Prune makes is still recorded.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/signin.go",
+              "line": 42
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/signin/owner.go",
+              "line": 76
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/signin/service.go",
+              "line": 180
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The read stays bound to one tenant, names no person, and a marked sign-in is still refused at the next call.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/tokens/lists.go",
+              "line": 33
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/signin/owner.go",
+              "line": 76
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "10.3"
+          ],
+          "reason": "Rows and schema stay as they are and a second Prune finds nothing left, but Prune gives 0 when its read fails and the guard drops that number, so that failure stays silent as it is today.",
+          "short": "Prune stays silent when its read of names fails",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/signin/withdraw.go",
+              "line": 144
+            },
+            {
+              "kind": "file",
+              "path": "runtime/cmd/guard/channels.go",
+              "line": 253
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The shared store test can hold a marked row and the 0 entry for every store, and the Prune test can hold a removed connection with only marked rows, all offline.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/conformance/signins.go",
+              "line": 180
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/signin/states_test.go",
+              "line": 41
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "No new personal data is read or logged, and the clean-up still deletes the sign-ins of a removed connection, also when only marked rows are left.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/signin/withdraw.go",
+              "line": 142
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/signin.go",
+              "line": 42
+            }
+          ]
+        }
+      ]
+    },
+    "second-list": {
+      "stars": 4,
+      "lowest_lens": 3,
+      "missed_checks": 2,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Marked rows no longer count as people, doctor reads a missing count as 0, and Prune gets its own list of names, which the issue itself suggests.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/modules/guard/features/guard-command/api.md",
+              "line": 86
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/tokens/lists.go",
+              "line": 30
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/signin/withdraw.go",
+              "line": 142
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/doctor/doctor-signins.ts",
+              "line": 36
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Each of the two reads goes over the rows of one tenant and gives one line for each connection; Prune runs its read only when the guard starts, with no lock.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/tokens/lists.go",
+              "line": 31
+            },
+            {
+              "kind": "file",
+              "path": "runtime/cmd/guard/channels.go",
+              "line": 253
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "3.1"
+          ],
+          "reason": "The existing count already gives every connection name that Prune needs, so a second method on the store interface, written in both stores, repeats a read that exists.",
+          "short": "A second store read for names the count already gives",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/signin.go",
+              "line": 73
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/tokens/lists.go",
+              "line": 31
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/memory/signins.go",
+              "line": 150
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/signin/withdraw.go",
+              "line": 143
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It is a read of a table that exists; no service, server, recurring work or extra running cost comes with it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/tokens/lists.go",
+              "line": 31
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Doctor and the counts answer are asked for as before, with no step, fee, model call or migration, since the needs-sign-in flag is already in each row.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/tokens/steps.go",
+              "line": 15
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/doctor/doctor-signins.ts",
+              "line": 36
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Doctor keeps its plain line with the number of people signed in, now right, in words and not only a dot; a failed read still gives an error.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/doctor/doctor-signins.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/tokens/lists.go",
+              "line": 35
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The new read sits on the store interface beside the count, and the counts answer keeps its shape, so callers keep working.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/signin.go",
+              "line": 49
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/signin.go",
+              "line": 43
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The counts answer still holds a connection name and a number only, for one tenant, and each withdrawal Prune makes is still recorded.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/signin.go",
+              "line": 42
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/signin/owner.go",
+              "line": 76
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/signin/service.go",
+              "line": 180
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The read stays bound to one tenant, names no person, and a marked sign-in is still refused at the next call.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/tokens/lists.go",
+              "line": 33
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/signin/owner.go",
+              "line": 76
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "10.3"
+          ],
+          "reason": "Rows and schema stay as they are and a second Prune finds nothing left, but Prune gives 0 when its read fails and the guard drops that number, so that failure stays silent as it is today.",
+          "short": "Prune stays silent when its read of names fails",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/signin/withdraw.go",
+              "line": 144
+            },
+            {
+              "kind": "file",
+              "path": "runtime/cmd/guard/channels.go",
+              "line": 253
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The shared store test can hold a marked row and the list of names for every store, and the Prune test can hold a removed connection with only marked rows, all offline.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/conformance/signins.go",
+              "line": 180
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/signin/states_test.go",
+              "line": 41
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "No new personal data is read or logged, and the clean-up still deletes the sign-ins of a removed connection, also when only marked rows are left.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/signin/withdraw.go",
+              "line": 142
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/store/signin.go",
+              "line": 42
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 0,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "one-count-zero": {
+            "stars": 4,
+            "lowest_lens": 10,
+            "missed_checks": 1,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Marked rows no longer count as people, a connection with only such rows reads 0 as the issue expects after both withdraw, and Prune still sees its name.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/modules/guard/features/guard-command/api.md",
+                    "line": 86
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/tokens/lists.go",
+                    "line": 30
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/signin/withdraw.go",
+                    "line": 142
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/doctor/doctor-signins.ts",
+                    "line": 36
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It stays one grouped read for each tenant over the same rows, with one line for each connection and no lock.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/tokens/lists.go",
+                    "line": 31
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/guard/channels.go",
+                    "line": 253
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It changes what the existing count adds up in the two stores and leaves the interface, Prune and both other readers as they are.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/tokens/lists.go",
+                    "line": 31
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/memory/signins.go",
+                    "line": 150
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/signin/withdraw.go",
+                    "line": 143
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It is a read of a table that exists; no service, server, recurring work or extra running cost comes with it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/tokens/lists.go",
+                    "line": 31
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Doctor and the counts answer are asked for as before, with no step, fee, model call or migration, since the needs-sign-in flag is already in each row.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/tokens/steps.go",
+                    "line": 15
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/doctor/doctor-signins.ts",
+                    "line": 36
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Doctor keeps its plain line with the number of people signed in, now right, in words and not only a dot; a failed read still gives an error.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/doctor/doctor-signins.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/tokens/lists.go",
+                    "line": 35
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The store interface and the shape of the counts answer stay, so each caller and store keeps working.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/signin.go",
+                    "line": 49
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/signin.go",
+                    "line": 43
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The counts answer still holds a connection name and a number only, for one tenant, and each withdrawal Prune makes is still recorded.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/signin.go",
+                    "line": 42
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/signin/owner.go",
+                    "line": 76
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/signin/service.go",
+                    "line": 180
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The read stays bound to one tenant, names no person, and a marked sign-in is still refused at the next call.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/tokens/lists.go",
+                    "line": 33
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/signin/owner.go",
+                    "line": 76
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "10.3"
+                ],
+                "reason": "Rows and schema stay as they are and a second Prune finds nothing left, but Prune gives 0 when its read fails and the guard drops that number, so that failure stays silent as it is today.",
+                "short": "Prune stays silent when its read of names fails",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/signin/withdraw.go",
+                    "line": 144
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/guard/channels.go",
+                    "line": 253
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The shared store test can hold a marked row and the 0 entry for every store, and the Prune test can hold a removed connection with only marked rows, all offline.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/conformance/signins.go",
+                    "line": 180
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/signin/states_test.go",
+                    "line": 41
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No new personal data is read or logged, and the clean-up still deletes the sign-ins of a removed connection, also when only marked rows are left.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/signin/withdraw.go",
+                    "line": 142
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/signin.go",
+                    "line": 42
+                  }
+                ]
+              }
+            ]
+          },
+          "second-list": {
+            "stars": 4,
+            "lowest_lens": 3,
+            "missed_checks": 2,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Marked rows no longer count as people, doctor reads a missing count as 0, and Prune gets its own list of names, which the issue itself suggests.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/modules/guard/features/guard-command/api.md",
+                    "line": 86
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/tokens/lists.go",
+                    "line": 30
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/signin/withdraw.go",
+                    "line": 142
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/doctor/doctor-signins.ts",
+                    "line": 36
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Each of the two reads goes over the rows of one tenant and gives one line for each connection; Prune runs its read only when the guard starts, with no lock.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/tokens/lists.go",
+                    "line": 31
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/guard/channels.go",
+                    "line": 253
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "3.1"
+                ],
+                "reason": "The existing count already gives every connection name that Prune needs, so a second method on the store interface, written in both stores, repeats a read that exists.",
+                "short": "A second store read for names the count already gives",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/signin.go",
+                    "line": 73
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/tokens/lists.go",
+                    "line": 31
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/memory/signins.go",
+                    "line": 150
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/signin/withdraw.go",
+                    "line": 143
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It is a read of a table that exists; no service, server, recurring work or extra running cost comes with it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/tokens/lists.go",
+                    "line": 31
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Doctor and the counts answer are asked for as before, with no step, fee, model call or migration, since the needs-sign-in flag is already in each row.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/tokens/steps.go",
+                    "line": 15
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/doctor/doctor-signins.ts",
+                    "line": 36
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Doctor keeps its plain line with the number of people signed in, now right, in words and not only a dot; a failed read still gives an error.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/doctor/doctor-signins.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/tokens/lists.go",
+                    "line": 35
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The new read sits on the store interface beside the count, and the counts answer keeps its shape, so callers keep working.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/signin.go",
+                    "line": 49
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/signin.go",
+                    "line": 43
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The counts answer still holds a connection name and a number only, for one tenant, and each withdrawal Prune makes is still recorded.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/signin.go",
+                    "line": 42
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/signin/owner.go",
+                    "line": 76
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/signin/service.go",
+                    "line": 180
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The read stays bound to one tenant, names no person, and a marked sign-in is still refused at the next call.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/tokens/lists.go",
+                    "line": 33
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/signin/owner.go",
+                    "line": 76
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "10.3"
+                ],
+                "reason": "Rows and schema stay as they are and a second Prune finds nothing left, but Prune gives 0 when its read fails and the guard drops that number, so that failure stays silent as it is today.",
+                "short": "Prune stays silent when its read of names fails",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/signin/withdraw.go",
+                    "line": 144
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/guard/channels.go",
+                    "line": 253
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The shared store test can hold a marked row and the list of names for every store, and the Prune test can hold a removed connection with only marked rows, all offline.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/conformance/signins.go",
+                    "line": 180
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/signin/states_test.go",
+                    "line": 41
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No new personal data is read or logged, and the clean-up still deletes the sign-ins of a removed connection, also when only marked rows are left.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/signin/withdraw.go",
+                    "line": 142
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/store/signin.go",
+                    "line": 42
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      }
+    ],
+    "replaced": [],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The first rating had no agent id, so a different agent could not be proven."
+      ]
+    }
+  },
+  "leaves_behind": {
+    "one-count-zero": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    },
+    "second-list": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    }
+  },
+  "undo_class": {
+    "class": "costly",
+    "rule": "default for shared-abstraction",
+    "by_option": {
+      "one-count-zero": "costly",
+      "second-list": "costly"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "chosen": "one-count-zero",
+  "rationale": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. ",
+  "resolved_at": "2027-01-01T09:52:39.900Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MB8979JZRDQYJCA6FG48C6ZH",
+  "fingerprint": "sha256:4977a50d53701c43c2901874df412f5ea59367064d662471a7721ac7bf3820f1",
+  "question": "Issue 173: how does the clean-up still find a removed connection?",
+  "recommendation_reason": "Recommended by paqad: Reliable: Rows and schema stay as they are and a second Prune finds nothing left, but Prune gives 0 when its read fails and the guard drops that number, so that failure stays silent as it is today. (misses: When something it depends on is down, it fails clearly.)",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MB879AMNYRFANMV0HW81BQHZ",
+  "ttl_until": "2027-03-02T09:27:47.039Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "one-count-zero",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-01T09:52:39.900Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. "
+  }
+}

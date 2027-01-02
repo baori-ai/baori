@@ -86,6 +86,13 @@ func (w *writes) StoreDocument(ctx context.Context, tenant string, doc wire.Docu
 	return w.Driver.StoreDocument(ctx, tenant, doc)
 }
 
+// Declare says the store outlives the guard process, as the one of these tests does.
+func (w *writes) Declare() wire.Declaration {
+	declared := w.Driver.Declare()
+	declared.Durable = true
+	return declared
+}
+
 const largeDocs = 1200
 
 // largeService syncs the large folder on a clock that stands still, so a checkpoint falls at the batch cap,
@@ -196,7 +203,7 @@ func TestAC6ASyncServiceOwnsOnlySyncRunsAndEndsOneItCannotResumeFailed(t *testin
 	if err != nil || resumed.Applied.Documents != largeDocs {
 		t.Fatalf("a sync run with no checkpoint goes through from the start, got %+v (%v)", resumed.Applied, err)
 	}
-	broken := largeService(fake.New(), runs, brokenBook{})
+	broken := largeService(&writes{Driver: fake.New(), counts: map[string]int{}}, runs, brokenBook{})
 	_ = runs.CreateRun(store.Run{ID: "run_broken", Agent: syncs.AgentOf(policiesName), Mode: syncMode})
 	if _, err := broken.Resume(t.Context(), store.Run{ID: "run_broken", Agent: syncs.AgentOf(policiesName)}); err == nil {
 		t.Fatal("a checkpoint book that cannot be read must fail the resumed sync")
@@ -209,3 +216,5 @@ type brokenBook struct{ checkpoints.Book }
 func (brokenBook) Checkpoint(context.Context, string, string) (checkpoints.Checkpoint, bool, error) {
 	return checkpoints.Checkpoint{}, false, checkpoints.ErrUnreachable
 }
+
+func (brokenBook) Forget(context.Context, string) error { return checkpoints.ErrUnreachable }

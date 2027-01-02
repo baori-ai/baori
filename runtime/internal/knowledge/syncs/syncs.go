@@ -47,8 +47,8 @@ type Service struct {
 	Leases *Leases
 	// Runs records each sync as a run of agent knowledge:<set>. Nil records none.
 	Runs store.Store
-	// Book keeps the checkpoints of each sync run's documents loop. Nil keeps none, so a sync stopped part way starts
-	// again from the beginning.
+	// Book keeps the checkpoints of each sync run's documents loop, when the store keeps its documents past a restart.
+	// Nil keeps none. With no checkpoint a sync stopped part way starts again from the beginning.
 	Book checkpoints.Book
 	// Workers lists the guard's workers. On fakes a connection source calls its fake tools on the current one, the
 	// worker runs start on. Nil until the guard's engine is built.
@@ -57,6 +57,9 @@ type Service struct {
 	mu      sync.Mutex
 	running map[string]bool
 	runIDs  map[string]string
+	turns   map[string]*sync.Mutex
+	left    map[string]bool
+	taken   map[string]bool
 	planned map[string]held
 }
 
@@ -212,13 +215,16 @@ func (s *Service) pricingOf(set *plan.Step) *knowledge.Pricing {
 }
 
 func (s *Service) audit(ctx context.Context, value map[string]any) {
-	logger := s.Audit
-	if logger == nil {
-		logger = slog.Default()
-	}
 	attrs := make([]slog.Attr, 0, len(value))
 	for key, one := range value {
 		attrs = append(attrs, slog.Any(key, one))
 	}
-	logger.LogAttrs(ctx, slog.LevelInfo, AuditMessage, attrs...)
+	s.log().LogAttrs(ctx, slog.LevelInfo, AuditMessage, attrs...)
+}
+
+func (s *Service) log() *slog.Logger {
+	if s.Audit == nil {
+		return slog.Default()
+	}
+	return s.Audit
 }

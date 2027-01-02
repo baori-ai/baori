@@ -5,6 +5,7 @@ export type CreateCode =
   | 'create_draft_missing'
   | 'create_draft_invalid'
   | 'create_project_exists'
+  | 'create_inside_project'
   | 'create_agents_exists'
   | 'create_conflict'
   | 'create_example_unknown'
@@ -43,6 +44,14 @@ export const projectExists = (where: string): CreateRefusal =>
     'create_project_exists',
     `${where} already holds a Baori project, so nothing was written.`,
     'Run baori create in an empty folder or a repository with no Baori app yet.',
+  )
+
+/** A folder inside a Baori project: the project is the folder that holds agents/, or the app itself in an older one. */
+export const insideProject = (folder: string, project: string, app: string): CreateRefusal =>
+  new CreateRefusal(
+    'create_inside_project',
+    `${folder} is inside the Baori project at ${project}, so nothing was written.`,
+    `Work on that project in ${app}, or run baori create in a folder outside it.`,
   )
 
 export const agentsExists = (where: string): CreateRefusal =>

@@ -175,7 +175,7 @@ func TestAC10ADocumentDeletedBetweenSyncsIsGoneAndAnUnlistedOneStays(t *testing.
 	files[sizesFile] = gone
 	drive.pages = [][]string{{sizesFile}}
 	planned, applied := syncWith(t, driver, set, reader)
-	if !slices.Equal(planned.Report.Deleted, []string{sizesFile}) || applied.Removed == 0 {
+	if !slices.Equal(planned.Report.Deleted, []string{sizesFile}) || applied.Removed != 1 {
 		t.Fatalf("want only the deleted document removed, got %+v", planned.Report)
 	}
 	held, _ := driver.ListDocuments(context.Background(), wire.Scope{Tenant: knowledge.Tenant, Set: policiesSet})

@@ -12,4 +12,11 @@ The event streams behind the tables of [the storyboard](../../../../docs/design/
 | `events-fallback.jsonl`  | A tool fails, the fallback takes over  |
 | `events-untrusted.jsonl` | An untrusted ticket                    |
 
+Two more were recorded from a real guard and worker on fakes on 1 January 2027, with made-up data and no model key, and written down as the guard sent them:
+
+| File                     | Run                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| `run-refund-full.jsonl`  | The refund of order `A-1001`, approved by `sara`, with its small agent `fraud-check` inside |
+| `run-nightly-loop.jsonl` | The Nightly report, a loop over five orders                                                 |
+
 The two recorded runs, the main story and the expired branch, stay with the contract's example in `packages/contract/examples/refund/`. `story-storyboard.test.ts` builds every table's story from the example plan and its stream and holds each row.

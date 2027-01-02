@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/baori-ai/baori/runtime/internal/knowledge/wire"
 	"github.com/baori-ai/baori/runtime/internal/plan"
 )
 
@@ -106,4 +107,21 @@ func readPage(ctx context.Context, source Reader, set *plan.Step, within string)
 	}
 	listing, err := source.Read(ctx, set)
 	return listing, "", true, err
+}
+
+// versions gives the versions the store keeps of a source's documents, read once per source.
+func (d *Documents) versions(ctx context.Context, at int, name string) (map[string]string, error) {
+	if held, ok := d.held[at]; ok {
+		return held, nil
+	}
+	refs, err := d.driver.ListDocuments(ctx, wire.Scope{Tenant: Tenant, Set: d.set.Set, Source: name})
+	if err != nil {
+		return nil, fmt.Errorf("the knowledge store could not list %s: %w", name, err)
+	}
+	held := make(map[string]string, len(refs))
+	for _, ref := range refs {
+		held[ref.Document] = ref.Version
+	}
+	d.held[at], d.listed[at] = held, map[string]bool{}
+	return held, nil
 }

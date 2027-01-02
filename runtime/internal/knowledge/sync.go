@@ -128,7 +128,7 @@ func WorstTokens(texts []string) int {
 }
 
 // Applied is what applying a sync did: documents and passages stored, passages embedded and still waiting, documents
-// removed, and what the embeddings cost.
+// removed that the set held before the sync, each once, and what the embeddings cost.
 type Applied struct {
 	Documents int
 	Passages  int
@@ -177,12 +177,16 @@ func (p Planned) ApplyFrom(ctx context.Context, embed Embedder, progress Progres
 	if progress.Resume != nil {
 		l.Bookmark, before = progress.Resume.Bookmark, progress.Resume.Results
 	}
+	results := make([]Done, 0, len(before))
+	for _, result := range before {
+		results = append(results, DoneOf(result.Value))
+	}
+	p.docs.goOn(results)
 	out := loop.Run(ctx, l)
 	if progress.Ended != nil {
 		progress.Ended(out)
 	}
-	results := make([]Done, 0, len(before)+len(out.Results))
-	for _, result := range append(before, out.Results...) {
+	for _, result := range out.Results {
 		results = append(results, DoneOf(result.Value))
 	}
 	return p.close(ctx, out, stopped, results)

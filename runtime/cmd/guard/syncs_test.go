@@ -69,7 +69,7 @@ func TestFR9ALiveGuardReadsAConnectionSourceThroughItsPackageAndAFolderFromThePr
 	}}
 	live := sourcesOf(serving{options: serveOptions{Mode: engine.ModeLive}}, table, nil)
 	set := &plan.Step{Set: "policies", Sources: []plan.KnowledgeSource{
-		{Kind: plan.SourceFolder, Location: "knowledge/policies"},
+		{Kind: plan.SourceFolder, Location: policyFolder},
 		{Kind: plan.SourceConnection, Connection: driveName, Location: "Policies"},
 		{Kind: plan.SourceConnection, Connection: shopName, Location: "Notes"},
 	}}

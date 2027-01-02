@@ -10,7 +10,7 @@ export interface RunTableProps {
   readonly onOpen: (row: HistoryRow) => void
 }
 
-const HEADS = ['Status', 'Run', 'Agent', 'Started (UTC)', 'Started by', 'Took'] as const
+const HEADS = ['Status', 'Run', 'Agent', 'Started', 'Started by', 'Took'] as const
 
 /** One list of runs under its column names, each a button that opens its drawer. */
 export const RunTable = ({ label, rows, open, onOpen }: RunTableProps): ReactElement => (

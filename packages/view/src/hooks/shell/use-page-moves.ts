@@ -6,7 +6,8 @@ import type { StoryModel } from '../use-story.js'
 /** The title element of each page, focused when the page opens so a screen reader hears the change. */
 const PAGE_TITLE = 'data-page-title'
 
-const focusTitle = (page: PageId): void => {
+/** Puts focus on the title of a page. */
+export const focusTitle = (page: PageId): void => {
   document.querySelector<HTMLElement>(`[${PAGE_TITLE}="${page}"]`)?.focus()
 }
 

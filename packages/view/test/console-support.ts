@@ -17,6 +17,10 @@ export interface ShellOptions {
   readonly colorScheme?: 'light' | 'dark'
   readonly reducedMotion?: 'reduce' | 'no-preference'
   readonly width?: number
+  /** The browser's own time zone; the computer's when none is given. */
+  readonly zone?: string
+  /** The one moment the page's clock reads, while its timers still run. */
+  readonly now?: string
   readonly guard?: Partial<FakeOptions>
   /** Playwright's clock, installed before the page loads, so a story runs only on runFor. */
   readonly clock?: boolean
@@ -75,7 +79,10 @@ const blockStorage = (): void => {
 
 /** A new page with the computer's settings, storage and clock a test asks for, not yet loaded. */
 const preparePage = async (browser: Browser, options: ShellOptions): Promise<Page> => {
-  const page = await browser.newPage({ viewport: { width: options.width ?? 1440, height: 900 } })
+  const page = await browser.newPage({
+    viewport: { width: options.width ?? 1440, height: 900 },
+    ...(options.zone === undefined ? {} : { timezoneId: options.zone }),
+  })
   page.setDefaultTimeout(10_000)
   await page.emulateMedia({
     colorScheme: options.colorScheme ?? 'light',
@@ -90,6 +97,7 @@ const preparePage = async (browser: Browser, options: ShellOptions): Promise<Pag
   }, options.stored ?? {})
   if (options.blocked === true) await page.addInitScript(blockStorage)
   if (options.clock === true) await page.clock.install()
+  if (options.now !== undefined) await page.clock.setFixedTime(options.now)
   return page
 }
 

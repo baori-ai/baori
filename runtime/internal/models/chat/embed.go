@@ -10,7 +10,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/baori-ai/baori/runtime/internal/models"
-	"github.com/baori-ai/baori/runtime/internal/ratelimit"
 )
 
 type embedBody struct {
@@ -34,12 +33,13 @@ type Embedder struct {
 	Named string
 	Key   string
 	Doer  Doer
+	Words Words
 }
 
 // Embed makes one embedding call and says how it ended. A server that reports no usage is counted at its most: a
 // token for each byte of the texts.
 func (e *Embedder) Embed(ctx context.Context, req models.EmbedRequest) models.Embedded {
-	call := Client{URL: e.URL, Named: e.Named, Key: e.Key, Doer: e.Doer}
+	call := Client{URL: e.URL, Named: e.Named, Key: e.Key, Doer: e.Doer, Words: e.Words}
 	request, err := e.request(ctx, req)
 	if err != nil {
 		return models.Embedded{Outcome: models.OutcomeRefused, Reason: err.Error()}
@@ -52,9 +52,7 @@ func (e *Embedder) Embed(ctx context.Context, req models.EmbedRequest) models.Em
 	defer func() { _ = response.Body.Close() }()
 	id := response.Header.Get("x-request-id")
 	if response.StatusCode != http.StatusOK {
-		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, mostBody))
-		ratelimit.Answered(ctx, response.StatusCode)
-		classified := call.classify(response.StatusCode, response.Header)
+		classified := call.refusedBy(ctx, response, req.Model)
 		return models.Embedded{
 			Outcome: classified.Outcome, Reason: classified.Reason, RetryAfter: classified.RetryAfter, RequestID: id,
 		}

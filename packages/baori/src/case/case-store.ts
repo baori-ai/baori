@@ -25,8 +25,13 @@ export interface CaseStoreOptions {
   readonly scanner: Scanner
 }
 
-/** The text of a case as it is saved: one document, LF line endings, long lines kept whole. */
-const caseText = (file: CaseFile): string => stringify(file, { lineWidth: 0 })
+/**
+ * The text of a case as it is saved: one document, LF line endings, long lines kept whole. The proof is the last block,
+ * so the fingerprint can leave it out.
+ */
+function caseText({ proof, ...file }: CaseFile): string {
+  return stringify({ ...file, ...(proof === undefined ? {} : { proof }) }, { lineWidth: 0 })
+}
 
 /** The words of a case that a person wrote, which the scan reads: the case without its record and its stamps. */
 function scannedText(file: CaseFile): string {

@@ -8,7 +8,7 @@ import { printDoctor } from '../src/cli/doctor/doctor-command.js'
 import { doctorReport, type DoctorReport } from '../src/cli/doctor/doctor-report.js'
 import { signInRows } from '../src/cli/doctor/doctor-signins.js'
 import { doctorLines } from '../src/cli/doctor/doctor-table.js'
-import { driverRows } from '../src/cli/doctor/doctor-store.js'
+import { driverRows, unreadStore, type StoreLine } from '../src/cli/doctor/doctor-store.js'
 import { connectionHealth } from '../src/connections/health.js'
 import { pinnedPlan } from './__fixtures__/knowledge-support.js'
 import { keep } from './cli-support.js'
@@ -130,10 +130,31 @@ void test('AC-203: on fakes the memory and knowledge rows say they are kept for 
     memory: driver,
     knowledge: driver,
   }
-  const kept = 'fakes: kept for this dev session only; live mode keeps it in postgres'
+  const kept = 'fakes: kept for this dev session only; live mode keeps it in the embedded store'
   assert.deepEqual(driverRows(store, 'fakes'), ['Memory:', `○ ${kept}`, 'Knowledge:', `○ ${kept}`])
   assert.notDeepEqual(driverRows(store, 'live'), driverRows(store, 'fakes'))
   assert.ok(doctorLines({ ...base('fakes'), store }).includes(`○ ${kept}`))
+})
+
+void test('AC-13: on fakes doctor names the store this project keeps it in on live mode, and none when that one was not read', () => {
+  const driver = { driver: 'fake', durable: false, meaning: false }
+  const read = { at: 'here', version: 1, current: 1, ok: true }
+  const held = { memory: driver, knowledge: driver }
+  const named = (line: StoreLine): string[] =>
+    doctorLines({ ...base('fakes'), store: { ...line, ...held } }).filter((row) =>
+      row.startsWith('○ fakes: '),
+    )
+  const twice = (row: string): string[] => [row, row]
+  const kept = '○ fakes: kept for this dev session only'
+  assert.deepEqual(
+    named({ ...read, kind: 'embedded' }),
+    twice(`${kept}; live mode keeps it in the embedded store`),
+  )
+  assert.deepEqual(
+    named({ ...read, kind: 'postgres' }),
+    twice(`${kept}; live mode keeps it in the postgres store`),
+  )
+  assert.deepEqual(named(unreadStore('it did not start')), twice(kept))
 })
 
 void test('AC-205: sign-ins that could not be read print one grey row with the guard first line', () => {

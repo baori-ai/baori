@@ -197,3 +197,24 @@ void test('AC-24: a guard that keeps no runs gives no run id, and the report lin
   assert.match(synced ?? '', /7 waiting\.$/u)
   assert.doesNotMatch(synced ?? '', /Run /u)
 })
+
+void test('AC-10: the report line and the Synced line give the same number of deleted pages, and none the next time', async () => {
+  for (const pages of [1, 0]) {
+    const deleted = ['old.md'].slice(0, pages)
+    appliedNow = { ...applied, applied: { ...applied.applied, Passages: 9, Removed: pages } }
+    const url = await recordingGuard([], { report: { ...report, deleted }, token: 'sync_1' })
+    const io = keep(process.cwd())
+    try {
+      assert.equal(await main(['knowledge:sync', 'policies', '--url', url], io, noTerminal), 0)
+    } finally {
+      appliedNow = applied
+      open?.close()
+    }
+    const printed = io.lines.join('\n')
+    assert.match(
+      printed,
+      new RegExp(`^Knowledge set policies: .*, ${String(pages)} deleted, `, 'mu'),
+    )
+    assert.match(printed, new RegExp(`^Synced policies .*, ${String(pages)} removed, `, 'mu'))
+  }
+})

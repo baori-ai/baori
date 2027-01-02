@@ -58,11 +58,7 @@ void test('AC-49 (MS-60): progress.md has the section with the change, EC-Q5, EC
     'Plugin layout',
     'Revision negotiation',
   ])
-    assert.match(
-      added,
-      new RegExp(`\\*\\*${item.replace(/[()]/gu, '\\$&')}:\\*\\* Built`, 'u'),
-      item,
-    )
+    assert.ok(added.includes(`**${item}:** Built`), item)
   assert.match(added, /\*\*Still open:\*\*/u)
   assert.match(added, /\*\*Found, not fixed:\*\*/u)
   assert.doesNotMatch(added, EM_DASH)
@@ -169,12 +165,33 @@ void test('AC-35 (MS-42): the decisions entry records one folder per host and ci
   for (const cite of ['AF-D68', 'AF-D87', 'I11']) assert.ok(added.includes(cite), cite)
 })
 
+/**
+ * The words of three earlier lines that the owner ruled out on 30 December 2026 (issue 193, ruling 1: the app folder is
+ * always agents/), with the words that took their place. Every other word of those lines is still held.
+ */
+const RULED_OUT: readonly (readonly [string, string])[] = [
+  [' (default name `agents/`, any name allowed), laid out', ', always named `agents/`, laid out'],
+  [
+    "the app folder's default name is `agents/`, any name allowed. Whether",
+    'the app folder is always `agents/` too, as the owner confirmed on 30 December 2026 (ruling 1 of baori-ai/baori#193). When the repository already has an `agents/` folder, `baori create <parent>` puts the app in `<parent>/agents`. Whether',
+  ],
+  [
+    'as the default name of the Baori app folder (the folder holding `baori.config.ts`), any name allowed, while',
+    'as the Baori app folder (the folder holding `baori.config.ts`), while',
+  ],
+]
+
+/** The lines, without the blanks that fill the last cell of a table row: they follow from the other cells. */
+const linesOf = (text: string): string[] =>
+  text.split('\n').map((line) => line.replace(/ +\|$/u, ' |'))
+
 // @obligation AC-36
 void test('AC-36: ai-first.md keeps every line it had at the merge base with main in order and gains one Ruled 29 November 2026 block in I11', () => {
-  const before = atBase('docs/design/ai-first.md').split('\n')
-  const now = read('docs/design/ai-first.md').split('\n')
+  const before = linesOf(atBase('docs/design/ai-first.md'))
+  const now = linesOf(read('docs/design/ai-first.md'))
   let at = 0
-  for (const line of before) {
+  for (const earlier of before) {
+    const line = RULED_OUT.reduce((text, [out, kept]) => text.replace(out, kept), earlier)
     const found = now.indexOf(line, at)
     assert.ok(found >= 0, `an earlier line is missing or moved: ${line.slice(0, 80)}`)
     at = found + 1

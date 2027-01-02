@@ -42,6 +42,9 @@ func SignIns(t *testing.T, h SignInHarness) {
 	t.Run("AC-66 a renewal or refusal of a replaced row leaves the new sign-in", func(t *testing.T) { replaced(t, h) })
 	t.Run("AC-43 a tenant erase withdraws every sign-in", func(t *testing.T) { cascade(t, h) })
 	t.Run("AC-68 the list is paged and the counts are one tenant's names and numbers", func(t *testing.T) { paged(t, h) })
+	t.Run("AC-63 the counts leave out rows marked needs-sign-in and keep their connection", func(t *testing.T) {
+		countedByState(t, h)
+	})
 	t.Run("AC-29 AC-30 the refresh lock is one holder at a time with a lease", func(t *testing.T) { locked(t, h) })
 	if h.Reopen != nil {
 		t.Run("a restart keeps the sign-ins", func(t *testing.T) { restarted(t, h) })
@@ -180,6 +183,27 @@ func paged(t *testing.T, h SignInHarness) {
 	counts, err := s.CountSignIns(tenantA)
 	want := []store.SignInCount{{Connection: signInConn, People: 3}}
 	check(t, err == nil && slices.Equal(counts, want), "the counts gave %+v, %v", counts, err)
+}
+
+// countedByState counts a connection with one good and one marked row, and one with only marked rows, beside the same
+// connection of another tenant.
+func countedByState(t *testing.T, h SignInHarness) {
+	t.Helper()
+	s := h.Fresh(t)
+	emptied := signInOf(tenantA, annActor, "x")
+	emptied.Connection = "drive"
+	marked := signInOf(tenantA, bobActor, "y")
+	for _, in := range []store.SignIn{
+		signInOf(tenantA, annActor, "x"), marked, emptied, signInOf("tenant-b", annActor, "z"),
+	} {
+		check(t, s.SaveSignIn(in) == nil, "saving failed")
+	}
+	for _, in := range []store.SignIn{marked, emptied} {
+		check(t, s.MarkNeedsSignIn(in.Connection, in.Tenant, in.Actor, in.Sealed) == nil, "marking failed")
+	}
+	counts, err := s.CountSignIns(tenantA)
+	want := []store.SignInCount{{Connection: signInConn, People: 1}, {Connection: emptied.Connection, People: 0}}
+	check(t, err == nil && slices.Equal(counts, want), "AC-63 the counts gave %+v, %v", counts, err)
 }
 
 func locked(t *testing.T, h SignInHarness) {

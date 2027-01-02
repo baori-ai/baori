@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 
 	"github.com/baori-ai/baori/runtime/internal/models"
@@ -35,6 +36,15 @@ type Client struct {
 	Key     string
 	Doer    Doer
 	Dialect Dialect
+	Words   Words
+}
+
+// Words are an adapter's own sentences for two failures. Its zero value keeps the sentences every adapter shares.
+type Words struct {
+	// Unopened is said when no connection can be opened to the address.
+	Unopened string
+	// Missing is asked once after a 404, for the model the call named; an empty sentence keeps the shared one.
+	Missing func(ctx context.Context, model string) string
 }
 
 // Dialect is how a service that speaks the OpenAI format differs from OpenAI's own wire. Its zero value is OpenAI's.
@@ -108,9 +118,7 @@ func (c *Client) Call(ctx context.Context, req models.Request) (models.Answer, b
 	defer func() { _ = response.Body.Close() }()
 	id := response.Header.Get("x-request-id")
 	if response.StatusCode != http.StatusOK {
-		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, mostBody))
-		ratelimit.Answered(ctx, response.StatusCode)
-		answer := c.classify(response.StatusCode, response.Header)
+		answer := c.refusedBy(ctx, response, req.Model)
 		answer.RequestID = id
 		return answer, false
 	}
@@ -174,7 +182,26 @@ func (c *Client) failed(ctx context.Context, err error) models.Answer {
 	if ctx.Err() != nil {
 		return models.Answer{Outcome: models.OutcomeTimeout, Reason: "the call was cut off"}
 	}
-	return models.Answer{Outcome: models.OutcomeTransient, Reason: "the connection to " + c.Named + " failed"}
+	reason := "the connection to " + c.Named + " failed"
+	if opening := new(*net.OpError); c.Words.Unopened != "" && errors.As(err, opening) && (*opening).Op == "dial" {
+		reason = c.Words.Unopened
+	}
+	return models.Answer{Outcome: models.OutcomeTransient, Reason: reason}
+}
+
+// refusedBy reads how a call ended that was answered with anything but 200, never the answer's body. After a 404 the
+// adapter may say what the server does have; that sentence changes nothing else of the answer.
+func (c *Client) refusedBy(ctx context.Context, response *http.Response, model string) models.Answer {
+	_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, mostBody))
+	ratelimit.Answered(ctx, response.StatusCode)
+	answer := c.classify(response.StatusCode, response.Header)
+	if response.StatusCode != http.StatusNotFound || c.Words.Missing == nil {
+		return answer
+	}
+	if said := c.Words.Missing(ctx, model); said != "" {
+		answer.Reason = said
+	}
+	return answer
 }
 
 // classify reads a status the server answered, never its body.

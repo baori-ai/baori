@@ -26,6 +26,7 @@ import { doctorBadFile, doctorNoBuild } from '../../errors/config/doctor.js'
 import { connectionsFile } from '../build/config-files.js'
 import { entriesFile, plansFolder } from '../build/plans-folder.js'
 import { signedConnections } from '../../webhooks/signing.js'
+import { helpsOf } from './doctor-help.js'
 import type { SignInsLine } from './doctor-signins.js'
 import type { StoreLine } from './doctor-store.js'
 import { grantedTools, type ToolsAnswer } from './doctor-tools.js'
@@ -118,7 +119,8 @@ function signedIn(root: string): Set<string> {
 /** Judges every compiled connection; ready unless live mode finds a granted connection grey. */
 export function doctorReport(ask: DoctorAsk): DoctorReport {
   const { root, mode, environment, store } = ask
-  registerDrivers(modelDrivers(root).map(asDriver))
+  const models = modelDrivers(root)
+  registerDrivers(models.map(asDriver))
   const packages = connectorPackages(root)
   registerDrivers(packages.map(({ block }) => asPackageDriver(packageSettings(block))))
   const connections = connectionsOf(root, packages)
@@ -126,14 +128,8 @@ export function doctorReport(ask: DoctorAsk): DoctorReport {
   const present = environmentKeys(root, environment)
   const pins = pinStates(root, connections)
   const signed = signedIn(root)
-  const helps = new Map(
-    packages.flatMap(({ name, block }) =>
-      block.test_key_help === undefined
-        ? []
-        : [block.driver, name].map((key) => [key, block.test_key_help ?? ''] as const),
-    ),
-  )
-  const rows = connectionHealth(connections, { granted, present, pins, signed, helps })
+  const helps = helpsOf(packages, models)
+  const rows = connectionHealth(connections, { granted, present, pins, signed, ...helps })
   const blocked = rows.some((row) => row.granted && row.state === 'grey') || store?.ok === false
   const ready = mode === 'fakes' || !blocked
   const tools = ask.tools && grantedTools(ask.tools, granted)

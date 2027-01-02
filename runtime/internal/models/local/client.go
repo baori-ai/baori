@@ -30,9 +30,15 @@ func New(address, key string, doer chat.Doer) (*Client, error) {
 		return nil, fmt.Errorf("the local model address %q must be http or https on localhost, 127.0.0.1 or ::1, "+
 			"with no user or password in it", redacted(address))
 	}
-	target := parsed.Scheme + "://" + parsed.Host + strings.TrimSuffix(parsed.Path, "/") + path
-	return &Client{chat: chat.Client{URL: target, Named: "the local model at " + parsed.Host, Key: key, Doer: doer}},
-		nil
+	base := parsed.Scheme + "://" + parsed.Host + strings.TrimSuffix(parsed.Path, "/")
+	served := &served{url: base + listPath, host: parsed.Host, key: key, doer: unredirected(doer)}
+	return &Client{chat: chat.Client{
+		URL: base + path, Named: "the local model at " + parsed.Host, Key: key, Doer: doer,
+		Words: chat.Words{
+			Unopened: "Nothing answers at " + parsed.Host + "; start the server or correct the address",
+			Missing:  served.missing,
+		},
+	}}, nil
 }
 
 // redacted is an address with any user and password in it left out, so a refusal never prints them.

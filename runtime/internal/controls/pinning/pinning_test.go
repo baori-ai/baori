@@ -42,18 +42,21 @@ type ending struct {
 	to    string
 	fails error
 	who   string
+	// heldOnly says the last verdict asked for held runs only.
+	heldOnly bool
 }
 
-func (e *ending) Act(id string, verdict seams.Verdict) error {
+func (e *ending) Act(id string, verdict seams.Verdict) (bool, error) {
 	if e.fails != nil {
-		return e.fails
+		return false, e.fails
 	}
 	run, _, err := e.runs.LoadRun(id)
 	if err != nil {
-		return err
+		return false, err
 	}
-	run.Status, e.who = e.to, verdict.Who
-	return e.runs.UpdateRun(run)
+	run.Status, e.who, e.heldOnly = e.to, verdict.Who, verdict.HeldOnly
+	err = e.runs.UpdateRun(run)
+	return err == nil, err
 }
 
 // unread is a run database that fails one kind of read.
@@ -155,6 +158,18 @@ func TestAC104ACancelEndsTheWaitingRunsAndLeavesOneWithAWriteNobodyKnowsTheEndOf
 	}
 	if run, _, _ := runs.LoadRun("other"); run.Status != store.RunWaiting {
 		t.Errorf("AC-104 a run of another release is %s", run.Status)
+	}
+}
+
+// AC-8: the cancel of a pinned release ends runs that were never held, so it must not ask for held runs only.
+func TestAC8ThePinnedCancelReachesRunsThatWereNeverHeld(t *testing.T) {
+	runs := memory.New()
+	start(t, runs, "a", digestOf(1))
+	engine := &ending{runs: runs, to: store.RunStopped}
+	choice := pinning.Choice{Runs: runs, Kept: &shelf{}, Ends: engine}
+	got, err := choice.Do(t.Context(), asks(gateevent.Cancel, digestOf(1)))
+	if err != nil || got.Ended != 1 || engine.heldOnly {
+		t.Errorf("AC-8 the cancel gave %+v (%v), held runs only: %v", got, err, engine.heldOnly)
 	}
 }
 

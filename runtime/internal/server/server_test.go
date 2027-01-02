@@ -63,12 +63,18 @@ func newSite(t *testing.T) *site {
 // newSiteWith is newSite with its options changed first, the one place a test gives the guard routes or keys.
 func newSiteWith(t *testing.T, change func(*server.Options)) *site {
 	t.Helper()
+	return newSiteOn(t, storetest.Open(t), change)
+}
+
+// newSiteOn is newSiteWith on the store it is given.
+func newSiteOn(t *testing.T, kept store.Store, change func(*server.Options)) *site {
+	t.Helper()
 	data, err := fs.ReadFile(os.DirFS("../../../packages/contract/examples/refund"), "plan.json")
 	if err != nil {
 		t.Fatalf("reading the example plan: %v", err)
 	}
 	s := &site{
-		t: t, stub: workertest.New(), store: storetest.Open(t),
+		t: t, stub: workertest.New(), store: kept,
 		files: fstest.MapFS{refundFile: {Data: data}},
 	}
 	s.stub.On("", workertestOutput(refundOutput(true)))

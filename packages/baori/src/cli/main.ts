@@ -37,7 +37,7 @@ import type { CaseSeams } from './test/case-mode.js'
 import type { EvalSeams } from './test/eval-mode.js'
 import { caseAddCommand, caseAddFlagsOf } from './case/case-add-command.js'
 import { captureFlagsOf, evalCaptureCommand } from './case/eval-capture-command.js'
-import { runScrubHook } from './hook/scrub-hook-entry.js'
+import { hookCommands } from './hook/commands.js'
 import { presenceCommand, presenceFlagsOf, type PresenceHome } from './key/presence-command.js'
 import { aiFirstCommands } from './ai-first/commands.js'
 import { policySendCommand, policySendFlagsOf } from './policy/send-command.js'
@@ -45,9 +45,10 @@ import type { RoadClientFor } from '../seams/road.js'
 import { rollbackCommand } from './rollback/rollback-command.js'
 import { releaseCommand } from './release/release-command.js'
 import { releaseFlagsOf } from './release/release-flags.js'
-import { released, testThroughGuard, writerOf } from './release/release-seams.js'
+import { released, testThroughGuard } from './release/release-seams.js'
 import type { ReleaseSeams } from '../seams/release.js'
 import type { CreateSeams } from '../seams/ai-first.js'
+import type { SessionMarks } from '../case/session-marks.js'
 import { scanText } from '../scrub/index.js'
 import { cryptoRun } from './crypto/crypto-command.js'
 import { exportKeysCommand, exportKeysFlagsOf } from './crypto/export-keys-command.js'
@@ -76,6 +77,8 @@ export interface CliSeams {
   /** The computer whose installed presence helper key:presence asks. */
   readonly presenceHome?: PresenceHome
   readonly stdin?: Readable
+  /** Where the scrub hook leaves its marks; ~/.baori unless a test gives its own. */
+  readonly marks?: SessionMarks
   /** The boundaries of baori create: the host sandbox writer, git, the clock and the temp folder. */
   readonly create?: CreateSeams
 }
@@ -133,7 +136,7 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
     (rest, io) => evalCaptureCommand(captureFlagsOf(rest), io, { scanner: scanText, clock: now }),
   ],
   ...aiFirstCommands(),
-  ['hook:scrub', (_rest, io, seams) => runScrubHook(seams.stdin ?? process.stdin, writerOf(io))],
+  ...hookCommands(),
   ['policy:send', (rest, io) => policySendCommand(policySendFlagsOf(rest), io)],
   ['policy:remove-limits', (rest, io) => removeLimitsCommand(removeLimitsFlagsOf(rest), io)],
   ['crypto', (rest, io) => cryptoRun(rest, io)],

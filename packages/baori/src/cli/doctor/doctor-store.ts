@@ -46,14 +46,23 @@ export function storeRow(line: StoreLine): string[] {
   ]
 }
 
-/** What a fakes run keeps, so doctor never says a store holds what only this session does. */
-const fakesKept = 'fakes: kept for this dev session only; live mode keeps it in postgres'
+/** The kind of a store line whose store could not be read. */
+const NOT_READ = 'not read'
+
+/**
+ * What a fakes run keeps, so doctor never says a store holds what only this session does, and the store this project
+ * keeps it in on live mode. It names no store when that one was not read.
+ */
+const fakesKept = ({ kind }: StoreLine): string =>
+  'fakes: kept for this dev session only' +
+  (kind === NOT_READ ? '' : `; live mode keeps it in the ${kind} store`)
 
 /** The memory and knowledge rows on fakes: the one thing true of both. */
 function fakesRows(line: StoreLine): string[] {
+  const kept = `○ ${fakesKept(line)}`
   return [
-    ...(line.memory === undefined ? [] : ['Memory:', `○ ${fakesKept}`]),
-    ...(line.knowledge === undefined ? [] : ['Knowledge:', `○ ${fakesKept}`]),
+    ...(line.memory === undefined ? [] : ['Memory:', kept]),
+    ...(line.knowledge === undefined ? [] : ['Knowledge:', kept]),
   ]
 }
 
@@ -77,7 +86,7 @@ export function driverRows(line: StoreLine, mode: 'fakes' | 'live' = 'live'): st
 
 /** The red line doctor shows when guard store gives no line, with the reason it gave. */
 export const unreadStore = (reason: string): StoreLine => ({
-  kind: 'not read',
+  kind: NOT_READ,
   at: storeFilePath,
   version: 0,
   current: 0,

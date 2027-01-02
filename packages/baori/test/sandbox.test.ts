@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { mergeCasesDeny } from '../src/cli/ai-first/commands.js'
+import { mergeCasesDeny } from '../src/cli/ai-first/sandbox-check.js'
 import { main } from '../src/cli/main.js'
 import { sandboxGate } from '../src/sandbox/gate.js'
 import {

@@ -19,6 +19,7 @@ const (
 	secondApproval = "ap_2"
 	stopName       = "Stop"
 	stoppedBy      = "Stop by ops"
+	firstRun       = "run_a"
 )
 
 type verdicts map[string]seams.Verdict
@@ -94,9 +95,9 @@ type acted struct {
 	fail error
 }
 
-func (a *acted) Act(runID string, _ seams.Verdict) error {
+func (a *acted) Act(runID string, _ seams.Verdict) (bool, error) {
 	a.runs = append(a.runs, runID)
-	return a.fail
+	return a.fail == nil, a.fail
 }
 
 func noon() time.Time { return time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC) }
@@ -140,8 +141,8 @@ func TestFR36AReleaseOrCancelReachesTheNamedHeldRunsOrEveryOne(t *testing.T) {
 		t.Errorf("releasing every held run reached %d (%v)", count, err)
 	}
 	runs.fail = errBroken
-	if count, err := parked.Cancel([]string{"run_a"}, operator); !errors.Is(err, errBroken) || count != 1 {
-		t.Errorf("cancelling one run reached %d (%v)", count, err)
+	if count, err := parked.Cancel([]string{firstRun}, operator); !errors.Is(err, errBroken) || count != 0 {
+		t.Errorf("cancelling one run that did not move counted %d (%v)", count, err)
 	}
 }
 
@@ -246,7 +247,7 @@ func TestAC24OneProcessAtATimeStartsTheQueuedRuns(t *testing.T) {
 	released := false
 	free, reached := parkedOver(t, seams.OutcomeAsToday, store.RunQueued, store.RunQueued)
 	free.Claim = func(string, string) (func(), bool) { return func() { released = true }, true }
-	if err := free.Sweep(); err != nil || len(reached.runs) != 2 || reached.runs[0] != "run_a" || !released {
+	if err := free.Sweep(); err != nil || len(reached.runs) != 2 || reached.runs[0] != firstRun || !released {
 		t.Errorf("with the claim free the sweep reached %v (%v), released %v", reached.runs, err, released)
 	}
 }

@@ -1,7 +1,7 @@
 /**
- * The I10 tools that run a CLI command in process: app_create (baori create), case_save (baori case:add, through the
- * scrub scanner), step_explain (baori explain), test_run (baori test, on fakes), view_open (baori preview) and
- * band_state_read (baori band). Each answers with what the command printed.
+ * The I10 tools that run a CLI command in process: app_create (baori create), case_save (baori case:add, with what the
+ * host says of the session, through the scrub scanner), step_explain (baori explain), test_run (baori test, on fakes),
+ * view_open (baori preview) and band_state_read (baori band). Each answers with what the command printed.
  */
 import type { Shape } from '@baori/contract/mcp-standard'
 import { commandOutcome } from './commands.ts'
@@ -44,7 +44,7 @@ export const commandTools: readonly Tool[] = [
   defineTool({
     name: 'case_save',
     description:
-      'Saves a test case from a file, as baori case:add does, through the scrub scanner. A real case needs the host that ran the scrub hook; a made-up copy is committed with the tests.',
+      'Saves a test case from a file through the scrub scanner. A real case is saved only when Baori has proof that its scrub hook read a message of this session in the last hour; the host argument does not give that proof. Without it the answer says what is missing. A made-up copy is saved with made_up_of and is committed with the tests.',
     input: {
       file: pathField,
       made_up_of: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,64}$' },

@@ -73,7 +73,8 @@ func List(held store.SignIns, asked Asked, tenant string) (map[string]any, error
 	return page, nil
 }
 
-// Counts gives the count of people signed in per connection of a tenant, the one thing Egret may read.
+// Counts gives the count of people signed in per connection of a tenant, the one thing Egret may read. A person who
+// withdrew, or whose renewal was refused, is not counted.
 func Counts(held store.SignIns, tenant string) (map[string]any, error) {
 	counts, err := held.CountSignIns(tenant)
 	return map[string]any{"counts": counts}, err

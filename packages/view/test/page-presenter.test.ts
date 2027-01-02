@@ -5,16 +5,8 @@ import type { Browser, Page } from 'playwright'
 
 import { requireFreshBundle } from './bundle-support.js'
 import { refundEvents } from './events-support.js'
-import {
-  asked,
-  clocked,
-  heldRow,
-  opened,
-  pendingRow,
-  plan,
-  started,
-  pickRun,
-} from './page-support.js'
+import { clocked, heldRow, opened, pendingRow, plan, pickRun } from './page-support.js'
+import { held, toTheCard } from './story/replay-support.js'
 import { captionIs, onTitle, settled } from './story-page-support.js'
 import { buildStory } from '../src/state/story/story.js'
 import { PACES } from '../src/state/story/timing.js'
@@ -101,6 +93,7 @@ const tabCycle = async (page: Page): Promise<readonly string[]> => {
   throw new Error(`Tab never came round: ${reached.join(', ')}`)
 }
 
+// @obligation AC-126
 for (const width of [1440, 1024]) {
   void test(`AC-5: presenter mode takes the sidebar away and Tab stays in the player (${String(width)})`, async () => {
     const { page, done } = await openReplay()
@@ -131,6 +124,41 @@ for (const width of [1440, 1024]) {
       await page.locator('[data-sidebar]').waitFor()
       assert.equal(await presenting(page), 0)
       await captionIs(page, story.beats[1]?.caption ?? '')
+    } finally {
+      await done()
+    }
+  })
+}
+
+const WINDOWS = [
+  { shape: 'usual', width: 1440, height: 900 },
+  { shape: 'smaller', width: 1024, height: 900 },
+  { shape: 'wide and low', width: 1600, height: 480 },
+  { shape: 'tall and narrow', width: 600, height: 1200 },
+]
+
+/** How far a stage is past each edge of its window, in pixels; below zero is inside. */
+const pastTheWindow = (page: Page) =>
+  page.getByRole('main').evaluate((main) => {
+    const { left, top, right, bottom, width, height } = main.getBoundingClientRect()
+    const past = [-left, -top, right - innerWidth, bottom - innerHeight]
+    return { past, sized: width > 0 && height > 0 }
+  })
+
+for (const { shape, width, height } of WINDOWS) {
+  void test(`AC-125: in a ${shape} window presenter mode shows the whole stage (${String(width)} x ${String(height)})`, async () => {
+    const { page, done } = await openReplay()
+    try {
+      await page.setViewportSize({ width, height })
+      await page.keyboard.press('f')
+      assert.equal(await presenting(page), 1)
+      const { past, sized } = await pastTheWindow(page)
+      assert.ok(sized, 'the stage has a size')
+      assert.deepEqual(
+        past.filter((by) => by > 1),
+        [],
+        `left, top, right, bottom: ${past.join(', ')}`,
+      )
     } finally {
       await done()
     }
@@ -178,11 +206,11 @@ void test('AC-8: a live story has no player bar, and F still presents it', async
     mode: 'fakes',
     runs: [heldRow],
     approvals: [pendingRow],
-    events: [started(), asked(3)],
+    events: held,
   })
   try {
     await pickRun(page, 'run_fake')
-    await page.clock.runFor(3000)
+    await toTheCard(page)
     await settled(page)
     assert.equal(await page.getByRole('region', { name: 'Story player' }).count(), 0)
     await page.evaluate(() => {

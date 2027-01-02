@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/baori-ai/baori/runtime/internal/connections"
@@ -73,6 +74,8 @@ func (b *lockedBuffer) String() string {
 // serve and guard wake give, with a recorder in place of the driver and a clock the test moves, and that guard wake
 // then runs on with serve stopped.
 type wakeGuard struct {
+	// stop ends the guard inMode started last.
+	stop     func()
 	t        *testing.T
 	options  serveOptions
 	clock    *scheduler.ManualClock
@@ -301,15 +304,16 @@ func TestAC67GuardWakeTakesTheTimeItsInvocationHasLeftAndAServerHasNoEnd(t *test
 	if err != nil {
 		t.Fatal(err)
 	}
-	clock := scheduler.NewManualClock(slotAt(9))
-	got := invocationEnd(serving{options: options, clock: clock})
-	if got.Sub(slotAt(9).Add(14*time.Minute)).Abs() > time.Second {
-		t.Errorf("the invocation ends at %v", got)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		clock, want := scheduler.NewManualClock(slotAt(9)), slotAt(9).Add(14*time.Minute)
+		if got := invocationEnd(serving{options: options, clock: clock}); !got.Equal(want) {
+			t.Errorf("the invocation ends at %v, want %v", got, want)
+		}
+	})
 	if _, err := parseServe([]string{"--time-left=14m"}); err == nil {
 		t.Error("guard serve took --time-left")
 	}
-	if got = invocationEnd(serving{}); !got.IsZero() {
+	if got := invocationEnd(serving{}); !got.IsZero() {
 		t.Errorf("a server's invocation ends at %v", got)
 	}
 }

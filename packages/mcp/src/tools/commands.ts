@@ -22,10 +22,13 @@ const now = (): Date => new Date()
 const handlers: Readonly<Record<CommandName, Handler>> = {
   create: ({ api, seams }, args, io) =>
     api.createCommand(api.createFlagsOf(args), io, seams.create ?? api.createSeams()),
-  'case:add': ({ api, seams }, args, io) =>
+  'case:add': ({ api, seams, caller }, args, io) =>
     api.caseAddCommand(api.caseAddFlagsOf(args), io, {
       scanner: seams.scanner ?? api.scanText,
       clock: seams.clock ?? now,
+      caller: caller ?? {},
+      marks: seams.marks,
+      switches: seams.switches,
     }),
   explain: ({ api }, args, io) => api.explainCommand(api.explainAgentOf(args), io),
   test: ({ api, seams }, args, io) => api.testThroughGuard(args, io, seams),

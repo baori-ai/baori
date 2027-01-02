@@ -90,6 +90,16 @@ func (n nameless) ControlRecords(limit int) ([]store.ControlRecord, error) {
 	return records, err
 }
 
+type countless struct{ *memory.Store }
+
+func (c countless) ControlRecords(limit int) ([]store.ControlRecord, error) {
+	records, err := c.Store.ControlRecords(limit)
+	for i := range records {
+		records[i].Named, records[i].Runs = []string{"run_any"}, records[i].Runs+1
+	}
+	return records, err
+}
+
 // AC-27: the controls suite fails a store that breaks its rules.
 func TestAC27TheControlsSuiteFailsAStoreThatBreaksItsRules(t *testing.T) {
 	for _, c := range []struct {
@@ -101,6 +111,7 @@ func TestAC27TheControlsSuiteFailsAStoreThatBreaksItsRules(t *testing.T) {
 		{"a store that cannot set a control and moves and closes nothing", lax{memory.New()}},
 		{"a store that cannot shift or close an approval and lists no record", stuck{memory.New()}},
 		{"a store whose records name no one", nameless{memory.New()}},
+		{"a store whose records name and count other runs", countless{memory.New()}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			found := suite.Record(t, func(r suite.T) {

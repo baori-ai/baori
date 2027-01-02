@@ -1,3 +1,5 @@
+import type { Step } from '@baori/contract'
+
 export const GRID = 64
 
 const of = (parts: number): number => (GRID * parts) / 8
@@ -26,3 +28,10 @@ export const GAPS = {
   stubIn: of(1),
   stubRun: of(2),
 } as const
+
+/** The size of the box a step is drawn in. */
+export const sizeOf = (step: Step): { width: number; height: number } => {
+  if (step.kind === 'approval') return SIZES.approval
+  if (step.kind === 'gate') return SIZES.gate
+  return step.kind === 'wait' || step.kind === 'waitFor' ? SIZES.small : SIZES.step
+}

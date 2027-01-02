@@ -5,7 +5,7 @@ import https from 'node:https'
 import { syncBuiltinESMExports } from 'node:module'
 import net from 'node:net'
 import { tmpdir } from 'node:os'
-import { join, relative } from 'node:path'
+import { basename, join, relative } from 'node:path'
 import { Readable } from 'node:stream'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -19,6 +19,7 @@ import { main, type CliSeams } from '../src/cli/main.js'
 import { casePathsOf, readFrozen } from '../src/seams/case.js'
 import { guardRunners } from '../src/cli/test/guard-runners.js'
 import { keep } from './cli-support.js'
+import { marksHome, saveProven } from './egret/proof-support.js'
 import {
   fakeHelper,
   fakeKey,
@@ -157,16 +158,15 @@ async function run(args: string[], seams: CliSeams = { buildGuard }) {
 // @obligation AC-38
 void test('AC-38: through main() the hook blocks, a case is saved, frozen, tested, released, shipped and erased', async () => {
   const prompt = JSON.stringify({ prompt: 'Refund made.up@example.test today', session_id: 's' })
-  const hook = await run(['hook:scrub'], { buildGuard, stdin: Readable.from([prompt]) })
+  const { marks } = marksHome()
+  const hook = await run(['hook:scrub'], { buildGuard, stdin: Readable.from([prompt]), marks })
   assert.equal(hook.code, 0)
   assert.equal((JSON.parse(hook.lines.join('')) as { decision: string }).decision, 'block')
   assert.equal(hook.lines.join('').includes('made.up@example.test'), false)
 
   writeFileSync(join(root, 'incoming.yaml'), caseYaml)
-  const saved = await run(['case:add', 'incoming.yaml', '--host', 'claude'])
-  assert.equal(saved.code, 0, saved.errors.join('\n'))
-  const [file] = readdirSync(join(root, '.baori/cases'))
-  const id = (file ?? '').replace(/\.yaml$/u, '')
+  assert.deepEqual(await saveProven(root, 'incoming.yaml', { marks, sessionId: 's' }), [])
+  const id = basename(readdirSync(join(root, '.baori/cases'))[0] ?? '', '.yaml')
   const copy = await run(['case:add', 'incoming.yaml', '--made-up-of', id])
   assert.equal(copy.code, 0, copy.errors.join('\n'))
   rmSync(join(root, 'incoming.yaml'))

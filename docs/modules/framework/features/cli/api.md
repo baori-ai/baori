@@ -14,6 +14,21 @@ Makes a new project and prints the next commands. The app lands in `agents/` und
 
 `npm create baori` runs the same command with the same arguments. With no flag, outside an earlier Baori project, it makes the `support-triage` example, in the folder named or in a new folder `support-triage`. Put `--` before the flags: `npm create baori my-app -- --example support-triage`. Below Node 25 it refuses and writes nothing.
 
+### In an existing repository
+
+A repository with at least one commit keeps its own settings. There `baori create` adds only `.paqad/` and `agents/` at the top, and puts the Claude Code and Codex settings of the app inside `agents/`. Open `agents/` in your AI tool to work on the agent. In an empty folder, or one with a fresh `git init`, the settings stand at the top as before. Inside a Baori project `baori create` refuses and names the folder to work in.
+
+- **A session at the top of the repository has none of the protection of the app settings:** no sandbox, no refusal of `git push`, no list of hosts and no hidden keys from Baori.
+- **The app guard, a hook of the Baori plugin, keeps such a session out of `agents/`.** It refuses a file, search or shell call that names the app folder, and says which folder to open. It works only with the Baori plugin on and, in Codex, only after you approved its hooks. Without it nothing can block saved cases in a session at the top.
+- **While a saved case exists, a search that also reads files git ignores is refused,** such as `grep -r` or `rg --no-ignore` over the whole repository, with the same search in a form that skips them. `rg`, `git grep` and a search in a folder of your own code pass. The forms it knows are a short list kept by hand.
+- **A branch, a label or another name that is spelled like the folder passes.** You can create, switch to, compare, merge and push a branch called `agents` or `agents/new`, use `--branch`, `--label`, `--head`, `--base` and `--ref` of `gh`, give `-n agents` to `kubectl` or `helm`, run `make agents` and use `pytest -k agents`.
+- **When a word of a git command can be a branch and a file, it counts as the file while there is one.** `git checkout agents`, `git log agents` and `git diff agents` are refused, since the folder is there. Write `git switch agents`, or put `--` after the branch: `git log agents --`. What stands after `--` is always a file, so `git checkout -- agents` is refused.
+- **In every other program the bare word `agents` counts as the folder and the call is refused,** such as `docker build agents`, `kubectl get ns agents` or `terraform workspace select agents`, and so does a branch name given to a git alias of your own. Nothing is lost: run such a command in your own terminal.
+- **The guard reads the words of a call and no more.** A script that opens files by itself is missed, and a miss leaves no record. A copy of the whole repository (`cp -R`, `tar`, `rsync`) is missed too.
+- **`git clean -fdx` at the top of the repository passes the guard and deletes the saved cases and every file of the app that is not committed.** Git ignores the saved cases, so it cannot bring them back. Commit the app early, and add `-e agents` to the command to keep the whole folder.
+- **A session opened in a folder below `agents/`** gets one sentence from the session check that names the right folder, and no refusal of the hook.
+- **Codex counts as not protected at the top.** No dated try has shown yet that the hook runs there, and for Claude Code it is not proven either. The tries are in [the sandbox record](../../../../design/spike-s1-sandbox.md).
+
 ## `baori build`
 
 Loads the project from the current directory and writes one `.baori/plans/<agent>.json` per agent.
@@ -157,7 +172,7 @@ The first trust policy `baori deploy` signs holds the test environments of that 
 
 `--location <name>` sends the release to the location gate of that name on the connected server. A gate builds nothing: the release names the signed image `baori deploy --target aws` built, pushed and recorded in `.baori/releases/aws-<environment>.json`, the one now live, so run `baori deploy` after your last change. With no record nothing is built or sent. The location is inside the signed bytes, so the same upload is refused at any other location with `desired-other-location`; a release with no `--location` names none and is refused by every gate.
 
-`baori release --ci` needs the protected CI secret `BAORI_RELEASE_LOCK_KEYS`, which holds the release lock keys, whenever it signs keyless or with the CI's stored key, and refuses in one sentence naming it and the page that describes it (`docs/modules/guard/features/cryptojob/api.md`) when it is missing. A CI with neither signs with the stored test key, writes no locks and needs no secret. A keyless or stored-key release carries Baori's own two locks, ECDSA P-256 and ML-DSA-65, in `release.locks.json` beside the Sigstore or cosign signature, and the runtime pin refuses a release with only the Sigstore or cosign signature, one lock, or a lock from another key generation. The release keys change every 90 days.
+`baori release --ci` needs the protected CI secret `BAORI_RELEASE_LOCK_KEYS`, which holds the release lock keys, whenever it signs keyless or with the CI's stored key, and refuses in one sentence naming it and the page that describes it (`docs/modules/guard/features/cryptojob/api.md`) when it is missing. A CI with neither signs with the stored test key and needs no secret. A keyless release asks for the secret before it calls Sigstore, so it needs the secret even if an outage follows and the stored test key signs instead. A release signed with the test key has no locks: the one JSON line then holds `locks: "none"` and, in `locks_note`, the sentence `This release is signed with a test key, so it has no locks and no release.locks.json.` A keyless or stored-key release carries Baori's own two locks, ECDSA P-256 and ML-DSA-65, in `release.locks.json` beside the Sigstore or cosign signature, and the runtime pin refuses a release with only the Sigstore or cosign signature, one lock, or a lock from another key generation. The release keys change every 90 days.
 
 ## `baori policy:send --to https://<your runtime address>`
 
@@ -165,7 +180,24 @@ Puts the project's signed trust policy on the customer's own runtime and prints 
 
 ## `baori case:add <file> [--made-up-of <case id>] [--host claude|codex|gemini]`
 
-Saves a real case under `.baori/cases/`, which it adds to the project's `.gitignore` when missing. With `--made-up-of` it saves the committed made-up copy of that case instead. A host with no scrub hook gets a sentence asking for a made-up case, not a real save.
+With `--made-up-of` it saves the committed made-up copy of a case, from any host and from a plain terminal. Without it the case is a real one, and `baori case:add` refuses every real case, whatever `--host` says: it names the tool `case_save` and `--made-up-of`.
+
+A real case is saved only by the tool `case_save` of the Baori MCP server, in `.baori/cases/`, which is added to the project's `.gitignore` when missing. It needs three things, and the refusal names the one that failed:
+
+1. The host is Claude Code or Codex, and a dated try has shown that the proof holds there. Each host has a switch in `hosts.ts`; both are closed today.
+2. The host says beside the call which session it comes from. No argument, flag or case file can set this.
+3. The scrub hook left a mark for that session under one hour ago. The hook renews the mark at each message it reads. It is an empty file in `~/.baori/scrub-marks`, named by a digest of the session id, and is removed after a day.
+
+The saved case records the kind of proof, the time the hook last read a message and the host, and holds no session id. Baori writes this and the record of its scan itself and takes neither from the file. A case saved before has no recorded proof and works as before.
+
+What this does and does not show:
+
+- A mark proves that the hook read a message of this session in the last hour. It does not prove that messages sent before the hooks were approved were scanned.
+- A person can no longer save a real case from a plain terminal: it has no session.
+- With no sandbox a command could forge a mark, and a command that can write in `.baori/cases/` can write a case file itself. The proof in a case is a record and no signature.
+- The session id is matched with the mark and is no secret.
+- Shown by the tries of 1 January 2027 on the Codex command line: a call carries the session id beside its arguments, and a command in the sandbox cannot write to `~/.baori`. With hooks that are not approved, the message reached the AI.
+- Still open: that a message is stopped in Codex with the hooks approved, that the id of the call is the id of the hook, that the hook can write to `~/.baori`, and everything in Claude Code. Until this is shown, real cases are refused from both and a made-up case is asked for.
 
 ## `baori erase case <case id> [--yes]`
 
@@ -178,6 +210,21 @@ Shows what protects this server, in plain words: the suite version, the floor an
 ## `baori crypto:export-keys --name <file name> [--url <a running guard>] [--key <an operator key>]`
 
 Exports this server's keys to a new file, for a move to another server. You give only a file name, such as `keys-2026-12-08.json`: a letter or digit, then up to 127 letters, digits, dots, underscores or hyphens, not ending in a dot. A name with a folder in it, `..` or an absolute path is refused before anything is sent. The guard writes the file only into its own exports folder, `crypto/exports/` beside its store file (made owner-only when missing), never anywhere else, and the command prints the full path it wrote. It asks for your presence on a strict key every run, and the signed statement names the file name, so it cannot be used for another name. The guard refuses a name that already exists in the folder, writes an owner-only (0600) file, and the command logs who exported, when, and the key ids only (to `.baori/crypto-export.log`). A declined or timed-out presence check sends nothing. A guard on `--store memory` has no store file, so no exports folder, and refuses the export.
+
+## `baori doctor [--json] [--fakes] [--console <address>] [--url <a running guard>] [--key <an operator key>]`
+
+Shows each connection green or grey with its fix, then the store, the tools a live run calls, the sign-ins and the webhooks. While a guard runs it holds the store, so doctor asks that guard for the sign-ins.
+
+| Flag                  | Does                                                                                                                                                           |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--json`              | Prints the report as one JSON object.                                                                                                                          |
+| `--fakes`             | Reports for fakes only, and exits 0.                                                                                                                           |
+| `--console <address>` | The guard's public address, for the webhooks and the crypto warnings.                                                                                          |
+| `--url <address>`     | Where the running guard answers, as `baori dev` printed it. With no `--url`, doctor reads `BAORI_GUARD_URL`, and with neither it asks `http://127.0.0.1:4317`. |
+| `--key <key>`         | An operator key of that guard. A guard on fakes needs none.                                                                                                    |
+| `--help`              | Prints the flags.                                                                                                                                              |
+
+When the guard does not answer, or refuses the key, one grey row under `Sign-ins:` says why and what to do, and the rest of the report still prints. No output holds the key, or a user or password written in an address.
 
 ## Crypto warnings in `baori doctor`
 

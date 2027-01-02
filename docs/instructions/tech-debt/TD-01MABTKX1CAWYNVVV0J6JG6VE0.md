@@ -40,3 +40,11 @@ In CI run 53001631313, green in every job, seven jobs were still over 8 minutes:
 In CI run 53012255017, later that day and green in every job, 50 of 53 jobs ended within 8 minutes. Tooling 4/13 took 10.3, tooling 3/13 9.5 and the Docker proofs 11/11 8.3. Each slice compiled the Go code of the change again, since the cache of `setup-go` is keyed by `go.sum` alone. The job `go-build` now compiles it once for the slices, and the weights leave the compile out. Tooling and the rest round of the Docker proofs have 10 shards each, `cmd/guard` two parts, and the plan is 6.5 minutes or less for each job.
 
 Checks run 53039142753, also of 31 December 2026, passed in full and reused no result, and each job ended within 8 minutes, set-up included. The slowest were tooling 6/10 and the Docker proofs 10/10 with 7.6. Still open: the higher limits in `checks.yml` are not lowered, and `npm-release.yml` is not measured here.
+
+## Done on 1 January 2027 (change 01MB879AMNYRFANMV0HW81BQHZ)
+
+In later runs one tooling slice took up to 8.6 minutes, as the saved times had aged. Each tooling file is now saved with the middle of its times in the full checks runs 53050762946, 53039142753, 53059347087 and 53059330194. Tooling has 12 slices, planned at 369 seconds or less, and the view has 3, planned at 331. The limit of 390 planned seconds is as it was. Saved times age, so a person reads them again when a job comes near 8 minutes. The checks run of the pull request still has to show that every job ends within 8 minutes; its number and its slowest jobs are added here then.
+
+The release run 50010590520 of 17 December 2026 is now measured: of `npm-release.yml`, tooling 1/8 and 3/8 took 10.5 minutes, tooling 4/8 10.1, view 10.0, tooling 7/8 9.6, tooling 6/8 9.1, go 1/2 8.5, tooling 8/8 8.4 and framework 4/4 7.8. Every other job of it took 7 minutes or less.
+
+Still open: `npm-release.yml` keeps its slices, and the higher limits in `checks.yml` and `npm-release.yml` are not lowered.

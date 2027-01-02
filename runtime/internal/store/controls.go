@@ -1,6 +1,7 @@
 package store
 
 import (
+	"encoding/json"
 	"errors"
 	"time"
 )
@@ -53,8 +54,29 @@ type ControlRecord struct {
 	Reason  string    `json:"reason,omitempty"`
 	// Why is the sentence a refused attempt was given.
 	Why string `json:"why,omitempty"`
-	// Runs counts the runs a release or cancel acted on.
+	// Runs counts the held runs an applied release or cancel moved; zero says it reached none, and is written too.
 	Runs int `json:"runs,omitempty"`
+	// Named holds the runs a release or cancel named, in the order given; empty says it was for every held run.
+	Named []string `json:"named,omitempty"`
+}
+
+// counted tells whether the record is one of an applied release or cancel, which always says how many runs moved.
+func (r ControlRecord) counted() bool {
+	return r.Outcome == ControlApplied && (r.Action == ControlRelease || r.Action == ControlCancel)
+}
+
+// MarshalJSON writes the count of an applied release or cancel also when it is zero, and no zero for other records.
+func (r ControlRecord) MarshalJSON() ([]byte, error) {
+	type plain ControlRecord
+	written := struct {
+		plain
+		Runs  *int     `json:"runs,omitempty"`
+		Named []string `json:"named,omitempty"`
+	}{plain: plain(r), Named: r.Named}
+	if r.Runs != 0 || r.counted() {
+		written.Runs = &r.Runs
+	}
+	return json.Marshal(written)
 }
 
 // Controls keeps the control state of a store and its record, append-only, for as long as the store exists.

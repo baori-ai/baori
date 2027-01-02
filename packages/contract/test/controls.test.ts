@@ -77,6 +77,29 @@ void test('FR-41: a controls answer is checked against its schema', () => {
   assert.equal(checkControls({ ...answer, table: { columns: [], rows: [] } }).ok, false)
 })
 
+void test('AC-1: a record of a release says how many runs moved, 0 included, and which runs were named', () => {
+  const answerOf = (more: object): boolean =>
+    checkControls({
+      state: { action: 'none', revision: 2 },
+      table: controlTable,
+      records: [
+        {
+          ...{ seq: 1, action: 'release', outcome: 'applied', who: 'ops', before: 'none' },
+          ...{ at: '2026-11-18T12:00:00Z', ...more },
+        },
+      ],
+    }).ok
+  for (const more of [
+    {},
+    { runs: 2 },
+    { runs: 0, named: ['run_1'] },
+    { named: ['run_1', 'run_2'] },
+  ])
+    assert.ok(answerOf(more), JSON.stringify(more))
+  for (const more of [{ named: [] }, { named: 'run_1' }, { named: [7] }, { runs: -1 }])
+    assert.equal(answerOf(more), false, JSON.stringify(more))
+})
+
 const examples = join(dirname(fileURLToPath(import.meta.url)), '..', 'examples', 'controls')
 const example = (name: string): string => readFileSync(join(examples, name), 'utf8')
 

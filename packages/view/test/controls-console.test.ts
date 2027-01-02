@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { globSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { controlTable, type Controls } from '@baori/contract'
@@ -193,4 +195,16 @@ void test('AC-29 FR-7: the three cards stand Pause, Stop, Emergency stop, offere
   assert.equal(offered(stopped, 'pause'), false)
   assert.equal(offered(stopped, 'emergencyStop'), true)
   assert.equal(offered(undefined, 'pause'), false)
+})
+
+void test('AC-37: the Emergency stop card and its table both say running work stops at its next checkpoint, and nothing in the view says mid-step', () => {
+  const card = CONTROL_CARDS.find(({ move }) => move === 'emergencyStop')
+  assert.match(card?.what ?? '', /running work stops at its next checkpoint/u)
+  const row = cardRows('emergencyStop').find(({ name }) => name === 'Running work')
+  assert.equal(row?.cell, 'Stops at the next checkpoint')
+  const src = join(import.meta.dirname, '../src')
+  const files = globSync('**/*.{ts,tsx,css,html}', { cwd: src })
+  assert.ok(files.includes(join('state', 'controls', 'controls.ts')))
+  for (const file of files)
+    assert.doesNotMatch(readFileSync(join(src, file), 'utf8'), /even\s+mid-step/iu, file)
 })

@@ -1,0 +1,1297 @@
+{
+  "id": "D-01MB89780KG7F4VVW98379PK7Q",
+  "category": "ux-pattern",
+  "title": "Issue 178: how does a person replay a run right after its live story?",
+  "context": "The run picker is a select that already shows the run, and browsers send no change event when the same option is chosen again. It must work with the mouse and the keyboard in Chrome, Firefox and WebKit.",
+  "options": [
+    {
+      "option_key": "replay-button",
+      "label": "Show a Replay button once the live story has ended",
+      "one_line_preview": "Show a Replay button once the live story has ended",
+      "trade_off": "Fits the request and past rulings: A person can replay with one press without a reload, and it is the way the issue itself suggests.",
+      "evidence": {}
+    },
+    {
+      "option_key": "picker-as-buttons",
+      "label": "Turn the run picker into a list of buttons, so the same run can be chosen again",
+      "one_line_preview": "Turn the run picker into a list of buttons, so the same run can be chosen again",
+      "trade_off": "Fits the request and past rulings: A press on the same button sends an event, and an earlier ruling made the error code list buttons, but the whole run picker changes for every use to fix one moment. (misses: It adds nothing the request did not ask for.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "replay-button",
+  "created_at": "2027-01-01T09:27:45.428Z",
+  "status": "resolved",
+  "change": "01MB879AMNYRFANMV0HW81BQHZ",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 27,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about this part of Baori."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1"
+  },
+  "recommendation_text": "Recommended by paqad: Fits the request and past rulings: A person can replay with one press without a reload, and it is the way the issue itself suggests.",
+  "scores": {
+    "picker-as-buttons": {
+      "stars": 4,
+      "lowest_lens": 1,
+      "missed_checks": 5,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "1.4"
+          ],
+          "reason": "A press on the same button sends an event, and an earlier ruling made the error code list buttons, but the whole run picker changes for every use to fix one moment.",
+          "short": "Changes the whole picker to fix one moment",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/shell/RunPicker.tsx",
+              "line": 33
+            },
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 1366
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It draws the same rows as the select, from the same polled list.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/shell/RunPicker.tsx",
+              "line": 41
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "3.1"
+          ],
+          "reason": "Choosing again is already handled by withRestart, but the browser's own select with type to find is dropped and has to be rebuilt.",
+          "short": "Drops the browser's own list with type to find",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/shell/RunPicker.tsx",
+              "line": 15
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/shell/AgentChoice.tsx",
+              "line": 15
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/hooks/use-app.ts",
+              "line": 92
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "No service, package or manual upkeep comes with it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/shell/RunPicker.tsx",
+              "line": 41
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "no",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "5.2"
+          ],
+          "reason": "No fee or model call, but a person loses type to find and moves through a list of buttons to reach any run.",
+          "short": "Finding a run by typing is lost",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/shell/RunPicker.tsx",
+              "line": 15
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "6.4"
+          ],
+          "reason": "Buttons work by keyboard with a name, but the agent choice beside it stays a select, so two like controls behave differently.",
+          "short": "The agent list beside it stays a dropdown",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/shell/AgentChoice.tsx",
+              "line": 15
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/baori/living-view.md",
+              "line": 10
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "7.3"
+          ],
+          "reason": "It stays in one component, but pickRun and the many page tests that choose an option depend on the select.",
+          "short": "Page tests that choose an option stop working",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/test/page-support.ts",
+              "line": 151
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/shell/RunPicker.tsx",
+              "line": 33
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Choosing a run only shows it, so no access or check changes.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/shell/RunPicker.tsx",
+              "line": 33
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Choosing only shows and never answers, as the component says, so no power is gained.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/shell/RunPicker.tsx",
+              "line": 15
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Choosing the run again opens its stored replay, which changes no data and can be done many times.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/hooks/use-app.ts",
+              "line": 92
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "AC-1303 can press the real button with the mouse and the keyboard in all three browsers on fakes.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/test/page-live-story.test.ts",
+              "line": 139
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The buttons show the same words as the options do today and store nothing.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/shell/run-choice.ts",
+              "line": 24
+            }
+          ]
+        }
+      ]
+    },
+    "replay-button": {
+      "stars": 5,
+      "lowest_lens": 1,
+      "missed_checks": 0,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A person can replay with one press without a reload, and it is the way the issue itself suggests.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/hooks/use-app.ts",
+              "line": 90
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/test/page-live-story.test.ts",
+              "line": 139
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "One button on a run that has ended, with no list and no added read until it is pressed.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/hooks/use-app.ts",
+              "line": 90
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It calls the select rule that already opens the replay of a finished live story, as Watch again on the credits does through restart.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/hooks/use-app.ts",
+              "line": 90
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/story/CreditsCard.tsx",
+              "line": 20
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "No service, package or manual upkeep comes with it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/hooks/use-app.ts",
+              "line": 90
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The replay plays from what was saved and calls no model, and the button replaces a reload.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/hooks/use-app.ts",
+              "line": 92
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Replay is the word the view already uses, and a plain button has a name and works by mouse, keyboard and screen reader.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/story/CreditsCard.tsx",
+              "line": 20
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 156
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/baori/living-view.md",
+              "line": 10
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The picker stays as it is, so its callers and tests keep working, and the button can be taken out alone.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/shell/RunPicker.tsx",
+              "line": 33
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/test/page-support.ts",
+              "line": 151
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It opens a run the page already shows, so no access or check changes.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/hooks/use-app.ts",
+              "line": 90
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A replay of a stored run starts nothing and answers nothing, so no power is gained.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/Notices.tsx",
+              "line": 25
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Pressing it again starts the same stored replay, and no data changes.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/hooks/use-app.ts",
+              "line": 90
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "AC-1303 can press the real button with the mouse and the keyboard in all three browsers on fakes.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/test/page-live-story.test.ts",
+              "line": 139
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The replay shows the saved events the page already had and stores nothing new.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/Notices.tsx",
+              "line": 27
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 0,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "picker-as-buttons": {
+            "stars": 4,
+            "lowest_lens": 1,
+            "missed_checks": 5,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "1.4"
+                ],
+                "reason": "A press on the same button sends an event, and an earlier ruling made the error code list buttons, but the whole run picker changes for every use to fix one moment.",
+                "short": "Changes the whole picker to fix one moment",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/shell/RunPicker.tsx",
+                    "line": 33
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 1366
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It draws the same rows as the select, from the same polled list.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/shell/RunPicker.tsx",
+                    "line": 41
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "3.1"
+                ],
+                "reason": "Choosing again is already handled by withRestart, but the browser's own select with type to find is dropped and has to be rebuilt.",
+                "short": "Drops the browser's own list with type to find",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/shell/RunPicker.tsx",
+                    "line": 15
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/shell/AgentChoice.tsx",
+                    "line": 15
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/hooks/use-app.ts",
+                    "line": 92
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No service, package or manual upkeep comes with it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/shell/RunPicker.tsx",
+                    "line": 41
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "5.2"
+                ],
+                "reason": "No fee or model call, but a person loses type to find and moves through a list of buttons to reach any run.",
+                "short": "Finding a run by typing is lost",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/shell/RunPicker.tsx",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "6.4"
+                ],
+                "reason": "Buttons work by keyboard with a name, but the agent choice beside it stays a select, so two like controls behave differently.",
+                "short": "The agent list beside it stays a dropdown",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/shell/AgentChoice.tsx",
+                    "line": 15
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/baori/living-view.md",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "7.3"
+                ],
+                "reason": "It stays in one component, but pickRun and the many page tests that choose an option depend on the select.",
+                "short": "Page tests that choose an option stop working",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/page-support.ts",
+                    "line": 151
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/shell/RunPicker.tsx",
+                    "line": 33
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Choosing a run only shows it, so no access or check changes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/shell/RunPicker.tsx",
+                    "line": 33
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Choosing only shows and never answers, as the component says, so no power is gained.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/shell/RunPicker.tsx",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Choosing the run again opens its stored replay, which changes no data and can be done many times.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/hooks/use-app.ts",
+                    "line": 92
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "AC-1303 can press the real button with the mouse and the keyboard in all three browsers on fakes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/page-live-story.test.ts",
+                    "line": 139
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The buttons show the same words as the options do today and store nothing.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/shell/run-choice.ts",
+                    "line": 24
+                  }
+                ]
+              }
+            ]
+          },
+          "replay-button": {
+            "stars": 5,
+            "lowest_lens": 1,
+            "missed_checks": 0,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A person can replay with one press without a reload, and it is the way the issue itself suggests.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/hooks/use-app.ts",
+                    "line": 90
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/page-live-story.test.ts",
+                    "line": 139
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "One button on a run that has ended, with no list and no added read until it is pressed.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/hooks/use-app.ts",
+                    "line": 90
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It calls the select rule that already opens the replay of a finished live story, as Watch again on the credits does through restart.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/hooks/use-app.ts",
+                    "line": 90
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/story/CreditsCard.tsx",
+                    "line": 20
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No service, package or manual upkeep comes with it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/hooks/use-app.ts",
+                    "line": 90
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The replay plays from what was saved and calls no model, and the button replaces a reload.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/hooks/use-app.ts",
+                    "line": 92
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Replay is the word the view already uses, and a plain button has a name and works by mouse, keyboard and screen reader.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/story/CreditsCard.tsx",
+                    "line": 20
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 156
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/baori/living-view.md",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The picker stays as it is, so its callers and tests keep working, and the button can be taken out alone.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/shell/RunPicker.tsx",
+                    "line": 33
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/page-support.ts",
+                    "line": 151
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It opens a run the page already shows, so no access or check changes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/hooks/use-app.ts",
+                    "line": 90
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A replay of a stored run starts nothing and answers nothing, so no power is gained.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/Notices.tsx",
+                    "line": 25
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Pressing it again starts the same stored replay, and no data changes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/hooks/use-app.ts",
+                    "line": 90
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "AC-1303 can press the real button with the mouse and the keyboard in all three browsers on fakes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/page-live-story.test.ts",
+                    "line": 139
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The replay shows the saved events the page already had and stores nothing new.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/Notices.tsx",
+                    "line": 27
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      }
+    ],
+    "replaced": [],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The first rating had no agent id, so a different agent could not be proven."
+      ]
+    }
+  },
+  "leaves_behind": {
+    "picker-as-buttons": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    },
+    "replay-button": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    }
+  },
+  "undo_class": {
+    "class": "easy",
+    "rule": "default for ux-pattern",
+    "by_option": {
+      "picker-as-buttons": "easy",
+      "replay-button": "easy"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "chosen": "replay-button",
+  "rationale": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. ",
+  "resolved_at": "2027-01-01T09:52:38.221Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MB89780KG7F4VVW98379PK7Q",
+  "fingerprint": "sha256:d0bd8ce9b27581946f7e9488957af144322a96b674149115c69024694963fb61",
+  "question": "Issue 178: how does a person replay a run right after its live story?",
+  "recommendation_reason": "Recommended by paqad: Fits the request and past rulings: A person can replay with one press without a reload, and it is the way the issue itself suggests.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MB879AMNYRFANMV0HW81BQHZ",
+  "ttl_until": "2027-01-31T09:27:45.428Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "replay-button",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-01T09:52:38.221Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. "
+  }
+}

@@ -74,6 +74,28 @@ func TestAC27AControlIsWrittenOnceFromItsRevisionAndRecorded(t *testing.T) {
 	}
 }
 
+// AC-1: a record of a release written before records named their runs still reads, as one that names none.
+func TestAC1ARecordWrittenBeforeRunsWereNamedStillReads(t *testing.T) {
+	ctx := context.Background()
+	db := rawDB(t)
+	table := tableOver(db)
+	old := `{"seq":0,"action":"release","outcome":"applied","who":"ops","at":"2026-11-18T12:00:00Z","before":"none"`
+	for _, doc := range []string{old + `,"runs":2}`, old + `}`} {
+		if _, err := db.ExecContext(ctx, `INSERT INTO control_records (doc) VALUES (?)`, doc); err != nil {
+			t.Fatal(err)
+		}
+	}
+	records, err := table.ControlRecords(ctx, 5)
+	if err != nil || len(records) != 2 {
+		t.Fatalf("the old records read as %+v (%v)", records, err)
+	}
+	for i, want := range []int{0, 2} {
+		if got := records[i]; got.Runs != want || got.Named != nil || !got.At.Equal(start()) {
+			t.Errorf("an old record reads as %+v, want %d runs and no name", got, want)
+		}
+	}
+}
+
 // AC-43: the step down is refused under a control or with held or queued runs.
 func TestAC43TheStepDownIsRefusedUnderAControlOrWithHeldOrQueuedRuns(t *testing.T) {
 	ctx := context.Background()

@@ -1,0 +1,2368 @@
+{
+  "id": "D-01MB89777AC4XZ0ESZR8NHZA28",
+  "category": "ux-pattern",
+  "title": "Issue 174: where does the viewer time apply beyond the table and the drawer?",
+  "context": "The ruling is the viewer own time with the zone named, in the table and the drawer. The run picker also prints UTC, and the Today filter starts at midnight UTC. The issue names neither.",
+  "options": [
+    {
+      "option_key": "picker-and-filters",
+      "label": "Viewer time in picker and filters too",
+      "one_line_preview": "Also use the viewer time in the run picker and for the Today, 7 day and 30 day filters.",
+      "trade_off": "Fits the request and past rulings: It gives one start time everywhere in the viewer time as the owner ruled and as approval cards do, but the filters are not named in the issue and their start of day changes. (misses: It adds nothing the request did not ask for.)",
+      "evidence": {}
+    },
+    {
+      "option_key": "start-times-only",
+      "label": "Every start time; filters stay on UTC",
+      "one_line_preview": "The table, the drawer and the run picker all show a run's start time through the one helper of Run history, in the viewer's own time with the zone named. The Today, 7 day and 30 day filters keep starting at midnight UTC, and their labels say so, such as Today (UTC), so near midnight a run can fall on another day than the viewer's clock shows.",
+      "trade_off": "Fits the request and past rulings: It gives one start time everywhere in the viewer time as the owner ruled, but it also changes the filter labels, which the issue does not ask for. (misses: It adds nothing the request did not ask for.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "picker-and-filters",
+  "created_at": "2027-01-01T09:27:44.618Z",
+  "status": "resolved",
+  "change": "01MB879AMNYRFANMV0HW81BQHZ",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 27,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about this part of Baori."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1"
+  },
+  "recommendation_text": "Recommended by paqad: Fits the request and past rulings: It gives one start time everywhere in the viewer time as the owner ruled and as approval cards do, but the filters are not named in the issue and their start of day changes. (misses: It adds nothing the request did not ask for.)",
+  "scores": {
+    "picker-and-filters": {
+      "stars": 4,
+      "lowest_lens": 1,
+      "missed_checks": 2,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "1.4"
+          ],
+          "reason": "It gives one start time everywhere in the viewer time as the owner ruled and as approval cards do, but the filters are not named in the issue and their start of day changes.",
+          "short": "The issue does not ask to move the filter day",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 100
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/shell/run-choice.ts",
+              "line": 11
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/approval-channels/README.md",
+              "line": 50
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It is work on rows already loaded and four fixed choices in the browser, and the guard gets the same single from filter.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 88
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/runs/TimeFilter.tsx",
+              "line": 11
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The start time helper and the filter helper are in one file, the picker drops its own copy, and the browser gives the zone as the band already reads it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 80
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 100
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/band/band.ts",
+              "line": 78
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The browser knows the zone, so it adds no service, infrastructure, running cost or manual work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 100
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/band/band.ts",
+              "line": 78
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The person sees the time with no conversion, no step and no setting, and no model is called.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/runs/TimeFilter.tsx",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 80
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Today means the day on the viewer clock, in line with the start times beside it, in the same select that works by keyboard.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/runs/TimeFilter.tsx",
+              "line": 15
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 88
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "7.3"
+          ],
+          "reason": "The from filter is kept in the address, and the choice shown is found by an exact match, so a link that holds midnight UTC or comes from another zone filters the runs while the select says Any time.",
+          "short": "A link from another zone shows Any time",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-search.ts",
+              "line": 43
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/runs/TimeFilter.tsx",
+              "line": 12
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The guard gets the same kind of from value through the same query, so nothing new is opened or asked for.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-search.ts",
+              "line": 52
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 105
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It changes how a time reads and where a day starts for this viewer only, and gives no agent or session a power.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 80
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 105
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Nothing is stored in another form, a time that cannot be read still says not recorded, and the change can be taken back in the view.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 82
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 100
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The helpers take the time as input and are tested as plain functions, so a zone other than UTC can be tested for both the times and the filter.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/test/run-history.test.ts",
+              "line": 61
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/test/run-history.test.ts",
+              "line": 176
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The zone name stays in the browser and only an instant goes to the guard, so no personal data is collected.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/band/band.ts",
+              "line": 78
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 105
+            }
+          ]
+        }
+      ]
+    },
+    "start-times-only": {
+      "stars": 4,
+      "lowest_lens": 1,
+      "missed_checks": 2,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "1.4"
+          ],
+          "reason": "It gives one start time everywhere in the viewer time as the owner ruled, but it also changes the filter labels, which the issue does not ask for.",
+          "short": "The issue does not ask for new filter labels",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 80
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/shell/run-choice.ts",
+              "line": 11
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 88
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It is work on rows already loaded in the browser, and the filter query is as it is today.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 88
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 80
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The picker drops its own copy for the one helper, so a later change to the start time is in one file.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 80
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/shell/run-choice.ts",
+              "line": 11
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/band/band.ts",
+              "line": 78
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The browser knows the zone, so it adds no service, infrastructure, running cost or manual work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 80
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/band/band.ts",
+              "line": 78
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The person gets the start time with no conversion, step or setting, and no model is called.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 80
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/runs/TimeFilter.tsx",
+              "line": 22
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "6.4"
+          ],
+          "reason": "The labels say UTC, but the filter and the start times beside it follow two different days, so near midnight Today leaves out a run that the table dates today or shows one dated yesterday.",
+          "short": "Today and the start times follow two clocks",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 104
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/runs/TimeFilter.tsx",
+              "line": 26
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The filter values stay midnight UTC, so links with a filter keep working in every zone, and nothing new is depended on.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-search.ts",
+              "line": 43
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 104
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The filter query to the guard does not change and nothing new is opened.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-search.ts",
+              "line": 52
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 104
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It changes how a time and a label read, and gives no agent or session a power.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 80
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 88
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Nothing is stored in another form, a time that cannot be read still says not recorded, and the change can be taken back in the view.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 82
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 104
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The start time helper can be tested in a zone other than UTC, and the filter test that holds midnight UTC stays as it is.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/test/run-history.test.ts",
+              "line": 61
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/test/run-history.test.ts",
+              "line": 176
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The zone stays in the browser and the guard gets what it gets today, so no personal data is collected.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/band/band.ts",
+              "line": 78
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/state/search/run-history.ts",
+              "line": 104
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 1,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "picker-and-filters": {
+            "stars": 4,
+            "lowest_lens": 1,
+            "missed_checks": 1,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "1.4"
+                ],
+                "reason": "The goal is one start time everywhere and the ruling is the viewer's own time, so the picker follows from it, but the issue does not name the day filters.",
+                "short": "The issue does not name the day filters",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/shell/run-choice.ts",
+                    "line": 11
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 100
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Each row already builds its words and the filter already works out one time, so only the zone changes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/shell/run-choice.ts",
+                    "line": 25
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 100
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The picker can use the one start time helper of Run history in place of its own cut text, and the filter sits in the same file.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 79
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/shell/run-choice.ts",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The browser turns the time into its own zone, with no service, package or upkeep.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 79
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The person chooses the same things as before, and nothing extra is read or asked.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/runs/TimeFilter.tsx",
+                    "line": 22
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The picker, table, drawer and Today all follow one clock, in text a screen reader reads, and the zone can be named in each.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/shell/run-choice.ts",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/runs/TimeFilter.tsx",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The filter still sends the guard one UTC instant, so the guard's search and its callers stay as they are.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 100
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/runs/TimeFilter.tsx",
+                    "line": 22
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It opens no access and sends the guard the same kind of value as today.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 106
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It only changes how a time is shown and where the day starts, so no agent or user gains anything.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/shell/run-choice.ts",
+                    "line": 25
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A time that cannot be read still says not recorded, stored times are untouched, and the same choice gives the same start of day.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 79
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 100
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The filter and the time words are plain functions with tests, which can run in a zone other than UTC.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/run-history.test.ts",
+                    "line": 64
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/run-history.test.ts",
+                    "line": 66
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The zone stays in the browser, and the guard receives an instant only, as it does now.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 106
+                  }
+                ]
+              }
+            ]
+          },
+          "table-and-drawer-only": {
+            "stars": 3,
+            "lowest_lens": 1,
+            "missed_checks": 5,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "1.1"
+                ],
+                "reason": "The named table and drawer follow the ruling, but the picker would show the same run at another time, which is the fault the issue wants gone everywhere.",
+                "short": "The picker shows the same run at another time",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/shell/run-choice.ts",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/runs/RunTable.tsx",
+                    "line": 13
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only the words of each shown row change, with no added read.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 79
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "3.3",
+                  "3.4"
+                ],
+                "reason": "The picker keeps its own way to write a start time beside the helper of Run history, so a later change to it touches two places.",
+                "short": "Two places decide how a start time is shown",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/shell/run-choice.ts",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 79
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The browser turns the time into its own zone, with no service, package or upkeep.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 79
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The person does the same things as before, and nothing extra is read or asked.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/runs/RunTable.tsx",
+                    "line": 13
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "6.2",
+                  "6.4"
+                ],
+                "reason": "The picker shows a UTC time with no zone named, and Today starts at midnight UTC while the table beside it uses the viewer's clock.",
+                "short": "Picker and Today use a clock the page does not name",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/shell/run-choice.ts",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 104
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The filter and the picker stay untouched, so every caller and test of them keeps working.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 79
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/run-history.test.ts",
+                    "line": 64
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It changes only how a time is shown and opens no access.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 79
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It changes only how a time is shown, so no agent or user gains anything.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/runs/RunDrawer.tsx",
+                    "line": 30
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A time that cannot be read still says not recorded, and stored times are untouched.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 79
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A page test already compares the table with the drawer and can run in another zone.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/page-run-facts.test.ts",
+                    "line": 56
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The zone stays in the browser and nothing about it is sent or stored.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 79
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      },
+      {
+        "round": 1,
+        "scores": {
+          "picker-and-filters": {
+            "stars": 4,
+            "lowest_lens": 1,
+            "missed_checks": 2,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "1.4"
+                ],
+                "reason": "It gives one start time everywhere in the viewer time as the owner ruled and as approval cards do, but the filters are not named in the issue and their start of day changes.",
+                "short": "The issue does not ask to move the filter day",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 100
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/shell/run-choice.ts",
+                    "line": 11
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/approval-channels/README.md",
+                    "line": 50
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It is work on rows already loaded and four fixed choices in the browser, and the guard gets the same single from filter.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 88
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/runs/TimeFilter.tsx",
+                    "line": 11
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The start time helper and the filter helper are in one file, the picker drops its own copy, and the browser gives the zone as the band already reads it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 80
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 100
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/band/band.ts",
+                    "line": 78
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The browser knows the zone, so it adds no service, infrastructure, running cost or manual work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 100
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/band/band.ts",
+                    "line": 78
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The person sees the time with no conversion, no step and no setting, and no model is called.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/runs/TimeFilter.tsx",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 80
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Today means the day on the viewer clock, in line with the start times beside it, in the same select that works by keyboard.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/runs/TimeFilter.tsx",
+                    "line": 15
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 88
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "7.3"
+                ],
+                "reason": "The from filter is kept in the address, and the choice shown is found by an exact match, so a link that holds midnight UTC or comes from another zone filters the runs while the select says Any time.",
+                "short": "A link from another zone shows Any time",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-search.ts",
+                    "line": 43
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/runs/TimeFilter.tsx",
+                    "line": 12
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The guard gets the same kind of from value through the same query, so nothing new is opened or asked for.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-search.ts",
+                    "line": 52
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 105
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It changes how a time reads and where a day starts for this viewer only, and gives no agent or session a power.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 80
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 105
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Nothing is stored in another form, a time that cannot be read still says not recorded, and the change can be taken back in the view.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 82
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 100
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The helpers take the time as input and are tested as plain functions, so a zone other than UTC can be tested for both the times and the filter.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/run-history.test.ts",
+                    "line": 61
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/run-history.test.ts",
+                    "line": 176
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The zone name stays in the browser and only an instant goes to the guard, so no personal data is collected.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/band/band.ts",
+                    "line": 78
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 105
+                  }
+                ]
+              }
+            ]
+          },
+          "start-times-only": {
+            "stars": 4,
+            "lowest_lens": 1,
+            "missed_checks": 2,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "1.4"
+                ],
+                "reason": "It gives one start time everywhere in the viewer time as the owner ruled, but it also changes the filter labels, which the issue does not ask for.",
+                "short": "The issue does not ask for new filter labels",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 80
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/shell/run-choice.ts",
+                    "line": 11
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 88
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It is work on rows already loaded in the browser, and the filter query is as it is today.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 88
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 80
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The picker drops its own copy for the one helper, so a later change to the start time is in one file.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 80
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/shell/run-choice.ts",
+                    "line": 11
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/band/band.ts",
+                    "line": 78
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The browser knows the zone, so it adds no service, infrastructure, running cost or manual work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 80
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/band/band.ts",
+                    "line": 78
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The person gets the start time with no conversion, step or setting, and no model is called.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 80
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/runs/TimeFilter.tsx",
+                    "line": 22
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "6.4"
+                ],
+                "reason": "The labels say UTC, but the filter and the start times beside it follow two different days, so near midnight Today leaves out a run that the table dates today or shows one dated yesterday.",
+                "short": "Today and the start times follow two clocks",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 104
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/runs/TimeFilter.tsx",
+                    "line": 26
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The filter values stay midnight UTC, so links with a filter keep working in every zone, and nothing new is depended on.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-search.ts",
+                    "line": 43
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 104
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The filter query to the guard does not change and nothing new is opened.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-search.ts",
+                    "line": 52
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 104
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It changes how a time and a label read, and gives no agent or session a power.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 80
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 88
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Nothing is stored in another form, a time that cannot be read still says not recorded, and the change can be taken back in the view.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 82
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 104
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The start time helper can be tested in a zone other than UTC, and the filter test that holds midnight UTC stays as it is.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/run-history.test.ts",
+                    "line": 61
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/run-history.test.ts",
+                    "line": 176
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The zone stays in the browser and the guard gets what it gets today, so no personal data is collected.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/band/band.ts",
+                    "line": 78
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/state/search/run-history.ts",
+                    "line": 104
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {
+          "picker-and-filters": "Only the label is shorter; the full former wording is now the description.",
+          "start-times-only": "Adds the run picker, so one run has one start time everywhere and the picker's own cut of the time text goes away. The filters keep their present range, which the issue does not ask to change, but now name their zone."
+        }
+      }
+    ],
+    "replaced": [
+      {
+        "option_key": "table-and-drawer-only",
+        "label": "Change the table and the drawer only, and leave the picker and the filters on UTC",
+        "why": "The run picker would still show the same run at another time with no zone named, which is the fault the issue wants gone, and it kept a second way to write a start time.",
+        "round": 1,
+        "stars": 3,
+        "scores": {
+          "stars": 3,
+          "lowest_lens": 1,
+          "missed_checks": 5,
+          "lenses": [
+            {
+              "lens": 1,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "no",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "1.1"
+              ],
+              "reason": "The named table and drawer follow the ruling, but the picker would show the same run at another time, which is the fault the issue wants gone everywhere.",
+              "short": "The picker shows the same run at another time",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/state/shell/run-choice.ts",
+                  "line": 10
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/components/runs/RunTable.tsx",
+                  "line": 13
+                }
+              ]
+            },
+            {
+              "lens": 2,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Only the words of each shown row change, with no added read.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/state/search/run-history.ts",
+                  "line": 79
+                }
+              ]
+            },
+            {
+              "lens": 3,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "yes",
+                "yes",
+                "no",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "3.3",
+                "3.4"
+              ],
+              "reason": "The picker keeps its own way to write a start time beside the helper of Run history, so a later change to it touches two places.",
+              "short": "Two places decide how a start time is shown",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/state/shell/run-choice.ts",
+                  "line": 10
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/state/search/run-history.ts",
+                  "line": 79
+                }
+              ]
+            },
+            {
+              "lens": 4,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The browser turns the time into its own zone, with no service, package or upkeep.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/state/search/run-history.ts",
+                  "line": 79
+                }
+              ]
+            },
+            {
+              "lens": 5,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The person does the same things as before, and nothing extra is read or asked.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/components/runs/RunTable.tsx",
+                  "line": 13
+                }
+              ]
+            },
+            {
+              "lens": 6,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "yes",
+                "no",
+                "yes",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "6.2",
+                "6.4"
+              ],
+              "reason": "The picker shows a UTC time with no zone named, and Today starts at midnight UTC while the table beside it uses the viewer's clock.",
+              "short": "Picker and Today use a clock the page does not name",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/state/shell/run-choice.ts",
+                  "line": 10
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/state/search/run-history.ts",
+                  "line": 104
+                }
+              ]
+            },
+            {
+              "lens": 7,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The filter and the picker stay untouched, so every caller and test of them keeps working.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/state/search/run-history.ts",
+                  "line": 79
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/view/test/run-history.test.ts",
+                  "line": 64
+                }
+              ]
+            },
+            {
+              "lens": 8,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "It changes only how a time is shown and opens no access.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/state/search/run-history.ts",
+                  "line": 79
+                }
+              ]
+            },
+            {
+              "lens": 9,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "It changes only how a time is shown, so no agent or user gains anything.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/components/runs/RunDrawer.tsx",
+                  "line": 30
+                }
+              ]
+            },
+            {
+              "lens": 10,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "A time that cannot be read still says not recorded, and stored times are untouched.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/state/search/run-history.ts",
+                  "line": 79
+                }
+              ]
+            },
+            {
+              "lens": 11,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "A page test already compares the table with the drawer and can run in another zone.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/test/page-run-facts.test.ts",
+                  "line": 56
+                }
+              ]
+            },
+            {
+              "lens": 12,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The zone stays in the browser and nothing about it is sent or stored.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/state/search/run-history.ts",
+                  "line": 79
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The first rating had no agent id, so a different agent could not be proven.",
+        "An agent id was missing, so a different agent could not be proven."
+      ]
+    },
+    "improvers": [],
+    "raters": []
+  },
+  "leaves_behind": {
+    "picker-and-filters": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    },
+    "start-times-only": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    }
+  },
+  "undo_class": {
+    "class": "easy",
+    "rule": "default for ux-pattern",
+    "by_option": {
+      "picker-and-filters": "easy",
+      "start-times-only": "easy"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "chosen": "picker-and-filters",
+  "rationale": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. ",
+  "resolved_at": "2027-01-01T09:52:37.374Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MB89777AC4XZ0ESZR8NHZA28",
+  "fingerprint": "sha256:d7cc780401da2f1dbc763ea26fe0663d9389f36c659032c5983bf46904e0c1c2",
+  "question": "Issue 174: where does the viewer time apply beyond the table and the drawer?",
+  "recommendation_reason": "Recommended by paqad: Fits the request and past rulings: It gives one start time everywhere in the viewer time as the owner ruled and as approval cards do, but the filters are not named in the issue and their start of day changes. (misses: It adds nothing the request did not ask for.)",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MB879AMNYRFANMV0HW81BQHZ",
+  "ttl_until": "2027-01-31T09:27:44.618Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "picker-and-filters",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-01T09:52:37.374Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. "
+  }
+}

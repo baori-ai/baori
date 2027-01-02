@@ -13,6 +13,9 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/plan"
 	"github.com/baori-ai/baori/runtime/internal/server"
 	"github.com/baori-ai/baori/runtime/internal/store"
+	"github.com/baori-ai/baori/runtime/internal/store/embedded"
+	"github.com/baori-ai/baori/runtime/internal/store/memory"
+	"github.com/baori-ai/baori/runtime/internal/store/storetest"
 )
 
 type listedRun struct {
@@ -128,9 +131,29 @@ func TestReadingARunGivesThePlanItStartedOn(t *testing.T) {
 	expect(t, "the module", answer.Plan.Module, "support")
 }
 
-// AC-1001 (P2-06): a knowledge sync run is recorded as agent knowledge:<set>, and the run search finds it by that name.
+// AC-1001 (P2-06): a knowledge sync run is recorded as agent knowledge:<set>, and the run search finds it by that
+// name, on the memory store and on the embedded SQL store whatever BAORI_TEST_STORE chooses (AC-129 of change 199).
 func TestAC1001AKnowledgeSyncRunIsFoundByItsAgentNameAndStillOnlyByWhoMaySeeIt(t *testing.T) {
-	s, _, _ := routedSite(t)
+	t.Run("AC-129 on the memory store", func(t *testing.T) {
+		kept := storetest.OpenNamed(t, storetest.Memory)
+		if _, ok := kept.(*memory.Store); !ok {
+			t.Fatalf("the memory case runs on %T", kept)
+		}
+		findsTheSyncRun(t, kept)
+	})
+	t.Run("AC-129 on the embedded SQL store", func(t *testing.T) {
+		kept := storetest.OpenNamed(t, storetest.Embedded)
+		if _, ok := kept.(*embedded.Store); !ok {
+			t.Fatalf("the embedded case runs on %T", kept)
+		}
+		findsTheSyncRun(t, kept)
+	})
+}
+
+// findsTheSyncRun checks the run search on one store finds a knowledge sync run by its agent name, for who may see it.
+func findsTheSyncRun(t *testing.T, kept store.Store) {
+	t.Helper()
+	s, _, _ := routedSiteOn(t, kept, false)
 	sync := store.Run{
 		ID: "run_sync", Agent: syncs.AgentPrefix + "policies", Status: store.RunCompleted,
 		Created: time.UnixMilli(1793714400000), Plan: []byte(`{}`),

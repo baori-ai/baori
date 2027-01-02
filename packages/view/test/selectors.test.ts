@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import type { Event, Plan, Step } from '@baori/contract'
+
+import { Meters } from '../src/components/Meters.js'
+import { realClock } from '../src/data/clock.js'
 import { reduceAll } from '../src/state/reduce-run.js'
-import { emptyRun, type ApprovalState } from '../src/state/run-state.js'
+import { emptyRun, type ApprovalState, type RunState } from '../src/state/run-state.js'
 import {
   activePath,
   announcement,
@@ -18,7 +22,18 @@ import {
   stoppedSentence,
   valueText,
 } from '../src/state/selectors.js'
-import { approvalOf, custom, made, refundEvents, stepRef } from './events-support.js'
+import { emptyView } from '../src/state/view-state.js'
+import { render } from './draw-support.js'
+import {
+  approvalOf,
+  custom,
+  eventsOf,
+  made,
+  recorded,
+  refundEvents,
+  refundPlan,
+  stepRef,
+} from './events-support.js'
 
 const approval = (expiresAt?: number): ApprovalState => ({
   path: 'a',
@@ -61,10 +76,10 @@ void test('FR-34: the clock runs from the first event until the run ends, read f
   assert.equal(clockText(65_000), '01:05')
 })
 
-void test('FR-34: the step counter counts settled steps of those seen', () => {
+void test('AC-36 FR-34: the step counter counts the settled steps of the plan, 12 of 16 in a recording that lacks four', () => {
   const run = reduceAll(refundEvents())
-  assert.deepEqual(stepCount(run), { settled: 15, seen: 15 })
-  assert.deepEqual(stepCount(emptyRun), { settled: 0, seen: 0 })
+  assert.deepEqual(stepCount(run, refundPlan().steps), { settled: 12, total: 16 })
+  assert.deepEqual(stepCount(emptyRun, refundPlan().steps), { settled: 0, total: 16 })
 })
 
 void test('FR-39: the pending approval is found while it holds', () => {
@@ -151,4 +166,67 @@ void test('AC-4: a stopped step says its own sentence, and one with neither says
   assert.equal(stoppedSentence(run({ status: 'parked', error: 'unknown' }) as never), 'unknown')
   assert.equal(stoppedSentence(run({ status: 'failed' }) as never), undefined)
   assert.equal(stoppedSentence(run({ status: 'done' }) as never), undefined)
+})
+
+const code = (id: string): Step => ({ id, kind: 'code', step: id, title: id }) as unknown as Step
+const nightly = [code('orders'), { id: 'checked', kind: 'each', steps: [code('returned')] } as Step]
+const refund = refundPlan().steps
+
+const RUNS: readonly (readonly [string, readonly Step[], readonly Event[]])[] = [
+  ...['events.jsonl', 'events-expired.jsonl'].map(
+    (name) => [name, refund, eventsOf(name)] as const,
+  ),
+  ...[
+    'events-approved.jsonl',
+    'events-declined.jsonl',
+    'events-fallback.jsonl',
+    'events-four-eyes.jsonl',
+    'events-fraud.jsonl',
+    'events-small.jsonl',
+    'events-untrusted.jsonl',
+    'run-refund-full.jsonl',
+  ].map((name) => [name, refund, recorded(name)] as const),
+  ['run-nightly-loop.jsonl', nightly, recorded('run-nightly-loop.jsonl')],
+]
+
+const meter = (run: RunState, plan: Plan | undefined): string =>
+  /data-counter="steps">([^<]*)</u.exec(
+    render(Meters, { state: { ...emptyView, run }, plan, clock: realClock }).replaceAll(
+      '<!-- -->',
+      '',
+    ),
+  )?.[1] ?? ''
+
+void test('AC-34: a finished refund with its small agent inside reads 16 of 16 steps in the title bar', () => {
+  const run = reduceAll(recorded('run-refund-full.jsonl'))
+  assert.equal(run.status, 'completed')
+  assert.equal(run.steps['fraud.verdict']?.status, 'done')
+  assert.equal(meter(run, refundPlan()), '16 of 16 steps')
+  assert.equal(meter(run, undefined), '0 of 0 steps')
+})
+
+void test('AC-35: after each event of every recorded run the count never passes the total, with and without the plan', () => {
+  for (const [name, steps, events] of RUNS)
+    events.forEach((_, at) => {
+      const run = reduceAll(events.slice(0, at + 1))
+      const { settled, total } = stepCount(run, steps)
+      assert.ok(
+        settled <= total,
+        `${name}: ${String(settled)} of ${String(total)} at ${String(at)}`,
+      )
+      assert.deepEqual(stepCount(run), { settled: 0, total: 0 }, name)
+    })
+})
+
+void test('AC-35: a loop counts once, when it ends, and not for each of its items', () => {
+  const events = recorded('run-nightly-loop.jsonl')
+  assert.deepEqual(stepCount(reduceAll(events), nightly), { settled: 2, total: 2 })
+  const loopEnds = events.findIndex(
+    ({ type, ...rest }) =>
+      type === 'STEP_FINISHED' && 'stepName' in rest && rest.stepName === 'checked',
+  )
+  assert.deepEqual(stepCount(reduceAll(events.slice(0, loopEnds)), nightly), {
+    settled: 1,
+    total: 2,
+  })
 })

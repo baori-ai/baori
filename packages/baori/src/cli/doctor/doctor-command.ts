@@ -5,6 +5,7 @@ import { doctorLines } from './doctor-table.js'
 import type { SignInsReader } from './doctor-signins.js'
 import type { StoreReader } from './doctor-store.js'
 import type { ToolsAnswer } from './doctor-tools.js'
+import { withoutUser } from './doctor-address.js'
 import { doctorWebhooks, type WebhooksReader } from './doctor-webhooks.js'
 import { webhookPlans } from '../../webhooks/registration.js'
 
@@ -20,6 +21,10 @@ export interface DoctorFlags {
   readonly readSignIns?: SignInsReader
   /** The guard's public address the vendors send webhooks to; with none doctor names the path alone. */
   readonly console?: string
+  /** Where the running guard that holds the store answers; the guard binary's own default when absent. */
+  readonly url?: string
+  /** An operator key of that guard, never printed. */
+  readonly key?: string
   /** Asks the guard each webhook's registration state on live; with none doctor shows how each is registered. */
   readonly readWebhooks?: WebhooksReader
   /** The time a rotation's end date is judged against; the clock's when absent. */
@@ -38,7 +43,7 @@ async function webhooksOf(flags: DoctorFlags, root: string, environment: Environ
     root,
     environment,
     now: flags.now?.() ?? new Date(),
-    ...(publicAddress === undefined ? {} : { publicAddress }),
+    ...(publicAddress === undefined ? {} : { publicAddress: withoutUser(publicAddress) }),
     ...(states === undefined ? {} : { states }),
   })
 }

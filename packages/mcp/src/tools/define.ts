@@ -20,12 +20,15 @@ import type { DocsSource } from '../docs/search.ts'
  */
 type ToolApi = Omit<typeof BaoriApi, 'release' | 'rollback'>
 
+type CaseAddSeams = Parameters<typeof BaoriApi.caseAddCommand>[2]
+
 /** The seams the commands run with: the CLI's own plus the scanner, the clock, the browser opener and create's. */
 interface ToolSeams extends BaoriApi.CliSeams {
-  readonly scanner?: Parameters<typeof BaoriApi.caseAddCommand>[2]['scanner']
+  readonly scanner?: CaseAddSeams['scanner']
   readonly clock?: () => Date
   readonly open?: BaoriApi.PreviewSeams['open']
   readonly create?: BaoriApi.CreateSeams
+  readonly switches?: CaseAddSeams['switches']
 }
 
 /** What every tool runs with; a test gives its own of each. */
@@ -37,6 +40,8 @@ export interface ToolDeps {
   readonly log: (line: string) => void
   /** The docs bundle, key and serial store; the real files unless a test gives a per-test key pair. */
   readonly docs?: DocsSource | undefined
+  /** What the host said of itself beside this call; the arguments of a tool cannot set it. */
+  readonly caller?: CaseAddSeams['caller']
 }
 
 /** A tool error: a code from the standard's table, a plain message and the next step. */

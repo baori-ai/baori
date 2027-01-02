@@ -1,3 +1,7 @@
+import type { Step } from '@baori/contract'
+
+import { numberedSteps } from './parts/plan-parts.js'
+import { grouped, joined } from './plan-lookup.js'
 import { firstLine, type ApprovalState, type RunState } from './run-state.js'
 
 export interface Deadline {
@@ -39,13 +43,31 @@ const SETTLED = new Set(['done', 'failed', 'skipped', 'stopped', 'unknown', 'par
 
 export interface StepCount {
   readonly settled: number
-  readonly seen: number
+  readonly total: number
 }
 
-export const stepCount = (run: RunState): StepCount => ({
-  settled: Object.values(run.steps).filter((step) => SETTLED.has(step.status)).length,
-  seen: run.order.length,
-})
+/**
+ * Where the run settles each numbered step of the plan: at the step's own path, or, for a step inside a loop, at the
+ * loop's, since the loop runs it once for each item.
+ */
+const settlingPaths = (steps: readonly Step[], prefix = ''): readonly string[] =>
+  steps.flatMap((step) => {
+    const path = joined(prefix, step.id)
+    const inner = grouped(step)
+    if (inner === undefined) return [path]
+    if (step.kind === 'parallel') return settlingPaths(inner, path)
+    return numberedSteps(inner).map(() => path)
+  })
+
+/**
+ * How many of the plan's numbered steps are settled, out of all of them. Both numbers come from the plan, so a small
+ * agent's own steps and a loop's items never make the count pass the total; with no plan both are 0.
+ */
+export const stepCount = (run: RunState, steps: readonly Step[] = []): StepCount => {
+  const paths = settlingPaths(steps)
+  const settled = paths.filter((path) => SETTLED.has(run.steps[path]?.status ?? ''))
+  return { settled: settled.length, total: paths.length }
+}
 
 export const runClockMs = (run: RunState, nowMs: number): number => {
   if (run.startedAt === undefined) return 0

@@ -64,7 +64,7 @@ function existingFolder(path: string): string {
 }
 
 /** What git says to a question asked in a folder, or undefined when this is not a git repository. */
-function gitSays(folder: string, args: readonly string[]): string | undefined {
+export function gitSays(folder: string, args: readonly string[]): string | undefined {
   const ran = spawnSync('git', [...args], { cwd: existingFolder(folder), encoding: 'utf8' })
   return ran.status === 0 ? ran.stdout.trim() : undefined
 }

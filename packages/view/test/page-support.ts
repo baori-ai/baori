@@ -30,6 +30,9 @@ export const started = (): Event =>
 
 export const pendingRow = { id: 'apr_1', runId: 'run_fake', path: 'largeRefund', revision: 1 }
 
+/** The zone every one of these pages stands in, so a time reads the same on each computer. */
+const PAGE_ZONE = 'Europe/Amsterdam'
+
 export const heldRow = {
   id: 'run_fake',
   agent: 'refund',
@@ -86,7 +89,10 @@ const openPage = async (
   onClock: boolean,
 ): Promise<Opened> => {
   const guard = await startFakeGuard({ plan, mode: 'live', ...options })
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    timezoneId: PAGE_ZONE,
+  })
   page.setDefaultTimeout(10_000)
   await page.context().tracing.start({ screenshots: true, snapshots: true })
   await page.addInitScript(() => {

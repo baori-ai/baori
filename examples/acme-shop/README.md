@@ -33,6 +33,18 @@ From `agents/`, `npm run dev` builds every agent into `.baori/plans/`, starts th
 
 A sample in `samples.json` that fails the input schema does not stop dev: the printed command gets a 400 naming the field. A SIGHUP sent to the `npm run dev` process alone stops nothing, and `kill -9` on dev leaves the guard running. See [the limits](../../docs/modules/framework/features/cli/business.md#limits).
 
+## A loop over the orders
+
+The nightly report (`app/support/agents/nightly-report/NightlyReport.ts`) does the same work for every item of a list. One step lists the five orders, `.each` runs the step `CheckReturned` for each one, and the report counts the orders that came back: 0 on the fakes. Each answer is kept under the order's own id with `.keyedBy('id')`, so a run that is cut off goes on with the orders left. The entry starts it daily at 6, and the living view draws the loop with the number of its items.
+
+To try the loop under load, from `agents/`:
+
+```sh
+npx baori test --scale
+```
+
+It takes its input from `scale/nightly-report.json`, plays the report on fakes in order and then shuffled in lanes, and prints a line for each check. The checks that stop the guard in the middle of a batch (acceptance 6 and 7) may read `skipped`: with five items the run can end before the loop keeps a checkpoint. On a slow machine the loop can keep one first and the guard is stopped: acceptance 7 then reads `pass`, and acceptance 6 still reads `skipped`, as the report sends no outside action. Acceptance 5, 8 and 20 do not judge this agent and always read `skipped`, each with its reason.
+
 ## Docs
 
 - [The framework API](../../packages/baori/api.md)

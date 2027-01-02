@@ -7,21 +7,21 @@ import { reduceAll } from '../src/state/reduce-run.js'
 import { emptyRun } from '../src/state/run-state.js'
 import {
   chipLabel,
-  fromOf,
   matchesText,
   rowOfFound,
   rowOfRun,
   runHistory,
-  startedAt,
   statusWords,
   tookWords,
   watchWord,
   whyStopped,
   type HistoryRow,
 } from '../src/state/search/run-history.js'
+import { startedAt } from '../src/state/search/run-times.js'
 import { stepSquares } from '../src/state/search/step-squares.js'
 import { made, refundEvents, stepRef } from './events-support.js'
 import { plan } from './page-support.js'
+import { inZone } from './support/zone-support.js'
 
 const row = (id: string, created: string, more: Partial<HistoryRow> = {}): HistoryRow => ({
   id,
@@ -56,14 +56,6 @@ void test('AC-19: the search box filters only loaded rows by run id, agent and e
   assert.equal(matchesText(rowC, 'MAIL run_c'), true)
   assert.equal(matchesText(row('x', ''), 'nothing'), false)
   assert.equal(runHistory(rows, new Set(), 'zzz').rest.length, 0)
-})
-
-void test('AC-18: time choices map onto the guard search from filter', () => {
-  const now = new Date('2026-12-04T15:30:00Z')
-  assert.equal(fromOf('', now), '')
-  assert.equal(fromOf('today', now), '2026-12-04T00:00:00.000Z')
-  assert.equal(fromOf('week', now), '2026-11-28T00:00:00.000Z')
-  assert.equal(fromOf('month', now), '2026-11-05T00:00:00.000Z')
 })
 
 void test('AC-20 AC-21: the drawer names why the run stopped and offers replay or watch', () => {
@@ -173,6 +165,8 @@ void test('a row keeps who started its run, from the list and from the search, a
   )
   const cost = { amount: 0, tokens: 0, called: false }
   assert.deepEqual(rowOfFound({ ...kept, cost }).actor, actor)
-  assert.equal(startedAt(kept.created), '2026-12-01 09:05')
+  inZone('UTC', () => {
+    assert.equal(startedAt(kept.created), '2026-12-01 09:05 UTC')
+  })
   assert.equal(startedAt(''), 'not recorded')
 })

@@ -9,18 +9,16 @@ import { canPlay, isEmptyState, type ViewAction } from '../state/reduce-view.js'
 import { EmptyState } from './EmptyState.js'
 import { DraftContext } from '../hooks/draft/use-draft.js'
 import { Header } from './Header.js'
+import { ReplayButton } from './player/ReplayButton.js'
 import { RunPicker } from './shell/RunPicker.js'
 import { Notices } from './Notices.js'
 import { Controls } from './controls/Controls.js'
 import { PlayerBar } from './player/PlayerBar.js'
 import { Shelves } from './diagram/shelves/Shelves.js'
 import { Stage } from './Stage.js'
-import { StageApproval } from './story/StageApproval.js'
-import { FRAMES, StageFrame } from './story/StageFrame.js'
-import { StoryHud } from './story/StoryHud.js'
+import { StageOverlays } from './diagram/StageOverlays.js'
 import { StepRail } from './story/StepRail.js'
 import { stepRail } from '../diagram/journey/step-rail.js'
-import { StoryReceipt } from './story/StoryReceipt.js'
 
 export interface WorkspaceProps {
   readonly model: AppModel
@@ -51,23 +49,6 @@ const railOf = (model: AppModel, parts: readonly Part[] | undefined): ReactNode 
   return <StepRail rail={stepRail(parts, spot.focus, state.run)} parts={parts} />
 }
 
-const overlaysOf = (model: AppModel): ReactNode => {
-  const { spot, reel, technical, state } = model
-  if (technical.on || spot === undefined || reel === undefined) return null
-  if (FRAMES.has(spot.kind)) return <StageFrame model={model} />
-  return (
-    <>
-      <StoryHud reel={reel} run={state.run} speed={model.story.speed ?? 1} />
-      <StageApproval model={model} />
-      {spot.kind === 'finish' ? (
-        <div className="stage-card stage-receipt" data-receipt-card="yes">
-          <StoryReceipt receipt={reel.receipt} ticket={reel.ticket} />
-        </div>
-      ) : null}
-    </>
-  )
-}
-
 /** A stored run has the player in both views; a live story has none. */
 const playerOf = ({ story, presenter, save }: AppModel): ReactNode =>
   story.reel === undefined || story.player === undefined ? null : (
@@ -84,6 +65,16 @@ const playerOf = ({ story, presenter, save }: AppModel): ReactNode =>
 const watchedOnly = ({ presenter, story }: AppModel): boolean =>
   presenter.on && story.player !== undefined
 
+/** The shelves stand outside the picture that is out of reach on the big screen, so the mouse can still scroll them. */
+const shelvesOf = ({ state, reel }: AppModel, still: boolean): ReactNode =>
+  state.panel === undefined ? (
+    <Shelves
+      run={state.run}
+      rehearsal={reel !== undefined || state.run.mode !== 'live'}
+      still={still}
+    />
+  ) : null
+
 const stageOf = (model: AppModel, parts: readonly Part[] | undefined): ReactNode => {
   const { state, dispatch, graph, sentences, spot } = model
   if (graph === undefined) return null
@@ -91,7 +82,7 @@ const stageOf = (model: AppModel, parts: readonly Part[] | undefined): ReactNode
   const still = watchedOnly(model)
   return (
     <div className={rail === null ? 'stage-wrap' : 'stage-wrap has-rail'}>
-      <div className="stage-room">
+      <div className="stage-room" data-stage-room="yes">
         <div className="stage-picture" inert={still}>
           <Stage
             graph={graph}
@@ -107,14 +98,9 @@ const stageOf = (model: AppModel, parts: readonly Part[] | undefined): ReactNode
             playing={model.story.playing}
             parts={parts}
           />
-          {state.panel === undefined ? (
-            <Shelves
-              run={state.run}
-              rehearsal={model.reel !== undefined || state.run.mode !== 'live'}
-            />
-          ) : null}
         </div>
-        {overlaysOf(model)}
+        <StageOverlays model={model} still={still} />
+        {shelvesOf(model, still)}
       </div>
       {rail === null ? null : (
         <div className="stage-picture" inert={still}>
@@ -143,7 +129,12 @@ export const Workspace = ({ model, controls, named = false }: WorkspaceProps): R
           }}
           technical={model.technical}
           plan={plan}
-          picker={<RunPicker model={model} named={named} />}
+          picker={
+            <>
+              <RunPicker model={model} named={named} />
+              <ReplayButton model={model} />
+            </>
+          }
           story={state.replay || state.mode === 'story'}
         />
         {model.presenter.on ? <h1 className="sr-only">{plan?.title ?? 'Baori'}</h1> : null}

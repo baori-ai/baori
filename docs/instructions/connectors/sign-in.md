@@ -73,6 +73,6 @@ A run with no person is refused with `connector-fake-sign-in`. Live, a run with 
 
 ## What the owner and Egret see
 
-`baori doctor` shows each connection on one line: signed in, expiring with when, or needs sign-in with the address. A connection that belongs to the end user shows a count of people, never names. While a live guard runs, doctor shows no sign-in rows: it asks that guard with the dev key and has no `--url` or `--key` flag, so the guard refuses it ([TD-01M7DZP3HRADJM4SF7K0J8E3SW](../tech-debt/TD-01M7DZP3HRADJM4SF7K0J8E3SW.md)). Use `baori connect` or `guard store sign-in states` with the operator key meanwhile. `guard store sign-in list` gives the owner a page of who is signed in.
+`baori doctor` shows each connection on one line: signed in, expiring with when, or needs sign-in with the address. A connection that belongs to the end user shows a count of people, never names. While a guard runs, doctor asks that guard: give its address with `--url` or `BAORI_GUARD_URL` when it is not at `http://127.0.0.1:4317`, and on live an operator key with `--key`. When the guard does not answer or refuses the key, one grey row says what to do. `guard store sign-in list` gives the owner a page of who is signed in.
 
 Everything stays on the machine that runs the guard. What Egret may read is `guard store sign-in counts`: the count of people connected per connection and nothing else.

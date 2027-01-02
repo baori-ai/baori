@@ -5,10 +5,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { paqadCodexHooks } from './codex-builder.mjs'
 import { refuse } from './common.mjs'
+import { ownHooks, WINDOWS_ROOT } from './own-hooks.mjs'
 import { checkAgents, rebuildMatcher, STAGE_AGENTS, UPDATE } from './rebrand.mjs'
 
 const ROOTS = { 'claude-code': '${CLAUDE_PLUGIN_ROOT}', codex: '${PLUGIN_ROOT}' }
-const WINDOWS_ROOT = '%PLUGIN_ROOT%'
 const SESSION_START = 'plugin-session-start.mjs'
 const CODEX_HOST = 'codex-cli'
 
@@ -34,21 +34,6 @@ function bundleHook(hook, root, found) {
       ? {}
       : { commandWindows: sessionStartOf(hook.commandWindows, WINDOWS_ROOT) }
   return { ...hook, command: start, ...windows }
-}
-
-const programPath = (program) =>
-  program === 'baori' ? 'runtime/baori/bin/baori.js' : `runtime/${program}`
-
-/** Baori's own hooks from plugins/baori/plugin.json, in the hooks.json entry shape. The plugin root is quoted. */
-function ownHooks(source, { root, host, windowsRoot = WINDOWS_ROOT }) {
-  return source.hooks.map((hook) => {
-    const path = hook.script ?? programPath(hook.program)
-    const args = hook.script === undefined ? ` ${hook.args.join(' ')}` : ''
-    const command = `node "${root}/${path}"${args}`
-    const windows =
-      host === 'codex' ? { commandWindows: `node "${windowsRoot}/${path}"${args}` } : {}
-    return { event: hook.event, hook: { type: 'command', command, ...windows } }
-  })
 }
 
 const scriptOf = (command) => /\/([\w.-]+\.m?js)"?(?: |$)/u.exec(command)?.[1]
@@ -94,13 +79,17 @@ function mergeHooks({ paqadHooks, source, host, stages, agents, root = ROOTS[hos
       .flatMap((one) => one.hooks)
       .map((hook) => scriptOf(hook.command)),
   )
-  for (const { event, hook } of ownHooks(source, { root, host, windowsRoot })) {
+  for (const { event, matcher, hook } of ownHooks(source, {
+    root,
+    host,
+    windowsRoot,
+  })) {
     const script = scriptOf(hook.command)
     if (script !== 'baori.js' && paqadScripts.has(script))
       refuse(
         `Baori's hook ${hook.command} repeats Paqad's hook ${script}. Remove it from plugins/baori/plugin.json.`,
       )
-    ;(hooks[event] ??= []).push({ hooks: [hook] })
+    ;(hooks[event] ??= []).push({ ...matcher, hooks: [hook] })
   }
   return { hooks }
 }

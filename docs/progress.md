@@ -679,7 +679,7 @@ Change 01MB37BD0HW1KNX762YG2NNEKX. The rulings and their reasons are in `decisio
 - [x] B4, O4 and O5 say what is true (S01, S02).
 - [x] The medium debts of the list are ruled, with the compose proof of agent calls, a repeated write after a crash and a lost answer (S20, S21). Proved on the file store, Postgres and the Data API stand-in.
 - [x] The product faults the outside-in test found (S03 to S19).
-- [x] Every CI job within 8 minutes, set-up included: the long suites run in slices (S59, S60) and the job `go-build` compiles the Go code once for them. Checks run 53039142753 of 31 December 2026 passed in full and reused no result; its slowest jobs, tooling 6/10 and the Docker proofs 10/10, took 7.6 minutes.
+- [x] Every CI job within 8 minutes, set-up included: the long suites run in slices (S59, S60) and the job `go-build` compiles the Go code once for them. Checks run 53039142753 of 31 December 2026 passed in full and reused no result; its slowest jobs, tooling 6/10 and the Docker proofs 10/10, took 7.6 minutes. In later runs a tooling slice took up to 8.6 minutes, so tooling now has 12 slices and the view 3; the run of that pull request still has to show that every job ends within 8 minutes.
 - [x] A list of the parts of each shipped program on the GitHub release (S62). Not proved: a real release upload.
 - [ ] S2, the five template runs: the runner is built (S64), the runs are not made.
 - [ ] The dependency pull requests 153 and 154: the owner merges or closes them.
@@ -692,7 +692,7 @@ Change 01MB37BD0HW1KNX762YG2NNEKX. The rulings and their reasons are in `decisio
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | S68  | An opened approval sends one email, and the first submit of its link answers it                                                                                      | `runtime/internal/mailconfirm/send_and_answer_test.go`, `test/approval-mail-go-proof.test.ts` |
 | S69  | A failed step with `.orHandOver` tells its team once; `.orStop` puts its reason in the outcome                                                                       | `runtime/internal/engine/handover_failure_test.go`, `test/failed-step-go-proof.test.ts`       |
-| S70  | A flow over fifteen lines warns, a real case that git tracks is refused, and the loop example runs                                                                   | `packages/baori/test/build-warnings.test.ts`                                                  |
+| S70  | A flow over 15 main steps warns, a real case that git tracks is refused, and the loop example runs                                                                   | `packages/baori/test/build-warnings.test.ts`                                                  |
 | S71  | Five things come after launch, each with its debt entry: resume from a failed step, the shell in the image, the git hook, the paste page and seeing the change lines | `test/after-launch-debts.test.ts`                                                             |
 
 ### Proofs still owed

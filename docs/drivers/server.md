@@ -9,6 +9,11 @@ suite the AWS driver runs.
 B28 asks every driver to answer the capability questions in its own documentation before it is built. These are the
 server driver's answers.
 
+## One business for each installation
+
+One installation serves one business. Its runs, approvals, memory and knowledge all belong to that business. Two
+businesses need two installations, each with its own server settings, run database and keys.
+
 ## Capability questions
 
 ### Database reach without standing network cost
@@ -109,6 +114,48 @@ no install setting for the mode, and a container you change by hand is replaced 
 this driver runs serves on fakes. A container you start yourself reads the setting like any other. It is an open gap:
 [TD-01MB4WM9XP5SXQ4QQTD5MZA2QZ](../instructions/tech-debt/TD-01MB4WM9XP5SXQ4QQTD5MZA2QZ.md).
 
+## Try the passkey page on your own machine
+
+On a real server the "Add a passkey" page is behind the server's own https front. On your own machine you can open it with
+no https front, because a browser treats `http://localhost` as safe. Plain http is taken for `localhost` and for
+nothing else: **a real server needs https**, and the connector refuses to start with any other plain http address.
+
+**No person has tried these steps yet.** On 1 January 2027 a script opened the page of step 4 in Chromium 161 and WebKit 27.2: the
+page showed and both browsers said that they can make passkeys there. No passkey was added or used. Use a try server with nothing real on it, as
+step 7 lets a release go live.
+
+1. Start the connector on your machine with the settings it needs ([Server settings](#server-settings)) and these two:
+
+   ```sh
+   BAORI_CONNECTOR_PUBLIC_ADDR=127.0.0.1:8444
+   BAORI_CONNECTOR_ORIGIN=http://localhost:8444
+   ```
+
+   Write the origin with no path and no slash at the end. In a container, bind `0.0.0.0:8444` and publish it as
+   `127.0.0.1:8444:8444`, so no other machine reaches it. The server must hold a trust policy, as the page takes only a
+   person that policy names.
+
+2. Find your person id: it is `keys[].person` in the trust policy.
+3. Ask for a code, on the machine and with the settings the connector runs with:
+
+   ```sh
+   connector passkey:code --person <person id>
+   ```
+
+   The code works once, for 10 minutes. For a new one, run the command again. In a container the program is
+   `/connector`.
+
+4. Open `http://localhost:8444/_baori/v1/passkeys/new`. Use `localhost` and not `127.0.0.1`, as a passkey
+   belongs to the name in the address.
+5. Fill in the code, press **Add passkey** and confirm with your finger or your device's password. The page says
+   **Passkey added**.
+6. If you cancel, the page says that nothing changed. Press **Add passkey** again.
+7. Use the passkey on a production release that waits for a person: open
+   `http://localhost:8444/_baori/v1/go-live/<release digest>`, press **Go live** and confirm.
+
+Each person has one passkey on a server. A second one is refused with `passkey-registered`. If the page or the browser
+refuses, write down what it said on [issue 193](https://github.com/baori-ai/baori/issues/193).
+
 ## Deploy, pinned versions and rollback
 
 Only the plan is pinned. A waiting run keeps the plan it started with, but its next step runs on the code of the release that is live then. Continuing on the version a run started on works on AWS alone ([TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y](../instructions/tech-debt/TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y.md)).
@@ -197,7 +244,7 @@ The TLS front (nginx or the cloud front door) can carry a certificate from any c
 
 | Setting                             | Install command             | File form (`_FILE`) | What it does                                                                                                                                                                                                                                                                                                                                                                                               |
 | ----------------------------------- | --------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BAORI_CONNECTOR_ORIGIN`            | Required                    | no                  | This server's own https origin, the relying party of its passkeys. Unset, no passkey page is served and a production release or a widening policy waits                                                                                                                                                                                                                                                    |
+| `BAORI_CONNECTOR_ORIGIN`            | Required                    | no                  | This server's own https origin, the relying party of its passkeys; `http://localhost:<port>` is taken for a try on your own machine. Unset, no passkey page is served and a production release or a widening policy waits                                                                                                                                                                                  |
 | `BAORI_CONNECTOR_PUBLIC_ADDR`       | Required                    | no                  | The address the connector's public listener binds, behind TLS. It serves the passkey, names and policy pages, and the set-up page when the proof key digest is set                                                                                                                                                                                                                                         |
 | `BAORI_ENROL_PROOF_KEY_SHA256`      | Optional                    | no                  | The sha256 (64 lowercase hex) of the enrolment proof key. The AWS quick-create link carries this digest, never the key. Set, and with no proof key setting, the connector waits on the set-up page for the matching key before it enrols                                                                                                                                                                   |
 | `BAORI_ENROL_PROOF_KEY`             | Optional                    | yes                 | The enrolment proof key itself. It wins over the set-up page, which is then not served                                                                                                                                                                                                                                                                                                                     |

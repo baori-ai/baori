@@ -54,7 +54,7 @@ const claudeSettings = {
     ],
   },
   extraKnownMarketplaces: {
-    eliyce: { source: { source: 'github', repo: 'Eliyce/paqad-claude-plugin' } },
+    eliyce: { source: { source: 'github', repo: 'Eliyce/plugins' } },
   },
   enabledPlugins: { 'baori@eliyce': true },
 }

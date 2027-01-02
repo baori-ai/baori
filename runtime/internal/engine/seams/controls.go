@@ -35,6 +35,8 @@ type Verdict struct {
 	Who      string
 	Reason   string
 	Sentence string
+	// HeldOnly leaves a run alone that is not held when its lock is taken; Release and Cancel set it.
+	HeldOnly bool
 }
 
 // Controls is the seam every choke point reads the control state through. It reads the run database each time it is

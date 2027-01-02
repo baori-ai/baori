@@ -6,8 +6,9 @@ import { guardStore } from './doctor-store.js'
 import { presenceLines, type PresenceCheck } from './doctor-presence.js'
 import { builtGuardTools } from './doctor-tools.js'
 import { guardWebhooks } from './doctor-webhooks.js'
+import { buildGuard } from '../guard-process.js'
 import type { Io } from '../io.js'
-import { doctorFlagsOf } from '../parse-flags.js'
+import { doctorFlagsOf, doctorHelp } from '../parse-flags.js'
 
 /** What doctor's crypto warnings and presence lines may be given in a test; the real ones otherwise. */
 export interface DoctorCryptoSeams {
@@ -35,13 +36,17 @@ export async function doctorRun(
   io: Io,
   seams: DoctorCryptoSeams = {},
 ): Promise<number> {
+  if (rest.includes('--help')) {
+    for (const line of doctorHelp) io.out(line)
+    return 0
+  }
   const flags = doctorFlagsOf(rest)
   const code = await doctorCommand(
     {
       ...flags,
       readStore: guardStore,
       readTools: builtGuardTools,
-      readSignIns: guardSignIns,
+      readSignIns: (root) => guardSignIns(root, buildGuard, flags),
       readWebhooks: guardWebhooks,
     },
     io,

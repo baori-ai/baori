@@ -79,10 +79,40 @@ void test('AC-0 the source manifest carries the bundle identity', () => {
     plugin.servers.map((s) => s.name),
     ['baori'],
   )
-  assert.equal(plugin.hooks.length, 4)
+  assert.equal(plugin.hooks.length, 5)
   assert.deepEqual(plugin.hooks.at(-1), {
     event: 'SessionStart',
     program: 'baori',
     args: ['sandbox:check'],
   })
+})
+
+void test('AC-90: the source names the file, search and shell tools of each host for the app guard, and no others', () => {
+  const plugin = manifestAt(join(root, 'plugins/baori/plugin.json'))
+  const guard = (plugin.hooks as readonly { readonly args?: readonly string[] }[]).find(
+    (hook) => hook.args?.[0] === 'hook:app-guard',
+  )
+  assert.deepEqual(guard, {
+    event: 'PreToolUse',
+    matcher: {
+      'claude-code': '^(Bash|Edit|Glob|Grep|Monitor|NotebookEdit|PowerShell|Read|Write)$',
+      codex: '^(Bash|apply_patch)$',
+    },
+    program: 'baori',
+    args: ['hook:app-guard', '{host}'],
+  })
+})
+
+// @obligation AC-95
+void test('AC-95: the guide says to stop after create in an existing repository and to open a new session in agents/', () => {
+  const guide = readFileSync(join(root, 'plugins/baori/skills/baori-guide/SKILL.md'), 'utf8')
+  const step = guide.split('\n').find((line) => line.startsWith('3. ')) ?? ''
+  for (const words of ['`baori create`', '`app_create`'])
+    assert.ok(step.includes(words), `step 3 does not name ${words}`)
+  assert.match(
+    step,
+    /In an existing repository[^:]*: stop, and ask the person to open a new session in `agents\/`/u,
+  )
+  assert.match(step, /Do not go on in this session/u)
+  assert.match(step, /In a new project[^.]* at the top, and the work goes on there/u)
 })
