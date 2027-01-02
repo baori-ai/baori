@@ -49,7 +49,7 @@ func TestPersonsThatCannotBeReadRefuse(t *testing.T) {
 	r.v.opts.Persons = func(context.Context) ([]string, error) { return nil, errors.New("disk") }
 	_, err := r.v.Verify(context.Background(), seams.PurposeGoLive, digestA,
 		a.assert(r.challenge(seams.PurposeGoLive, digestA)))
-	if err == nil || codeOf(err) != "failed" {
+	if err == nil || codeOf(err) != codeFailed {
 		t.Fatalf("got %v, want an error with no code", err)
 	}
 }
@@ -94,7 +94,7 @@ func TestEnrolRefusesAnotherChallengeOrAPolicyItCannotRead(t *testing.T) {
 	}
 	r.v.opts.Persons = func(context.Context) ([]string, error) { return nil, errors.New("disk") }
 	_, err = r.v.Enrol(context.Background(), code, newAuthenticator(t).register(r.challenge(PurposeEnrol, "")))
-	if err == nil || codeOf(err) != "failed" {
+	if err == nil || codeOf(err) != codeFailed {
 		t.Fatalf("got %v, want an error with no code", err)
 	}
 	attestation := newAuthenticator(t).register(r.challenge(PurposeEnrol, ""))

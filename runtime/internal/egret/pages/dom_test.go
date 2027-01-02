@@ -2,6 +2,7 @@ package pages
 
 import (
 	"encoding/json"
+	"maps"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -30,6 +31,14 @@ type domRun struct {
 // runScript runs a script of pages/static in a scenario of testdata/dom.mjs with node, which the repository needs.
 func runScript(t *testing.T, script, scenario string) domRun {
 	t.Helper()
+	var run domRun
+	readRun(t, script, scenario, &run)
+	return run
+}
+
+// readRun runs a script in a scenario and decodes what the stand-in DOM printed.
+func readRun(t *testing.T, script, scenario string, run any) {
+	t.Helper()
 	node, err := exec.LookPath("node")
 	if err != nil {
 		t.Fatal("node is not installed; the page script tests run with node")
@@ -39,11 +48,9 @@ func runScript(t *testing.T, script, scenario string) domRun {
 	if err != nil {
 		t.Fatalf("running %s in %s: %v %s", script, scenario, err, out)
 	}
-	var run domRun
-	if err := json.Unmarshal(out, &run); err != nil {
+	if err := json.Unmarshal(out, run); err != nil {
 		t.Fatalf("reading %s: %v", out, err)
 	}
-	return run
 }
 
 // @obligation EF-10
@@ -101,4 +108,162 @@ func TestEF11TheNamesPageTakesTheOpenerAsAFullPageAndRefusesWithNeither(t *testi
 	alone := runScript(t, "view.js", "view-alone")
 	failIf(t, len(alone.Posts) != 0 || alone.Status != "Open this from Egret." || alone.Focused != "status",
 		"got %+v, want the opened-without-egret refusal and no message", alone)
+}
+
+// The words of the passkey script.
+const (
+	cancelWords  = "Passkey cancelled. Nothing changed. Try again when you are ready."
+	waitWords    = "Waiting for your passkey."
+	serverWords  = "The server did not answer. Nothing changed. Try again."
+	browserWords = "This browser could not use a passkey here. Nothing changed. Try another browser or device."
+	codeSentence = "Ask for a new enrol code on the server; this one is used or older than 10 minutes."
+)
+
+// The server of a try that refuses the challenge.
+const refusing = "refused"
+
+// try is what the server and the browser do on one try of a passkey form, and how long the page then waits.
+type try struct {
+	Server   string `json:"server"`
+	Code     string `json:"code,omitempty"`
+	Sentence string `json:"sentence,omitempty"`
+	Browser  string `json:"browser,omitempty"`
+	Wait     int    `json:"wait,omitempty"`
+}
+
+// stand is how the form stands at one moment.
+type stand struct {
+	Status      string `json:"status"`
+	Refused     bool   `json:"refused"`
+	Enabled     bool   `json:"enabled"`
+	Label       string `json:"label"`
+	Invalid     string `json:"invalid"`
+	DescribedBy string `json:"describedBy"`
+	Focused     string `json:"focused"`
+}
+
+// passkeyRun is what the passkey script did: what it asked the server, what it asked the browser and how the form
+// stood while each try waited and after it.
+type passkeyRun struct {
+	Asks  []map[string]string `json:"asks"`
+	Calls []struct {
+		Call    string `json:"call"`
+		Options struct {
+			PublicKey struct {
+				Selection map[string]any `json:"authenticatorSelection"`
+			} `json:"publicKey"`
+		} `json:"options"`
+	} `json:"calls"`
+	Tries []struct {
+		Waiting stand `json:"waiting"`
+		After   stand `json:"after"`
+		Calls   int   `json:"calls"`
+		Sent    int   `json:"sent"`
+	} `json:"tries"`
+}
+
+// runPasskey runs the passkey script on a form of a kind, enrol or assert, through the tries.
+func runPasskey(t *testing.T, kind string, tries ...try) passkeyRun {
+	t.Helper()
+	scenario, err := json.Marshal(map[string]any{"kind": kind, "tries": tries})
+	failIf(t, err != nil, "encoding the scenario: %v", err)
+	var run passkeyRun
+	readRun(t, "passkey.js", string(scenario), &run)
+	failIf(t, len(run.Tries) != len(tries), "got %d tries, want %d", len(run.Tries), len(tries))
+	return run
+}
+
+// failed is how a form stands after a failure that is not the field's fault.
+func failed(words string, refused bool) stand {
+	return stand{
+		Status: words, Refused: refused, Enabled: true, Label: "Add passkey", DescribedBy: "code-hint", Focused: "button",
+	}
+}
+
+// TestFR1TheScriptAsksForAPasskeyThatCanBeFound proves create asks for a discoverable passkey with user verification.
+func TestFR1TheScriptAsksForAPasskeyThatCanBeFound(t *testing.T) {
+	run := runPasskey(t, "enrol", try{Server: "ok"})
+	failIf(t, len(run.Calls) != 1 || run.Calls[0].Call != "create" || run.Tries[0].Sent != 1,
+		"got %+v, want one create and the form sent", run)
+	want := map[string]any{"residentKey": "required", "requireResidentKey": true, "userVerification": "required"}
+	failIf(t, !maps.Equal(run.Calls[0].Options.PublicKey.Selection, want), "got %v, want %v",
+		run.Calls[0].Options.PublicKey.Selection, want)
+}
+
+// TestAC6TheScriptSendsTheCodeForEnrolAlone proves an enrol form sends its code with the purpose enrol, a confirm form
+// sends none, and a refusal never reaches create.
+func TestAC6TheScriptSendsTheCodeForEnrolAlone(t *testing.T) {
+	enrol := runPasskey(t, "enrol", try{Server: refusing, Code: "passkey-enrol-code", Sentence: codeSentence})
+	want := map[string]string{"purpose": "enrol", "binding": "", "code": "THE-CODE"}
+	failIf(t, !maps.Equal(enrol.Asks[0], want), "got %v, want %v", enrol.Asks[0], want)
+	failIf(t, len(enrol.Calls) != 0 || enrol.Tries[0].Sent != 0, "got %+v, want nothing made after a refusal", enrol)
+	confirm := runPasskey(t, "assert", try{Server: "ok"})
+	want = map[string]string{"purpose": "go-live", "binding": "sha256:aa"}
+	failIf(t, !maps.Equal(confirm.Asks[0], want), "got %v, want %v", confirm.Asks[0], want)
+	failIf(t, len(confirm.Calls) != 1 || confirm.Calls[0].Call != "get" || confirm.Tries[0].Sent != 1,
+		"got %+v, want one get and the form sent", confirm)
+}
+
+// TestAC7EachFailureOfTheScriptHasItsOwnWords proves every failure before a valid challenge is the server's, a wait of
+// 10 seconds too, and after it a cancel and another browser error each have their words. The button comes back, a late
+// answer changes nothing and the next try starts clear.
+func TestAC7EachFailureOfTheScriptHasItsOwnWords(t *testing.T) {
+	const wait = 10000
+	for name, c := range map[string]struct {
+		try     try
+		words   string
+		refused bool
+		calls   int
+	}{
+		"a refusal":                {try{Server: refusing, Code: "too-many-uploads", Sentence: "Wait."}, "Wait.", true, 0},
+		"a refusal with no words":  {try{Server: refusing}, serverWords, true, 0},
+		"a page of a front":        {try{Server: "page"}, serverWords, true, 0},
+		"an answer with no fields": {try{Server: "empty"}, serverWords, true, 0},
+		"a request that fails":     {try{Server: "down"}, serverWords, true, 0},
+		"a request never settling": {try{Server: "silent", Wait: wait}, serverWords, true, 0},
+		"a body never settling":    {try{Server: "cut", Wait: wait}, serverWords, true, 0},
+		"an answer that is late":   {try{Server: "late", Wait: wait}, serverWords, true, 0},
+		"a cancel":                 {try{Server: "ok", Browser: "NotAllowedError"}, cancelWords, false, 1},
+		"an abort":                 {try{Server: "ok", Browser: "AbortError"}, cancelWords, false, 1},
+		"another browser error":    {try{Server: "ok", Browser: "NotSupportedError"}, browserWords, true, 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			run := runPasskey(t, "enrol", c.try, try{Server: "ok"})
+			first, next := run.Tries[0], run.Tries[1]
+			failIf(t, first.After != failed(c.words, c.refused), "got %+v, want %+v", first.After, failed(c.words, c.refused))
+			failIf(t, first.Calls != c.calls || first.Sent != 0, "got %+v, want nothing sent", first)
+			waiting := stand{Status: waitWords, Label: "Confirming", DescribedBy: "code-hint"}
+			failIf(t, next.Waiting != waiting || next.Sent != 1, "got %+v, want the next try clear and sent", next)
+		})
+	}
+	early := runPasskey(t, "enrol", try{Server: "silent", Wait: wait - 1}).Tries[0].After
+	failIf(t, early.Enabled || early.Status != waitWords, "got %+v before 10 seconds, want the wait", early)
+}
+
+// TestAC8OnlyARefusedCodeMarksTheField proves a refused code marks the field, ties it to the sentence and focuses it,
+// any other refusal leaves it unmarked with the focus on the button, and the next try takes the mark back.
+func TestAC8OnlyARefusedCodeMarksTheField(t *testing.T) {
+	code := try{Server: refusing, Code: "passkey-enrol-code", Sentence: codeSentence}
+	other := try{Server: refusing, Code: "passkey-registered", Sentence: "You already have a passkey."}
+	run := runPasskey(t, "enrol", code, other)
+	marked := stand{
+		Status: codeSentence, Refused: true, Enabled: true, Label: "Add passkey", Invalid: "true",
+		DescribedBy: "code-hint passkey-status", Focused: "field",
+	}
+	failIf(t, run.Tries[0].After != marked, "got %+v, want %+v", run.Tries[0].After, marked)
+	failIf(t, run.Tries[1].Waiting.Invalid != "" || run.Tries[1].Waiting.Refused, "got %+v, want the next try clear",
+		run.Tries[1].Waiting)
+	unmarked := failed("You already have a passkey.", true)
+	failIf(t, run.Tries[1].After != unmarked, "got %+v, want %+v", run.Tries[1].After, unmarked)
+}
+
+// TestAC15ACancelledConfirmationSaysHowToGetAPasskey proves the cancel words of a confirm form go on with how to get an
+// enrol code, and those of the enrol form do not.
+func TestAC15ACancelledConfirmationSaysHowToGetAPasskey(t *testing.T) {
+	cancel := try{Server: "ok", Browser: "NotAllowedError"}
+	want := cancelWords + " No passkey for this server on this device? Ask the server owner for an enrol code to add one."
+	confirm := runPasskey(t, "assert", cancel).Tries[0].After
+	failIf(t, confirm.Status != want || confirm.Focused != "button", "got %+v, want %q", confirm, want)
+	enrol := runPasskey(t, "enrol", cancel).Tries[0].After
+	failIf(t, enrol.Status != cancelWords, "got %q, want %q", enrol.Status, cancelWords)
 }

@@ -34,7 +34,7 @@ func enrolWired(t *testing.T, r *unblockRig, person string) *wiredPasskey {
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	p := &wiredPasskey{key: key, id: make([]byte, 16)}
 	_, _ = rand.Read(p.id)
-	challenge := p.challenge(t, r, passkey.PurposeEnrol, "")
+	challenge := p.enrolChallenge(t, r, code)
 	object := wiredHead(wiredMapMajor, 3)
 	object = append(object, wiredItem(wiredTextMajor, []byte("fmt"))...)
 	object = append(object, wiredItem(wiredTextMajor, []byte("none"))...)
@@ -64,7 +64,21 @@ type wiredChallenge struct {
 // challenge asks the served challenge route for a challenge for a purpose bound to a value.
 func (p *wiredPasskey) challenge(t *testing.T, r *unblockRig, purpose seams.Purpose, binding string) wiredChallenge {
 	t.Helper()
-	ask, _ := json.Marshal(map[string]string{"purpose": string(purpose), "binding": binding})
+	return p.asked(t, r, map[string]string{"purpose": string(purpose), "binding": binding})
+}
+
+// enrolChallenge asks the served challenge route for an enrol challenge with an enrol code.
+func (p *wiredPasskey) enrolChallenge(t *testing.T, r *unblockRig, code string) wiredChallenge {
+	t.Helper()
+	return p.asked(t, r, map[string]string{
+		"purpose": string(passkey.PurposeEnrol), "binding": "", passkey.FieldCode: code,
+	})
+}
+
+// asked posts a challenge ask and decodes the challenge it answers.
+func (p *wiredPasskey) asked(t *testing.T, r *unblockRig, body map[string]string) wiredChallenge {
+	t.Helper()
+	ask, _ := json.Marshal(body)
 	got := r.call(t, http.MethodPost, "/_baori/v1/passkeys/challenge", "application/json", ask)
 	var answer struct {
 		ID        string `json:"id"`
