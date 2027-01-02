@@ -20,6 +20,7 @@ export interface BuildOptions {
   shapesFile?: string
   toolList?: string[]
   standIn?: boolean
+  hosts?: string[]
 }
 interface BuildApi {
   buildPlugin(options: BuildOptions): Promise<{ version: string; hosts: string[] }>

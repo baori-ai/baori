@@ -21,6 +21,7 @@ import {
   writePinNote,
   writeVersionConstant,
 } from './pin.mjs'
+import { buildRefusal } from './refusal.mjs'
 import { SIGNER_NOTE } from './signer.mjs'
 
 const root = join(import.meta.dirname, '..', '..')
@@ -38,7 +39,8 @@ export const releaseList = (list, preLaunch) => list.filter((dir) => !isHeld(dir
 
 /**
  * Runs the chain. `fetchRelease(version)` returns { tarball, notes, fingerprint, registryIntegrity? }.
- * Returns { action: 'apply' | 'noop', ... } and writes the pin files only for 'apply' when not a dry run.
+ * Returns { action: 'apply' | 'noop', ... } and writes the pin files only for 'apply' when not a dry run. An applied
+ * result holds the path of the tarball it pinned.
  */
 export async function runChain({
   version,
@@ -63,14 +65,14 @@ export async function runChain({
       publish: list,
     }
   }
-  const { pin, notes } = await pinRelease({ version, fetchRelease })
+  const { pin, notes, tarball } = await pinRelease({ version, fetchRelease })
   const plan = planRelease({ baoriVersion, paqadVersion: version, notes: notes ?? '', ownLevel })
   if (!dryRun) {
     writePin(pinFile, pin)
     if (noteFile !== undefined) writePinNote(noteFile, pin)
     writeVersionConstant(versionFile, version)
   }
-  return { action: 'apply', dryRun, pin, plan, publish: list, signer: SIGNER_NOTE }
+  return { action: 'apply', dryRun, pin, tarball, plan, publish: list, signer: SIGNER_NOTE }
 }
 
 const PIN_FILE = 'plugins/baori/paqad-pin.json'
@@ -146,41 +148,53 @@ export function bumpPackages(result, at = root) {
   })
 }
 
-function report(result) {
-  out(JSON.stringify(result, null, 2))
-  const file = process.env.GITHUB_OUTPUT
+/** Logs the result and writes the step outputs the workflow reads, one line for each. */
+function report(result, env, log) {
+  log(JSON.stringify({ ...result, tarball: undefined }, null, 2))
+  const file = env.GITHUB_OUTPUT
   if (file === undefined) return
   const files = result.action === 'apply' ? changedFiles(result).join(' ') : ''
   appendFileSync(
     file,
-    `action=${result.action}\nnext=${result.plan?.next ?? ''}\nnote=${result.plan?.note ?? ''}\nfiles=${files}\n`,
+    `action=${result.action}\nnext=${result.plan?.next ?? ''}\nnote=${result.plan?.note ?? ''}\nfiles=${files}\nrefusal=${result.refusal ?? ''}\n`,
   )
 }
 
-async function main() {
-  const { version, notes, dryRun } = chainInput(process.env)
+/**
+ * One chain step of the workflow: moves the pin, bumps and re-lists the packages, then runs the plugin build's checks.
+ * A refusal of the build is a step output and no failure. Tests give their own repository, fetcher and build.
+ */
+export async function chainStep(
+  env,
+  { at = root, publish = PUBLISH, fetch = fetchRelease, run, build, log = out } = {},
+) {
+  const { version, notes, dryRun } = chainInput(env)
   const { treeFingerprint } = await import('../../plugins/build/release.mjs')
-  const baori = JSON.parse(readFileSync(join(root, 'packages/baori/package.json'), 'utf8'))
+  const baori = JSON.parse(readFileSync(join(at, 'packages/baori/package.json'), 'utf8'))
+  const pinFile = join(at, PIN_FILE)
   const result = await runChain({
     version,
     dryRun,
+    publish,
     baoriVersion: baori.version,
-    ownLevel: process.env.OWN_LEVEL ?? 'patch',
-    pinFile: join(root, PIN_FILE),
-    noteFile: join(root, PIN_NOTE),
-    versionFile: join(root, VERSION_FILE),
-    fetchRelease: (wanted) => fetchRelease(wanted, { notes, fingerprintOf: treeFingerprint }),
+    ownLevel: env.OWN_LEVEL ?? 'patch',
+    pinFile,
+    noteFile: join(at, PIN_NOTE),
+    versionFile: join(at, VERSION_FILE),
+    fetchRelease: (wanted) => fetch(wanted, { notes, fingerprintOf: treeFingerprint }),
   })
   if (result.action === 'apply' && !dryRun) {
-    const names = bumpPackages(result)
-    const listing = JSON.parse(readFileSync(join(root, LISTING_FILE), 'utf8'))
-    result.relisted = relist(listedFromRepository(listing, names), result.plan.next)
+    const names = bumpPackages(result, at)
+    const listing = JSON.parse(readFileSync(join(at, LISTING_FILE), 'utf8'))
+    result.relisted = relist(listedFromRepository(listing, names), result.plan.next, run)
+    result.refusal = await buildRefusal({ tarball: result.tarball, pinFile, build })
   }
-  report(result)
+  report(result, env, log)
+  return result
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch((error) => {
+  chainStep(process.env).catch((error) => {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`)
     process.exit(1)
   })

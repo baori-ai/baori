@@ -67,14 +67,14 @@ function hostProblems(host, dir, allow) {
   return [...nameProblems(dir, allow).map((one) => `${host}/${one}`), ...engines]
 }
 
-/** Assembles every host into stage/<host> and gives every problem the built copies have. */
-function assemble({ stage, packageDir, options, pluginDir, packagesDir, pin, standIn }) {
+/** Assembles every asked host into stage/<host> and gives every problem the built copies have. */
+function assemble({ stage, packageDir, options, pluginDir, packagesDir, pin, standIn, hosts }) {
   const source = readJson(join(pluginDir, 'plugin.json'))
   const version = readJson(join(packagesDir, 'baori/package.json')).version
   const stages = options.stages ?? STAGE_AGENTS
   const allow = readAllow(options.allowFile)
   const problems = []
-  for (const host of HOSTS) {
+  for (const host of hosts) {
     const out = join(stage, host)
     copyRuntime({ out, packagesDir, packageDir })
     writeHost({ host, out, source, packageDir, version, pin, standIn, pluginDir, stages })
@@ -84,11 +84,11 @@ function assemble({ stage, packageDir, options, pluginDir, packagesDir, pin, sta
 }
 
 /**
- * Builds the plugin for every host into outDir/<host>. Refuses, naming the next step, on a package that is not the
+ * Builds the plugin for every host, or for the `hosts` it is given, into outDir/<host>. Refuses, naming the next step, on a package that is not the
  * pin or on any problem of the input or the built copies; a refused build leaves outDir as it was.
  */
 export async function buildPlugin(options) {
-  const { tarball, paqadDir, outDir, standIn = false } = options
+  const { tarball, paqadDir, outDir, standIn = false, hosts = HOSTS } = options
   const pluginDir = options.pluginDir ?? SOURCE
   const packagesDir = options.packagesDir ?? join(ROOT, 'packages')
   const pin = readJson(options.pinFile ?? join(SOURCE, 'paqad-pin.json'))
@@ -104,12 +104,13 @@ export async function buildPlugin(options) {
     const { packageDir } = checked
     refuseOn(await inputProblems({ packageDir, options, pluginDir }))
     const stage = join(work, 'out')
-    const built = assemble({ stage, packageDir, options, pluginDir, packagesDir, pin, standIn })
+    const shared = { options, pluginDir, packagesDir, pin, standIn, hosts }
+    const built = assemble({ stage, packageDir, ...shared })
     refuseOn(built.problems)
     rmSync(outDir, { recursive: true, force: true })
     mkdirSync(outDir, { recursive: true })
-    for (const host of HOSTS) cpSync(join(stage, host), join(outDir, host), { recursive: true })
-    return { hosts: HOSTS, version: built.version, paqad: pin }
+    for (const host of hosts) cpSync(join(stage, host), join(outDir, host), { recursive: true })
+    return { hosts, version: built.version, paqad: pin }
   } finally {
     rmSync(work, { recursive: true, force: true })
   }
