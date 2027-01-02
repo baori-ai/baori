@@ -1,7 +1,8 @@
 // How the public install is proven before it is published: the pack and clean-machine jobs of the pull request and of the
 // release tag, the after-release workflow, and who may ask GitHub for an identity.
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -203,9 +204,30 @@ void test('AC-8 AC-10 AC-31 AC-36 AC-61 AC-63: the check plays each of these on 
     at.every((one, index) => one > (at[index - 1] ?? 0)),
     at.join(),
   )
-  assert.match(container, /'mirror\.gcr\.io\/library\/node:25[\w.-]*@sha256:[0-9a-f]{64}'/)
+  assert.match(container, /'mirror\.gcr\.io\/library\/node:26[\w.-]*@sha256:[0-9a-f]{64}'/)
   assert.match(container, /'--no-tools', 'go,git'/)
   assert.match(container, /'--offline'/)
+})
+
+// @obligation AC-38
+void test('AC-38: the clean-machine check fails when npm says that a package does not support this Node', async () => {
+  const module = '../scripts/clean-machine/machine.mjs'
+  const { machineAt } = (await import(module)) as {
+    machineAt: (at: { work: string }) => { pass: (command: string) => Promise<string> }
+  }
+  const work = mkdtempSync(join(tmpdir(), 'baori-engines-'))
+  try {
+    const machine = machineAt({ work })
+    const warning = 'npm warn EBADENGINE Unsupported engine { package: @sigstore/core }'
+    await assert.rejects(
+      machine.pass(`echo '${warning}' >&2`),
+      /^Error: echo .* installed a package that does not support this Node:\n.*@sigstore\/core/,
+    )
+    assert.equal(await machine.pass("echo 'added 3 packages'"), 'added 3 packages\n')
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
+  assert.match(read('scripts/clean-machine/install.mjs'), /machine\.pass\(next\.install, /)
 })
 
 void test('AC-77: the after-release check follows a good release or a person, only reads, and says its two failures apart', () => {
