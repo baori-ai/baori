@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01MBA5SZJAZDXTH0MQQBE8JF89](TD-01MBA5SZJAZDXTH0MQQBE8JF89.md) (bug, medium): Dropping one installation's schema takes the vectors of another in the same Postgres database
 - [TD-01MB8WXFBE41M5FEF9JDBQEG7V](TD-01MB8WXFBE41M5FEF9JDBQEG7V.md) (bug, low): A step inside a loop can read not run in the picture after its items ran
 - [TD-01MB8WXE9AEGFE348Q7B7XV925](TD-01MB8WXE9AEGFE348Q7B7XV925.md) (debt, low): A second guard on one store can take up a knowledge sync that is still running
 - [TD-01MB5TZ9VJKRJ33J4QB8PJEZ5H](TD-01MB5TZ9VJKRJ33J4QB8PJEZ5H.md) (debt, low): Each group that ends looks through every saved step of its run
