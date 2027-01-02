@@ -6117,5 +6117,5 @@ All titles are kept.
 
 ### Still owed
 
-- **AC-40, the full checks on Node 26.** Owed to the checks stage of this change. No single run of every check on Node 26 is recorded yet, and results from Node 25 do not count.
+- **AC-40, the full checks on Node 26.** One run of `node scripts/checks.mjs` on 2 January 2027, on Node 26.15.1, ended red. The clean-machine walk on macOS could not reach npm: the maintainer's network puts its own certificate in between, and the walk was not given it. The two Docker proof rounds did not start because of that. All other checks passed but `builder-sandbox`, which needs Linux. The walk with `NODE_EXTRA_CA_CERTS` set and both Docker rounds passed when run alone, on the same commit. One green run of every check is owed to the checks of the pull request, which run on Node 26.
 - **The connector image and its pin**, with the next release.
