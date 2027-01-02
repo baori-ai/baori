@@ -710,12 +710,13 @@ func TestAC16TheShellStylesTheFieldAndTheButtonAt320px(t *testing.T) {
 		block, _, _ := strings.Cut(after, "}")
 		return block
 	}
+	const touchHeight = "min-height: calc(var(--space-7) - var(--space-1))"
 	for selector, wants := range map[string][]string{
 		".field": {
-			"width: 100%", "min-width: 0", "min-height: 2.75rem", "solid var(--color-muted", "var(--color-text",
-			"var(--color-surface",
+			"width: 100%", "min-width: 0", touchHeight, "solid var(--color-control)", "var(--color-text)",
+			"var(--color-surface)",
 		},
-		".submit":      {"width: 100%", "min-height: 2.75rem", "var(--color-accent", "var(--color-surface"},
+		".submit":      {"width: 100%", touchHeight, "var(--color-accent)", "var(--color-on-accent)"},
 		".field-label": {"display: block"},
 	} {
 		block := rule(selector)

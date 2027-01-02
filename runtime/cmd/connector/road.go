@@ -173,7 +173,7 @@ func (w wiring) mountRoad(mux *http.ServeMux, on public) {
 			mux.Handle(pattern, road.WithOnRefuse(inner, on.refused))
 		}
 	}
-	mux.Handle("GET "+pages.Prefix, pages.Assets(nil))
+	mux.Handle("GET "+pages.Prefix, pages.Assets())
 }
 
 // mountRoutes mounts desired state, trusted roots, people documents, rollback, the approved releases, the pull, the

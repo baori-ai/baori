@@ -13,18 +13,18 @@ import (
 	"embed"
 	"encoding/base64"
 	"html/template"
-	"io/fs"
 	"log/slog"
 	"net/http"
 	"path"
 )
 
-// The paths the shell's stylesheets and scripts are served at.
+// The paths the shell's stylesheets, scripts and typeface are served at.
 const (
 	Prefix       = "/_baori/v1/pages/"
 	StylePath    = Prefix + "style/page.css"
 	TokensPath   = Prefix + "style/tokens.css"
 	StaticPrefix = Prefix + "static/"
+	FontsPrefix  = Prefix + "fonts/"
 )
 
 // CompareScript is the script of the comparison and the samples pages under pages/static: the one view-link script
@@ -42,7 +42,15 @@ const Footer = "Baori by Eliyce"
 // notFoundSentence is the sentence of a page this server does not have.
 const notFoundSentence = "This page does not exist on this server. Check the link and open it again."
 
-//go:embed layout.html footer.html page.css static
+// The brand files are copies, as an embed cannot leave this module: the tokens stylesheet of packages/tokens and the
+// typeface of packages/view with its licence. TestAC9TheBrandFilesEqualTheirSources holds each equal to its source.
+//
+//go:generate cp ../../../../packages/tokens/src/tokens.css tokens.css
+//go:generate cp ../../../../packages/view/public/fonts/jakarta-body.ttf fonts/jakarta-body.ttf
+//go:generate cp ../../../../packages/view/public/fonts/jakarta-semibold.ttf fonts/jakarta-semibold.ttf
+//go:generate cp ../../../../packages/view/public/fonts/plusjakartasans-ofl.txt fonts/plusjakartasans-ofl.txt
+
+//go:embed layout.html footer.html page.css tokens.css fonts static
 var files embed.FS
 
 // Page is one server page: its title, its body (already safe HTML the caller built with html/template), the name of
@@ -101,9 +109,12 @@ func Render(w http.ResponseWriter, status int, page Page) {
 	_, _ = w.Write(body.Bytes())
 }
 
+// RefusedTitle is the title of every refusal page.
+const RefusedTitle = "Not done"
+
 // Refused writes a refusal page: the code's sentence in an element with role="alert", with the status.
 func Refused(w http.ResponseWriter, status int, code, sentence string) {
-	Render(w, status, Page{Title: "Not done", Refusal: &Refusal{Code: code, Sentence: sentence}})
+	Render(w, status, Page{Title: RefusedTitle, Refusal: &Refusal{Code: code, Sentence: sentence}})
 }
 
 // NotFound writes the not-found page through the same shell.
@@ -134,56 +145,60 @@ func ScriptHash(name string) (string, bool) {
 	return "sha256-" + base64.StdEncoding.EncodeToString(sum[:]), true
 }
 
-// Assets serves the shell's stylesheet, the @baori/tokens stylesheet from tokens (nil serves none and the page falls
-// back to its own values) and the scripts under pages/static. Anything else is the not-found page. The shell's
-// stylesheet is embedded at build time, so it always reads.
-func Assets(tokens fs.FS) http.Handler {
+// Assets serves the shell's stylesheets, the @baori/tokens stylesheet, the typeface with its licence and the scripts
+// under pages/static. Anything else is the not-found page. Every file is embedded at build time, so the stylesheets
+// always read.
+func Assets() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET "+StylePath, func(w http.ResponseWriter, _ *http.Request) {
-		raw, _ := files.ReadFile("page.css")
-		serve(w, "text/css; charset=utf-8", raw)
-	})
+	for from, name := range map[string]string{StylePath: "page.css", TokensPath: "tokens.css"} {
+		mux.HandleFunc("GET "+from, func(w http.ResponseWriter, _ *http.Request) {
+			raw, _ := files.ReadFile(name)
+			serve(w, "text/css; charset=utf-8", raw)
+		})
+	}
 	mux.HandleFunc("GET "+CompareStylePath, func(w http.ResponseWriter, _ *http.Request) {
 		serve(w, "text/css; charset=utf-8", []byte(compareCSS))
 	})
-	mux.HandleFunc("GET "+TokensPath, func(w http.ResponseWriter, r *http.Request) {
-		if tokens == nil {
-			NotFound(w, r)
-			return
+	mux.HandleFunc("GET "+StaticPrefix+"{name}", folder("static", func(string) string {
+		return "text/javascript; charset=utf-8"
+	}))
+	mux.HandleFunc("GET "+FontsPrefix+"{name}", folder("fonts", func(name string) string {
+		if path.Ext(name) == ".ttf" {
+			return "font/ttf"
 		}
-		raw, err := fs.ReadFile(tokens, "tokens.css")
-		if err != nil {
-			NotFound(w, r)
-			return
-		}
-		serve(w, "text/css; charset=utf-8", raw)
-	})
-	mux.HandleFunc("GET "+StaticPrefix+"{name}", func(w http.ResponseWriter, r *http.Request) {
-		raw, err := files.ReadFile("static/" + path.Base(r.PathValue("name")))
-		if err != nil {
-			NotFound(w, r)
-			return
-		}
-		serve(w, "text/javascript; charset=utf-8", raw)
-	})
+		return "text/plain; charset=utf-8"
+	}))
 	mux.HandleFunc("/", NotFound)
 	return mux
+}
+
+// folder serves the files of one embedded folder by name, each with its type, and the not-found page for any other.
+func folder(dir string, typeOf func(name string) string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		name := path.Base(r.PathValue("name"))
+		raw, err := files.ReadFile(dir + "/" + name)
+		if err != nil {
+			NotFound(w, r)
+			return
+		}
+		serve(w, typeOf(name), raw)
+	}
 }
 
 func serve(w http.ResponseWriter, contentType string, body []byte) {
 	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	_, _ = w.Write(body) //nolint:gosec // an embedded file of this package or the operator's tokens stylesheet
+	_, _ = w.Write(body) //nolint:gosec // an embedded file of this package
 }
 
 // compareCSS is the stylesheet of the comparison and the samples pages, laid over page.css. A change is told in words
 // in its own cell and by a coloured edge, never by colour alone. The table keeps its column headers; below 40rem each
 // row becomes a block of its own, with the column name shown before each value, so nothing scrolls sideways at 320
-// CSS px. Every colour has a fallback and sits on the surface colour at AA contrast.
+// CSS px. Every value is a token, as in page.css, and every colour sits on the surface colour at AA contrast.
 const compareCSS = `.compare,
 .samples {
-  margin: 0 0 var(--space-4, 1rem);
+  margin: 0 0 var(--space-4);
 }
 
 .compare table {
@@ -193,72 +208,72 @@ const compareCSS = `.compare,
 }
 
 .compare caption {
-  padding: var(--space-3, 0.75rem) 0;
+  padding: var(--space-3) 0;
   text-align: left;
-  font-weight: var(--weight-ui-strong, 600);
+  font-weight: var(--weight-ui-strong);
 }
 
 .compare th,
 .compare td {
-  padding: var(--space-3, 0.75rem);
-  border-bottom: 1px solid var(--color-line, #c9d1d6);
+  padding: var(--space-3);
+  border-bottom: var(--border-thin) solid var(--color-line);
   text-align: left;
   vertical-align: top;
 }
 
 .compare thead th {
-  color: var(--color-muted, #55606a);
-  font-size: var(--text-sm, 0.875rem);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
 }
 
 .compare .name {
   display: block;
-  color: var(--color-muted, #55606a);
-  font-family: var(--font-data, ui-monospace, monospace);
-  font-size: var(--text-sm, 0.875rem);
+  color: var(--color-muted);
+  font-family: var(--font-data);
+  font-size: var(--text-sm);
   font-weight: normal;
 }
 
 .compare .word {
-  font-weight: var(--weight-ui-strong, 600);
+  font-weight: var(--weight-ui-strong);
 }
 
 .compare .change-added {
-  border-left: var(--border-thick, 2px) solid var(--color-accent, #127370);
+  border-left: var(--border-thick) solid var(--color-accent);
 }
 
 .compare .change-changed {
-  border-left: var(--border-thick, 2px) solid var(--color-attention, #8a5a00);
+  border-left: var(--border-thick) solid var(--color-attention);
 }
 
 .compare .change-removed {
-  border-left: var(--border-thick, 2px) solid var(--color-danger, #b3261e);
+  border-left: var(--border-thick) solid var(--color-danger);
 }
 
 .compare .group {
-  margin: var(--space-4, 1rem) 0 0;
-  font-size: var(--text-base, 1rem);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-base);
 }
 
 .samples article {
-  margin: 0 0 var(--space-4, 1rem);
-  padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
-  border: 1px solid var(--color-line, #c9d1d6);
-  border-radius: var(--radius-md, 0.5rem);
-  background: var(--color-surface, #ffffff);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 .samples h2 {
-  margin: 0 0 var(--space-2, 0.5rem);
-  font-size: var(--text-base, 1rem);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
 }
 
 .samples pre {
-  margin: 0 0 var(--space-3, 0.75rem);
+  margin: 0 0 var(--space-3);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-family: var(--font-data, ui-monospace, monospace);
-  font-size: var(--text-sm, 0.875rem);
+  font-family: var(--font-data);
+  font-size: var(--text-sm);
 }
 
 @media (max-width: 40rem) {
@@ -279,21 +294,21 @@ const compareCSS = `.compare,
   }
 
   .compare tr {
-    margin: 0 0 var(--space-3, 0.75rem);
-    border: 1px solid var(--color-line, #c9d1d6);
-    background: var(--color-surface, #ffffff);
+    margin: 0 0 var(--space-3);
+    border: var(--border-thin) solid var(--color-line);
+    background: var(--color-surface);
   }
 
   .compare td {
     border-bottom: 0;
-    padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
+    padding: var(--space-2) var(--space-3);
   }
 
   .compare td::before {
     content: attr(data-column);
     display: block;
-    color: var(--color-muted, #55606a);
-    font-size: var(--text-sm, 0.875rem);
+    color: var(--color-muted);
+    font-size: var(--text-sm);
   }
 }
 `
