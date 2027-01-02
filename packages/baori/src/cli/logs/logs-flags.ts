@@ -10,7 +10,8 @@ export interface LogsFlags {
   readonly since?: string
 }
 
-const usage = 'baori logs --env <name> [--run <id>] [--limit <1-50>] [--since <cursor>]'
+/** The usage of baori logs, for its refusals and its help. */
+export const usage = 'baori logs --env <name> [--run <id>] [--limit <1-50>] [--since <cursor>]'
 
 const shape = (given: string | undefined, pattern: RegExp, what: string): string | undefined => {
   if (given !== undefined && !pattern.test(given)) throw badFlag(what, usage)

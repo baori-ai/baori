@@ -16,7 +16,8 @@ import { gitCommitter } from '../../set-aside/git.js'
 import type { Io } from '../io.js'
 import { hookSentence, openSentences } from './after-create.js'
 
-const usage = 'baori create [folder] --draft <file> | --example <name>'
+/** The usage of baori create, for its refusals and its help. */
+export const usage = 'baori create [folder] --draft <file> | --example <name>'
 
 /** What baori create and npm create baori were told: the folder, the draft description file or a shipped example. */
 export interface CreateFlags {

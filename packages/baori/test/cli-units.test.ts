@@ -142,13 +142,18 @@ void test('shell quoting holds a lone quote', () => {
   assert.equal(shellQuote("a'b"), `'a'\\''b'`)
 })
 
+// The cases "no command" and "an unknown command" are AC-34.
 const badLines: readonly [string, readonly string[], RegExp][] = [
   [
     'no command',
     [],
-    /^baori needs a command\. Run baori create, baori build, baori dev, baori doctor, baori explain, baori story, baori entries:list, baori connections:accept, baori connections:record, baori make:agent, baori make:step, baori make:tool, baori make:approval, baori make:notification, baori make:event, baori make:connector, baori make:memory, baori make:knowledge, baori make:channel, baori make:skill, baori make:eval, baori make:package, baori stub:publish, baori eval:capture, baori knowledge:sync, baori key:create, baori key:list, baori key:revoke, baori key:presence, baori subject:show, baori subject:erase, baori subject:correct, baori erase, baori release, baori rollback, baori deploy, baori band, baori preview, baori receipt, baori risk, baori trust-card, baori leave or baori test --scale\.$/,
+    /^baori needs a command\. Run baori create to start a project, or baori --help to see every command\.$/,
   ],
-  ['an unknown command', ['launch'], /^launch is not a baori command\./],
+  [
+    'an unknown command',
+    ['launch'],
+    /^launch is not a baori command\. Run baori create to start a project, or baori --help to see every command\.$/,
+  ],
   ['an unknown flag on build', ['build', '--nope'], /^baori build has no flag --nope\./],
   ['an unknown flag on dev', ['dev', '--json'], /^baori dev has no flag --json\./],
   ['a word after the command', ['build', 'extra'], /^baori build takes no extra\./],

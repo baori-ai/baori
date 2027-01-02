@@ -16,9 +16,12 @@ export interface PackageAsked {
   readonly scope?: string
 }
 
+/** The usage of baori make:channel and baori make:package, for their refusals and their help. */
+export const usageOf = (command: string): string => `baori ${command} <name> [--scope <scope>]`
+
 /** Reads `<name> [--scope <scope>]`, refusing anything else. */
 export function packageAskedOf(command: string, args: readonly string[]): PackageAsked {
-  const usage = `baori ${command} <name> [--scope <scope>]`
+  const usage = usageOf(command)
   const options = { scope: { type: 'string' } } as const
   const parse = () => {
     try {

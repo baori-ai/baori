@@ -101,7 +101,7 @@ void test('AC-77: baori create through main in a repository with a commit puts b
 // @obligation AC-106
 void test('AC-106: the command list names create, leave, receipt, preview and band, and each is registered', async () => {
   const io = ioAt(tmpdir())
-  assert.equal(await main(['--help'], io), 1)
+  assert.equal(await main(['--help'], io), 0)
   const said = io.lines.join('\n')
   for (const name of ['create', 'leave', 'receipt', 'preview', 'band'])
     assert.match(said, new RegExp(`baori ${name}\\b`, 'u'), name)

@@ -8,7 +8,8 @@ import type { Io } from '../io.js'
 import { filled, type Stub } from './project/stubs.js'
 import { requireProject, writeNew } from './project/write-new.js'
 
-const usage = 'baori make:eval <agent>'
+/** The usage of baori make:eval, for its refusals and its help. */
+export const usage = 'baori make:eval <agent>'
 
 /** The first eval case make:eval writes, in the form of a case file without its stamps. */
 export const evalStub: Stub = {

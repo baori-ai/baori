@@ -21,7 +21,8 @@ export interface StoreScaffold {
 const CLASS = /^[A-Z][A-Za-z0-9]{1,60}$/u
 const KEBAB = /^[a-z][a-z0-9-]{0,48}$/u
 
-const usageOf = (kind: StoreKind): string =>
+/** The usage of baori make:memory and baori make:knowledge, for their refusals and their help. */
+export const usageOf = (kind: StoreKind): string =>
   `baori make:${kind} <Name> [--module <module>] [--agent <agent>]` +
   (kind === 'memory' ? ' [--subject <kind>]' : '')
 

@@ -14,7 +14,8 @@ export interface CorrectFlags {
   readonly key?: string
 }
 
-const correctUsage =
+/** The usage of baori subject:correct, for its refusals and its help. */
+export const correctUsage: string =
   'baori subject:correct <kind> <id> --record <memory>.<field> --text <text> ' +
   '--url <the guard baori dev printed> [--key <a key holding personal-data>]'
 

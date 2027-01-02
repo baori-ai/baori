@@ -17,7 +17,8 @@ import {
 } from './webhook-register.js'
 import { pasteLines, webhookPlans } from '../../webhooks/registration.js'
 
-const usage =
+/** The usage of baori connect, for its refusals and its help. */
+export const usage =
   'baori connect <connection> [--as <person>] [--console <address>] [--url <a running guard>] [--key <an operator key>]'
 
 /** How long a sign-in link lives, and how often connect looks whether the person has signed in. */

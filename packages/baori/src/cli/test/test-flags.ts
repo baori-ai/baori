@@ -1,6 +1,7 @@
 import { badFlag } from '../../errors/cli.js'
 
-const usage =
+/** The usage of baori test, for its refusals and its help. */
+export const usage =
   'baori test [--scale | --freeze <case-id> | --made-up | --json | --evals [--agent <name>] [--live [--yes]]]'
 
 /** What baori test was told. */

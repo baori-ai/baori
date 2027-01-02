@@ -20,7 +20,8 @@ import { casePathsOf, normalisedBytes } from '../../seams/case.js'
 import type { Scanner } from '../../seams/scrub.js'
 import type { Io } from '../io.js'
 
-const usage = 'baori case:add <file> [--made-up-of <case id>] [--host claude|codex|gemini]'
+/** The usage of baori case:add, for its refusals and its help. */
+export const usage = 'baori case:add <file> [--made-up-of <case id>] [--host claude|codex|gemini]'
 
 /** What baori case:add was told. */
 export interface CaseAddFlags {
