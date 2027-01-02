@@ -66,7 +66,10 @@ export function writeVersionConstant(file, version) {
   writeFileSync(file, text.replace(CONSTANT, `$1${version}$2`))
 }
 
-/** Fetches the release through the injected fetcher and pins its integrity. Throws a sentence for each failure. */
+/**
+ * Fetches the release through the injected fetcher and pins its integrity. Hands the path of the checked tarball on, so
+ * nothing is fetched twice. Throws a sentence for each failure.
+ */
 export async function pinRelease({ version, fetchRelease }) {
   let release
   try {
@@ -88,7 +91,8 @@ export async function pinRelease({ version, fetchRelease }) {
       `the tarball of Paqad ${version} has integrity ${integrity} but the registry says ${release.registryIntegrity}: do not pin it, fetch it again.`,
     )
   }
-  return { pin: { version, integrity, fingerprint: release.fingerprint }, notes: release.notes }
+  const pin = { version, integrity, fingerprint: release.fingerprint }
+  return { pin, notes: release.notes, tarball: release.tarball }
 }
 
 /**

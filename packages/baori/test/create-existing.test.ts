@@ -1,14 +1,31 @@
 /** baori create in a repository a team already has: what goes where, and what it says (issue 195). */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { test } from 'node:test'
 
 import { createCommand, createFlagsOf } from '../src/cli/create/create-command.js'
 import { createProject } from '../src/create/create.js'
 import { gitRepo, keep } from './cli-support.js'
-import { draft, draftFile, listed, scratch, seams, tree } from './create/create-support.js'
+import {
+  draft,
+  draftFile,
+  listed,
+  quietGit,
+  scratch,
+  seams,
+  tree,
+} from './create/create-support.js'
+import { existingRepo, withRepo } from './create/repo-kinds.js'
 
 const settingsFiles = ['.claude/settings.json', '.codex/config.toml']
 
@@ -29,6 +46,7 @@ function existingRepository(root: string): void {
       'user.name=t',
       '-c',
       'user.email=t@example.invalid',
+      ...quietGit,
       ...args,
     ])
   git('add', '.')
@@ -36,8 +54,7 @@ function existingRepository(root: string): void {
 }
 
 /** The files of a folder but git's own. */
-const ownFiles = (root: string): Record<string, string> =>
-  Object.fromEntries(Object.entries(tree(root)).filter(([path]) => !path.startsWith('.git/')))
+const ownFiles = (root: string): Record<string, string> => tree(root, { git: false })
 
 void test('AC-77: in a repository with a commit, create adds only .paqad/ and agents/ at the top, both settings files are in agents/ and no file changed', async () => {
   const dir = scratch()
@@ -52,6 +69,45 @@ void test('AC-77: in a repository with a commit, create adds only .paqad/ and ag
     for (const file of settingsFiles) assert.ok(`agents/${file}` in after, file)
     for (const [path, text] of Object.entries(before)) assert.equal(after[path], text, path)
   } finally {
+    dir.drop()
+  }
+})
+
+/** What git itself said it ran while `work` went on, from its own trace. */
+async function gitRan(work: (top: string) => Promise<void> | void): Promise<string> {
+  const dir = scratch()
+  const trace = join(dir.root, 'trace')
+  const before = process.env.GIT_TRACE
+  process.env.GIT_TRACE = trace
+  try {
+    mkdirSync(join(dir.root, 'top'))
+    await work(join(dir.root, 'top'))
+    return readFileSync(trace, 'utf8')
+  } finally {
+    if (before === undefined) delete process.env.GIT_TRACE
+    else process.env.GIT_TRACE = before
+    dir.drop()
+  }
+}
+
+void test("AC-41: the files of a project are read without git's own", async () => {
+  const traces = [
+    await gitRan(existingRepository),
+    await gitRan(() => withRepo(existingRepo, () => undefined)),
+  ]
+  for (const trace of traces) {
+    assert.match(trace, /built-in: git commit/u)
+    assert.doesNotMatch(trace, /git (?:maintenance|gc)/u, 'git works on in the background')
+  }
+  const dir = scratch()
+  const index = join(dir.root, '.git', 'index')
+  try {
+    existingRepository(dir.root)
+    assert.ok('.git/index' in tree(dir.root), 'with no option the files of git are listed')
+    chmodSync(index, 0o000)
+    assert.deepEqual(Object.keys(ownFiles(dir.root)), ['.claude/settings.json', 'README.md'])
+  } finally {
+    chmodSync(index, 0o644)
     dir.drop()
   }
 })

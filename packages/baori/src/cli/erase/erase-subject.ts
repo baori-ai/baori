@@ -10,7 +10,8 @@ import { eraseSubjectOnServer } from '../../erase/index.js'
 import type { Io } from '../io.js'
 import { confirmedOnce, environmentOf, type EraseSeams } from './erase-command.js'
 
-const usage =
+/** The usage of baori erase subject, for its refusals and its help. */
+export const usage =
   'baori erase subject <kind> <id> [--env <name>] [--yes], such as: email ana@example.com'
 const kindName = /^[a-z][a-z0-9_-]{0,31}$/u
 const idText = /^[^\p{Cc}]{1,256}$/u

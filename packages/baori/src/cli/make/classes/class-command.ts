@@ -35,8 +35,11 @@ interface Asked {
 const foundAgain = (kind: string, name: string): boolean =>
   kind !== 'agent' || pascalCase(kebabCase(name)) === name
 
+/** The usage of the make command of one kind of class, for its refusals and its help. */
+export const usageOf = (kind: string): string => `baori make:${kind} <Name> [--module <module>]`
+
 function askedOf(kind: string, args: readonly string[]): Asked {
-  const usage = `baori make:${kind} <Name> [--module <module>]`
+  const usage = usageOf(kind)
   const options = { module: { type: 'string' } } as const
   const parse = () => {
     try {

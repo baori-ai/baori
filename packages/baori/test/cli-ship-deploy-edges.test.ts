@@ -30,7 +30,10 @@ void test('release and deploy refuse a bad flag or a bad signer scope, naming ea
 void test('UE-17: ship is an unknown command, and deploy refuses --image --payload --signature --rollback as plain unknown options', () =>
   inShop(async (shop) => {
     const cases: [readonly string[], RegExp][] = [
-      [['ship'], /Run baori .*baori rollback, baori deploy/],
+      [
+        ['ship'],
+        /ship is not a baori command\. Run baori create .*baori --help to see every command\./,
+      ],
       ...(['--image', '--payload', '--signature'] as const).map(
         (flag): [readonly string[], RegExp] => [
           ['deploy', '--target', 'server', flag, 'x'],

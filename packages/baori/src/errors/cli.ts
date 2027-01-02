@@ -1,21 +1,13 @@
 import type { ModelArtifact } from '../cli/build/image/model-weights.js'
 import { BuildError } from './BuildError.js'
 
-const commands =
-  'Run baori create, baori build, baori dev, baori doctor, baori explain, baori story, baori entries:list, ' +
-  'baori connections:accept, baori connections:record, baori make:agent, baori make:step, baori make:tool, ' +
-  'baori make:approval, baori make:notification, baori make:event, baori make:connector, baori make:memory, ' +
-  'baori make:knowledge, baori make:channel, baori make:skill, baori make:eval, baori make:package, ' +
-  'baori stub:publish, baori eval:capture, ' +
-  'baori knowledge:sync, baori key:create, ' +
-  'baori key:list, baori key:revoke, baori key:presence, baori subject:show, baori subject:erase, baori subject:correct, baori erase, baori release, ' +
-  'baori rollback, baori deploy, baori band, baori preview, baori receipt, baori risk, baori trust-card, ' +
-  'baori leave or baori test --scale.'
-
 export function badCommand(given: string | undefined): BuildError {
   const opening =
     given === undefined ? 'baori needs a command.' : `${given} is not a baori command.`
-  return new BuildError('bad-command', `${opening} ${commands}`)
+  return new BuildError(
+    'bad-command',
+    `${opening} Run baori create to start a project, or baori --help to see every command.`,
+  )
 }
 
 /** A flag the command does not take, or one with no value, with what the command does take. */

@@ -22,10 +22,7 @@ import { doctorRun } from './doctor/doctor-run.js'
 import { entriesListCommand } from './entries-list-command.js'
 import { explainCommand } from './explain-command.js'
 import { syncCommand, syncFlagsOf } from './knowledge/sync-command.js'
-import { keyCreateCommand } from './key-create-command.js'
-import { keyListCommand } from './key-list-command.js'
-import { keyRevokeCommand } from './key-revoke-command.js'
-import { createFlagsOf, keyNameOf, keyUsages } from './keys/key-flags.js'
+import { helpFor } from './help/help.js'
 import type { Io } from './io.js'
 import { buildFlagsOf, devLiveOf, devPortOf, explainAgentOf, storyFlagsOf } from './parse-flags.js'
 import { makeCommands } from './make/commands.js'
@@ -38,7 +35,8 @@ import type { EvalSeams } from './test/eval-mode.js'
 import { caseAddCommand, caseAddFlagsOf } from './case/case-add-command.js'
 import { captureFlagsOf, evalCaptureCommand } from './case/eval-capture-command.js'
 import { hookCommands } from './hook/commands.js'
-import { presenceCommand, presenceFlagsOf, type PresenceHome } from './key/presence-command.js'
+import { keyCommands } from './key/commands.js'
+import type { PresenceHome } from './key/presence-command.js'
 import { aiFirstCommands } from './ai-first/commands.js'
 import { policySendCommand, policySendFlagsOf } from './policy/send-command.js'
 import type { RoadClientFor } from '../seams/road.js'
@@ -111,13 +109,7 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
     'knowledge:sync',
     (rest, io, seams) => syncCommand(syncFlagsOf(rest), io, (seams.terminal ?? terminalConfirm)()),
   ],
-  ['key:create', (rest, io) => keyCreateCommand(createFlagsOf(rest), io)],
-  ['key:list', (rest, io) => keyListCommand({ json: rest.includes('--json') }, io)],
-  ['key:revoke', (rest, io) => keyRevokeCommand(keyNameOf(rest[0], keyUsages.revoke), io)],
-  [
-    'key:presence',
-    (rest, io, seams) => presenceCommand(presenceFlagsOf(rest), io, seams.presenceHome),
-  ],
+  ...keyCommands(),
   ['subject:show', (rest, io) => subjectCommand(subjectFlagsOf('show', rest), io)],
   ['subject:erase', (rest, io) => subjectCommand(subjectFlagsOf('erase', rest), io)],
   ['subject:correct', (rest, io) => subjectCorrectCommand(correctFlagsOf(rest), io)],
@@ -143,7 +135,15 @@ const commands: ReadonlyMap<string, Handler> = new Map<string, Handler>([
   ['crypto:export-keys', (rest, io) => exportKeysCommand(exportKeysFlagsOf(rest), io)],
 ])
 
+/** The name of every registered command, hidden ones too. */
+export const commandNames = (): readonly string[] => [...commands.keys()]
+
 async function dispatch(args: readonly string[], io: Io, seams: CliSeams): Promise<number> {
+  const answer = helpFor(args)
+  if (answer !== undefined) {
+    for (const line of answer) io.out(line)
+    return 0
+  }
   const [command, ...rest] = args
   const handler = commands.get(command ?? '')
   if (handler === undefined) throw badCommand(command)

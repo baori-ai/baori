@@ -1,5 +1,6 @@
 // A small stand-in DOM that runs one page script of pages/static in a scenario and prints what it did as JSON. The Go
-// tests of this package run it with node: node dom.mjs <script> <scenario>.
+// tests of this package run it with node: node dom.mjs <script> <scenario>. A passkey scenario is JSON: the form's kind
+// and, for each try, what the server and the browser do. The clock stands still until a scenario moves it.
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 
@@ -20,6 +21,16 @@ class El {
   }
   setAttribute(name, value) {
     this.attributes[name] = value
+  }
+  getAttribute(name) {
+    return this.attributes[name] ?? null
+  }
+  removeAttribute(name) {
+    delete this.attributes[name]
+  }
+  toggleAttribute(name, on) {
+    if (on) this.setAttribute(name, '')
+    else this.removeAttribute(name)
   }
   focus() {
     state.focused = this
@@ -44,7 +55,27 @@ class El {
   }
 }
 
-const state = { focused: null, posts: [], fetches: [], timers: [] }
+const state = { focused: null, posts: [], fetches: [], timers: new Map(), now: 0, forms: [] }
+
+const clock = {
+  set: (fn, wait) => {
+    const id = state.timers.size + 1
+    state.timers.set(id, { fn, at: state.now + wait, on: true })
+    return id
+  },
+  clear: (id) => {
+    const timer = state.timers.get(id)
+    if (timer) timer.on = false
+  },
+  move: (ms) => {
+    state.now += ms
+    for (const timer of state.timers.values())
+      if (timer.on && timer.at <= state.now) {
+        timer.on = false
+        timer.fn()
+      }
+  },
+}
 const elements = {}
 const listeners = {}
 const window = {
@@ -65,7 +96,7 @@ const peer = (name) => ({
 
 const document = {
   querySelector: (selector) => elements[selector] ?? null,
-  querySelectorAll: () => [],
+  querySelectorAll: (selector) => (selector === 'form[data-passkey]' ? state.forms : []),
   createElement: (tag) => new El(tag),
 }
 
@@ -77,12 +108,14 @@ const link = b64url(
   }),
 )
 
+const CHALLENGE = { id: 'c1', challenge: b64url('challenge'), rp_id: 'runtime.example' }
+
 const fetch = async (path, init) => {
   state.fetches.push({ path, headers: init.headers })
   if (path.endsWith('/challenge')) {
     return {
       ok: true,
-      json: async () => ({ id: 'c1', challenge: b64url('challenge'), rp_id: 'runtime.example' }),
+      json: async () => CHALLENGE,
     }
   }
   return {
@@ -107,20 +140,23 @@ const navigator = {
 const heading = new El('h1')
 elements.h1 = heading
 
-const run = () => {
+const run = (over = {}) => {
   const context = vm.createContext({
     document,
     window,
     navigator,
     fetch,
+    AbortController,
     TextDecoder,
     atob,
     btoa,
     Uint8Array,
     JSON,
     Map,
-    setTimeout: (fn) => state.timers.push(fn),
+    setTimeout: clock.set,
+    clearTimeout: clock.clear,
     console,
+    ...over,
   })
   vm.runInContext(readFileSync(scriptPath, 'utf8'), context)
 }
@@ -165,7 +201,116 @@ const viewPage = () => {
   return { status, button, answer }
 }
 
+const never = new Promise(() => {})
+
+// servers are what the challenge route can do to a request: each gives what fetch gives, and none minds the signal.
+const servers = {
+  ok: async () => ({ ok: true, json: async () => CHALLENGE }),
+  refused: async ({ code, sentence }) => ({ ok: false, json: async () => ({ code, sentence }) }),
+  page: async () => ({
+    ok: false,
+    json: async () => {
+      throw new SyntaxError('not JSON')
+    },
+  }),
+  empty: async () => ({ ok: true, json: async () => ({}) }),
+  down: async () => {
+    throw new TypeError('Failed to fetch')
+  },
+  silent: () => never,
+  cut: async () => ({ ok: true, json: () => never }),
+  late: () => state.late.promise,
+}
+
+// passkeyForm is a form as the server renders it, with the fields its kind sends.
+const passkeyForm = (kind) => {
+  const button = new El('button', { name: 'button' })
+  button.textContent = 'Add passkey'
+  const status = new El('p', { name: 'status' })
+  status.id = 'passkey-status'
+  const field = new El('input', { name: 'field' })
+  field.setAttribute('aria-describedby', 'code-hint')
+  field.value = 'THE-CODE'
+  const form = new El('form', {
+    passkey: kind,
+    purpose: 'go-live',
+    binding: 'sha256:aa',
+    challenge: '/_baori/v1/passkeys/challenge',
+  })
+  form.found = { 'button[type="submit"]': button, '[data-passkey-status]': status }
+  const names = ['challenge_id', 'credential_id', 'client_data_json', 'attestation_object']
+  const sent = [...names, 'authenticator_data', 'signature'].map((name) => [name, new El('input')])
+  form.elements = Object.fromEntries(sent)
+  if (kind === 'enrol') form.elements.code = field
+  return { form, button, status, field }
+}
+
+// passkeyTries submits the form once for each try and reports how the page stood while it waited and after it.
+const passkeyTries = async ({ kind, tries }) => {
+  const { form, button, status, field } = passkeyForm(kind)
+  state.forms = [form]
+  const asks = []
+  const calls = []
+  let at = {}
+  let sent = 0
+  form.submit = () => {
+    sent += 1
+  }
+  const passkey = (call) => async (options) => {
+    calls.push({ call, options })
+    if (at.browser) throw Object.assign(new Error('the browser said no'), { name: at.browser })
+    const part = new Uint8Array([1]).buffer
+    return {
+      rawId: part,
+      response: {
+        clientDataJSON: part,
+        attestationObject: part,
+        authenticatorData: part,
+        signature: part,
+      },
+    }
+  }
+  const settled = async () => {
+    for (let i = 0; i < 10; i++) await settle()
+  }
+  const now = () => ({
+    status: status.textContent,
+    refused: status.getAttribute('data-refused') !== null,
+    enabled: !button.disabled,
+    label: button.textContent,
+    invalid: field.getAttribute('aria-invalid') ?? '',
+    describedBy: field.getAttribute('aria-describedby') ?? '',
+    focused: state.focused?.dataset.name ?? '',
+  })
+  run({
+    crypto: { getRandomValues: (into) => into },
+    navigator: { credentials: { create: passkey('create'), get: passkey('get') } },
+    fetch: (_, init) => {
+      asks.push(JSON.parse(init.body))
+      return servers[at.server](at)
+    },
+  })
+  const stood = []
+  for (at of tries) {
+    state.late = Promise.withResolvers()
+    state.focused = null
+    form.listeners.submit({ preventDefault: () => {} })
+    const waiting = now()
+    await settled()
+    clock.move(at.wait ?? 0)
+    await settled()
+    state.late.resolve(await servers.ok())
+    await settled()
+    stood.push({ waiting, after: now(), calls: calls.length, sent })
+  }
+  process.stdout.write(JSON.stringify({ asks, calls, tries: stood }))
+}
+
 const main = async () => {
+  if (scenario.startsWith('{')) {
+    await passkeyTries(JSON.parse(scenario))
+    return
+  }
   if (scenario === 'done-opened' || scenario === 'done-alone') {
     const done = new El('p', { name: 'done' })
     done.setAttribute('role', 'status')

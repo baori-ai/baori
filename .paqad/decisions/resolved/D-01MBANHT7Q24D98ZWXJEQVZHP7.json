@@ -1,0 +1,1476 @@
+{
+  "id": "D-01MBANHT7Q24D98ZWXJEQVZHP7",
+  "category": "architecture-path",
+  "title": "Issue 215: how does a confirm page find a passkey that was added on the setup page?",
+  "context": "The setup page makes a passkey without asking for a discoverable one, and the confirm pages ask for a passkey without naming any. A security key can then hold a passkey that no page can use. An agent took this choice during planning of the change; this record was opened afterwards.",
+  "options": [
+    {
+      "option_key": "discoverable",
+      "label": "Require a discoverable passkey when it is added, so the confirm pages keep naming none",
+      "one_line_preview": "Require a discoverable passkey when it is added, so the confirm pages keep naming none",
+      "trade_off": "Cost for users and agents: New passkeys take the same steps, but a person whose stored passkey cannot be found must have it removed on the server and add a new one. (misses: It needs no migration work from existing users.)",
+      "evidence": {}
+    },
+    {
+      "option_key": "allow-list",
+      "label": "Send the stored credential ids to the confirm pages, so any kind of passkey is found",
+      "one_line_preview": "Send the stored credential ids to the confirm pages, so any kind of passkey is found",
+      "trade_off": "Secure for the business: The challenge route answers anyone who can reach the page, so every stored credential id would go to callers who proved nothing, and a confirm challenge writes no audit line. (misses: It opens no new access to business data, secrets or systems.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "discoverable",
+  "created_at": "2027-01-02T07:41:43.543Z",
+  "status": "resolved",
+  "change": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 36,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about the connector's passkey and server pages."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1",
+    "rated_by": "a88872606a0ada3af"
+  },
+  "recommendation_text": "Recommended by paqad: Cost for users and agents: New passkeys take the same steps, but a person whose stored passkey cannot be found must have it removed on the server and add a new one. (misses: It needs no migration work from existing users.)",
+  "scores": {
+    "allow-list": {
+      "stars": 2,
+      "lowest_lens": 8,
+      "missed_checks": 11,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "1.4"
+          ],
+          "reason": "Naming the stored ids in the confirm call lets any kind of passkey be found, but the issue asks for a discoverable passkey and not for ids to be sent to pages.",
+          "short": "Sends ids to pages, which the issue did not ask for",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 108
+            },
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 6044
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "2.3"
+          ],
+          "reason": "The ids come from one file per person, read in a folder scan with no cap, and the list goes out with every confirm challenge.",
+          "short": "The list of ids sent has no limit",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 163
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 113
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "no",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "3.2",
+            "3.4"
+          ],
+          "reason": "The stored ids are reused, but no page is given credential ids today, and a later change touches the challenge answer and the page script in another package.",
+          "short": "New pattern, spread over server and page script",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 163
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 113
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 108
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It reads files the server already keeps and needs no paid service, new infrastructure or regular hand work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 163
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The person confirms in the same steps as today, and a passkey added before the change is found too.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 108
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "No setup or new words are needed and the browser shows its own passkey prompt as today.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 26
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 108
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The ids are one more field of the challenge answer, allowCredentials is part of the web standard, and existing passkeys keep working.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 113
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 108
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 2,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "no",
+            "no"
+          ],
+          "missed": [
+            "8.1",
+            "8.4",
+            "8.5"
+          ],
+          "reason": "The challenge route answers anyone who can reach the page, so every stored credential id would go to callers who proved nothing, and a confirm challenge writes no audit line.",
+          "short": "Anyone reaching the page could read credential ids",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 134
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 113
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "9.1"
+          ],
+          "reason": "The server does not know who is asking before the passkey answers, so one caller would see the credential ids of every person.",
+          "short": "One caller sees the credential ids of all people",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 134
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 163
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Only reads are added before the browser prompt, so a failure changes nothing and stored passkeys survive.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 183
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 163
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "11.4"
+          ],
+          "reason": "Page and route tests can prove it with no live service, but a browser that finds no passkey stays in the browser and leaves no server record.",
+          "short": "A failed browser prompt leaves no server record",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/dom_test.go",
+              "line": 188
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler_test.go",
+              "line": 77
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 175
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "no",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "12.1",
+            "12.3"
+          ],
+          "reason": "Credential ids are lasting identifiers of a person's device, and they would leave the server for any caller when today they stay in its folder.",
+          "short": "Lasting device identifiers leave the server",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 163
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 113
+            }
+          ]
+        }
+      ]
+    },
+    "discoverable": {
+      "stars": 4,
+      "lowest_lens": 5,
+      "missed_checks": 3,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It is the fix the issue names, and the recorded try shows both steps passing in the simulated authenticator with a discoverable passkey.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 94
+            },
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 6044
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It changes what the browser is asked to make and adds no server work, list, lock or loop.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 82
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 113
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It is an option of the create call already in the page script, and the confirm call stays as it is.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 82
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 108
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It is a browser option with no service, infrastructure, running cost or regular hand work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 82
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "5.4"
+          ],
+          "reason": "New passkeys take the same steps, but a person whose stored passkey cannot be found must have it removed on the server and add a new one.",
+          "short": "A passkey added earlier and not found must be redone",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/remove_test.go",
+              "line": 25
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 137
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "6.3"
+          ],
+          "reason": "There is no setup, and a device that cannot keep such a passkey gets a plain sentence to try another browser or device.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 26
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 146
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It stays inside the page script, uses the web standard, and passkeys that work today keep working.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 94
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 163
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "No data is given out, the server checks of a new passkey stay, and each try to add one writes an audit line.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 297
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 335
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "No person learns about the passkey of another, and a person must still confirm on the device.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 108
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 238
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A device that cannot do it fails before anything is stored on the server, and stored passkeys survive.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 82
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/remove_test.go",
+              "line": 25
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "11.4"
+          ],
+          "reason": "A page test and a simulated authenticator prove it, but a device that refuses fails in the browser and leaves no server record.",
+          "short": "A failed browser prompt leaves no server record",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/dom_test.go",
+              "line": 188
+            },
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 6044
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The server keeps the same record as today, and deleting the person's file removes it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 82
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 137
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 0,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "allow-list": {
+            "stars": 2,
+            "lowest_lens": 8,
+            "missed_checks": 11,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "1.4"
+                ],
+                "reason": "Naming the stored ids in the confirm call lets any kind of passkey be found, but the issue asks for a discoverable passkey and not for ids to be sent to pages.",
+                "short": "Sends ids to pages, which the issue did not ask for",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 108
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 6044
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "2.3"
+                ],
+                "reason": "The ids come from one file per person, read in a folder scan with no cap, and the list goes out with every confirm challenge.",
+                "short": "The list of ids sent has no limit",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 163
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 113
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "3.2",
+                  "3.4"
+                ],
+                "reason": "The stored ids are reused, but no page is given credential ids today, and a later change touches the challenge answer and the page script in another package.",
+                "short": "New pattern, spread over server and page script",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 163
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 113
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 108
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It reads files the server already keeps and needs no paid service, new infrastructure or regular hand work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 163
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The person confirms in the same steps as today, and a passkey added before the change is found too.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 108
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No setup or new words are needed and the browser shows its own passkey prompt as today.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 26
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 108
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The ids are one more field of the challenge answer, allowCredentials is part of the web standard, and existing passkeys keep working.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 113
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 108
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 2,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "no",
+                  "no"
+                ],
+                "missed": [
+                  "8.1",
+                  "8.4",
+                  "8.5"
+                ],
+                "reason": "The challenge route answers anyone who can reach the page, so every stored credential id would go to callers who proved nothing, and a confirm challenge writes no audit line.",
+                "short": "Anyone reaching the page could read credential ids",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 134
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 113
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "9.1"
+                ],
+                "reason": "The server does not know who is asking before the passkey answers, so one caller would see the credential ids of every person.",
+                "short": "One caller sees the credential ids of all people",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 134
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 163
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only reads are added before the browser prompt, so a failure changes nothing and stored passkeys survive.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 183
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 163
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "11.4"
+                ],
+                "reason": "Page and route tests can prove it with no live service, but a browser that finds no passkey stays in the browser and leaves no server record.",
+                "short": "A failed browser prompt leaves no server record",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/dom_test.go",
+                    "line": 188
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler_test.go",
+                    "line": 77
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 175
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "12.1",
+                  "12.3"
+                ],
+                "reason": "Credential ids are lasting identifiers of a person's device, and they would leave the server for any caller when today they stay in its folder.",
+                "short": "Lasting device identifiers leave the server",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 163
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 113
+                  }
+                ]
+              }
+            ]
+          },
+          "discoverable": {
+            "stars": 4,
+            "lowest_lens": 5,
+            "missed_checks": 2,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It is the fix the issue names, and the recorded try shows both steps passing in the simulated authenticator with a discoverable passkey.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 94
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 6044
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It changes what the browser is asked to make and adds no server work, list, lock or loop.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 82
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 113
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It is an option of the create call already in the page script, and the confirm call stays as it is.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 82
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 108
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It is a browser option with no service, infrastructure, running cost or regular hand work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 82
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "5.4"
+                ],
+                "reason": "New passkeys take the same steps, but a person whose stored passkey cannot be found must have it removed on the server and add a new one.",
+                "short": "A passkey added earlier and not found must be redone",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/remove_test.go",
+                    "line": 25
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 137
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "There is no setup, and a device that cannot keep such a passkey gets a plain sentence to try another browser or device.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 26
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 146
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It stays inside the page script, uses the web standard, and passkeys that work today keep working.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 94
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 163
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No data is given out, the server checks of a new passkey stay, and each try to add one writes an audit line.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 297
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 335
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No person learns about the passkey of another, and a person must still confirm on the device.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 108
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 238
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A device that cannot do it fails before anything is stored on the server, and stored passkeys survive.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 82
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/remove_test.go",
+                    "line": 25
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "11.4"
+                ],
+                "reason": "A page test and a simulated authenticator prove it, but a device that refuses fails in the browser and leaves no server record.",
+                "short": "A failed browser prompt leaves no server record",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/dom_test.go",
+                    "line": 188
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 6044
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The server keeps the same record as today, and deleting the person's file removes it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 82
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 137
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      }
+    ],
+    "replaced": [],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The Adjudicator had no agent id, so it could not be proven to be a different agent."
+      ]
+    }
+  },
+  "leaves_behind": {
+    "allow-list": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    },
+    "discoverable": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    }
+  },
+  "undo_class": {
+    "class": "costly",
+    "rule": "default for architecture-path",
+    "by_option": {
+      "allow-list": "costly",
+      "discoverable": "costly"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "adjudication": {
+    "status": "done",
+    "agent": "paqad-adjudicator",
+    "model": "claude-opus-5-6",
+    "flips": [
+      {
+        "option_key": "discoverable",
+        "lens": 6,
+        "check": "6.3",
+        "why": "The reason says a device that cannot keep such a passkey gets the sentence to try another browser or device. In Chromium with a simulated authenticator that has no discoverable passkeys the create call ends in NotAllowedError, and passkey.js line 119 and 144 show that error as \"Passkey cancelled. Try again when you are ready\", so the person is not told to use another device."
+      }
+    ],
+    "at": "2027-01-02T07:51:24.164Z"
+  },
+  "chosen": "discoverable",
+  "rationale": "The owner approved this on 2 January 2027, asked together with five other choices of issue 215.",
+  "resolved_at": "2027-01-02T07:53:37.535Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MBANHT7Q24D98ZWXJEQVZHP7",
+  "fingerprint": "sha256:634b130182b148f14c1c8208cc2a6d2eaf8cfaf09d81baa2cd1d005d79fad259",
+  "question": "Issue 215: how does a confirm page find a passkey that was added on the setup page?",
+  "recommendation_reason": "Recommended by paqad: Cost for users and agents: New passkeys take the same steps, but a person whose stored passkey cannot be found must have it removed on the server and add a new one. (misses: It needs no migration work from existing users.)",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "ttl_until": "2027-04-02T07:41:43.543Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "discoverable",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-02T07:53:37.535Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner approved this on 2 January 2027, asked together with five other choices of issue 215."
+  }
+}

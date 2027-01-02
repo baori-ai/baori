@@ -132,7 +132,7 @@ void test('I3-a-ts AC-21: RSA-2048 verifies under its declared scheme', async ()
     const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
     const publicKeyPem = publicKey.export({ format: 'pem', type: 'spki' })
     const envelope = signEnvelope(DS, payload, { keyid: scheme, scheme, privateKey })
-    const result = await verifyEnvelope(JSON.stringify(envelope), {
+    const result: Verified<unknown> = await verifyEnvelope(JSON.stringify(envelope), {
       payloadType: DS,
       keys: [{ keyid: scheme, scheme, publicKeyPem }],
     })

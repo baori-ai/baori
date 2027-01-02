@@ -142,7 +142,7 @@ func TestAC53TheCompareScriptAddsNoConfirmButtonAndWritesEveryAnswerAsText(t *te
 // column, keeps the column headers readable to a screen reader, and draws each change as a word cell and an edge.
 func TestAC54TheStylesheetStacksTheTableAtNarrowWidthAndNeverTellsAChangeByColourAlone(t *testing.T) {
 	rec := httptest.NewRecorder()
-	Assets(nil).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, CompareStylePath, nil))
+	Assets().ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, CompareStylePath, nil))
 	css := rec.Body.String()
 	if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/css") ||
 		!strings.Contains(rec.Header().Get("Cache-Control"), "no-") ||

@@ -176,7 +176,7 @@ func enrolWith(t *testing.T, code string) *softPasskey {
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	s := &softPasskey{key: key, id: make([]byte, 16)}
 	_, _ = rand.Read(s.id)
-	challenge := s.challenge(t, "enrol", "")
+	challenge := s.asked(t, map[string]string{"purpose": "enrol", "binding": "", "code": code})
 	object := cborHead(cborMap, 3)
 	object = append(object, cborItem(cborText, []byte("fmt"))...)
 	object = append(object, cborItem(cborText, []byte("none"))...)
@@ -205,7 +205,13 @@ type asked struct {
 // challenge asks the server for a challenge for a purpose bound to a digest.
 func (s *softPasskey) challenge(t *testing.T, purpose seams.Purpose, binding string) asked {
 	t.Helper()
-	ask, _ := json.Marshal(map[string]string{"purpose": string(purpose), "binding": binding})
+	return s.asked(t, map[string]string{"purpose": string(purpose), "binding": binding})
+}
+
+// asked posts a challenge ask, an enrol one with its enrol code, and decodes the challenge it answers.
+func (s *softPasskey) asked(t *testing.T, body map[string]string) asked {
+	t.Helper()
+	ask, _ := json.Marshal(body)
 	got := roadCall(t, http.MethodPost, "/_baori/v1/passkeys/challenge", "application/json", ask)
 	var answer struct {
 		ID        string `json:"id"`

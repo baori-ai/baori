@@ -62,7 +62,7 @@ npm run generate --workspace packages/contract
 
 ## Coverage gate
 
-`npm test --workspace packages/contract` fails below 95% lines, branches or functions in `src` (`src/types.ts` is generated and excluded). The flags need Node 22.8; the compiler's child evaluator needs Node 25, so `engines.node` is `>=25`.
+`npm test --workspace packages/contract` fails below 95% lines, branches or functions in `src` (`src/types.ts` is generated and excluded). The flags need Node 22.8. The packages that check signatures (sigstore) support Node 26 and not the major before it, so `engines.node` is `>=26`.
 
 ## Known gap
 

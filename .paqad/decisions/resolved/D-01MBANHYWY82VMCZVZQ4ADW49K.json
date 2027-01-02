@@ -1,0 +1,1228 @@
+{
+  "id": "D-01MBANHYWY82VMCZVZQ4ADW49K",
+  "category": "shared-abstraction",
+  "title": "Issue 215: where does the Baori brand come from on the server pages?",
+  "context": "The server pages link a token stylesheet that no real connector serves, so they show old fallback colours, a system font and no mark. All connector pages share one layout. An agent took this choice during planning of the change; this record was opened afterwards.",
+  "options": [
+    {
+      "option_key": "embed-shared",
+      "label": "Embed byte copies of the brand tokens and fonts in the connector, apply them in the shared layout, and test that the copies match the source",
+      "one_line_preview": "Embed byte copies of the brand tokens and fonts in the connector, apply them in the shared layout, and test that the copies match the source",
+      "trade_off": "Easy to maintain: The tokens stay the source and a test holds the copies to it, but a later brand change has to be copied into the connector by a command someone runs. (misses: A later change to this behaviour touches one module.)",
+      "evidence": {}
+    },
+    {
+      "option_key": "passkey-only",
+      "label": "Write the brand colours and font into the passkey page alone and leave the other pages as they are",
+      "one_line_preview": "Write the brand colours and font into the passkey page alone and leave the other pages as they are",
+      "trade_off": "Easy to maintain: It writes the brand values a second time outside the tokens and the shared layout, so a brand change must be found and repeated by hand. (misses: It reuses what exists where a match exists.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "embed-shared",
+  "created_at": "2027-01-02T07:41:48.318Z",
+  "status": "resolved",
+  "change": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 36,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about the connector's passkey and server pages."
+  },
+  "score_check": {
+    "status": "done",
+    "not_rated": "the rating was refused 3 times",
+    "lens_version": "1"
+  },
+  "recommendation_text": "Best of these at 3 of 5 stars after 0 retries: Easy to maintain: The tokens stay the source and a test holds the copies to it, but a later brand change has to be copied into the connector by a command someone runs. (misses: A later change to this behaviour touches one module.)",
+  "scores": {
+    "embed-shared": {
+      "stars": 3,
+      "lowest_lens": 3,
+      "missed_checks": 2,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The owner asked for the Baori design, and the brand page says every visual value in any Baori UI comes from the tokens, which the shared layout then gives to every page.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/brand/baori.md",
+              "line": 7
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The files are fixed in number, built into the binary and served with no lock, and the font swaps in so text does not wait for it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/pages.go",
+              "line": 148
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "no"
+          ],
+          "missed": [
+            "3.4",
+            "3.5"
+          ],
+          "reason": "The tokens stay the source and a test holds the copies to it, but a later brand change has to be copied into the connector by a command someone runs.",
+          "short": "A brand change must be copied in by hand",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/pages.go",
+              "line": 45
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The files ship inside the connector image, so there is no outside font service and no new infrastructure.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/pages.go",
+              "line": 53
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The person does nothing more, and the font swaps in after the text is shown.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/page.css",
+              "line": 7
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Every server page gets the same colours, type and mark as the console with no setting, in both themes, and the words do not change.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/layout.html",
+              "line": 10
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The look sits in the pages package behind the style paths that exist, and no host outside the server is used.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/pages.go",
+              "line": 25
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Only fixed embedded files are served, and the pages keep their content security policy and call no outside host.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/pages.go",
+              "line": 192
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The files are the same for everyone and hold no data of any person.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/pages.go",
+              "line": 175
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The files are built in, so they cannot be missing at run time, and the earlier image is the way back.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/pages.go",
+              "line": 149
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A test can compare each copy with its source byte for byte and name the file that differs, with no outside service.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/pages_test.go",
+              "line": 182
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The typeface is under the open font licence that ships beside it, and serving it from the server shares nothing with a font host.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/fonts/plusjakartasans-ofl.txt",
+              "line": 1
+            }
+          ]
+        }
+      ]
+    },
+    "passkey-only": {
+      "stars": 0,
+      "lowest_lens": 3,
+      "missed_checks": 8,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "no",
+            "no",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "1.1",
+            "1.2"
+          ],
+          "reason": "The passkey is also used on the Go live page, which would stay off brand, and values written into one page break the rule that every visual value comes from the tokens.",
+          "short": "Go live stays off brand; values skip the tokens",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/brand/baori.md",
+              "line": 7
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It adds a few fixed style lines to one page and no shared work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 78
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 0,
+          "answers": [
+            "no",
+            "no",
+            "no",
+            "no",
+            "no"
+          ],
+          "missed": [
+            "3.1",
+            "3.2",
+            "3.3",
+            "3.4",
+            "3.5"
+          ],
+          "reason": "It writes the brand values a second time outside the tokens and the shared layout, so a brand change must be found and repeated by hand.",
+          "short": "Brand values written a second time by hand",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/brand/baori.md",
+              "line": 7
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It needs no service and no infrastructure, and nothing recurs in running it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 78
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The person has no extra step and nothing to migrate.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 78
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "6.4"
+          ],
+          "reason": "The words and the keyboard use stay the same, but the page would look unlike the Go live and widening pages the same person uses next.",
+          "short": "Looks unlike the other server pages",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/layout.html",
+              "line": 10
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It touches one page, which can be changed back alone, and ties in no vendor.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/layout.html",
+              "line": 10
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Fixed style text opens no access and takes no input.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 78
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Fixed style text holds no data of any person and gives no agent a power.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 78
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Fixed style text has no state and the earlier image is the way back.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 78
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A test can read the colours of the one page and compare them with the tokens, with no outside service.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/pages_test.go",
+              "line": 182
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It collects and stores nothing and adds no package.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 78
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 0,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "embed-shared": {
+            "stars": 3,
+            "lowest_lens": 3,
+            "missed_checks": 2,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The owner asked for the Baori design, and the brand page says every visual value in any Baori UI comes from the tokens, which the shared layout then gives to every page.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/brand/baori.md",
+                    "line": 7
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The files are fixed in number, built into the binary and served with no lock, and the font swaps in so text does not wait for it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/pages.go",
+                    "line": 148
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "no"
+                ],
+                "missed": [
+                  "3.4",
+                  "3.5"
+                ],
+                "reason": "The tokens stay the source and a test holds the copies to it, but a later brand change has to be copied into the connector by a command someone runs.",
+                "short": "A brand change must be copied in by hand",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/pages.go",
+                    "line": 45
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The files ship inside the connector image, so there is no outside font service and no new infrastructure.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/pages.go",
+                    "line": 53
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The person does nothing more, and the font swaps in after the text is shown.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/page.css",
+                    "line": 7
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Every server page gets the same colours, type and mark as the console with no setting, in both themes, and the words do not change.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/layout.html",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The look sits in the pages package behind the style paths that exist, and no host outside the server is used.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/pages.go",
+                    "line": 25
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only fixed embedded files are served, and the pages keep their content security policy and call no outside host.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/pages.go",
+                    "line": 192
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The files are the same for everyone and hold no data of any person.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/pages.go",
+                    "line": 175
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The files are built in, so they cannot be missing at run time, and the earlier image is the way back.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/pages.go",
+                    "line": 149
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A test can compare each copy with its source byte for byte and name the file that differs, with no outside service.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/pages_test.go",
+                    "line": 182
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The typeface is under the open font licence that ships beside it, and serving it from the server shares nothing with a font host.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/fonts/plusjakartasans-ofl.txt",
+                    "line": 1
+                  }
+                ]
+              }
+            ]
+          },
+          "passkey-only": {
+            "stars": 0,
+            "lowest_lens": 3,
+            "missed_checks": 8,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "1.1",
+                  "1.2"
+                ],
+                "reason": "The passkey is also used on the Go live page, which would stay off brand, and values written into one page break the rule that every visual value comes from the tokens.",
+                "short": "Go live stays off brand; values skip the tokens",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/brand/baori.md",
+                    "line": 7
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It adds a few fixed style lines to one page and no shared work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 78
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 0,
+                "answers": [
+                  "no",
+                  "no",
+                  "no",
+                  "no",
+                  "no"
+                ],
+                "missed": [
+                  "3.1",
+                  "3.2",
+                  "3.3",
+                  "3.4",
+                  "3.5"
+                ],
+                "reason": "It writes the brand values a second time outside the tokens and the shared layout, so a brand change must be found and repeated by hand.",
+                "short": "Brand values written a second time by hand",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/brand/baori.md",
+                    "line": 7
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It needs no service and no infrastructure, and nothing recurs in running it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 78
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The person has no extra step and nothing to migrate.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 78
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "6.4"
+                ],
+                "reason": "The words and the keyboard use stay the same, but the page would look unlike the Go live and widening pages the same person uses next.",
+                "short": "Looks unlike the other server pages",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/layout.html",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It touches one page, which can be changed back alone, and ties in no vendor.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/layout.html",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Fixed style text opens no access and takes no input.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 78
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Fixed style text holds no data of any person and gives no agent a power.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 78
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Fixed style text has no state and the earlier image is the way back.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 78
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A test can read the colours of the one page and compare them with the tokens, with no outside service.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/pages_test.go",
+                    "line": 182
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It collects and stores nothing and adds no package.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 78
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      }
+    ],
+    "replaced": [],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The first rating had no agent id, so a different agent could not be proven."
+      ]
+    }
+  },
+  "leaves_behind": {
+    "embed-shared": {
+      "added": {
+        "files": 4,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 4
+    },
+    "passkey-only": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    }
+  },
+  "undo_class": {
+    "class": "costly",
+    "rule": "default for shared-abstraction",
+    "by_option": {
+      "embed-shared": "costly",
+      "passkey-only": "costly"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "improvement": {
+    "status": "waiting",
+    "options": [
+      {
+        "option_key": "embed-shared",
+        "label": "Embedded copies that update on commit",
+        "description": "The brand tokens, the two font files with their licence and the brand mark stay owned by packages/tokens and packages/view, and one generate step writes them into the connector's pages package, where the shared layout applies them to every server page under the same self-only content policy. A pre-commit job runs that step and adds its output to the commit whenever one of those sources is in the commit, and the byte-equality test in the checks fails and names the file if the hook was skipped; the check scope lists every source, including the mark's path file.",
+        "changed": "The copies no longer wait for a command someone has to remember: the commit that changes a brand source also carries the new copies. The mark is written by the same step instead of being kept by hand in the layout, and the check scope also covers the mark's path file, which it does not list today."
+      },
+      {
+        "option_key": "one-source-module",
+        "label": "Connector embeds the brand source itself",
+        "description": "The brand files (tokens, two fonts with their licence, and the mark) sit in one brand folder in packages/tokens, which also holds a small Go module that embeds them; the connector imports that module by a local replace line in runtime/go.mod, and the view package reads the same files. The shared layout applies them to every server page under the same self-only content policy, no copy exists in the repo, and each image build that compiles the connector also copies in that folder.",
+        "changed": "New option in place of passkey-only. It keeps the shared layout and built-in files of embed-shared, and removes the copies, so a brand change is one edit that reaches the view and every server page at their next build."
+      }
+    ],
+    "replaced": [
+      {
+        "option_key": "passkey-only",
+        "why": "It writes brand values a second time by hand in one page, outside the tokens and the shared layout, and leaves the Go live and widening pages off brand. No change to it fixes both without turning it into a shared-layout option, so one-source-module takes its place."
+      }
+    ],
+    "at": "2027-01-02T07:47:05.664Z"
+  },
+  "chosen": "embed-shared",
+  "rationale": "The owner chose copies checked by a test, refreshed by one command, with no pre-commit job (2 January 2027).",
+  "resolved_at": "2027-01-02T07:53:42.307Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MBANHYWY82VMCZVZQ4ADW49K",
+  "fingerprint": "sha256:71b03632f463d2b736df471393f7c6280a7926bf0fbbc565b96c5957356683d0",
+  "question": "Issue 215: where does the Baori brand come from on the server pages?",
+  "recommendation_reason": "Best of these at 3 of 5 stars after 0 retries: Easy to maintain: The tokens stay the source and a test holds the copies to it, but a later brand change has to be copied into the connector by a command someone runs. (misses: A later change to this behaviour touches one module.)",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "ttl_until": "2027-03-03T07:41:48.318Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "embed-shared",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-02T07:53:42.307Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner chose copies checked by a test, refreshed by one command, with no pre-commit job (2 January 2027)."
+  }
+}

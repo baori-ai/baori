@@ -105,14 +105,15 @@ function install(installed: string, offered: string) {
 }
 
 void test('AC-124: a Node below 25 is refused in one sentence before anything is installed', () => {
-  const refused = install('24.9.0', '26.0.0')
+  const refused = install('25.9.0', '26.0.0')
   assert.equal(refused.status, 1, refused.stderr)
   assert.equal(
     refused.stdout,
-    'Baori needs Node 25 or later and Homebrew has 24.9.0: run brew upgrade node, then try again.\n',
+    'Baori needs Node 26 or later and Homebrew has 25.9.0: run brew upgrade node, then try again.\n',
   )
-  assert.match(install('none', '24.0.0').stdout, /Homebrew has 24\.0\.0/u)
-  for (const node of ['25.0.0', '26.15.1'])
+  for (const old of ['24.0.0', '25.0.0'])
+    assert.ok(install('none', old).stdout.includes(`Homebrew has ${old}`))
+  for (const node of ['26.0.0', '26.15.1'])
     assert.equal(install(node, node).stdout, 'npm install --global\nlinked\n')
 })
 

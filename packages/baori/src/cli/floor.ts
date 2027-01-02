@@ -1,4 +1,4 @@
-const floorMajor = 25
+const floorMajor = 26
 
 /** The sentence refusing a Node below the floor, or nothing. It imports nothing, so an older Node still parses it. */
 export function floorRefusal(version: string): string | undefined {

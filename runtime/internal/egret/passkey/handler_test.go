@@ -43,6 +43,20 @@ func askChallenge(t *testing.T, h http.Handler, purpose seams.Purpose, binding s
 	t.Helper()
 	answer := serve(h, http.MethodPost, chainPath(chain.ChallengePattern), jsonType,
 		`{"purpose":"`+string(purpose)+`","binding":"`+binding+`"}`)
+	return challengeOf(t, answer, purpose, binding)
+}
+
+// enrolChallenge asks the challenge route for an enrol challenge with a code it accepts.
+func enrolChallenge(t *testing.T, h http.Handler, code string) seams.Challenge {
+	t.Helper()
+	return challengeOf(t, askEnrol(h, code), PurposeEnrol, "")
+}
+
+// challengeOf decodes the challenge the route answered.
+func challengeOf(t *testing.T, answer *httptest.ResponseRecorder, purpose seams.Purpose,
+	binding string,
+) seams.Challenge {
+	t.Helper()
 	var got challengeAnswer
 	if answer.Code != http.StatusOK || json.Unmarshal(answer.Body.Bytes(), &got) != nil {
 		t.Fatalf("got %d %s, want a challenge", answer.Code, answer.Body)
@@ -70,7 +84,7 @@ func TestUE24TheEnrolPageRegistersAPasskeyWithACode(t *testing.T) {
 	}
 	code, _ := IssueCode(r.dir, personA, r.clock.now)
 	a := newAuthenticator(t)
-	reg := a.register(askChallenge(t, h, PurposeEnrol, ""))
+	reg := a.register(enrolChallenge(t, h, code))
 	form := url.Values{
 		FieldCode: {code}, FieldChallenge: {reg.ChallengeID}, FieldCredential: {b64(reg.CredentialID)},
 		FieldClientData: {b64(reg.ClientDataJSON)}, FieldAttestation: {b64(reg.AttestationObject)},
@@ -102,7 +116,7 @@ func TestUE24TheEnrolRouteRefusesABadForm(t *testing.T) {
 	}
 	r.enrol(personA)
 	code, _ := IssueCode(r.dir, personA, r.clock.now)
-	reg := newAuthenticator(t).register(askChallenge(t, h, PurposeEnrol, ""))
+	reg := newAuthenticator(t).register(r.challenge(PurposeEnrol, ""))
 	form := url.Values{
 		FieldCode: {code}, FieldChallenge: {reg.ChallengeID}, FieldCredential: {b64(reg.CredentialID)},
 		FieldClientData: {b64(reg.ClientDataJSON)}, FieldAttestation: {b64(reg.AttestationObject)},

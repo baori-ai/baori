@@ -1,4 +1,4 @@
-const floorMajor = 25
+const floorMajor = 26
 
 /**
  * The sentence baori itself refuses a Node below the floor with, or nothing. It is written here too because an older

@@ -10,7 +10,8 @@ import { badFlag } from '../../errors/cli.js'
 import { guardHeaders } from '../guard/guard-call.js'
 import type { Io } from '../io.js'
 
-const usage =
+/** The usage of baori crypto:export-keys, for its refusals and its help. */
+export const usage =
   'baori crypto:export-keys --name <a new file name, such as keys-2026-12-08.json> --url <where the guard answers> [--key <an operator key>]'
 /** The file name travels in this header; the guard accepts a plain name only, no separator, no "..", no end dot. */
 const exportNameHeader = 'x-baori-export-name'

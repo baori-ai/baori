@@ -1,6 +1,6 @@
 # The CLI: technical
 
-`src/cli/main.ts` imports the compile resolve hook first, since project files import each other as `.js`, then dispatches on `node:util` `parseArgs`. `bin/baori.js` checks that `dist` exists and the Node floor before it loads anything else: `src/cli/floor.ts` imports nothing, so an older Node still parses it. The floor's table is proven by a unit test, and the tests only run on the installed Node 25.8, so type stripping and the resolve hook on 25.0 to 25.7 are unproven.
+`src/cli/main.ts` imports the compile resolve hook first, since project files import each other as `.js`, then dispatches on `node:util` `parseArgs`. `bin/baori.js` checks that `dist` exists and the Node floor before it loads anything else: `src/cli/floor.ts` imports nothing, so an older Node still parses it. The floor's table is proven by a unit test, and the tests only run on the installed Node, 26.15.1 on 2 January 2027. On Node 26.0.0, the lowest one, the packed `baori` installed that day and built the `support-triage` example, so type stripping and the resolve hook work there; no suite ran on it.
 
 Imports point one way: `cli/` calls `project/`, `compile/` and `worker/`, and none of those imports `cli/`.
 
@@ -110,6 +110,12 @@ One lookup in `src/cli/program/` serves every command that needs a program: the 
 Before each start the file is hashed and compared with `runtime-digests.json`, which the release writes into the published `baori`. The check finds a changed, cut or mixed-version file. It does not protect against a taken-over npm account or CI, nor against someone who can already write to `node_modules`.
 
 `node scripts/clean-machine/container.mjs` and `node scripts/clean-machine/host.mjs` prove all this on the packed release: they install it as a new person does, with no Go, and walk it to a finished run on fakes.
+
+## The version and the help
+
+`helpFor` in `src/cli/help/help.ts` reads the words of a call before a command does, so `--help` never starts one that erases, sends or deploys. The version is read from the `package.json` of the running package when it is asked for, as a release sets the number after the build.
+
+One table holds the words, the usage and, for a command the list leaves out, the reason: `src/cli/help/table.ts`, from `project-entries.ts` and `server-entries.ts`. A usage that a refusal prints is the same constant. `test/cli-help.test.ts` holds the table in step with the registered commands, so a new command needs its entry there. The list has 52 of the 55 commands.
 
 ## The app guard and the proof of a real case
 

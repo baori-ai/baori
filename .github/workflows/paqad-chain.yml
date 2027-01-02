@@ -2,8 +2,8 @@ name: paqad-chain
 
 # A Paqad release dispatches paqad-release here with the version and its release notes. The plan job fetches and
 # verifies that exact version and prints the Baori release it leads to. The release job, which only a
-# repository_dispatch reaches, moves the pin and the bundled version, bumps the published packages and opens a pull
-# request. A manual run is always a dry run: its release_type input becomes the notes line a dispatch would send.
+# repository_dispatch reaches, moves the pin and the bundled version, bumps the published packages, runs the checks of
+# the plugin build and opens a pull request, which says first what the build refuses. A manual run is always a dry run: its release_type input becomes the notes line a dispatch would send.
 # Inputs reach shell steps only through env.
 on:
   repository_dispatch:
@@ -46,7 +46,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 25
+          node-version: 26
       - name: Plan the chained release
         id: chain
         env:
@@ -71,12 +71,12 @@ jobs:
           persist-credentials: true
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 25
+          node-version: 26
       - name: Install with no install scripts
         run: npm ci --ignore-scripts
       - name: Build the contract and the framework the verified listing reads
         run: npm run build
-      - name: Move the pin, bump the published packages and re-list them
+      - name: Move the pin, bump the published packages, re-list them and check the plugin build
         id: chain
         env:
           PAQAD_VERSION: ${{ github.event.client_payload.version }}
@@ -89,5 +89,6 @@ jobs:
           NEXT: ${{ steps.chain.outputs.next }}
           NOTE: ${{ steps.chain.outputs.note }}
           FILES: ${{ steps.chain.outputs.files }}
+          REFUSAL: ${{ steps.chain.outputs.refusal }}
           GH_TOKEN: ${{ github.token }}
         run: node scripts/paqad-chain/pull-request.mjs

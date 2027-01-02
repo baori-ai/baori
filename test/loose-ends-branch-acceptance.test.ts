@@ -58,7 +58,7 @@ void test('AC-61: the full check runs build, every workspace, the root suites un
   const node = ciJob('go-race').steps.find(
     (step) => step.uses?.startsWith('actions/setup-node@') === true,
   )
-  assert.equal(node?.with?.['node-version'], 25)
+  assert.equal(node?.with?.['node-version'], 26)
 })
 
 // @obligation AC-45

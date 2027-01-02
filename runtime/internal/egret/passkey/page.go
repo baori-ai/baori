@@ -92,13 +92,18 @@ func formTemplate() *template.Template {
 		`<input type="hidden" name="client_data_json" value="" />` +
 		`<input type="hidden" name="authenticator_data" value="" />` +
 		`<input type="hidden" name="signature" value="" />` +
-		`<p class="answers"><button type="submit">{{.Label}}</button></p>` +
-		`<p class="restates" role="status" aria-live="polite" data-passkey-status></p>` +
+		`<p class="answers"><button type="submit"{{if .Shows}} class="shows"{{end}}>{{.Label}}</button></p>` +
+		`<p class="told" role="status" aria-live="polite" data-passkey-status></p>` +
 		`</form>`))
 }
 
 // challengePath is where a passkey form asks for its challenge.
 const challengePath = "/_baori/v1/passkeys/challenge"
+
+// Shows reports whether the button only shows something: it then stays outlined beside the one that changes something.
+func (f Form) Shows() bool {
+	return f.Purpose == seams.PurposeShow
+}
 
 // HTML renders the form. A form that does not render is a bug: it renders as nothing and is logged.
 func (f Form) HTML() template.HTML {
@@ -108,16 +113,26 @@ func (f Form) HTML() template.HTML {
 // Refused writes the refusal page of an error on a page route: a refusal code with the status the route lists it
 // under and its one sentence, and any error with no code as a 500 that names no detail.
 func Refused(w http.ResponseWriter, route chain.Route, err error) {
-	code := codeOf(err)
-	if code == "failed" {
-		slog.Error("a server page could not finish", "route", route.Pattern, "error", err)
-		pages.Refused(w, http.StatusInternalServerError, "failed",
-			"This page could not finish. Check the connector log, then try again.")
-		return
-	}
-	refused := route.Refuse(code)
-	pages.Refused(w, refused.Status, code, chain.Sentence(code))
+	refused := refusalOf(route, err)
+	pages.Refused(w, refused.Status, refused.Code, refused.Sentence)
 }
+
+// refusalOf is the refusal a page route shows for an error. An error with no code is logged here, as the page names no
+// detail of it.
+func refusalOf(route chain.Route, err error) chain.Refused {
+	code := codeOf(err)
+	if code == codeFailed {
+		slog.Error("a server page could not finish", "route", route.Pattern, "error", err)
+		return chain.Refused{
+			Status: http.StatusInternalServerError, Code: codeFailed,
+			Sentence: "This page could not finish. Check the connector log, then try again.",
+		}
+	}
+	return chain.Refused{Status: route.Refuse(code).Status, Code: code, Sentence: chain.Sentence(code)}
+}
+
+// codeFailed is the code of an error that carries none.
+const codeFailed = "failed"
 
 // codeOf is the refusal code of an error, or "failed" for an error with none.
 func codeOf(err error) string {
@@ -125,7 +140,7 @@ func codeOf(err error) string {
 	if errors.As(err, &refusal) {
 		return refusal.Code
 	}
-	return "failed"
+	return codeFailed
 }
 
 // Render executes a page body template into safe HTML for pages.Page.Body. A template that fails is a bug: it is

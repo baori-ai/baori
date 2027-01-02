@@ -20,7 +20,9 @@ export interface CryptoFlags {
   readonly read?: ReportReader
 }
 
-const usage = 'baori crypto [--json] [--url <where the guard answers>] [--key <an operator key>]'
+/** The usage of baori crypto, for its refusals and its help. */
+export const usage =
+  'baori crypto [--json] [--url <where the guard answers>] [--key <an operator key>]'
 
 /** The flags of baori crypto; the guard's address comes from --url or BAORI_GUARD_URL. */
 export function cryptoFlagsOf(

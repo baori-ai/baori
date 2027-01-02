@@ -3,7 +3,6 @@ package passkey
 import (
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"html/template"
 	"mime"
 	"net/http"
@@ -61,14 +60,16 @@ func enrolTemplate() *template.Template {
 			`server with it.</p>` +
 			`<form method="post" action="/_baori/v1/passkeys/new" data-passkey="enrol" data-rp="{{.}}" ` +
 			`data-challenge="` + challengePath + `">` +
-			`<p class="restates"><label for="code">Enrol code from the server command</label><br />` +
-			`<input id="code" name="code" autocomplete="one-time-code" required /></p>` +
+			`<label class="field-label" for="code">Enrol code from the server command</label>` +
+			`<input class="field" id="code" name="code" autocomplete="one-time-code" autocapitalize="off" ` +
+			`spellcheck="false" aria-describedby="code-hint" required />` +
+			`<p class="hint" id="code-hint">The code works once and for 10 minutes.</p>` +
 			`<input type="hidden" name="challenge_id" value="" />` +
 			`<input type="hidden" name="credential_id" value="" />` +
 			`<input type="hidden" name="client_data_json" value="" />` +
 			`<input type="hidden" name="attestation_object" value="" />` +
-			`<p class="answers"><button type="submit">Add passkey</button></p>` +
-			`<p class="restates" role="status" aria-live="polite" data-passkey-status></p>` +
+			`<button class="submit" type="submit">Add passkey</button>` +
+			`<p class="told" id="passkey-status" role="status" aria-live="polite" data-passkey-status></p>` +
 			`</form>`))
 }
 
@@ -84,20 +85,15 @@ func (h handler) enrol(w http.ResponseWriter, r *http.Request) {
 	route := chain.PasskeyEnrolRoute()
 	values, err := decoded(r, []string{FieldCredential, FieldClientData, FieldAttestation})
 	if err != nil {
-		Refused(w, route, bodyRefusal(err, chain.CodePasskeyRefused))
+		refusedEnrol(w, route, bodyRefusal(err, chain.CodePasskeyRefused))
 		return
 	}
 	_, err = h.opts.Verifier.Enrol(r.Context(), r.PostFormValue(FieldCode), Registration{
 		ChallengeID: r.PostFormValue(FieldChallenge), CredentialID: values[0], ClientDataJSON: values[1],
 		AttestationObject: values[2],
 	})
-	if errors.Is(err, ErrRegistered) {
-		pages.Refused(w, http.StatusConflict, "passkey-registered",
-			"You already have a passkey on this server. Use it to confirm, or ask the server owner to remove it.")
-		return
-	}
 	if err != nil {
-		Refused(w, route, err)
+		refusedEnrol(w, route, err)
 		return
 	}
 	pages.Render(w, http.StatusCreated, pages.Page{Title: "Passkey added", Body: template.HTML(
@@ -120,7 +116,21 @@ type challengeAnswer struct {
 	ExpiresAt time.Time `json:"expires_at"`
 }
 
-// challenge makes a challenge for the purpose and binding a page asks for, as JSON.
+// challengeAsk is the body of the challenge route: the purpose and binding, and the enrol code for purpose enrol alone.
+type challengeAsk struct {
+	Purpose seams.Purpose `json:"purpose"`
+	Binding string        `json:"binding"`
+	Code    string        `json:"code"`
+}
+
+// wellFormed reports whether the purpose is one a page may ask for, the binding has its shape and a code came with
+// purpose enrol alone.
+func (a challengeAsk) wellFormed() bool {
+	return known(a.Purpose) && bindingPattern.MatchString(a.Binding) && (a.Code == "" || a.Purpose == PurposeEnrol)
+}
+
+// challenge makes a challenge for the purpose and binding a page asks for, as JSON. An enrol challenge is made only for
+// an enrol code that would be accepted now, so a refused code never gets as far as the browser making a passkey.
 func (h handler) challenge(w http.ResponseWriter, r *http.Request) {
 	route := chain.ChallengeRoute()
 	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
@@ -128,13 +138,10 @@ func (h handler) challenge(w http.ResponseWriter, r *http.Request) {
 		chain.WriteRefusal(w, route.Refuse(chain.CodeWrongMediaType))
 		return
 	}
-	var ask struct {
-		Purpose seams.Purpose `json:"purpose"`
-		Binding string        `json:"binding"`
-	}
+	var ask challengeAsk
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&ask); err != nil || !known(ask.Purpose) || !bindingPattern.MatchString(ask.Binding) {
+	if err := decoder.Decode(&ask); err != nil || !ask.wellFormed() {
 		code := chain.CodeWrongMediaType
 		if chain.IsTooLarge(err) {
 			code = chain.CodeBodyTooLarge
@@ -142,9 +149,9 @@ func (h handler) challenge(w http.ResponseWriter, r *http.Request) {
 		chain.WriteRefusal(w, route.Refuse(code))
 		return
 	}
-	c, err := h.opts.Verifier.Challenge(r.Context(), ask.Purpose, ask.Binding)
-	if err != nil {
-		chain.WriteRefusal(w, route.Refuse(chain.CodeStateNotWritable))
+	c, refused := h.made(r, route, ask)
+	if refused != nil {
+		chain.WriteRefusal(w, *refused)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

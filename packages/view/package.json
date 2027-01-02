@@ -13,7 +13,7 @@
     "**/*.css"
   ],
   "engines": {
-    "node": ">=25"
+    "node": ">=26"
   },
   "types": "./dist/types/main.d.ts",
   "exports": {
@@ -37,7 +37,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@types/node": "^25.0.0",
+    "@types/node": "^26.0.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "axe-core": "4.14.0",

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 
+const [what, target] = process.argv.slice(2)
 Reflect.deleteProperty(process.env, 'NODE_V8_COVERAGE')
 const { compileAgent } = await import('../../src/index.js')
 const { startWorker } = await import('../../src/worker/index.js')
@@ -13,7 +14,7 @@ const answer = await fetch(`${worker.url}/execute`, {
   body: JSON.stringify({
     agent: 'shop',
     path: 'triesIt',
-    input: { what: 'inspector' },
+    input: { what, target },
     context: {},
   }),
 })

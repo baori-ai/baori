@@ -7,7 +7,8 @@ import type { StoryFlags } from './story/story-command.js'
 
 type Choices = NonNullable<Parameters<typeof parseArgs>[0]>['options']
 
-const usages = {
+/** The usages of build, dev, doctor and explain, for their refusals and their help. */
+export const usages: Readonly<Record<'build' | 'dev' | 'doctor' | 'explain', string>> = {
   build:
     'baori build [--agent <name>] [--json] [--target <name>] [--image] ' +
     '[--image-tag <name>] [--max-image-mb <n>] [--sign-key <path>]',
@@ -16,7 +17,7 @@ const usages = {
     'baori doctor [--json] [--fakes] [--console <address>] ' +
     '[--url <a running guard>] [--key <an operator key>]',
   explain: 'baori explain <agent>',
-} as const
+}
 
 type Command = Exclude<keyof typeof usages, 'explain'>
 
@@ -157,7 +158,8 @@ export function explainAgentOf(args: readonly string[]): string {
   return agent
 }
 
-const storyUsage = 'baori story <run> --url <the View link baori dev printed> [--out <file>]'
+/** The usage of baori story, for its refusals and its help. */
+export const storyUsage = 'baori story <run> --url <the View link baori dev printed> [--out <file>]'
 
 /** The run and the guard baori story reads, and where it writes. */
 export function storyFlagsOf(args: readonly string[]): StoryFlags {

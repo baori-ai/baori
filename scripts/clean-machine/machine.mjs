@@ -71,6 +71,10 @@ export const machineAt = ({ work, registry }) => {
     pass: async (command, cwd) => {
       const { code, said } = await run(command, cwd)
       need(code === 0, `${command} exited ${code}:\n${said}`)
+      need(
+        !said.includes('EBADENGINE'),
+        `${command} installed a package that does not support this Node:\n${said}`,
+      )
       return said
     },
     goRan: () => existsSync(join(root, RECORD)),

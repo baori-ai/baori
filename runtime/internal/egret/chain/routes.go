@@ -190,10 +190,13 @@ func PasskeyEnrolRoute() Route {
 	}}
 }
 
-// ChallengeRoute is POST /_baori/v1/passkeys/challenge: a fresh challenge for one purpose and binding.
+// ChallengeRoute is POST /_baori/v1/passkeys/challenge: a fresh challenge for one purpose and binding. An enrol
+// challenge takes an enrol code and is refused as PasskeyEnrolRoute refuses it. The 409 of a person who has a passkey
+// is not listed: its code is no route code, so the handler writes it.
 func ChallengeRoute() Route {
 	return Route{Pattern: ChallengePattern, MaxBody: PageMaxBody, Codes: map[int][]string{
-		http.StatusBadRequest:            {CodeWrongMediaType},
+		http.StatusBadRequest:            {CodeWrongMediaType, CodePasskeyRefused},
+		http.StatusForbidden:             {CodePasskeyEnrolCode},
 		http.StatusRequestEntityTooLarge: {CodeBodyTooLarge},
 		http.StatusTooManyRequests:       {CodeTooManyUploads},
 	}}

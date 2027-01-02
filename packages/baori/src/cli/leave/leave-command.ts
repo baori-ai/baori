@@ -10,7 +10,8 @@ import { ensureIgnored } from '../build/gitignore.js'
 import type { Confirm } from '../connections/confirm.js'
 import type { Io } from '../io.js'
 
-const usage = 'baori leave [--undo] [--yes] [--delete-cases]'
+/** The usage of baori leave, for its refusals and its help. */
+export const usage = 'baori leave [--undo] [--yes] [--delete-cases]'
 
 /** What baori leave was told. */
 export interface LeaveFlags {

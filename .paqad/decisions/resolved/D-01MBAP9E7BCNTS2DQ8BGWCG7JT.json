@@ -1,0 +1,1431 @@
+{
+  "id": "D-01MBAP9E7BCNTS2DQ8BGWCG7JT",
+  "category": "workflow-or-tool",
+  "title": "Issue 218: which Node version does Baori ask for?",
+  "context": "Installing Baori on Node 25 shows a warning, because three signature-checking packages do not support Node 25. The issue leaves the choice to the owner.",
+  "options": [
+    {
+      "option_key": "node-26",
+      "label": "Ask for Node 26 or newer",
+      "one_line_preview": "Ask for Node 26 or newer",
+      "trade_off": "Plug and play: The check has a clear place of its own, but the floor is shared by every package and setups on Node 25 that work today would be refused. (misses: It can be turned off or removed without touching other modules.)",
+      "evidence": {}
+    },
+    {
+      "option_key": "keep-25",
+      "label": "Keep Node 25 and say in the docs that the warning is harmless",
+      "one_line_preview": "Keep Node 25 and say in the docs that the warning is harmless",
+      "trade_off": "Easy to use, for business and users: Every install on Node 25 still prints npm's EBADENGINE warning, which is not plain and does not say that the person may go on; only the docs say so. (misses: The words shown are plain and match the project's own terms.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "node-26",
+  "created_at": "2027-01-02T07:54:37.675Z",
+  "status": "resolved",
+  "change": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 45,
+    "none_reason": "No earlier answer is about the Node version Baori asks for."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1"
+  },
+  "recommendation_text": "Best of these at 3 of 5 stars after 0 retries: Plug and play: The check has a clear place of its own, but the floor is shared by every package and setups on Node 25 that work today would be refused. (misses: It can be turned off or removed without touching other modules.)",
+  "scores": {
+    "keep-25": {
+      "stars": 3,
+      "lowest_lens": 6,
+      "missed_checks": 6,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "1.5"
+          ],
+          "reason": "The issue allows this choice and it keeps the recorded Node 25 floor, but it assumes the warning is harmless while the signature packages leave Node 25 out of their supported range.",
+          "short": "Assumes harmless; packages do not support Node 25",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 155
+            },
+            {
+              "kind": "file",
+              "path": "package-lock.json",
+              "line": 2390
+            },
+            {
+              "kind": "file",
+              "path": "packages/contract/package.json",
+              "line": 76
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "The floor is a fixed version check at install and at start, so no load, list or lock depends on it.",
+          "evidence": []
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "3.5"
+          ],
+          "reason": "It changes only the install text, but that text must be checked by hand against the supported range each time the pinned signature packages move.",
+          "short": "The note must be kept in step by hand",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "README.md",
+              "line": 15
+            },
+            {
+              "kind": "file",
+              "path": "packages/contract/package.json",
+              "line": 76
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A sentence in the docs brings no paid service, infrastructure or running cost.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "README.md",
+              "line": 15
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "People on Node 25 keep their version and the install command stays the same, so nothing is asked of existing users.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 155
+            },
+            {
+              "kind": "file",
+              "path": "README.md",
+              "line": 15
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "no",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "6.2",
+            "6.3"
+          ],
+          "reason": "Every install on Node 25 still prints npm's EBADENGINE warning, which is not plain and does not say that the person may go on; only the docs say so.",
+          "short": "The warning stays and does not say what to do",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "package-lock.json",
+              "line": 2390
+            },
+            {
+              "kind": "file",
+              "path": "README.md",
+              "line": 15
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "No dependency, setting or caller changes, and the sentence can be taken out on its own.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/floor.ts",
+              "line": 1
+            },
+            {
+              "kind": "file",
+              "path": "packages/contract/package.json",
+              "line": 76
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The signature check and the Node floor check stay exactly as they are, and no access is added.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/contract/package.json",
+              "line": 78
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/floor.ts",
+              "line": 6
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "9.5"
+          ],
+          "reason": "Users stay by default on a Node version that the packages checking signatures do not support, and are told to ignore the warning about it.",
+          "short": "Default Node is unsupported by signature packages",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "package-lock.json",
+              "line": 2390
+            },
+            {
+              "kind": "file",
+              "path": "packages/contract/package.json",
+              "line": 78
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Nothing in the install or in stored files changes, so a repeat, an upgrade and a way back behave as today.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/floor.ts",
+              "line": 5
+            },
+            {
+              "kind": "file",
+              "path": "README.md",
+              "line": 15
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "11.5"
+          ],
+          "reason": "Tests on Node 25 can exercise the signature check, but the claim that the warning is harmless goes against the range in the lock file and cannot be confirmed from a docs diff.",
+          "short": "A diff cannot show that the warning is harmless",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/tooling.test.ts",
+              "line": 167
+            },
+            {
+              "kind": "file",
+              "path": "package-lock.json",
+              "line": 2390
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Only text changes: no personal data is read, kept or sent, and the packages and their licence stay the same.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "README.md",
+              "line": 15
+            },
+            {
+              "kind": "file",
+              "path": "package-lock.json",
+              "line": 2385
+            }
+          ]
+        }
+      ]
+    },
+    "node-26": {
+      "stars": 3,
+      "lowest_lens": 7,
+      "missed_checks": 4,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The issue names this choice, Node 26 is inside the range the signature packages support, and the recorded floor was itself raised before when the code needed a newer Node.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "package-lock.json",
+              "line": 2390
+            },
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 155
+            },
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 203
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "The floor is a fixed version check at install and at start, so no load, list or lock depends on it.",
+          "evidence": []
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "3.4"
+          ],
+          "reason": "It reuses the floor constant and the test that keeps every package equal to the root, but a later move of the floor again touches the two floor files and every package manifest.",
+          "short": "The floor is stated in many packages",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/floor.ts",
+              "line": 1
+            },
+            {
+              "kind": "file",
+              "path": "packages/create-baori/src/floor.ts",
+              "line": 1
+            },
+            {
+              "kind": "file",
+              "path": "test/tooling.test.ts",
+              "line": 167
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A higher version floor brings no paid service, infrastructure or regular hand work, and Node stays free.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/floor.ts",
+              "line": 1
+            },
+            {
+              "kind": "file",
+              "path": "package-lock.json",
+              "line": 2390
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "5.4"
+          ],
+          "reason": "The install command stays the same, but everyone now on Node 25 must update Node before the next Baori version runs.",
+          "short": "People on Node 25 must update Node",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/floor.ts",
+              "line": 6
+            },
+            {
+              "kind": "file",
+              "path": "README.md",
+              "line": 15
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The warning goes away on supported versions, and an older Node is refused in one plain sentence that names the version needed and the version found.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/floor.ts",
+              "line": 7
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/bin/baori.js",
+              "line": 17
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "no",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "7.2",
+            "7.3"
+          ],
+          "reason": "The check has a clear place of its own, but the floor is shared by every package and setups on Node 25 that work today would be refused.",
+          "short": "Setups on Node 25 stop working",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/floor.ts",
+              "line": 6
+            },
+            {
+              "kind": "file",
+              "path": "test/tooling.test.ts",
+              "line": 167
+            },
+            {
+              "kind": "file",
+              "path": "README.md",
+              "line": 15
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The signature check stays as it is and runs on a Node version its packages support, with no new access or permission.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "package-lock.json",
+              "line": 2390
+            },
+            {
+              "kind": "file",
+              "path": "packages/contract/package.json",
+              "line": 78
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The lowest Node allowed becomes one the signature packages support, so the default is the safe one and no agent gains a power.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "package-lock.json",
+              "line": 2390
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/floor.ts",
+              "line": 6
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The floor is checked before anything else loads, so a refusal on an old Node leaves no half-made state and stored files are not touched.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/bin/baori.js",
+              "line": 15
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/floor.ts",
+              "line": 6
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Existing unit tests already prove the refusal sentence and equal floors, and the floor can be compared with the ranges in the lock file without a network.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/test/cli-units.test.ts",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "test/tooling.test.ts",
+              "line": 167
+            },
+            {
+              "kind": "file",
+              "path": "package-lock.json",
+              "line": 2390
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Only a version floor changes: no personal data is read, kept or sent, and the packages and their licence stay the same.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/floor.ts",
+              "line": 1
+            },
+            {
+              "kind": "file",
+              "path": "package-lock.json",
+              "line": 2385
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 0,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "keep-25": {
+            "stars": 3,
+            "lowest_lens": 6,
+            "missed_checks": 6,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.5"
+                ],
+                "reason": "The issue allows this choice and it keeps the recorded Node 25 floor, but it assumes the warning is harmless while the signature packages leave Node 25 out of their supported range.",
+                "short": "Assumes harmless; packages do not support Node 25",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 155
+                  },
+                  {
+                    "kind": "file",
+                    "path": "package-lock.json",
+                    "line": 2390
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/contract/package.json",
+                    "line": 76
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "The floor is a fixed version check at install and at start, so no load, list or lock depends on it.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.5"
+                ],
+                "reason": "It changes only the install text, but that text must be checked by hand against the supported range each time the pinned signature packages move.",
+                "short": "The note must be kept in step by hand",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "README.md",
+                    "line": 15
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/contract/package.json",
+                    "line": 76
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A sentence in the docs brings no paid service, infrastructure or running cost.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "README.md",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "People on Node 25 keep their version and the install command stays the same, so nothing is asked of existing users.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 155
+                  },
+                  {
+                    "kind": "file",
+                    "path": "README.md",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "no",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "6.2",
+                  "6.3"
+                ],
+                "reason": "Every install on Node 25 still prints npm's EBADENGINE warning, which is not plain and does not say that the person may go on; only the docs say so.",
+                "short": "The warning stays and does not say what to do",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "package-lock.json",
+                    "line": 2390
+                  },
+                  {
+                    "kind": "file",
+                    "path": "README.md",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No dependency, setting or caller changes, and the sentence can be taken out on its own.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/floor.ts",
+                    "line": 1
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/contract/package.json",
+                    "line": 76
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The signature check and the Node floor check stay exactly as they are, and no access is added.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/contract/package.json",
+                    "line": 78
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/floor.ts",
+                    "line": 6
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "9.5"
+                ],
+                "reason": "Users stay by default on a Node version that the packages checking signatures do not support, and are told to ignore the warning about it.",
+                "short": "Default Node is unsupported by signature packages",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "package-lock.json",
+                    "line": 2390
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/contract/package.json",
+                    "line": 78
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Nothing in the install or in stored files changes, so a repeat, an upgrade and a way back behave as today.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/floor.ts",
+                    "line": 5
+                  },
+                  {
+                    "kind": "file",
+                    "path": "README.md",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "11.5"
+                ],
+                "reason": "Tests on Node 25 can exercise the signature check, but the claim that the warning is harmless goes against the range in the lock file and cannot be confirmed from a docs diff.",
+                "short": "A diff cannot show that the warning is harmless",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/tooling.test.ts",
+                    "line": 167
+                  },
+                  {
+                    "kind": "file",
+                    "path": "package-lock.json",
+                    "line": 2390
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only text changes: no personal data is read, kept or sent, and the packages and their licence stay the same.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "README.md",
+                    "line": 15
+                  },
+                  {
+                    "kind": "file",
+                    "path": "package-lock.json",
+                    "line": 2385
+                  }
+                ]
+              }
+            ]
+          },
+          "node-26": {
+            "stars": 3,
+            "lowest_lens": 7,
+            "missed_checks": 4,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The issue names this choice, Node 26 is inside the range the signature packages support, and the recorded floor was itself raised before when the code needed a newer Node.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "package-lock.json",
+                    "line": 2390
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 155
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 203
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "The floor is a fixed version check at install and at start, so no load, list or lock depends on it.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "3.4"
+                ],
+                "reason": "It reuses the floor constant and the test that keeps every package equal to the root, but a later move of the floor again touches the two floor files and every package manifest.",
+                "short": "The floor is stated in many packages",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/floor.ts",
+                    "line": 1
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/create-baori/src/floor.ts",
+                    "line": 1
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/tooling.test.ts",
+                    "line": 167
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A higher version floor brings no paid service, infrastructure or regular hand work, and Node stays free.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/floor.ts",
+                    "line": 1
+                  },
+                  {
+                    "kind": "file",
+                    "path": "package-lock.json",
+                    "line": 2390
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "5.4"
+                ],
+                "reason": "The install command stays the same, but everyone now on Node 25 must update Node before the next Baori version runs.",
+                "short": "People on Node 25 must update Node",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/floor.ts",
+                    "line": 6
+                  },
+                  {
+                    "kind": "file",
+                    "path": "README.md",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The warning goes away on supported versions, and an older Node is refused in one plain sentence that names the version needed and the version found.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/floor.ts",
+                    "line": 7
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/bin/baori.js",
+                    "line": 17
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "no",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "7.2",
+                  "7.3"
+                ],
+                "reason": "The check has a clear place of its own, but the floor is shared by every package and setups on Node 25 that work today would be refused.",
+                "short": "Setups on Node 25 stop working",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/floor.ts",
+                    "line": 6
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/tooling.test.ts",
+                    "line": 167
+                  },
+                  {
+                    "kind": "file",
+                    "path": "README.md",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The signature check stays as it is and runs on a Node version its packages support, with no new access or permission.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "package-lock.json",
+                    "line": 2390
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/contract/package.json",
+                    "line": 78
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The lowest Node allowed becomes one the signature packages support, so the default is the safe one and no agent gains a power.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "package-lock.json",
+                    "line": 2390
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/floor.ts",
+                    "line": 6
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The floor is checked before anything else loads, so a refusal on an old Node leaves no half-made state and stored files are not touched.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/bin/baori.js",
+                    "line": 15
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/floor.ts",
+                    "line": 6
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Existing unit tests already prove the refusal sentence and equal floors, and the floor can be compared with the ranges in the lock file without a network.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/cli-units.test.ts",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/tooling.test.ts",
+                    "line": 167
+                  },
+                  {
+                    "kind": "file",
+                    "path": "package-lock.json",
+                    "line": 2390
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only a version floor changes: no personal data is read, kept or sent, and the packages and their licence stay the same.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/floor.ts",
+                    "line": 1
+                  },
+                  {
+                    "kind": "file",
+                    "path": "package-lock.json",
+                    "line": 2385
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      }
+    ],
+    "replaced": [],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The first rating had no agent id, so a different agent could not be proven."
+      ]
+    }
+  },
+  "leaves_behind": {
+    "keep-25": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    },
+    "node-26": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    }
+  },
+  "undo_class": {
+    "class": "easy",
+    "rule": "default for workflow-or-tool",
+    "by_option": {
+      "keep-25": "easy",
+      "node-26": "easy"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "chosen": "node-26",
+  "rationale": "The owner chose this in chat on 2 January 2027: ask for Node 26 or newer. Baori is not used anywhere yet.",
+  "resolved_at": "2027-01-02T07:57:06.713Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MBAP9E7BCNTS2DQ8BGWCG7JT",
+  "fingerprint": "sha256:a5f318489600a0f41295d9b041f71d027debfa13b20aeac0b1aa75cb79cf30df",
+  "question": "Issue 218: which Node version does Baori ask for?",
+  "recommendation_reason": "Best of these at 3 of 5 stars after 0 retries: Plug and play: The check has a clear place of its own, but the floor is shared by every package and setups on Node 25 that work today would be refused. (misses: It can be turned off or removed without touching other modules.)",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "ttl_until": "2027-01-09T07:54:37.675Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "node-26",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-02T07:57:06.713Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner chose this in chat on 2 January 2027: ask for Node 26 or newer. Baori is not used anywhere yet."
+  }
+}

@@ -1,7 +1,31 @@
+/* The sheet of every server page: Baori developer kit 1.0, read from the tokens stylesheet the page links first. Every
+   colour, space, size and border is a token with no value of its own here, so a page with no tokens looks broken at
+   once. Light and dark both come from the tokens, by the computer's setting. */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('/_baori/v1/pages/fonts/jakarta-body.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('/_baori/v1/pages/fonts/jakarta-semibold.ttf') format('truetype');
+}
+
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+/* A part the page hides stays hidden, whatever display its class sets. */
+[hidden] {
+  display: none !important;
 }
 
 html {
@@ -11,123 +35,236 @@ html {
 body {
   margin: 0;
   min-width: 0;
-  background: var(--color-background, #f7f9f9);
-  color: var(--color-text, #0b1418);
-  font-family: var(--font-ui, system-ui, sans-serif);
-  font-size: var(--text-base, 1rem);
-  line-height: var(--leading-body, 1.5);
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  font-weight: var(--weight-ui-regular);
+  line-height: var(--leading-body);
   overflow-wrap: anywhere;
 }
 
 .page {
   max-width: 36rem;
-  margin: 0 auto;
-  padding: var(--space-5, 1.5rem) var(--space-4, 1rem);
+  margin: var(--space-7) auto 0;
+  padding: var(--space-6);
+  border: var(--border-thin) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
 }
 
-.runtime {
-  margin: 0 0 var(--space-3, 0.75rem);
-  color: var(--color-muted, #55606a);
-  font-size: var(--text-sm, 0.875rem);
+.lockup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display-bold);
+  letter-spacing: -0.02em;
+  line-height: var(--leading-tight);
+}
+
+.lockup-mark {
+  flex: none;
+  width: var(--space-6);
+  height: var(--space-6);
+  color: var(--color-logo);
 }
 
 h1 {
-  margin: 0 0 var(--space-5, 1.5rem);
-  font-family: var(--font-display, system-ui, sans-serif);
-  font-size: var(--text-lg, 1.25rem);
-  font-weight: var(--weight-display-medium, 500);
-  line-height: var(--leading-tight, 1.2);
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-display-bold);
+  line-height: var(--leading-tight);
+}
+
+h2 {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display-medium);
+  line-height: var(--leading-tight);
 }
 
 .restates {
-  margin: 0 0 var(--space-4, 1rem);
+  margin: 0 0 var(--space-4);
 }
 
+form + form,
+form + .restates {
+  margin-top: var(--space-3);
+}
+
+/* The last part of a panel ends at the panel's own padding. */
+.page > :last-child,
+.page > form:last-child > .told {
+  margin-bottom: 0;
+}
+
+ul {
+  margin: 0 0 var(--space-4);
+  padding-left: var(--space-5);
+}
+
+/* The facts of a page: a quiet label above each value. */
+dl {
+  margin: 0 0 var(--space-4);
+  border-top: var(--border-thin) solid var(--color-line);
+}
+
+dt {
+  padding-top: var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+dd {
+  margin: 0;
+  padding-bottom: var(--space-3);
+  border-bottom: var(--border-thin) solid var(--color-line);
+}
+
+code {
+  font-family: var(--font-data);
+  font-size: var(--text-sm);
+}
+
+/* One filled button per choice that changes something. A button that only shows a change is outlined. */
 .answers {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3, 0.75rem);
+  gap: var(--space-3);
+  margin: 0;
 }
 
 .answers button {
   flex: 1 1 8rem;
-  min-height: 2.75rem;
-  padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
-  border: var(--border-thick, 2px) solid var(--color-accent, #127370);
-  border-radius: var(--radius-md, 0.5rem);
-  background: var(--color-surface, #ffffff);
-  color: var(--color-text, #0b1418);
+}
+
+.answers button,
+.submit {
+  width: 100%;
+  min-height: calc(var(--space-7) - var(--space-1));
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-thin) solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font: inherit;
-  font-weight: var(--weight-ui-strong, 600);
+  font-weight: var(--weight-ui-strong);
   cursor: pointer;
 }
 
-.answers button:focus-visible,
-.step:focus-visible {
-  outline: var(--focus-width, 3px) solid var(--color-focus, #127370);
-  outline-offset: 2px;
+.answers button:hover:enabled,
+.submit:hover:enabled {
+  background: color-mix(in srgb, var(--color-accent) 88%, var(--color-background));
 }
 
-/* The set-up page's one text field and its submit button: the label sits above a full-width field, the field border
-   and the text keep AA contrast, and both show keyboard focus. */
+.answers .shows {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.answers .shows:hover:enabled {
+  background: var(--color-selected);
+}
+
+.answers button:disabled,
+.submit:disabled {
+  border-color: var(--color-line);
+  background: var(--color-surface-2);
+  color: var(--color-muted);
+  cursor: default;
+}
+
+/* A text field: the label above it, full width, with its hint below. */
 .field-label {
   display: block;
-  margin: 0 0 var(--space-2, 0.5rem);
-  font-weight: var(--weight-ui-strong, 600);
+  margin: 0 0 var(--space-2);
+  font-weight: var(--weight-ui-strong);
 }
 
 .field {
   display: block;
   width: 100%;
   min-width: 0;
-  min-height: 2.75rem;
-  margin: 0 0 var(--space-4, 1rem);
-  padding: var(--space-3, 0.75rem);
-  border: var(--border-thick, 2px) solid var(--color-muted, #55606a);
-  border-radius: var(--radius-md, 0.5rem);
-  background: var(--color-surface, #ffffff);
-  color: var(--color-text, #0b1418);
+  min-height: calc(var(--space-7) - var(--space-1));
+  margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-thin) solid var(--color-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
-  font-family: var(--font-data, ui-monospace, monospace);
+  font-family: var(--font-data);
 }
 
-.submit {
-  width: 100%;
-  min-height: 2.75rem;
-  padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
-  border: var(--border-thick, 2px) solid var(--color-accent, #127370);
-  border-radius: var(--radius-md, 0.5rem);
-  background: var(--color-accent, #127370);
-  color: var(--color-surface, #ffffff);
-  font: inherit;
-  font-weight: var(--weight-ui-strong, 600);
-  cursor: pointer;
+.field:has(+ .hint) {
+  margin-bottom: var(--space-2);
 }
 
-.field:focus-visible,
-.submit:focus-visible {
-  outline: var(--focus-width, 3px) solid var(--color-focus, #127370);
-  outline-offset: 2px;
+.field[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.hint {
+  margin: 0 0 var(--space-4);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
 }
 
 .step {
-  color: var(--color-accent, #127370);
-  font-weight: var(--weight-ui-strong, 600);
+  display: inline-block;
+  padding: var(--space-3) 0;
+  color: var(--color-accent);
+  font-weight: var(--weight-ui-strong);
+}
+
+/* The keyboard's ring. Text the script moves the focus to is read out and draws none. */
+button:focus-visible,
+.step:focus-visible,
+.field:focus-visible,
+.submit:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--border-thick);
+}
+
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* What a passkey form tells: a plain line while it waits, and a refusal when a try failed. */
+.told {
+  margin: var(--space-4) 0;
+}
+
+.told:empty {
+  margin: 0;
+}
+
+.refusal,
+.restates[role='alert'],
+.told[data-refused] {
+  padding: var(--space-3) var(--space-4);
+  border-left: var(--border-thick) solid var(--color-danger);
+  background: var(--color-danger-tint);
+  color: var(--color-danger);
 }
 
 .refusal {
-  margin: 0 0 var(--space-4, 1rem);
-  padding: var(--space-3, 0.75rem) var(--space-4, 1rem);
-  border-left: var(--border-thick, 2px) solid var(--color-danger, #b3261e);
-  background: var(--color-surface, #ffffff);
+  margin: 0 0 var(--space-4);
 }
 
 .footer {
   max-width: 36rem;
   margin: 0 auto;
-  padding: var(--space-4, 1rem);
-  color: var(--color-muted, #55606a);
-  font-size: var(--text-sm, 0.875rem);
+  padding: var(--space-4) var(--space-6);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
 }
 
 /* One breakpoint: below 40rem a confirmation sits as a full-width sheet at the bottom of the screen and the names page
@@ -145,15 +282,16 @@ h1 {
     width: 100%;
     max-width: none;
     margin: 0;
-    border-top: var(--border-thick, 2px) solid var(--color-accent, #127370);
-    border-radius: var(--radius-lg, 0.75rem) var(--radius-lg, 0.75rem) 0 0;
-    background: var(--color-surface, #ffffff);
+    padding: var(--space-5) var(--space-4);
+    border-width: var(--border-thin) 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   }
 
   .page-full {
     flex: 1 0 auto;
     border-top: 0;
     border-radius: 0;
+    box-shadow: none;
   }
 
   .answers {
@@ -163,6 +301,12 @@ h1 {
   .answers button {
     flex: none;
     width: 100%;
-    min-height: 2.75rem;
+    min-height: calc(var(--space-7) - var(--space-1));
+  }
+
+  .footer {
+    width: 100%;
+    max-width: none;
+    padding: var(--space-4);
   }
 }

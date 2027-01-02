@@ -19,7 +19,8 @@ import type { Io } from '../io.js'
 import { requireProject, writeNew } from '../make/project/write-new.js'
 import type { CaseAddSeams } from './case-add-command.js'
 
-const usage =
+/** The usage of baori eval:capture, for its refusals and its help. */
+export const usage =
   'baori eval:capture <run id> --url <the guard of the run> [--key <a key that may read the run>]'
 
 /** The run to capture, and the guard that keeps it. */

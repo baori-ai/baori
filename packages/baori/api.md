@@ -101,7 +101,7 @@ Units are `minutes`, `hours`, `days` and `weeks`. A modifier on a line it does n
 
 The word module means two things. On `compileAgent`, `module` is a code file path, relative to the root. On the plan, `module` is the folder under `app/` that holds the agent (`support`); an agent directly under `app/agents/` and an inlined sub-agent plan have no `module` key. The plan's `module` never comes from the override.
 
-The first error stops the compile and is the only one reported. The package needs Node 25 or later.
+The first error stops the compile and is the only one reported. The package needs Node 26 or later.
 
 ## Running on fakes
 

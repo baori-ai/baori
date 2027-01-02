@@ -10,7 +10,10 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
+	"html"
 	"log/slog"
+	"net/http/httptest"
+	"regexp"
 	"testing"
 	"time"
 
@@ -161,6 +164,8 @@ type rig struct {
 	persons []string
 	log     *bytes.Buffer
 	v       *Verifier
+	// the enrol code a test holds on to
+	code string
 }
 
 func newRig(t *testing.T) *rig {
@@ -225,4 +230,41 @@ func mustKey(f *testing.F) *ecdsa.PrivateKey {
 func (c *clock) Sleep(ctx context.Context, d time.Duration) error {
 	c.advance(d)
 	return ctx.Err()
+}
+
+// issue makes an enrol code for a person, as the server command does now.
+func (r *rig) issue(person string) string {
+	r.t.Helper()
+	code, err := IssueCode(r.dir, person, r.clock.now)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	return code
+}
+
+// said is a refusal as a person meets it: its status, its code and its sentence.
+type said struct {
+	status         int
+	code, sentence string
+}
+
+func saidByChallenge(t *testing.T, answer *httptest.ResponseRecorder) said {
+	t.Helper()
+	var body struct {
+		Code     string `json:"code"`
+		Sentence string `json:"sentence"`
+	}
+	if err := json.Unmarshal(answer.Body.Bytes(), &body); err != nil {
+		t.Fatalf("got %d %s, want a refusal: %v", answer.Code, answer.Body, err)
+	}
+	return said{answer.Code, body.Code, body.Sentence}
+}
+
+func saidByPage(t *testing.T, answer *httptest.ResponseRecorder) said {
+	t.Helper()
+	alert := regexp.MustCompile(`role="alert" data-code="([^"]+)">([^<]+)</p>`).FindStringSubmatch(answer.Body.String())
+	if alert == nil {
+		t.Fatalf("got %d %s, want a refusal page", answer.Code, answer.Body)
+	}
+	return said{answer.Code, alert[1], html.UnescapeString(alert[2])}
 }

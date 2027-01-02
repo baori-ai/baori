@@ -86,7 +86,7 @@ void test('AC-11: with --scope the package gets a CI workflow pinning Node 25 an
     assert.equal(await main(['make:connector', 'notes', '--scope', 'acme'], keep(root)), 0)
     const folder = join(root, 'connector-notes')
     const workflow = readFileSync(join(folder, '.github/workflows/baori-suite.yml'), 'utf8')
-    assert.match(workflow, /node-version: 25\n/u)
+    assert.match(workflow, /node-version: 26\n/u)
     assert.match(workflow, /run: npm test\n/u)
     assert.match(workflow, /permissions:\n {2}contents: read\n/u)
     assert.doesNotMatch(workflow, /secrets|_KEY|_TOKEN|pull_request_target/u)
@@ -96,7 +96,9 @@ void test('AC-11: with --scope the package gets a CI workflow pinning Node 25 an
     const manifest = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as {
       devDependencies: Record<string, string>
       dependencies: Record<string, string>
+      engines: Record<string, string>
     }
+    assert.deepEqual(manifest.engines, { node: '>=26' })
     assert.equal(manifest.devDependencies.baori, own.version)
     assert.match(own.version, /^\d+\.\d+\.\d+$/u)
     assert.equal(manifest.dependencies['@baori/contract'], own.version)

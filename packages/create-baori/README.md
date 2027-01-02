@@ -1,6 +1,6 @@
 # create-baori
 
-`npm create baori` makes a new Baori project. It runs `baori create` with the same arguments, so both give the same files. With no flag it starts from the support-triage example, in a new folder `support-triage`; `baori create` with no flag refuses instead. It needs Node 25 or later.
+`npm create baori` makes a new Baori project. It runs `baori create` with the same arguments, so both give the same files. With no flag it starts from the support-triage example, in a new folder `support-triage`; `baori create` with no flag refuses instead. It needs Node 26 or later.
 
 ## Install
 

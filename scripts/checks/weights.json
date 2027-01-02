@@ -274,6 +274,7 @@
       "test/sealing-acceptance.test.ts": 56,
       "test/secrets-acceptance.test.ts": 11,
       "test/server-identity-counts-go-proof.test.ts": 10,
+      "test/server-pages-go-acceptance.test.ts": 8,
       "test/signin-dsse-go-acceptance.test.ts": 4,
       "test/sleeping-database-go-proof.test.ts": 8,
       "test/slice-policy-no-lane-count.test.ts": 21,
@@ -495,6 +496,7 @@
       "test/page-trace.test.ts": 9,
       "test/page-two-plays.test.ts": 10,
       "test/replay.test.ts": 4,
+      "test/server-pages.test.ts": 7,
       "test/walk-story.test.ts": 50,
       "test/walk.test.ts": 129
     }

@@ -83,10 +83,19 @@ function pushBranch(call, branch, pulls) {
 }
 
 /**
+ * The description: the note and the signer part, and above them the sentence of a refused plugin build when there is
+ * one. The sentence is inline code, so that a name in it makes no link, mention or closing word.
+ */
+function describe({ note, refusal, signer }) {
+  const first = refusal === '' ? '' : `## Needs a change before merge\n\n\`${refusal}\`\n\n`
+  return `${first}${note}\n\n${signer}`
+}
+
+/**
  * Opens (or recognises) the release pull request. `exec(command, args)` is the runner.
  * Returns { outcome: 'existing' | 'opened', url }. Throws a plain-English error when it must end red.
  */
-export function openPullRequest({ version, next, note, files, exec = run }) {
+export function openPullRequest({ version, next, note, refusal = '', files, exec = run }) {
   const branch = branchFor(version)
   const call = caller(exec)
   const title = `Bundle Paqad ${version}, release ${next}`
@@ -102,7 +111,7 @@ export function openPullRequest({ version, next, note, files, exec = run }) {
     checkOpen(call, branch, open)
     return { outcome: 'existing', url: open.url }
   }
-  const body = `${note}\n\n${signerReview(call)}`
+  const body = describe({ note, refusal, signer: signerReview(call) })
   pushBranch(call, branch, pulls)
   const create = ['pr', 'create', '--title', title, '--body', body]
   const created = call('gh', [...create, '--base', 'main', '--head', branch])
@@ -117,7 +126,8 @@ export function main(
 ) {
   try {
     const files = (env.FILES ?? '').split(/\s+/).filter((one) => one !== '')
-    const input = { version: env.PAQAD_VERSION, next: env.NEXT, note: env.NOTE, files, exec }
+    const { PAQAD_VERSION: version, NEXT: next, NOTE: note, REFUSAL: refusal } = env
+    const input = { version, next, note, refusal, files, exec }
     const result = openPullRequest(input)
     log.log(
       `${result.outcome === 'existing' ? 'The pull request is already open and holds the same files' : 'Opened'}: ${result.url}`,

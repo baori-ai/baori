@@ -7,7 +7,8 @@ import type { CliSeams } from '../main.js'
 import { terminalConfirm } from './confirm.js'
 import { openConnections } from './open.js'
 
-const usage = `baori connections:record <connection> <tool> --input '<json>'`
+/** The usage of baori connections:record, for its refusals and its help. */
+export const usage = `baori connections:record <connection> <tool> --input '<json>'`
 
 /** The connection, the tool and the input baori connections:record takes. No input is {}. */
 export function recordedOf(args: readonly string[]): Named {

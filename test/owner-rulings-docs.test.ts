@@ -201,12 +201,15 @@ const passkeySteps = (): string =>
     .split('\n## ')[0]
     ?.replace(/\s+/gu, ' ') ?? ''
 
-/** The state of a test script in the log: its dated result, or that it is owed. */
+/** The state of a test script in the log: its dated result, or that it is owed. A row of a later entry wins. */
 function stateOf(script: string): string {
   const rows = partOf('The test scripts the issues ask to run again').split('\n')
   const found = rows.filter((row) => row.startsWith(`| ${script} `))
   assert.equal(found.length, 1, `the log has one row for ${script}`)
-  return found[0]?.split('|')[3]?.trim() ?? ''
+  const log = read('docs/decisions-during-build.md')
+  const since = log.slice(log.indexOf(entryOfChange())).split('\n')
+  const last = since.findLast((row) => row.startsWith(`| ${script} `))
+  return last?.split('|')[3]?.trim() ?? ''
 }
 
 void test('AC-119: the passkey steps use localhost, ask for https on a real server and say that nobody has tried them', () => {
@@ -216,6 +219,24 @@ void test('AC-119: the passkey steps use localhost, ask for https on a real serv
   assert.match(steps, /a real server needs https/u)
   const untried = stateOf('B-56-O').startsWith('Owed')
   assert.equal(steps.includes('No person has tried these steps yet.'), untried)
+})
+
+void test('AC-18: the server page says what was tried and how to remove a passkey', () => {
+  const steps = passkeySteps()
+  assert.match(steps, /\*\*The owner tried these steps on 2 January 2027\*\*/u)
+  assert.match(
+    steps,
+    /Not shown by that try: [^.]*a cancel \(step 6\), a second device, and a real server/u,
+  )
+  assert.match(steps, /rm "<connector folder>\/passkeys\/<PERSON ID>\.json"/u)
+  assert.match(steps, /docker run --rm -v <connector volume>:\/connector alpine rm /u)
+  assert.match(steps, /The connector needs no restart\./u)
+  assert.match(steps, /may be one that Go live cannot find/u)
+  assert.match(steps, /Delete the newest passkey for this server on your device, wait a minute/u)
+  for (const debt of ['TD-01MBAT8DAWKXGTVSDS2HDAKXHE', 'TD-01MBAT8E7W08RH9R7X92H0GTZ8'])
+    assert.ok(steps.includes(debt), debt)
+  const overview = read('docs/instructions/tech-debt/overview.md')
+  assert.doesNotMatch(overview, /TD-01M902CJDTJEPEQWMS1ET48GYJ/u)
 })
 
 void test('AC-122: the passkey debt is closed only when the log says that the owner used the passkey', () => {

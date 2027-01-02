@@ -1,0 +1,1191 @@
+{
+  "id": "D-01MBANHY5A77WJJMFFFY0330J9",
+  "category": "workflow-or-tool",
+  "title": "Issue 215: how does an owner recover a person whose stored passkey cannot be used?",
+  "context": "A passkey added with v0.1.1 may be stored on the server and not usable, and the server refuses a second one for the same person. An agent took this choice during planning of the change; this record was opened afterwards.",
+  "options": [
+    {
+      "option_key": "new-command",
+      "label": "Add a server command that removes a person's passkey, in this change",
+      "one_line_preview": "Add a server command that removes a person's passkey, in this change",
+      "trade_off": "Fits the request and past rulings: It recovers the person, but the issue asks for a fix of the page and the enrol order and names no new server command. (misses: It adds nothing the request did not ask for.)",
+      "evidence": {}
+    },
+    {
+      "option_key": "documented-removal",
+      "label": "Document the removal of that person's passkey file, prove it with a test, and log the missing command as debt",
+      "one_line_preview": "Document the removal of that person's passkey file, prove it with a test, and log the missing command as debt",
+      "trade_off": "Easy to maintain: It uses the file layout as it is, but owner acts on the server are commands today, and it leaves a hand step and an open debt behind. (misses: It follows a pattern already used in this codebase.)",
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "No recovery work: Baori is not used anywhere yet",
+      "one_line_preview": "No recovery work: Baori is not used anywhere yet",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "new-command",
+  "created_at": "2027-01-02T07:41:47.562Z",
+  "status": "resolved",
+  "change": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 36,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about the connector's passkey and server pages."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1"
+  },
+  "recommendation_text": "Recommended by paqad: Fits the request and past rulings: It recovers the person, but the issue asks for a fix of the page and the enrol order and names no new server command. (misses: It adds nothing the request did not ask for.)",
+  "scores": {
+    "documented-removal": {
+      "stars": 3,
+      "lowest_lens": 3,
+      "missed_checks": 7,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "1.5"
+          ],
+          "reason": "It gives the stranded person a way back with no new surface, but it assumes the owner can delete a file in the state folder, and the shipped image has no shell or rm to do that with.",
+          "short": "Assumes file access; the image has no shell",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docker/runtime/connector.Dockerfile",
+              "line": 24
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "It is a rare act by one owner on one file, with no load to grow.",
+          "evidence": []
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "no",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "3.2",
+            "3.5"
+          ],
+          "reason": "It uses the file layout as it is, but owner acts on the server are commands today, and it leaves a hand step and an open debt behind.",
+          "short": "A hand step and an open debt stay behind",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/commands.go",
+              "line": 24
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It needs no service or infrastructure, and the removal is a one-off per stranded person and not regular work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/drivers/server.md",
+              "line": 156
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The usual enrolment is unchanged, and only a stranded person needs the act.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/drivers/server.md",
+              "line": 156
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "6.1",
+            "6.4"
+          ],
+          "reason": "The owner must find the state volume and open it from outside the shell-less container, while the code for the same page comes from a command.",
+          "short": "Must open the state volume by hand",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docker/runtime/connector.Dockerfile",
+              "line": 24
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Nothing in the connector changes, so every caller and file keeps working and nothing new is tied in.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 26
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "8.5"
+          ],
+          "reason": "It opens no new access, as only someone who holds the state folder can do it, but a file deleted by hand writes no audit line.",
+          "short": "A removal by hand leaves no audit line",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 352
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The folder is readable by the connector user alone, so only a person who holds the server can remove a passkey.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 32
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "After the file is gone a new code adds a working passkey with no restart, and a repeat finds nothing left to delete.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/remove_test.go",
+              "line": 25
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "11.4"
+          ],
+          "reason": "A test in a temporary folder proves the removal and the refusal of the old passkey, but a removal by hand leaves no record of where it went wrong.",
+          "short": "No record when the hand step goes wrong",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/remove_test.go",
+              "line": 25
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It deletes the person record where it is kept and collects nothing.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 45
+            }
+          ]
+        }
+      ]
+    },
+    "new-command": {
+      "stars": 4,
+      "lowest_lens": 1,
+      "missed_checks": 3,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "1.4"
+          ],
+          "reason": "It recovers the person, but the issue asks for a fix of the page and the enrol order and names no new server command.",
+          "short": "The issue asks for no new server command",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 36
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "It is a rare act by one owner on one file, with no load to grow.",
+          "evidence": []
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It sits beside passkey:code in the same command table and store, and replaces the hand step with one place that knows the files.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/commands.go",
+              "line": 24
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It runs in the connector binary that is already there, with no service and no regular work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/commands.go",
+              "line": 110
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The usual enrolment is unchanged, and the command runs only when an owner needs it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/commands.go",
+              "line": 110
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It runs inside the shell-less image as passkey:code does, and can answer wrong arguments with a sentence that names the right ones.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/commands.go",
+              "line": 30
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A local subcommand is one entry in the command table that can be removed, with no new package or vendor.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/commands.go",
+              "line": 24
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "8.5"
+          ],
+          "reason": "It gives nothing to a caller who could not already delete the file, can check the person id where it enters and can write an audit line.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 76
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It runs on the server only and is no web route, so a person who holds the server has to start it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/commands.go",
+              "line": 108
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It can remove the record and the counter in a fixed order and say so when none is there, and a new enrol code is the way back.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 157
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "11.4"
+          ],
+          "reason": "The passkey:code command is already tested in a temporary folder, and the same way proves a removal and a wrong person id.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/commands_test.go",
+              "line": 147
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It deletes the person record where it is kept and collects nothing.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 45
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 0,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "documented-removal": {
+            "stars": 3,
+            "lowest_lens": 3,
+            "missed_checks": 7,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.5"
+                ],
+                "reason": "It gives the stranded person a way back with no new surface, but it assumes the owner can delete a file in the state folder, and the shipped image has no shell or rm to do that with.",
+                "short": "Assumes file access; the image has no shell",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docker/runtime/connector.Dockerfile",
+                    "line": 24
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "It is a rare act by one owner on one file, with no load to grow.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.2",
+                  "3.5"
+                ],
+                "reason": "It uses the file layout as it is, but owner acts on the server are commands today, and it leaves a hand step and an open debt behind.",
+                "short": "A hand step and an open debt stay behind",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/commands.go",
+                    "line": 24
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It needs no service or infrastructure, and the removal is a one-off per stranded person and not regular work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/drivers/server.md",
+                    "line": 156
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The usual enrolment is unchanged, and only a stranded person needs the act.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/drivers/server.md",
+                    "line": 156
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "6.1",
+                  "6.4"
+                ],
+                "reason": "The owner must find the state volume and open it from outside the shell-less container, while the code for the same page comes from a command.",
+                "short": "Must open the state volume by hand",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docker/runtime/connector.Dockerfile",
+                    "line": 24
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Nothing in the connector changes, so every caller and file keeps working and nothing new is tied in.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 26
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.5"
+                ],
+                "reason": "It opens no new access, as only someone who holds the state folder can do it, but a file deleted by hand writes no audit line.",
+                "short": "A removal by hand leaves no audit line",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 352
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The folder is readable by the connector user alone, so only a person who holds the server can remove a passkey.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 32
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "After the file is gone a new code adds a working passkey with no restart, and a repeat finds nothing left to delete.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/remove_test.go",
+                    "line": 25
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "11.4"
+                ],
+                "reason": "A test in a temporary folder proves the removal and the refusal of the old passkey, but a removal by hand leaves no record of where it went wrong.",
+                "short": "No record when the hand step goes wrong",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/remove_test.go",
+                    "line": 25
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It deletes the person record where it is kept and collects nothing.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 45
+                  }
+                ]
+              }
+            ]
+          },
+          "new-command": {
+            "stars": 4,
+            "lowest_lens": 1,
+            "missed_checks": 1,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "1.4"
+                ],
+                "reason": "It recovers the person, but the issue asks for a fix of the page and the enrol order and names no new server command.",
+                "short": "The issue asks for no new server command",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 36
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "It is a rare act by one owner on one file, with no load to grow.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It sits beside passkey:code in the same command table and store, and replaces the hand step with one place that knows the files.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/commands.go",
+                    "line": 24
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It runs in the connector binary that is already there, with no service and no regular work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/commands.go",
+                    "line": 110
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The usual enrolment is unchanged, and the command runs only when an owner needs it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/commands.go",
+                    "line": 110
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It runs inside the shell-less image as passkey:code does, and can answer wrong arguments with a sentence that names the right ones.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/commands.go",
+                    "line": 30
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A local subcommand is one entry in the command table that can be removed, with no new package or vendor.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/commands.go",
+                    "line": 24
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It gives nothing to a caller who could not already delete the file, can check the person id where it enters and can write an audit line.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 76
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It runs on the server only and is no web route, so a person who holds the server has to start it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/commands.go",
+                    "line": 108
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It can remove the record and the counter in a fixed order and say so when none is there, and a new enrol code is the way back.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 157
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The passkey:code command is already tested in a temporary folder, and the same way proves a removal and a wrong person id.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/commands_test.go",
+                    "line": 147
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It deletes the person record where it is kept and collects nothing.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 45
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      }
+    ],
+    "replaced": [],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The first rating had no agent id, so a different agent could not be proven.",
+        "The Adjudicator had no agent id, so it could not be proven to be a different agent."
+      ]
+    }
+  },
+  "leaves_behind": {
+    "documented-removal": {
+      "added": {
+        "files": 2,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 2
+    },
+    "new-command": {
+      "added": {
+        "files": 2,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 2
+    }
+  },
+  "undo_class": {
+    "class": "easy",
+    "rule": "default for workflow-or-tool",
+    "by_option": {
+      "documented-removal": "easy",
+      "new-command": "easy"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "adjudication": {
+    "status": "done",
+    "agent": "paqad-adjudicator",
+    "model": "claude-opus-5-6",
+    "flips": [
+      {
+        "option_key": "new-command",
+        "lens": 8,
+        "check": "8.5",
+        "why": "The option does not say that a removal is recorded, and the cited store.go line 76 is the person id check. The sibling command passkey:code in commands.go lines 110 to 125 prints to the terminal and writes no audit line."
+      },
+      {
+        "option_key": "new-command",
+        "lens": 11,
+        "check": "11.4",
+        "why": "The reason and the cited test speak of tests alone. Nothing shows a record of a removal that went wrong in use, as passkey:code only prints its error to the terminal."
+      }
+    ],
+    "at": "2027-01-02T07:51:25.798Z"
+  },
+  "chosen": "other",
+  "rationale": "The owner's words on 2 January 2027: baori is not used anywhere so we are safe. No new command is built in this change.",
+  "resolved_at": "2027-01-02T07:53:43.136Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MBANHY5A77WJJMFFFY0330J9",
+  "fingerprint": "sha256:fb489a76dbdece4a23ee0c5a740c8f91307a43504a7ae1839ef9511945ba1201",
+  "question": "Issue 215: how does an owner recover a person whose stored passkey cannot be used?",
+  "recommendation_reason": "Recommended by paqad: Fits the request and past rulings: It recovers the person, but the issue asks for a fix of the page and the enrol order and names no new server command. (misses: It adds nothing the request did not ask for.)",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "ttl_until": "2027-01-09T07:41:47.562Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-02T07:53:43.136Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner's words on 2 January 2027: baori is not used anywhere so we are safe. No new command is built in this change."
+  }
+}

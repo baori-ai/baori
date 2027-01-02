@@ -167,7 +167,8 @@ void test('AC-35 (MS-42): the decisions entry records one folder per host and ci
 
 /**
  * The words of three earlier lines that the owner ruled out on 30 December 2026 (issue 193, ruling 1: the app folder is
- * always agents/), with the words that took their place. Every other word of those lines is still held.
+ * always agents/), and of the two lines that named the least Node before it became 26 (issue 218,
+ * D-01MBAP9E7BCNTS2DQ8BGWCG7JT), with the words that took their place. Every other word of those lines is still held.
  */
 const RULED_OUT: readonly (readonly [string, string])[] = [
   [' (default name `agents/`, any name allowed), laid out', ', always named `agents/`, laid out'],
@@ -179,6 +180,11 @@ const RULED_OUT: readonly (readonly [string, string])[] = [
     'as the default name of the Baori app folder (the folder holding `baori.config.ts`), any name allowed, while',
     'as the Baori app folder (the folder holding `baori.config.ts`), while',
   ],
+  [
+    'when no Node 25 or newer is found, the official Node 25 tarball',
+    'when no Node 26 or newer is found (the least Node since 2 January 2027, D-01MBAP9E7BCNTS2DQ8BGWCG7JT), the official Node 26 tarball',
+  ],
+  ['the private Node 25', 'the private Node 26'],
 ]
 
 /** The lines, without the blanks that fill the last cell of a table row: they follow from the other cells. */

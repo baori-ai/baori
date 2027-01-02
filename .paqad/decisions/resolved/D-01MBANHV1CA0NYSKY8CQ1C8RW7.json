@@ -1,0 +1,1507 @@
+{
+  "id": "D-01MBANHV1CA0NYSKY8CQ1C8RW7",
+  "category": "architecture-path",
+  "title": "Issue 215: how do we stop a refused try from leaving a dead passkey on the device?",
+  "context": "The browser makes the passkey before the server sees the enrol code, so a wrong code leaves a passkey the server never stored. An agent took this choice during planning of the change; this record was opened afterwards.",
+  "options": [
+    {
+      "option_key": "check-first",
+      "label": "Send the code with the challenge request and check it, without using it up, before the browser makes a passkey; keep the final checks",
+      "one_line_preview": "Send the code with the challenge request and check it, without using it up, before the browser makes a passkey; keep the final checks",
+      "trade_off": "Secure for the business: The final checks stay and the early one is limited per caller, but the option does not say that an early try is recorded. (misses: It weakens no existing check, gate or audit record.)",
+      "evidence": {}
+    },
+    {
+      "option_key": "signal-after",
+      "label": "Keep the order, and ask the browser to remove the unknown passkey after a refusal, where the browser supports that",
+      "one_line_preview": "Keep the order, and ask the browser to remove the unknown passkey after a refusal, where the browser supports that",
+      "trade_off": "Fits the request and past rulings: The issue wants a bad code refused before the browser makes a passkey, which this order cannot do, and it assumes browsers and passkey stores that remove on request. (misses: It does what the request or acceptance criterion asks.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "check-first",
+  "created_at": "2027-01-02T07:41:44.364Z",
+  "status": "resolved",
+  "change": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 36,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about the connector's passkey and server pages."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1",
+    "rated_by": "a88872606a0ada3af"
+  },
+  "recommendation_text": "Best of these at 3 of 5 stars after 0 retries: Secure for the business: The final checks stay and the early one is limited per caller, but the option does not say that an early try is recorded. (misses: It weakens no existing check, gate or audit record.)",
+  "scores": {
+    "check-first": {
+      "stars": 3,
+      "lowest_lens": 8,
+      "missed_checks": 5,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The issue asks for this order, for a code that is not used up and for the final check to stay, and the option says all of these.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 163
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 115
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol.go",
+              "line": 46
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The check reads one code file, sits behind the per-caller limit and uses the calls the page already makes.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 115
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 43
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 113
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "3.4"
+          ],
+          "reason": "It reuses the read that does not use up a code, but the request field is shared by the page script, the handler and the route codes in three packages.",
+          "short": "The code field spans page, handler and route codes",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 115
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 134
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/routes.go",
+              "line": 196
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 163
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It reads a file the server already has and needs no service, infrastructure or regular hand work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 115
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The person takes the same steps, and a wrong code is told before the device asks for a finger.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 163
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 82
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The refusal uses the sentence the code already has, which says to ask for a new code, next to the same form.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/sentences.go",
+              "line": 163
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 146
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "7.3"
+          ],
+          "reason": "It is one optional field of an existing route, sent by the page that ships with the server, and other purposes are unchanged.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 128
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/routes.go",
+              "line": 196
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "no",
+            "yes",
+            "yes",
+            "unknown"
+          ],
+          "missed": [
+            "8.2",
+            "8.5"
+          ],
+          "reason": "The final checks stay and the early one is limited per caller, but the option does not say that an early try is recorded.",
+          "short": "Does not say an early try is recorded",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 103
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 115
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 297
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Only a holder of a code learns anything about the person it names, and a refused code stops before the device acts.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol.go",
+              "line": 46
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 103
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "10.1"
+          ],
+          "reason": "Most refusals now come before the passkey exists, but a lost connection or a late refusal of the final post still leaves one behind.",
+          "short": "A late refusal can still leave a dead passkey",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 169
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol.go",
+              "line": 106
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Route tests with a local folder prove each refusal and that the code still works, and the final try has an audit line.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+              "line": 116
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+              "line": 139
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 297
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The code is already sent to this server at the end and is kept only as a hash, so nothing new is collected.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 109
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 350
+            }
+          ]
+        }
+      ]
+    },
+    "signal-after": {
+      "stars": 3,
+      "lowest_lens": 1,
+      "missed_checks": 9,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "1.1",
+            "1.5"
+          ],
+          "reason": "The issue wants a bad code refused before the browser makes a passkey, which this order cannot do, and it assumes browsers and passkey stores that remove on request.",
+          "short": "A bad code is still refused after the passkey exists",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 82
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 169
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It adds one browser call after a refusal and no server work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 169
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "no",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "3.2",
+            "3.4"
+          ],
+          "reason": "No code in the project asks a browser to remove a passkey, and the refusal page and the page script must both carry the credential id.",
+          "short": "New pattern, shared by refusal page and script",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 169
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol.go",
+              "line": 106
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It is a browser call with no service, infrastructure or regular hand work on the server.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 169
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The steps to add a passkey stay as they are and the extra call runs only after a refusal.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 82
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 169
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "6.4"
+          ],
+          "reason": "It needs no setup, but the same refusal cleans up in one browser and leaves a passkey to delete by hand in another.",
+          "short": "Behaves differently from browser to browser",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol.go",
+              "line": 106
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 82
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It is a small addition to the page script on a web standard, and no route or stored file changes.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 169
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/routes.go",
+              "line": 184
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The server checks and the audit line of each try stay as today and no new access opens.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 297
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 115
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It acts on the credential id just made on this device and on nobody else's.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 82
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 297
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "no",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "10.1",
+            "10.3"
+          ],
+          "reason": "When the browser does not support the request or the page closes, the dead passkey stays and nothing says so.",
+          "short": "Unsupported browsers keep the dead passkey, silently",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 169
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "no"
+          ],
+          "missed": [
+            "11.4",
+            "11.5"
+          ],
+          "reason": "A stub can show that the request is sent, but the server never learns whether the passkey went, and a diff cannot show what a browser does.",
+          "short": "Whether the passkey was removed cannot be seen",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/dom_test.go",
+              "line": 188
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 169
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The credential id goes back only to the browser that made it and nothing new is kept or logged.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 137
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 350
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 0,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "check-first": {
+            "stars": 4,
+            "lowest_lens": 8,
+            "missed_checks": 3,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The issue asks for this order, for a code that is not used up and for the final check to stay, and the option says all of these.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 163
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 115
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol.go",
+                    "line": 46
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The check reads one code file, sits behind the per-caller limit and uses the calls the page already makes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 115
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 43
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 113
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "3.4"
+                ],
+                "reason": "It reuses the read that does not use up a code, but the request field is shared by the page script, the handler and the route codes in three packages.",
+                "short": "The code field spans page, handler and route codes",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 115
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 134
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/routes.go",
+                    "line": 196
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 163
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It reads a file the server already has and needs no service, infrastructure or regular hand work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 115
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The person takes the same steps, and a wrong code is told before the device asks for a finger.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 163
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 82
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The refusal uses the sentence the code already has, which says to ask for a new code, next to the same form.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/sentences.go",
+                    "line": 163
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 146
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It is one optional field of an existing route, sent by the page that ships with the server, and other purposes are unchanged.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 128
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/routes.go",
+                    "line": 196
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "unknown"
+                ],
+                "missed": [
+                  "8.5"
+                ],
+                "reason": "The final checks stay and the early one is limited per caller, but the option does not say that an early try is recorded.",
+                "short": "Does not say an early try is recorded",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 103
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 115
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 297
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only a holder of a code learns anything about the person it names, and a refused code stops before the device acts.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol.go",
+                    "line": 46
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 103
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "10.1"
+                ],
+                "reason": "Most refusals now come before the passkey exists, but a lost connection or a late refusal of the final post still leaves one behind.",
+                "short": "A late refusal can still leave a dead passkey",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 169
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol.go",
+                    "line": 106
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Route tests with a local folder prove each refusal and that the code still works, and the final try has an audit line.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+                    "line": 116
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+                    "line": 139
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 297
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The code is already sent to this server at the end and is kept only as a hash, so nothing new is collected.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 109
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 350
+                  }
+                ]
+              }
+            ]
+          },
+          "signal-after": {
+            "stars": 3,
+            "lowest_lens": 1,
+            "missed_checks": 9,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.1",
+                  "1.5"
+                ],
+                "reason": "The issue wants a bad code refused before the browser makes a passkey, which this order cannot do, and it assumes browsers and passkey stores that remove on request.",
+                "short": "A bad code is still refused after the passkey exists",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 82
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 169
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It adds one browser call after a refusal and no server work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 169
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "3.2",
+                  "3.4"
+                ],
+                "reason": "No code in the project asks a browser to remove a passkey, and the refusal page and the page script must both carry the credential id.",
+                "short": "New pattern, shared by refusal page and script",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 169
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol.go",
+                    "line": 106
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It is a browser call with no service, infrastructure or regular hand work on the server.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 169
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The steps to add a passkey stay as they are and the extra call runs only after a refusal.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 82
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 169
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "6.4"
+                ],
+                "reason": "It needs no setup, but the same refusal cleans up in one browser and leaves a passkey to delete by hand in another.",
+                "short": "Behaves differently from browser to browser",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol.go",
+                    "line": 106
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 82
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It is a small addition to the page script on a web standard, and no route or stored file changes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 169
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/routes.go",
+                    "line": 184
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The server checks and the audit line of each try stay as today and no new access opens.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 297
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 115
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It acts on the credential id just made on this device and on nobody else's.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 82
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 297
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "10.1",
+                  "10.3"
+                ],
+                "reason": "When the browser does not support the request or the page closes, the dead passkey stays and nothing says so.",
+                "short": "Unsupported browsers keep the dead passkey, silently",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 169
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "no"
+                ],
+                "missed": [
+                  "11.4",
+                  "11.5"
+                ],
+                "reason": "A stub can show that the request is sent, but the server never learns whether the passkey went, and a diff cannot show what a browser does.",
+                "short": "Whether the passkey was removed cannot be seen",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/dom_test.go",
+                    "line": 188
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 169
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The credential id goes back only to the browser that made it and nothing new is kept or logged.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 137
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 350
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      }
+    ],
+    "replaced": [],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The Adjudicator had no agent id, so it could not be proven to be a different agent."
+      ]
+    }
+  },
+  "leaves_behind": {
+    "check-first": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    },
+    "signal-after": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    }
+  },
+  "undo_class": {
+    "class": "costly",
+    "rule": "default for architecture-path",
+    "by_option": {
+      "check-first": "costly",
+      "signal-after": "costly"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "adjudication": {
+    "status": "done",
+    "agent": "paqad-adjudicator",
+    "model": "claude-opus-5-6",
+    "flips": [
+      {
+        "option_key": "check-first",
+        "lens": 8,
+        "check": "8.2",
+        "why": "Today a wrong code from the page reaches the final post and writes an audit line. In this order it stops at the challenge request, and the option does not say that this check writes a line. The cited lines show an audit line for the final check alone, so they do not show that the audit record stays as strong as it is."
+      },
+      {
+        "option_key": "check-first",
+        "lens": 7,
+        "check": "7.3",
+        "why": "The reason calls the code an optional field. A page left open over an upgrade asks for an enrol challenge without a code and is refused as if the code were used or old, as the case \"missing\" in enrolchallengetest.go shows, so that caller stops working until the page is loaded again."
+      }
+    ],
+    "at": "2027-01-02T07:51:24.487Z"
+  },
+  "chosen": "check-first",
+  "rationale": "The owner approved this on 2 January 2027, asked together with five other choices of issue 215. Each early check writes an audit line without the code.",
+  "resolved_at": "2027-01-02T07:53:38.362Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MBANHV1CA0NYSKY8CQ1C8RW7",
+  "fingerprint": "sha256:eafb140c19a46005ed47944bd39f041e6fadf8f3c59cfb92d41c6d43d0d3e334",
+  "question": "Issue 215: how do we stop a refused try from leaving a dead passkey on the device?",
+  "recommendation_reason": "Best of these at 3 of 5 stars after 0 retries: Secure for the business: The final checks stay and the early one is limited per caller, but the option does not say that an early try is recorded. (misses: It weakens no existing check, gate or audit record.)",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "ttl_until": "2027-04-02T07:41:44.364Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "check-first",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-02T07:53:38.362Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner approved this on 2 January 2027, asked together with five other choices of issue 215. Each early check writes an audit line without the code."
+  }
+}

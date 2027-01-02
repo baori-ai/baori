@@ -351,7 +351,10 @@ func (v *Verifier) registered(c seams.Challenge, r Registration) (authData, erro
 // result code. It never writes a credential, a challenge or a code.
 func (v *Verifier) audit(event string, purpose seams.Purpose, person string, err error) {
 	result := "accepted"
-	if err != nil {
+	switch {
+	case errors.Is(err, ErrRegistered):
+		result = codeRegistered
+	case err != nil:
 		result = codeOf(err)
 	}
 	v.opts.Log.Info(event, "purpose", string(purpose), "person", person, "at", v.opts.Now().UTC(),

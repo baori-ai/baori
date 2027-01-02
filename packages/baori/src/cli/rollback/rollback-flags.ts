@@ -12,7 +12,9 @@ export interface RollbackFlags {
   readonly kept?: KeptRollback
 }
 
-const rollbackUsage = `baori rollback [--env <name>] [--to <release digest>], or ${keptRollbackUsage}`
+/** The usage of baori rollback, for its refusals and its help. */
+export const rollbackUsage: string =
+  'baori rollback [--env <name>] [--to <release digest>], or ' + keptRollbackUsage
 
 const options = {
   env: { type: 'string' },

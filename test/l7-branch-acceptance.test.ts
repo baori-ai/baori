@@ -54,6 +54,7 @@ const LATER = [
   '01MARMJ968GTET31T0WZCT3DKR',
   '01MB37BD0HW1KNX762YG2NNEKX',
   '01MB879AMNYRFANMV0HW81BQHZ',
+  '01MBAK4H6081B7KD1MWRY3CNR5',
 ]
 const TEST_FILE = /(\.test\.[cm]?[jt]sx?|_test\.go)$/
 const PINS_REPLACED = new Set([
@@ -187,13 +188,13 @@ const titlesNow = (file: string): string[] => {
     .flatMap((name) => titlesOf(read(`${folder}/${name}`)))
 }
 
-/** Asserts the command is a check run before each push and by its own job of checks.yml, which sets up Node 25. */
-const runsInItsJobOnNode25 = (command: string, job: string): void => {
+/** Asserts the command is a check run before each push and by its own job of checks.yml, which sets up Node 26. */
+const runsInItsJobOnNode26 = (command: string, job: string): void => {
   assert.deepEqual(ciJobsRunning(runsBeforePushAndInCi(command).name), [job])
   const node = ciJob(job).steps.find(
     (step) => step.uses?.startsWith('actions/setup-node@') === true,
   )
-  assert.equal(node?.with?.['node-version'], 25, job)
+  assert.equal(node?.with?.['node-version'], 26, job)
 }
 
 void test('AC-52: CI runs on Node 25, Go under -race at the 95% floor, and every workspace suite holds 95% coverage', () => {
@@ -202,9 +203,9 @@ void test('AC-52: CI runs on Node 25, Go under -race at the 95% floor, and every
   )
   const pinned = flows.filter((flow) => flow.includes('actions/setup-node'))
   assert.ok(pinned.length >= 2, 'no workflow sets up Node')
-  for (const flow of pinned) assert.match(flow, /node-version: 25\n/)
-  runsInItsJobOnNode25('npm run test:go', 'go-race')
-  runsInItsJobOnNode25('npm run listing:check', 'listing')
+  for (const flow of pinned) assert.match(flow, /node-version: 26\n/)
+  runsInItsJobOnNode26('npm run test:go', 'go-race')
+  runsInItsJobOnNode26('npm run listing:check', 'listing')
   const goTest = manifest('package.json').scripts?.['test:go'] ?? ''
   assert.match(goTest, /go test -race .*\.\/\.\.\. && .*go-coverage-floor\.mjs/)
   assert.match(read('scripts/go-coverage-floor.mjs'), /^const GO_COVERAGE_FLOOR = 95$/m)
