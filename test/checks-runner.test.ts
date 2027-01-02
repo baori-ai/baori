@@ -130,6 +130,17 @@ void test('AC-26: shared files run every area, a docs change runs only the check
     'release',
   ])
   assert.ok(areasOf(['packages/view/src/app.ts']).has('ts'))
+  assert.equal(areasOf(['packages/view/src/app.ts']).has('go'), false)
+  const sources = ['tokens/src/tokens.css', 'view/public/fonts/jakarta-body.ttf']
+  for (const source of [...sources, 'view/src/components/shell/Lockup.tsx']) {
+    const areas = areasOf([`packages/${source}`])
+    assert.deepEqual([areas.has('go'), areas.has('ts')], [true, true], `AC-16: ${source}`)
+  }
+  for (const folder of ['chain', 'pages', 'passkey', 'golive', 'viewlink']) {
+    const areas = areasOf([`runtime/internal/egret/${folder}/a.go`])
+    assert.deepEqual([areas.has('go'), areas.has('ts')], [true, true], `AC-16: ${folder}`)
+  }
+  assert.equal(areasOf(['runtime/internal/egret/road/a.go']).has('ts'), false)
   assert.ok(areasOf(['verified-packages.json']).has('listing'))
   assert.equal(
     changedFiles('origin/main', root, () => ({ status: 1, stdout: '' })),
