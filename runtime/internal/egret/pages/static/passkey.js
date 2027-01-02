@@ -26,6 +26,9 @@ const words = {
   browser:
     'This browser could not use a passkey here. Nothing changed. Try another browser or device.',
   cancelled: 'Passkey cancelled. Nothing changed. Try again when you are ready.',
+  // A device that cannot keep a discoverable passkey ends in the same error as a cancel, so these words name both.
+  notAdded:
+    'No passkey was added. It was cancelled, or this browser or device cannot keep one. Nothing changed. Try again, or use another browser or device.',
   none: 'No passkey for this server on this device? Ask the server owner for an enrol code to add one.',
 }
 
@@ -142,7 +145,7 @@ for (const form of document.querySelectorAll('form[data-passkey]')) {
     button.disabled = false
     button.textContent = label
     const cancelled = !(error instanceof Told) && isCancel(error)
-    if (cancelled) tell(enrol ? words.cancelled : words.cancelled + ' ' + words.none, false)
+    if (cancelled) tell(enrol ? words.notAdded : words.cancelled + ' ' + words.none, false)
     else tell(error instanceof Told ? error.message : words.browser, true)
     const faulty = enrol && error.code === 'passkey-enrol-code'
     mark(faulty)

@@ -112,7 +112,9 @@ func TestEF11TheNamesPageTakesTheOpenerAsAFullPageAndRefusesWithNeither(t *testi
 
 // The words of the passkey script.
 const (
-	cancelWords  = "Passkey cancelled. Nothing changed. Try again when you are ready."
+	cancelWords = "Passkey cancelled. Nothing changed. Try again when you are ready."
+	enrolCancel = "No passkey was added. It was cancelled, or this browser or device cannot keep one. Nothing changed. " +
+		"Try again, or use another browser or device."
 	waitWords    = "Waiting for your passkey."
 	serverWords  = "The server did not answer. Nothing changed. Try again."
 	browserWords = "This browser could not use a passkey here. Nothing changed. Try another browser or device."
@@ -223,8 +225,8 @@ func TestAC7EachFailureOfTheScriptHasItsOwnWords(t *testing.T) {
 		"a request never settling": {try{Server: "silent", Wait: wait}, serverWords, true, 0},
 		"a body never settling":    {try{Server: "cut", Wait: wait}, serverWords, true, 0},
 		"an answer that is late":   {try{Server: "late", Wait: wait}, serverWords, true, 0},
-		"a cancel":                 {try{Server: "ok", Browser: "NotAllowedError"}, cancelWords, false, 1},
-		"an abort":                 {try{Server: "ok", Browser: "AbortError"}, cancelWords, false, 1},
+		"a cancel":                 {try{Server: "ok", Browser: "NotAllowedError"}, enrolCancel, false, 1},
+		"an abort":                 {try{Server: "ok", Browser: "AbortError"}, enrolCancel, false, 1},
 		"another browser error":    {try{Server: "ok", Browser: "NotSupportedError"}, browserWords, true, 1},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -258,12 +260,13 @@ func TestAC8OnlyARefusedCodeMarksTheField(t *testing.T) {
 }
 
 // TestAC15ACancelledConfirmationSaysHowToGetAPasskey proves the cancel words of a confirm form go on with how to get an
-// enrol code, and those of the enrol form do not.
+// enrol code, and on the enrol form the same error names a cancel, a device that cannot keep a passkey and the next
+// step, with no refusal look and the focus on the button.
 func TestAC15ACancelledConfirmationSaysHowToGetAPasskey(t *testing.T) {
 	cancel := try{Server: "ok", Browser: "NotAllowedError"}
 	want := cancelWords + " No passkey for this server on this device? Ask the server owner for an enrol code to add one."
 	confirm := runPasskey(t, "assert", cancel).Tries[0].After
 	failIf(t, confirm.Status != want || confirm.Focused != "button", "got %+v, want %q", confirm, want)
 	enrol := runPasskey(t, "enrol", cancel).Tries[0].After
-	failIf(t, enrol.Status != cancelWords, "got %q, want %q", enrol.Status, cancelWords)
+	failIf(t, enrol != failed(enrolCancel, false), "got %+v, want %+v", enrol, failed(enrolCancel, false))
 }
