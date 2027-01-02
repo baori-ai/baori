@@ -97,6 +97,9 @@ type Run struct {
 	// Disclosure is the sentence the calling app shows a person first, that this is an AI agent; empty when an earlier
 	// run of the conversation completed with it, or the agent talks to nobody.
 	Disclosure string `json:"disclosure,omitempty"`
+	// KnowledgeStore names the knowledge store a knowledge sync writes to. It is empty for any other run, and for a sync
+	// an older guard started.
+	KnowledgeStore string `json:"knowledgeStore,omitempty"`
 	// Origin is what the run started on. A store keeps the one of the run's creation, whatever an update says.
 	Origin
 }

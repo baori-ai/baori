@@ -26,12 +26,12 @@
   },
   "case-test.json": {
     "version": "1.0.0",
-    "sha256": "e6d0d6bc6e558591b2a10dd61f71a13070380cbfc1e8550c5a3892507c3efa43",
+    "sha256": "614d4085f2fb26fb23a2c26a5eac0d987f92399ae90010239df548ad2ca6b672",
     "mark": "internal"
   },
   "case.json": {
     "version": "1.0.0",
-    "sha256": "66a37a2d4d269e50363dc15e453662214bc000cc1ccb6a37504a0d211e76a7e1",
+    "sha256": "ca9d3f9f72ccc9f686aff0798975056a9aa55ee262402301815e72f3754ff645",
     "mark": "internal"
   },
   "code-settings.json": {
@@ -66,7 +66,7 @@
   },
   "controls.json": {
     "version": "1.0.0",
-    "sha256": "9d9c62204519f7515abaf91ea9d16fb6af739b488bc2db1cec15934132002f2d",
+    "sha256": "6a7b2d687331ea1651c735fb6ca5623ca181b52cb1a27ae7fa6fbb098946831c",
     "mark": "internal"
   },
   "crypto/crypto-report.schema.json": {

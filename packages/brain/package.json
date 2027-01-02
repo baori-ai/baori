@@ -11,7 +11,7 @@
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=25"
+    "node": ">=26"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -36,7 +36,7 @@
   },
   "devDependencies": {
     "@baori/contract": "*",
-    "@types/node": "^25.0.0",
+    "@types/node": "^26.0.0",
     "baori": "*",
     "typescript": "^5.9.0",
     "zod": "^4.6.0"

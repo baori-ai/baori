@@ -1,6 +1,6 @@
 # The CLI: technical
 
-`src/cli/main.ts` imports the compile resolve hook first, since project files import each other as `.js`, then dispatches on `node:util` `parseArgs`. `bin/baori.js` checks that `dist` exists and the Node floor before it loads anything else: `src/cli/floor.ts` imports nothing, so an older Node still parses it. The floor's table is proven by a unit test, and the tests only run on the installed Node 25.8, so type stripping and the resolve hook on 25.0 to 25.7 are unproven.
+`src/cli/main.ts` imports the compile resolve hook first, since project files import each other as `.js`, then dispatches on `node:util` `parseArgs`. `bin/baori.js` checks that `dist` exists and the Node floor before it loads anything else: `src/cli/floor.ts` imports nothing, so an older Node still parses it. The floor's table is proven by a unit test, and the tests only run on the installed Node, 26.15.1 on 2 January 2027. On Node 26.0.0, the lowest one, the packed `baori` installed that day and built the `support-triage` example, so type stripping and the resolve hook work there; no suite ran on it.
 
 Imports point one way: `cli/` calls `project/`, `compile/` and `worker/`, and none of those imports `cli/`.
 
@@ -40,7 +40,7 @@ A flow line `this.waitFor(Event, { within, otherwise })` parks a run until a nam
 
 ## Doctor
 
-`baori doctor [--json] [--fakes]`. `src/cli/doctor/doctor-report.ts` reads `.baori/connections.json` and the grants in `.baori/plans/*.json`, both checked against the contract, and the env key names from `environmentKeys` in `src/config.ts`, the one place a value is read: the process environment over `.env`, an empty value counting as none. `connectionHealth` gives each connection green or grey with what is missing and one fix line. The table, `--json` (`{ doctor: 1, mode, ready, connections }`) and the exit code come from that one report: 1 when a granted connection is grey in live mode, else 0, and always 0 with `--fakes`. `baori dev` prints the same table after its build through `printDoctor`, on fakes.
+`baori doctor [--json] [--fakes] [--console] [--url] [--key]`. `src/cli/doctor/doctor-report.ts` reads `.baori/connections.json` and the grants in `.baori/plans/*.json`, both checked against the contract, and the env key names from `environmentKeys` in `src/config.ts`, the one place a value is read: the process environment over `.env`, an empty value counting as none. `connectionHealth` gives each connection green or grey with what is missing and one fix line. The table, `--json` (`{ doctor: 1, mode, ready, connections }`) and the exit code come from that one report: 1 when a granted connection is grey in live mode, else 0, and always 0 with `--fakes`. `baori dev` prints the same table after its build through `printDoctor`, on fakes.
 
 ## Live connector tools
 
@@ -53,7 +53,7 @@ Acme Shop's `zendesk-tickets` connection is a connector package connection of dr
 
 ## Dev
 
-Runs live in `storage/baori.db` and outlive a restart. The guard dev starts gets `--parent-pid` with dev's own id and a standard input pipe, so it stops when dev dies. `baori dev --live` refuses when a connection it uses is grey, in one sentence that names each grey model or tool connection, its missing keys and, from the connector package's `test_key_help`, how to get a test key; `baori doctor` prints the same help as `Test key:` under a grey row's Fix line. A delivery address in `entries/` that names a private host is refused at `baori build`. `src/cli/program/` alone finds the guard and the deploy program; see [how the programs are found](#how-the-guard-and-the-deploy-program-are-found). What runs as the guard is never decided by the current directory or a shared temp path. In a clone the first build is silent for a while, so dev prints a line first.
+Runs live in `storage/baori.db` and outlive a restart. The guard dev starts gets `--parent-pid` with dev's own id and a standard input pipe, so it stops when dev dies. `baori dev --live` refuses when a connection it uses is grey, in one sentence that names each grey model or tool connection, its missing keys and, from the `test_key_help` of its connector or model package, how to get a test key; `baori doctor` prints the same help as `Test key:` under a grey row's Fix line. For a model on this machine both say how to start its server instead, which doctor prints as `Local model:`. A delivery address in `entries/` that names a private host is refused at `baori build`. `src/cli/program/` alone finds the guard and the deploy program; see [how the programs are found](#how-the-guard-and-the-deploy-program-are-found). What runs as the guard is never decided by the current directory or a shared temp path. In a clone the first build is silent for a while, so dev prints a line first.
 
 One worker serves every plan: `startWorker({ plans })`, with one front, one sealed fake host and one sealed child per call, used once. At start the worker copies the project's loadable files, every entry but the dot entries and `node_modules`, plus `.baori/tools.json`, into a snapshot beside its scratch folder, and forks the fake host and every call's child from that snapshot, so a later build does not change the code a running worker runs. The snapshot links the project's installed packages and its committed answers in `.baori/pinned`, so a call recorded while the worker runs still answers on the next play. A relative import that leaves the snapshot resolves as it would from the project. A child reads the snapshot and writes only its scratch folder. A request naming an agent it does not hold is refused before any answer runs.
 
@@ -110,3 +110,16 @@ One lookup in `src/cli/program/` serves every command that needs a program: the 
 Before each start the file is hashed and compared with `runtime-digests.json`, which the release writes into the published `baori`. The check finds a changed, cut or mixed-version file. It does not protect against a taken-over npm account or CI, nor against someone who can already write to `node_modules`.
 
 `node scripts/clean-machine/container.mjs` and `node scripts/clean-machine/host.mjs` prove all this on the packed release: they install it as a new person does, with no Go, and walk it to a finished run on fakes.
+
+## The version and the help
+
+`helpFor` in `src/cli/help/help.ts` reads the words of a call before a command does, so `--help` never starts one that erases, sends or deploys. The version is read from the `package.json` of the running package when it is asked for, as a release sets the number after the build.
+
+One table holds the words, the usage and, for a command the list leaves out, the reason: `src/cli/help/table.ts`, from `project-entries.ts` and `server-entries.ts`. A usage that a refusal prints is the same constant. `test/cli-help.test.ts` holds the table in step with the registered commands, so a new command needs its entry there. The list has 52 of the 55 commands.
+
+## The app guard and the proof of a real case
+
+- **Where the settings are.** `src/create/settings-home.ts` decides where `baori create` puts the host settings: inside `agents/` in an existing repository, else at the top. `src/sandbox/app-home.ts` finds that folder again for the session check `baori sandbox:check` and the app guard. `create` in a folder inside a Baori project is refused (`create_inside_project`).
+- **The app guard.** `baori hook:app-guard <host>` (`src/cli/hook/guard/`) is a `PreToolUse` hook of the Baori plugin. It reads the call the host is about to run and refuses it only in a session opened outside an app that holds its own settings. A call it cannot read there is refused too. `names/git-names.ts` decides which words of a git command are branches and which are files, as git itself does, and `names/path-words.ts` does it for `gh`, `kubectl`, `helm`, `make` and `pytest`. For `git checkout <word>` alone it also asks the index of git, as that command takes back a file that is gone from the disk.
+- **The mark.** `baori hook:scrub` renews the mark of the session (`src/case/session-marks.ts`) after its decision, also for a message it stopped. The home folder comes from the user record of the system and not from `HOME`.
+- **The proof.** The MCP server passes on the name the client gave when it connected and the session id in the call's `_meta`, and takes neither from the arguments. `proofOf` (`src/case/host-proof.ts`) checks the host, its switch in `src/case/hosts.ts`, the session id and the mark, in that order. What people see is in [api.md](api.md).

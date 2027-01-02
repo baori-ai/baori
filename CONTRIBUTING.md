@@ -6,7 +6,7 @@ Ask a question in [the Discussions](https://github.com/baori-ai/baori/discussion
 
 ## What you need
 
-- Node 25 or later, on macOS or Linux.
+- Node 26 or later, on macOS or Linux.
 - Go as `runtime/go.mod` names it, for the guard. Go 1.27 or later today.
 - For Go changes, `gofumpt` and `golangci-lint`.
 

@@ -38,7 +38,7 @@ export const stepOf = (run: RunState, path: string): StepState | undefined => ru
 export const approvalOf = (run: RunState, path: string): ApprovalState | undefined =>
   run.approvals[path]
 
-/** One of the storyboard's hand-written streams in `recordings/`. */
+/** One of the streams in `recordings/`: a hand-written one of the storyboard, or a run a guard sent. */
 export const recorded = (name: string): Event[] =>
   readFileSync(new URL(`recordings/${name}`, import.meta.url), 'utf8')
     .trim()

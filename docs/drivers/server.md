@@ -9,6 +9,11 @@ suite the AWS driver runs.
 B28 asks every driver to answer the capability questions in its own documentation before it is built. These are the
 server driver's answers.
 
+## One business for each installation
+
+One installation serves one business. Its runs, approvals, memory and knowledge all belong to that business. Two
+businesses need two installations, each with its own server settings, run database and keys.
+
 ## Capability questions
 
 ### Database reach without standing network cost
@@ -109,6 +114,103 @@ no install setting for the mode, and a container you change by hand is replaced 
 this driver runs serves on fakes. A container you start yourself reads the setting like any other. It is an open gap:
 [TD-01MB4WM9XP5SXQ4QQTD5MZA2QZ](../instructions/tech-debt/TD-01MB4WM9XP5SXQ4QQTD5MZA2QZ.md).
 
+## Try the passkey page on your own machine
+
+On a real server the "Add a passkey" page is behind the server's own https front. On your own machine you can open it with
+no https front, because a browser treats `http://localhost` as safe. Plain http is taken for `localhost` and for
+nothing else: **a real server needs https**, and the connector refuses to start with any other plain http address.
+
+**The owner tried these steps on 2 January 2027**, with a connector built from source on a Mac. The owner added a passkey
+and then confirmed a made-up release with it on the Go live page. Two tries before that were refused, once for the code
+and once as the try server had no trust policy. They led to the check of the code before the browser makes a passkey.
+
+Not shown by that try: which browser it was and where it kept the passkey, a cancel (step 6), a second device, and a real
+server behind https. What changed after it is proven with Chromium's virtual authenticator, and no person has tried the
+page since. Use a try server with nothing real on it, as step 7 lets a release go live.
+
+1. Start the connector on your machine with the settings it needs ([Server settings](#server-settings)) and these two:
+
+   ```sh
+   BAORI_CONNECTOR_PUBLIC_ADDR=127.0.0.1:8444
+   BAORI_CONNECTOR_ORIGIN=http://localhost:8444
+   ```
+
+   Write the origin with no path and no slash at the end. In a container, bind `0.0.0.0:8444` and publish it as
+   `127.0.0.1:8444:8444`, so no other machine reaches it. The server must hold a trust policy, as the page takes only a
+   person that policy names.
+
+2. Find your person id: it is `keys[].person` in the trust policy.
+3. Ask for a code, on the machine and with the settings the connector runs with:
+
+   ```sh
+   connector passkey:code --person <person id>
+   ```
+
+   The code works once, for 10 minutes. For a new one, run the command again. In a container the program is
+   `/connector`.
+
+4. Open `http://localhost:8444/_baori/v1/passkeys/new`. Use `localhost` and not `127.0.0.1`, as a passkey
+   belongs to the name in the address.
+5. Fill in the code and press **Add passkey**. The server checks the code first, and only then the browser asks for your
+   finger or your device's password. The page says **Passkey added**.
+6. If you cancel, the page says "No passkey was added. It was cancelled, or this browser or device cannot keep one.
+   Nothing changed. Try again, or use another browser or device." Press **Add passkey** again: the code is not used up.
+7. Use the passkey on a production release that waits for a person: open
+   `http://localhost:8444/_baori/v1/go-live/<release digest>`, press **Go live** and confirm.
+
+Each person has one passkey on a server. A second one is refused with `passkey-registered`. If the page or the browser
+refuses, write down what it said on [issue 193](https://github.com/baori-ai/baori/issues/193).
+
+These words are those of a connector built from this source since 2 January 2027. The connector image that Baori pins was
+built before, and gets them with the next release.
+
+### When the page refuses
+
+The server checks the code, then that the trust policy names you, then that you have no passkey here yet. A refusal at
+this point comes before the browser makes a passkey, so none is left on your device.
+
+| The page says                                                                                                    | What to do                                                        |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| "Ask for a new enrol code on the server; this one is used or older than 10 minutes."                             | Correct the code, or ask for a new one                            |
+| "This server's trust policy does not name you. Ask the server owner to add you, then try again with a new code." | The server owner adds you to the trust policy                     |
+| "You already have a passkey on this server. Use it to confirm, or ask the server owner to remove it."            | Use it, or have it [removed](#remove-the-passkey-of-a-person)     |
+| "Wait a minute, then send it again."                                                                             | Wait a minute; the same code works while it is valid              |
+| "The server did not answer. Nothing changed. Try again."                                                         | Check that the connector runs and that its https front reaches it |
+| "This browser could not use a passkey here. Nothing changed. Try another browser or device."                     | Use another browser or device                                     |
+
+On the Go live page and the other confirm pages a cancel says "Passkey cancelled. Nothing changed. Try again when you are
+ready. No passkey for this server on this device? Ask the server owner for an enrol code to add one."
+
+**A passkey can still be left behind** when the last step is refused after the browser made it: the code or the 2 minutes
+of the page ran out, or another request from your address used the last of the 6 tries of a minute. Delete the newest
+passkey for this server on your device, wait a minute, and use the same code while it is valid. After that, ask for a new
+one. That a try is not kept free for the last step is an open debt:
+[TD-01MBAT8E7W08RH9R7X92H0GTZ8](../instructions/tech-debt/TD-01MBAT8E7W08RH9R7X92H0GTZ8.md).
+
+### Remove the passkey of a person
+
+Do this when a person lost the device, or when Go live does not find a passkey that was added. A passkey added with an
+older connector, v0.1.1 or a build from before 2 January 2027, may be one that Go live cannot find.
+
+Delete one file in the connector folder, `BAORI_CONNECTOR_DIR`: `passkeys/<PERSON ID>.json`, with the person id in
+capitals. Leave the other files there as they are. On the host:
+
+```sh
+rm "<connector folder>/passkeys/<PERSON ID>.json"
+```
+
+In a container, use a helper container that mounts the same volume, as the connector image has no shell:
+
+```sh
+docker run --rm -v <connector volume>:/connector alpine rm "/connector/passkeys/<PERSON ID>.json"
+```
+
+The connector needs no restart. The old passkey confirms nothing from then on. Ask for a new code as in step 3 above, and
+the person adds a new passkey with it. The person also deletes the old passkey on the device, as the server cannot do that.
+
+No command does this yet and the removal writes no audit line, so note who did it and when:
+[TD-01MBAT8DAWKXGTVSDS2HDAKXHE](../instructions/tech-debt/TD-01MBAT8DAWKXGTVSDS2HDAKXHE.md).
+
 ## Deploy, pinned versions and rollback
 
 Only the plan is pinned. A waiting run keeps the plan it started with, but its next step runs on the code of the release that is live then. Continuing on the version a run started on works on AWS alone ([TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y](../instructions/tech-debt/TD-01MB44YXXMM8VF2ZCYKCYAFQ3Y.md)).
@@ -197,7 +299,7 @@ The TLS front (nginx or the cloud front door) can carry a certificate from any c
 
 | Setting                             | Install command             | File form (`_FILE`) | What it does                                                                                                                                                                                                                                                                                                                                                                                               |
 | ----------------------------------- | --------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BAORI_CONNECTOR_ORIGIN`            | Required                    | no                  | This server's own https origin, the relying party of its passkeys. Unset, no passkey page is served and a production release or a widening policy waits                                                                                                                                                                                                                                                    |
+| `BAORI_CONNECTOR_ORIGIN`            | Required                    | no                  | This server's own https origin, the relying party of its passkeys; `http://localhost:<port>` is taken for a try on your own machine. Unset, no passkey page is served and a production release or a widening policy waits                                                                                                                                                                                  |
 | `BAORI_CONNECTOR_PUBLIC_ADDR`       | Required                    | no                  | The address the connector's public listener binds, behind TLS. It serves the passkey, names and policy pages, and the set-up page when the proof key digest is set                                                                                                                                                                                                                                         |
 | `BAORI_ENROL_PROOF_KEY_SHA256`      | Optional                    | no                  | The sha256 (64 lowercase hex) of the enrolment proof key. The AWS quick-create link carries this digest, never the key. Set, and with no proof key setting, the connector waits on the set-up page for the matching key before it enrols                                                                                                                                                                   |
 | `BAORI_ENROL_PROOF_KEY`             | Optional                    | yes                 | The enrolment proof key itself. It wins over the set-up page, which is then not served                                                                                                                                                                                                                                                                                                                     |

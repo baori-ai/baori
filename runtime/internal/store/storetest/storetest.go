@@ -15,17 +15,32 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/store/memory"
 )
 
-// Variable names the environment variable that chooses the store, and Embedded the value that picks the file.
+// Variable names the environment variable that chooses the store. Embedded is the value that picks the file, and Memory
+// the name of the store it picks otherwise.
 const (
 	Variable = "BAORI_TEST_STORE"
 	Embedded = "embedded"
+	Memory   = "memory"
 )
 
 // Open gives the store the environment chooses, closed when the test ends.
 func Open(tb testing.TB) store.Store {
 	tb.Helper()
-	if !OnEmbedded() {
+	if OnEmbedded() {
+		return OpenNamed(tb, Embedded)
+	}
+	return OpenNamed(tb, Memory)
+}
+
+// OpenNamed gives the store of that name whatever the environment chooses, closed when the test ends, so one test can
+// run on both.
+func OpenNamed(tb testing.TB, name string) store.Store {
+	tb.Helper()
+	if name == Memory {
 		return memory.New()
+	}
+	if name != Embedded {
+		tb.Fatalf("there is no test store named %q", name)
 	}
 	opened, err := embedded.Open(context.Background(), filepath.Join(tb.TempDir(), "storage", "baori.db"))
 	if err != nil {

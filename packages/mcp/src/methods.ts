@@ -21,6 +21,9 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 const invalid = (message: string, code: string): RpcError =>
   new RpcError(errorCodes.invalidParams, message, { code, next_step: RULES.errors[code] ?? '' })
 
+const textIn = (value: unknown, key: string): string | undefined =>
+  isObject(value) && typeof value[key] === 'string' ? value[key] : undefined
+
 function initialized(): unknown {
   return {
     protocolVersion: PROTOCOL_VERSION,
@@ -41,13 +44,23 @@ async function listed(deps: ToolDeps, params: unknown, pageSize: number): Promis
   }
 }
 
-/** The methods the server answers. */
+/**
+ * The methods the server answers. The host writes `_meta` beside the arguments of a call, and the arguments are all
+ * that the AI writes, so the session id is read from `_meta` alone.
+ */
 export function methodsOf(
   deps: ToolDeps,
   pageSize: number = toolsPageSize,
 ): ReadonlyMap<string, Method> {
+  let client: string | undefined
   return new Map<string, Method>([
-    ['initialize', initialized],
+    [
+      'initialize',
+      (params) => {
+        client = isObject(params) ? textIn(params.clientInfo, 'name') : undefined
+        return initialized()
+      },
+    ],
     ['ping', () => ({})],
     ['tools/list', (params) => listed(deps, params, pageSize)],
     [
@@ -55,7 +68,8 @@ export function methodsOf(
       (params) => {
         if (!isObject(params) || typeof params.name !== 'string')
           throw invalid('tools/call needs a tool name.', 'input_invalid')
-        return callTool(deps, params.name, params.arguments)
+        const caller = { client, sessionId: textIn(params._meta, 'sessionId') }
+        return callTool({ ...deps, caller }, params.name, params.arguments)
       },
     ],
   ])

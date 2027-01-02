@@ -72,6 +72,7 @@ export const STAGE_AGENTS = Object.freeze([
   'assessor',
   'improver',
   'adjudicator',
+  'choice-finder',
   'onboarding-docs',
   'onboarding-modules',
   'onboarding-rules',

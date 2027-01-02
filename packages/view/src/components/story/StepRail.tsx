@@ -32,7 +32,7 @@ const planFacts = (parts: readonly Part[]): ReactElement => (
 
 /** The right rail: "Step N of M · Part", a progress bar named "Step N of M", the step's icon and its facts. */
 export const StepRail = ({ rail, parts }: StepRailProps): ReactElement => (
-  <aside className="step-rail" aria-label="This step" data-rail="yes">
+  <aside className="step-rail" aria-label="This step" data-rail="yes" tabIndex={0}>
     {rail === undefined ? (
       planFacts(parts)
     ) : (

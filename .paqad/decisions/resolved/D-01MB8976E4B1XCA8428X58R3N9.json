@@ -1,0 +1,3584 @@
+{
+  "id": "D-01MB8976E4B1XCA8428X58R3N9",
+  "category": "architecture-path",
+  "title": "Issue 189: what about a live sync that an older Baori left unfinished?",
+  "context": "Syncs started before this change do not record their mode. When a guard on fakes finds such an unfinished live sync first, it ends completed with documents missing from the live store. Its record looks the same as an old fakes sync, which must end with every document.",
+  "options": [
+    {
+      "option_key": "live-restarts-fakes-fails",
+      "label": "Fakes sync anew and close the old one",
+      "one_line_preview": "A live guard that finds a sync with no recorded mode ignores the old checkpoint and reads from the beginning; documents it already holds are not written again. A guard on fakes starts a new sync of the same set, recorded as a fakes sync, which reads every document into the fake store. It then ends the old sync as failed, with a message that names the new sync and says to sync again in live mode if the old one was live. So an old fakes sync is made good without the person, and no old sync stays shown as running. What it gives up: a live sync that a fakes guard finds first has to be started again by the person in live mode; the message says so, and documents already there are not written again. It fits both options of the other decision of issue 189.",
+      "trade_off": "Secure for users and agents: The fakes guard removes and writes no live document, but it ends a sync that may be live without knowing its mode, where leaving it alone is the careful default. (misses: The default setting is the safe one.)",
+      "evidence": {}
+    },
+    {
+      "option_key": "fakes-sync-anew-keep-old",
+      "label": "Fakes sync anew, old one waits for live",
+      "one_line_preview": "A sync with no recorded mode is treated as a live one. A guard on fakes does not touch it; it starts a new sync of the same set, recorded as a fakes sync, which reads every document into the fake store. A live guard later finishes the old sync: it ignores the old checkpoint, which fakes may have written, and reads from the beginning, and documents the live store already holds are found unchanged and not written again. The fakes guard logs one sentence that names both syncs and says that live mode finishes the old one. Nobody has to start a sync again and no sync ends completed with documents missing. What it gives up: in a project that never runs live, the old sync stays shown as running, and each start on fakes syncs the set again because of it. It fits both options of the other decision of issue 189.",
+      "trade_off": "Scales: While the old sync waits, each start on fakes records one more sync run of the same set, and in a project that never runs live nothing ends that. (misses: Every list, loop, retry or fan-out has a limit.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "live-restarts-fakes-fails",
+  "created_at": "2027-01-01T09:27:43.812Z",
+  "status": "resolved",
+  "change": "01MB879AMNYRFANMV0HW81BQHZ",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 27,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about this part of Baori."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1"
+  },
+  "recommendation_text": "Recommended by paqad: Secure for users and agents: The fakes guard removes and writes no live document, but it ends a sync that may be live without knowing its mode, where leaving it alone is the careful default. (misses: The default setting is the safe one.)",
+  "scores": {
+    "fakes-sync-anew-keep-old": {
+      "stars": 4,
+      "lowest_lens": 2,
+      "missed_checks": 4,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The fakes guard reads every document into its own store and the live guard later finishes the old sync from the beginning, where unchanged documents are not written again, so neither ends completed with documents missing.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/resume.go",
+              "line": 57
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/resume.go",
+              "line": 87
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "2.3"
+          ],
+          "reason": "While the old sync waits, each start on fakes records one more sync run of the same set, and in a project that never runs live nothing ends that.",
+          "short": "Each fakes start adds a sync run, with no end",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/run.go",
+              "line": 51
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "3.5"
+          ],
+          "reason": "It reuses the plan and apply of a guard-started sync inside the sync service, but leaves a branch that only serves syncs an older version left unfinished.",
+          "short": "A branch for old records stays after they are gone",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/scheduled.go",
+              "line": 41
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/resume.go",
+              "line": 78
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The new sync goes into the fake driver with no key and no model, so it costs nothing and nobody has to look after it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/guard/memory_store.go",
+              "line": 95
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "5.5"
+          ],
+          "reason": "Nobody has to start a sync again, but each start on fakes reads the whole set again because of the old record, also when nobody asked for a sync in that session.",
+          "short": "Each fakes start reads the whole set again",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/resume.go",
+              "line": 78
+            },
+            {
+              "kind": "file",
+              "path": "runtime/cmd/guard/memory_store.go",
+              "line": 100
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It works with no setup, and one log sentence names both syncs and says that live mode finishes the old one.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/run.go",
+              "line": 108
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "All of it sits behind the hand-off the engine already gives the sync service, and old records are read as they are.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/engine/engine.go",
+              "line": 128
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It opens no access, the old record is not changed by the fakes guard, and both syncs are audited.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/syncs.go",
+              "line": 214
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "An unknown sync counts as live, which is the careful reading: the fakes guard writes only to its own memory and leaves the old sync alone.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/guard/memory_store.go",
+              "line": 99
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "10.1"
+          ],
+          "reason": "No document is lost, but in a project that only runs on fakes the old sync keeps the status running for good although nothing drives it.",
+          "short": "Old sync stays running for good in a fakes-only project",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/run.go",
+              "line": 52
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/run.go",
+              "line": 74
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A test can leave a running sync with no recorded mode in the in-process store and start a fakes and a live service on it, as the existing suite does for a killed guard.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/resume_test.go",
+              "line": 126
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The log and the new run hold run ids, a set name and counts only, and live documents stay in the live store.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/run.go",
+              "line": 51
+            }
+          ]
+        }
+      ]
+    },
+    "live-restarts-fakes-fails": {
+      "stars": 4,
+      "lowest_lens": 9,
+      "missed_checks": 3,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The new fakes sync ends with every document and the old one ends failed with a sentence, so completed still means complete in both modes.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/resume.go",
+              "line": 57
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/run.go",
+              "line": 79
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The old record is closed the first time a guard finds it, so the set is read again once for each old sync and then no more.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/run.go",
+              "line": 91
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "3.5"
+          ],
+          "reason": "It reuses the service's own end of a failed sync, but leaves a branch that only serves syncs an older version left unfinished.",
+          "short": "A branch for old records stays after they are gone",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/run.go",
+              "line": 74
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/resume.go",
+              "line": 78
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The new sync goes into the fake driver with no key and no model, and a closed record needs no care afterwards.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/guard/memory_store.go",
+              "line": 95
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "5.4"
+          ],
+          "reason": "A person whose live sync is found first by a fakes guard has to start that sync again in live mode, which a live guard would have finished by itself.",
+          "short": "The person must start an old live sync again",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/resume.go",
+              "line": 89
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The old sync fails visibly, as every sync that cannot go on does, and its message names the new sync and the next step for a live one.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/run.go",
+              "line": 72
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "All of it sits behind the hand-off the engine already gives the sync service, and old records are read as they are.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/engine/engine.go",
+              "line": 128
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It opens no access, and the closed run keeps its record with the reason it was ended, so the change is visible.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/run.go",
+              "line": 86
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "9.5"
+          ],
+          "reason": "The fakes guard removes and writes no live document, but it ends a sync that may be live without knowing its mode, where leaving it alone is the careful default.",
+          "short": "A fakes guard ends a sync that may be live",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/guard/memory_store.go",
+              "line": 99
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/run.go",
+              "line": 90
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Every old sync reaches an end, live documents already stored stay, and a guard killed before closing the old sync simply finds it again.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/run.go",
+              "line": 78
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/resume.go",
+              "line": 87
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A test can leave a running sync with no recorded mode in the in-process store and check the new sync, the failed record and its message with no outside service.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/resume_test.go",
+              "line": 126
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The message and the runs hold run ids, a set name and counts only, and live documents stay in the live store.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/knowledge/syncs/run.go",
+              "line": 82
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 2,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "document-limit": {
+            "stars": 2,
+            "lowest_lens": 11,
+            "missed_checks": 14,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.2",
+                  "1.5"
+                ],
+                "reason": "The issue's own criteria still hold, but a sync that ends completed with documents missing from the live store goes against the rules to fail loudly and never treat an empty result as success, and it assumes people read the limit.",
+                "short": "Ends completed with documents missing, without a word",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/observability.md",
+                    "line": 5
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/coding/code-quality.md",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "2.4"
+                ],
+                "reason": "Nothing is added to the resume path, but a fakes guard that opens the store first still ends a live guard's sync wrongly.",
+                "short": "A fakes guard can still end a live sync as completed",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 91
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.5"
+                ],
+                "reason": "No code is added, but a limit in the docs has to be kept and later removed by hand.",
+                "short": "A written limit must be kept and removed by hand",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 72
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No service, no infrastructure and no running cost; the sync is run again once.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 72
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "5.4"
+                ],
+                "reason": "Nothing is added to the common path, but after an upgrade the person has to find out alone that an old sync must be run again.",
+                "short": "After an upgrade a person must run the sync again",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 86
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "6.3",
+                  "6.4"
+                ],
+                "reason": "The run is recorded as completed with no sentence, so the person sees no error and no next step, while every other sync that goes wrong fails visibly.",
+                "short": "The person sees completed and no next step",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 78
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/observability.md",
+                    "line": 5
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Nothing in the code changes, so every caller, file and setting keeps working as it does now.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 91
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.5"
+                ],
+                "reason": "No access is opened, but the run record says completed for a sync that is not complete, so the fault cannot be seen in it.",
+                "short": "The run record hides that documents are missing",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 74
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 108
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "9.5"
+                ],
+                "reason": "No agent gains a power and no data crosses between users, but the default outcome is the unsafe one: completed.",
+                "short": "The default outcome is a false completed",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/guard/memory_store.go",
+                    "line": 99
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "10.1",
+                  "10.3"
+                ],
+                "reason": "A live sync stopped half way is closed as completed with documents missing, so the failure is not clear; running it again in live mode repairs it.",
+                "short": "An unfinished live sync is closed as completed",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 109
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 78
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 2,
+                "answers": [
+                  "no",
+                  "no",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "11.1",
+                  "11.2",
+                  "11.4"
+                ],
+                "reason": "A written limit can be checked in the diff, but no test can show it is safe and the record of the run looks like a good one.",
+                "short": "No test or record shows the missing documents",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 78
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/observability.md",
+                    "line": 6
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No data moves and nothing new is stored.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/guard/memory_store.go",
+                    "line": 99
+                  }
+                ]
+              }
+            ]
+          },
+          "fail-unknown": {
+            "stars": 3,
+            "lowest_lens": 1,
+            "missed_checks": 5,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "1.1",
+                  "1.4"
+                ],
+                "reason": "Failing with a message keeps completed true, but an older fakes sync then does not end with every document, and older live syncs that could go on from their checkpoint stop too, which the issue did not ask for.",
+                "short": "Old syncs that could resume well end failed too",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 72
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 86
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "One look at the run row per unfinished sync, the same for every guard on the store, and no added work on a normal sync.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 91
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.5"
+                ],
+                "reason": "It reuses end, which already fails a sync with its sentence, but the branch for rows with no mode has no use once old syncs are gone.",
+                "short": "The branch for old rows has no use later on",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 72
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 90
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No service and no infrastructure; an old sync is run again once.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 72
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "5.4"
+                ],
+                "reason": "The common path is unchanged, but a person with an unfinished sync from before the upgrade has to run it again.",
+                "short": "After an upgrade a person must run the sync again",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 86
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The run says failed with a sentence that tells the person to run it again, as a sync that cannot be resumed already does.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 72
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 90
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "7.3"
+                ],
+                "reason": "It sits in the sync service, but an unfinished live sync that resumes from its checkpoint today no longer does.",
+                "short": "Old live syncs no longer go on from a checkpoint",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 86
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No access is opened, and the run record says plainly that the sync failed and why.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 72
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 108
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The safe outcome is the default, and the next sync starts only when a person or a schedule starts it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 72
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The run ends failed in both modes with the documents already written kept, and running the sync again reads the rest.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 78
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 90
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A test can seed a run row without a mode and check the failed status and its sentence in both modes, with no outside service.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume_test.go",
+                    "line": 1
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 78
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The sentence and the counts hold nothing about a person, and no data moves.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 82
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      },
+      {
+        "round": 1,
+        "scores": {
+          "check-live-store": {
+            "stars": 3,
+            "lowest_lens": 8,
+            "missed_checks": 4,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "An old fakes sync starts over and ends with every document when the live store holds none of its names, and a sync that may be live ends failed with the next step, so neither ends completed with documents missing.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume_test.go",
+                    "line": 193
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 79
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/documents.go",
+                    "line": 42
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "2.3"
+                ],
+                "reason": "It runs only for an old unfinished sync, but ListDocuments gives every document name of the set in one answer with no page or limit.",
+                "short": "The live document list is read with no limit",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/wire/wire.go",
+                    "line": 189
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/documents.go",
+                    "line": 193
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.5"
+                ],
+                "reason": "It reuses the document listing and the checkpoint items, but the comparison serves only runs made before this change and stays as dead code once those are gone.",
+                "short": "The old run check stays after its last use",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/documents.go",
+                    "line": 193
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 65
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It reads the store the guard has open already, so it adds no service, infrastructure, model cost or repeated manual work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/wire/wire.go",
+                    "line": 189
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/guard/store.go",
+                    "line": 164
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "An old fakes sync heals by itself, only a possibly live one is run again by the person, and the list is read only for such a run.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 86
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume_test.go",
+                    "line": 193
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It needs no setup, and the failed run says to run the sync again in live mode, as other syncs that cannot be resumed end with their sentence.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 80
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 86
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "7.2"
+                ],
+                "reason": "It reads through the knowledge driver interface, but the guard must hand the durable knowledge store to a fakes guard that gets only the fake one today, so taking it out touches the guard wiring and the sync service.",
+                "short": "The guard must wire the live store into fakes",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/guard/memory_store.go",
+                    "line": 99
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/wire/wire.go",
+                    "line": 182
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "8.1"
+                ],
+                "reason": "Today a fakes guard never reads the live knowledge; here it reads the document names of the live store, only to compare them, and writes nothing there.",
+                "short": "Fakes gain a read of live document names",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/guard/memory_store.go",
+                    "line": 99
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/baori/security-by-default.md",
+                    "line": 11
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/memory-and-knowledge.md",
+                    "line": 179
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The guard and no agent makes the read, nothing of it reaches a worker, and when the store leaves doubt the run fails, which is the safe side.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/design/memory-and-knowledge.md",
+                    "line": 179
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/wire/wire.go",
+                    "line": 189
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The durable store is only read, a store that cannot be read can end the run failed with its sentence, and running the sync again repairs either kind.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 86
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 79
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The guard restart tests keep a real embedded file, so none held, some held and a store that cannot be read can each be tested with no outside service.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/guard/sync_restart_test.go",
+                    "line": 125
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume_test.go",
+                    "line": 206
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The names are compared in the guard and not kept or logged again, so the data stays in the store it is in.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/documents.go",
+                    "line": 42
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/wire/wire.go",
+                    "line": 189
+                  }
+                ]
+              }
+            ]
+          },
+          "live-restarts-fakes-fails": {
+            "stars": 3,
+            "lowest_lens": 1,
+            "missed_checks": 3,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "1.1"
+                ],
+                "reason": "No old sync ends completed with documents missing, but an old fakes sync ends failed and does not end with every document, which the question and the issue ask for.",
+                "short": "An old fakes sync fails and does not finish",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume_test.go",
+                    "line": 193
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 79
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It adds no list and no lock; a live guard reads the sources again page by page with the code every sync uses, once for an old run.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/documents.go",
+                    "line": 193
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 86
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.5"
+                ],
+                "reason": "It follows the way a sync that cannot be resumed ends failed today, but the branch for runs with no recorded mode has no use once those are gone.",
+                "short": "The old run branch stays after its last use",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 89
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 79
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Documents the live store holds are found unchanged and nothing is embedded, so there is no new service and no cost to pay twice.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 87
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/documents.go",
+                    "line": 193
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "5.4"
+                ],
+                "reason": "It adds no fee or token, but every person with an old unfinished fakes sync has to start it again after the upgrade.",
+                "short": "Old fakes syncs must be started again by hand",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 86
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 79
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The run ends failed with a sentence that says to run the sync again in the mode it was meant for, as other syncs that cannot be resumed do.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 80
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 89
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The choice sits in the resume of the sync service, needs nothing new from the guard and can be taken out there.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 57
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 78
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A fakes guard keeps to its fake store and reads nothing of the live knowledge, and the failure is on the run.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/guard/memory_store.go",
+                    "line": 99
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/baori/security-by-default.md",
+                    "line": 11
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It gives no agent or session a new power, and in doubt the run fails, which is the safe side.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/baori/security-by-default.md",
+                    "line": 11
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 79
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Either the live guard reads everything in or the run ends failed, so no run claims more than it did, and a new sync is the way back.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 86
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 79
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Tests can start a run with no recorded mode on both kinds of guard and check the documents or the sentence with no outside service.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume_test.go",
+                    "line": 193
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume_test.go",
+                    "line": 190
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/guard/sync_restart_test.go",
+                    "line": 125
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The sentence names the mode and no document or person, and nothing is stored in a new place.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/documents.go",
+                    "line": 42
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 80
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {
+          "live-restarts-fakes-fails": "Improves the option that failed every such sync: a live guard now finishes the sync with every document and asks nothing of the person. Only a guard on fakes, which cannot tell whose sync it is, still fails it with a message.",
+          "check-live-store": "Replaces the written limit with a check the guard makes itself. An old fakes sync ends with every document when the live store holds none of its names, and a sync that may be live is never recorded as completed by a guard on fakes. An old fakes sync can still end failed when the live store holds a document of the same name."
+        }
+      },
+      {
+        "round": 2,
+        "scores": {
+          "fakes-sync-anew-keep-old": {
+            "stars": 4,
+            "lowest_lens": 2,
+            "missed_checks": 4,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The fakes guard reads every document into its own store and the live guard later finishes the old sync from the beginning, where unchanged documents are not written again, so neither ends completed with documents missing.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 57
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 87
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "2.3"
+                ],
+                "reason": "While the old sync waits, each start on fakes records one more sync run of the same set, and in a project that never runs live nothing ends that.",
+                "short": "Each fakes start adds a sync run, with no end",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 51
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.5"
+                ],
+                "reason": "It reuses the plan and apply of a guard-started sync inside the sync service, but leaves a branch that only serves syncs an older version left unfinished.",
+                "short": "A branch for old records stays after they are gone",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/scheduled.go",
+                    "line": 41
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 78
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The new sync goes into the fake driver with no key and no model, so it costs nothing and nobody has to look after it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/guard/memory_store.go",
+                    "line": 95
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "5.5"
+                ],
+                "reason": "Nobody has to start a sync again, but each start on fakes reads the whole set again because of the old record, also when nobody asked for a sync in that session.",
+                "short": "Each fakes start reads the whole set again",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 78
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/guard/memory_store.go",
+                    "line": 100
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It works with no setup, and one log sentence names both syncs and says that live mode finishes the old one.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 108
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "All of it sits behind the hand-off the engine already gives the sync service, and old records are read as they are.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/engine/engine.go",
+                    "line": 128
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It opens no access, the old record is not changed by the fakes guard, and both syncs are audited.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/syncs.go",
+                    "line": 214
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "An unknown sync counts as live, which is the careful reading: the fakes guard writes only to its own memory and leaves the old sync alone.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/guard/memory_store.go",
+                    "line": 99
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "10.1"
+                ],
+                "reason": "No document is lost, but in a project that only runs on fakes the old sync keeps the status running for good although nothing drives it.",
+                "short": "Old sync stays running for good in a fakes-only project",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 52
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 74
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A test can leave a running sync with no recorded mode in the in-process store and start a fakes and a live service on it, as the existing suite does for a killed guard.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume_test.go",
+                    "line": 126
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The log and the new run hold run ids, a set name and counts only, and live documents stay in the live store.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 51
+                  }
+                ]
+              }
+            ]
+          },
+          "live-restarts-fakes-fails": {
+            "stars": 4,
+            "lowest_lens": 9,
+            "missed_checks": 3,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The new fakes sync ends with every document and the old one ends failed with a sentence, so completed still means complete in both modes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 57
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 79
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The old record is closed the first time a guard finds it, so the set is read again once for each old sync and then no more.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 91
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.5"
+                ],
+                "reason": "It reuses the service's own end of a failed sync, but leaves a branch that only serves syncs an older version left unfinished.",
+                "short": "A branch for old records stays after they are gone",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 74
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 78
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The new sync goes into the fake driver with no key and no model, and a closed record needs no care afterwards.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/guard/memory_store.go",
+                    "line": 95
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "5.4"
+                ],
+                "reason": "A person whose live sync is found first by a fakes guard has to start that sync again in live mode, which a live guard would have finished by itself.",
+                "short": "The person must start an old live sync again",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 89
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The old sync fails visibly, as every sync that cannot go on does, and its message names the new sync and the next step for a live one.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 72
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "All of it sits behind the hand-off the engine already gives the sync service, and old records are read as they are.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/engine/engine.go",
+                    "line": 128
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It opens no access, and the closed run keeps its record with the reason it was ended, so the change is visible.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 86
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "9.5"
+                ],
+                "reason": "The fakes guard removes and writes no live document, but it ends a sync that may be live without knowing its mode, where leaving it alone is the careful default.",
+                "short": "A fakes guard ends a sync that may be live",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/guard/memory_store.go",
+                    "line": 99
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 90
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Every old sync reaches an end, live documents already stored stay, and a guard killed before closing the old sync simply finds it again.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 78
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume.go",
+                    "line": 87
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A test can leave a running sync with no recorded mode in the in-process store and check the new sync, the failed record and its message with no outside service.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/resume_test.go",
+                    "line": 126
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The message and the runs hold run ids, a set name and counts only, and live documents stay in the live store.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/knowledge/syncs/run.go",
+                    "line": 82
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {
+          "live-restarts-fakes-fails": "A guard on fakes now loads every document itself through a new sync, before it ends the old one as failed. Before, the person had to start an old fakes sync again.",
+          "fakes-sync-anew-keep-old": "New, in place of check-live-store. A guard on fakes no longer has to find out whose sync it was, so it reads nothing from the live store and needs no access to it."
+        }
+      }
+    ],
+    "replaced": [
+      {
+        "option_key": "document-limit",
+        "label": "Write it down as a limit and tell the person to run the sync again in live mode",
+        "why": "The run was still recorded as completed with documents missing, and only a person who had read the limit would know to run it again.",
+        "round": 1,
+        "stars": 2,
+        "scores": {
+          "stars": 2,
+          "lowest_lens": 11,
+          "missed_checks": 14,
+          "lenses": [
+            {
+              "lens": 1,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "yes",
+                "no",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "1.2",
+                "1.5"
+              ],
+              "reason": "The issue's own criteria still hold, but a sync that ends completed with documents missing from the live store goes against the rules to fail loudly and never treat an empty result as success, and it assumes people read the limit.",
+              "short": "Ends completed with documents missing, without a word",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "docs/instructions/rules/_shared/observability.md",
+                  "line": 5
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/instructions/rules/coding/code-quality.md",
+                  "line": 8
+                }
+              ]
+            },
+            {
+              "lens": 2,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "2.4"
+              ],
+              "reason": "Nothing is added to the resume path, but a fakes guard that opens the store first still ends a live guard's sync wrongly.",
+              "short": "A fakes guard can still end a live sync as completed",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume.go",
+                  "line": 91
+                }
+              ]
+            },
+            {
+              "lens": 3,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "3.5"
+              ],
+              "reason": "No code is added, but a limit in the docs has to be kept and later removed by hand.",
+              "short": "A written limit must be kept and removed by hand",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 72
+                }
+              ]
+            },
+            {
+              "lens": 4,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "No service, no infrastructure and no running cost; the sync is run again once.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 72
+                }
+              ]
+            },
+            {
+              "lens": 5,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "5.4"
+              ],
+              "reason": "Nothing is added to the common path, but after an upgrade the person has to find out alone that an old sync must be run again.",
+              "short": "After an upgrade a person must run the sync again",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume.go",
+                  "line": 86
+                }
+              ]
+            },
+            {
+              "lens": 6,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "yes",
+                "yes",
+                "no",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "6.3",
+                "6.4"
+              ],
+              "reason": "The run is recorded as completed with no sentence, so the person sees no error and no next step, while every other sync that goes wrong fails visibly.",
+              "short": "The person sees completed and no next step",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 78
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/instructions/rules/_shared/observability.md",
+                  "line": 5
+                }
+              ]
+            },
+            {
+              "lens": 7,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Nothing in the code changes, so every caller, file and setting keeps working as it does now.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume.go",
+                  "line": 91
+                }
+              ]
+            },
+            {
+              "lens": 8,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "8.5"
+              ],
+              "reason": "No access is opened, but the run record says completed for a sync that is not complete, so the fault cannot be seen in it.",
+              "short": "The run record hides that documents are missing",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 74
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume.go",
+                  "line": 108
+                }
+              ]
+            },
+            {
+              "lens": 9,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "9.5"
+              ],
+              "reason": "No agent gains a power and no data crosses between users, but the default outcome is the unsafe one: completed.",
+              "short": "The default outcome is a false completed",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/cmd/guard/memory_store.go",
+                  "line": 99
+                }
+              ]
+            },
+            {
+              "lens": 10,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "no",
+                "yes",
+                "no",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "10.1",
+                "10.3"
+              ],
+              "reason": "A live sync stopped half way is closed as completed with documents missing, so the failure is not clear; running it again in live mode repairs it.",
+              "short": "An unfinished live sync is closed as completed",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume.go",
+                  "line": 109
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 78
+                }
+              ]
+            },
+            {
+              "lens": 11,
+              "applicable": true,
+              "score": 2,
+              "answers": [
+                "no",
+                "no",
+                "yes",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "11.1",
+                "11.2",
+                "11.4"
+              ],
+              "reason": "A written limit can be checked in the diff, but no test can show it is safe and the record of the run looks like a good one.",
+              "short": "No test or record shows the missing documents",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 78
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/instructions/rules/_shared/observability.md",
+                  "line": 6
+                }
+              ]
+            },
+            {
+              "lens": 12,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "No data moves and nothing new is stored.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/cmd/guard/memory_store.go",
+                  "line": 99
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "option_key": "fail-unknown",
+        "label": "End every unfinished sync with no recorded mode as failed, with a message to run it again, for fakes and live alike",
+        "why": "It also stopped live syncs that a live guard can safely finish by reading from the beginning. Its visible failure and message live on in both new options, for guards on fakes only.",
+        "round": 1,
+        "stars": 3,
+        "scores": {
+          "stars": 3,
+          "lowest_lens": 1,
+          "missed_checks": 5,
+          "lenses": [
+            {
+              "lens": 1,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "no",
+                "yes",
+                "yes",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "1.1",
+                "1.4"
+              ],
+              "reason": "Failing with a message keeps completed true, but an older fakes sync then does not end with every document, and older live syncs that could go on from their checkpoint stop too, which the issue did not ask for.",
+              "short": "Old syncs that could resume well end failed too",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 72
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume.go",
+                  "line": 86
+                }
+              ]
+            },
+            {
+              "lens": 2,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "One look at the run row per unfinished sync, the same for every guard on the store, and no added work on a normal sync.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume.go",
+                  "line": 91
+                }
+              ]
+            },
+            {
+              "lens": 3,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "3.5"
+              ],
+              "reason": "It reuses end, which already fails a sync with its sentence, but the branch for rows with no mode has no use once old syncs are gone.",
+              "short": "The branch for old rows has no use later on",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 72
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume.go",
+                  "line": 90
+                }
+              ]
+            },
+            {
+              "lens": 4,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "No service and no infrastructure; an old sync is run again once.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 72
+                }
+              ]
+            },
+            {
+              "lens": 5,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "5.4"
+              ],
+              "reason": "The common path is unchanged, but a person with an unfinished sync from before the upgrade has to run it again.",
+              "short": "After an upgrade a person must run the sync again",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume.go",
+                  "line": 86
+                }
+              ]
+            },
+            {
+              "lens": 6,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The run says failed with a sentence that tells the person to run it again, as a sync that cannot be resumed already does.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 72
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume.go",
+                  "line": 90
+                }
+              ]
+            },
+            {
+              "lens": 7,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "no",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "7.3"
+              ],
+              "reason": "It sits in the sync service, but an unfinished live sync that resumes from its checkpoint today no longer does.",
+              "short": "Old live syncs no longer go on from a checkpoint",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume.go",
+                  "line": 86
+                }
+              ]
+            },
+            {
+              "lens": 8,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "No access is opened, and the run record says plainly that the sync failed and why.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 72
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume.go",
+                  "line": 108
+                }
+              ]
+            },
+            {
+              "lens": 9,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The safe outcome is the default, and the next sync starts only when a person or a schedule starts it.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 72
+                }
+              ]
+            },
+            {
+              "lens": 10,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The run ends failed in both modes with the documents already written kept, and running the sync again reads the rest.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 78
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume.go",
+                  "line": 90
+                }
+              ]
+            },
+            {
+              "lens": 11,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "A test can seed a run row without a mode and check the failed status and its sentence in both modes, with no outside service.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume_test.go",
+                  "line": 1
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 78
+                }
+              ]
+            },
+            {
+              "lens": 12,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The sentence and the counts hold nothing about a person, and no data moves.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 82
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "option_key": "check-live-store",
+        "label": "On fakes, look in the live store first",
+        "why": "It gave a guard on fakes read access to the live knowledge store, listed every document name with no limit, and could still fail an old fakes sync when the live store held a document of the same name. Starting a new fakes sync gives every document without any of that.",
+        "round": 2,
+        "stars": 3,
+        "scores": {
+          "stars": 3,
+          "lowest_lens": 8,
+          "missed_checks": 4,
+          "lenses": [
+            {
+              "lens": 1,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "An old fakes sync starts over and ends with every document when the live store holds none of its names, and a sync that may be live ends failed with the next step, so neither ends completed with documents missing.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume_test.go",
+                  "line": 193
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 79
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/documents.go",
+                  "line": 42
+                }
+              ]
+            },
+            {
+              "lens": 2,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "no",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "2.3"
+              ],
+              "reason": "It runs only for an old unfinished sync, but ListDocuments gives every document name of the set in one answer with no page or limit.",
+              "short": "The live document list is read with no limit",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/wire/wire.go",
+                  "line": 189
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/documents.go",
+                  "line": 193
+                }
+              ]
+            },
+            {
+              "lens": 3,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "3.5"
+              ],
+              "reason": "It reuses the document listing and the checkpoint items, but the comparison serves only runs made before this change and stays as dead code once those are gone.",
+              "short": "The old run check stays after its last use",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/documents.go",
+                  "line": 193
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume.go",
+                  "line": 65
+                }
+              ]
+            },
+            {
+              "lens": 4,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "It reads the store the guard has open already, so it adds no service, infrastructure, model cost or repeated manual work.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/wire/wire.go",
+                  "line": 189
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/cmd/guard/store.go",
+                  "line": 164
+                }
+              ]
+            },
+            {
+              "lens": 5,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "An old fakes sync heals by itself, only a possibly live one is run again by the person, and the list is read only for such a run.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume.go",
+                  "line": 86
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume_test.go",
+                  "line": 193
+                }
+              ]
+            },
+            {
+              "lens": 6,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "It needs no setup, and the failed run says to run the sync again in live mode, as other syncs that cannot be resumed end with their sentence.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 80
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume.go",
+                  "line": 86
+                }
+              ]
+            },
+            {
+              "lens": 7,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "no",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "7.2"
+              ],
+              "reason": "It reads through the knowledge driver interface, but the guard must hand the durable knowledge store to a fakes guard that gets only the fake one today, so taking it out touches the guard wiring and the sync service.",
+              "short": "The guard must wire the live store into fakes",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/cmd/guard/memory_store.go",
+                  "line": 99
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/wire/wire.go",
+                  "line": 182
+                }
+              ]
+            },
+            {
+              "lens": 8,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "no",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "8.1"
+              ],
+              "reason": "Today a fakes guard never reads the live knowledge; here it reads the document names of the live store, only to compare them, and writes nothing there.",
+              "short": "Fakes gain a read of live document names",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/cmd/guard/memory_store.go",
+                  "line": 99
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/instructions/rules/baori/security-by-default.md",
+                  "line": 11
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/design/memory-and-knowledge.md",
+                  "line": 179
+                }
+              ]
+            },
+            {
+              "lens": 9,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The guard and no agent makes the read, nothing of it reaches a worker, and when the store leaves doubt the run fails, which is the safe side.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "docs/design/memory-and-knowledge.md",
+                  "line": 179
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/wire/wire.go",
+                  "line": 189
+                }
+              ]
+            },
+            {
+              "lens": 10,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The durable store is only read, a store that cannot be read can end the run failed with its sentence, and running the sync again repairs either kind.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume.go",
+                  "line": 86
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/run.go",
+                  "line": 79
+                }
+              ]
+            },
+            {
+              "lens": 11,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The guard restart tests keep a real embedded file, so none held, some held and a store that cannot be read can each be tested with no outside service.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/cmd/guard/sync_restart_test.go",
+                  "line": 125
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/syncs/resume_test.go",
+                  "line": 206
+                }
+              ]
+            },
+            {
+              "lens": 12,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The names are compared in the guard and not kept or logged again, so the data stays in the store it is in.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/documents.go",
+                  "line": 42
+                },
+                {
+                  "kind": "file",
+                  "path": "runtime/internal/knowledge/wire/wire.go",
+                  "line": 189
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The first rating had no agent id, so a different agent could not be proven.",
+        "An agent id was missing, so a different agent could not be proven.",
+        "An agent id was missing, so a different agent could not be proven."
+      ]
+    },
+    "improvers": [],
+    "raters": []
+  },
+  "leaves_behind": {
+    "fakes-sync-anew-keep-old": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    },
+    "live-restarts-fakes-fails": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    }
+  },
+  "undo_class": {
+    "class": "costly",
+    "rule": "default for architecture-path",
+    "by_option": {
+      "fakes-sync-anew-keep-old": "costly",
+      "live-restarts-fakes-fails": "costly"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "chosen": "live-restarts-fakes-fails",
+  "rationale": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. ",
+  "resolved_at": "2027-01-01T09:52:36.539Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MB8976E4B1XCA8428X58R3N9",
+  "fingerprint": "sha256:7dc66afa98bef582b22f4f43e1679bbdffb4fa927473991d4dd98753fa627174",
+  "question": "Issue 189: what about a live sync that an older Baori left unfinished?",
+  "recommendation_reason": "Recommended by paqad: Secure for users and agents: The fakes guard removes and writes no live document, but it ends a sync that may be live without knowing its mode, where leaving it alone is the careful default. (misses: The default setting is the safe one.)",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MB879AMNYRFANMV0HW81BQHZ",
+  "ttl_until": "2027-04-01T09:27:43.812Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "live-restarts-fakes-fails",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-01T09:52:36.539Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. "
+  }
+}

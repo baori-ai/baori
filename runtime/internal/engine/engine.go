@@ -348,17 +348,18 @@ func (r *runner) controlled(verdict seams.Verdict) flow {
 	return flow{kind: flowStop, message: r.run.Reason}
 }
 
-// Act brings one waiting, parked, queued or held run in line with a control, under the run's lock.
-func (e *Engine) Act(runID string, verdict seams.Verdict) error {
+// Act brings one waiting, parked, queued or held run in line with a control, under the run's lock, and says whether the
+// run moved and its new status was saved.
+func (e *Engine) Act(runID string, verdict seams.Verdict) (bool, error) {
 	unlock := e.runs.Lock(runID)
 	r, err := e.load(runID)
 	if err != nil {
 		unlock()
-		return err
+		return false, err
 	}
-	moved := e.acting().Move(acting{r}, verdict)
+	moved, saved := e.acting().Move(acting{r}, verdict).Kept(e.options.Store, r.failed)
 	unlock()
-	return errors.Join(moved.Err, r.failed(), moved.GoOn(e.resume, e.answering().Redeliver))
+	return saved, errors.Join(moved.Err, r.failed(), moved.GoOn(e.resume, e.answering().Redeliver))
 }
 
 // ResumeLapsed resumes every running run no guard process drives, from its record, gives every waiting run its kept

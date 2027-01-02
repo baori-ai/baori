@@ -1,6 +1,7 @@
 /**
  * The one JSON line baori release --ci prints on stdout: ok, the environment, the release, and who signed it (keyless
- * with the certificate's subject, the CI's stored key with its keyid and reason, or the test key with the reason and, on a Sigstore outage, fallback test-key); or,
+ * with the certificate's subject, the CI's stored key with its keyid and reason, or the test key with the reason, that it has
+ * no locks and, on a Sigstore outage, fallback test-key); or,
  * when refused, ok false with the code and the sentence.
  */
 import type { RoadAnswer } from '../../seams/road.js'
@@ -14,6 +15,10 @@ export interface CiOutcome {
   readonly signer?: CiSigner
 }
 
+/** What a release signed with a test key says of its locks: it has none. */
+const noReleaseLocks =
+  'This release is signed with a test key, so it has no locks and no release.locks.json.'
+
 const signerLine = (signer: CiSigner | undefined): Record<string, unknown> => {
   if (signer?.kind === 'keyless') return { signer: 'keyless', identity: signer.identity }
   if (signer?.kind === 'stored-key') {
@@ -24,6 +29,8 @@ const signerLine = (signer: CiSigner | undefined): Record<string, unknown> => {
     keyid: signer?.keyid,
     reason: signer?.reason,
     ...(signer?.kind === 'test-key' && signer.fallback ? { fallback: 'test-key' } : {}),
+    locks: 'none',
+    locks_note: noReleaseLocks,
   }
 }
 

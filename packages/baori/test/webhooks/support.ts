@@ -25,7 +25,8 @@ const connection = (driver: string, key: string) => ({
 
 const event = { type: 'object', required: ['id'], properties: { id: { type: 'string' } } }
 
-const route = (source: string, secret: string, on: readonly string[]) => ({
+/** A signed webhook way in of a connection, as a build compiles it. */
+export const route = (source: string, secret: string, on: readonly string[]): object => ({
   kind: 'webhook',
   source,
   address: `/webhooks/${source}`,

@@ -11,7 +11,8 @@ import { connectorFilesMcp } from './connector-mcp.js'
 import { packageWords } from './packages/package-stubs.js'
 import { withOwnStubs } from './packages/write-package.js'
 
-const usage =
+/** The usage of baori make:connector, for its refusals and its help. */
+export const usage =
   'baori make:connector <name> [--scope <scope>] [--from <API description> [--only <operationId,...>]]'
 const NAME = /^[a-z][a-z0-9-]{0,48}[a-z0-9]$/u
 const SCOPE = /^[a-z0-9][a-z0-9._-]*$/u

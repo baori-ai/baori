@@ -54,7 +54,10 @@ export const JourneyFace = ({
         {fallback === undefined ? <StepGlyph icon={stepIcon(step)} /> : null}
         {headOf({ step, untrusted, fallback })}
       </span>
-      <span className={fallback === undefined ? 'journey-title' : 'journey-title is-short'}>
+      <span
+        className={fallback === undefined ? 'journey-title' : 'journey-title is-short'}
+        data-journey="title"
+      >
         {titleOf(step)}
       </span>
       <span className="journey-chips">

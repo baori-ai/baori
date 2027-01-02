@@ -4,7 +4,8 @@ import type { Io } from '../io.js'
 import type { CliSeams } from '../main.js'
 import { openConnections } from './open.js'
 
-const usage = 'baori connections:accept <connection>'
+/** The usage of baori connections:accept, for its refusals and its help. */
+export const usage = 'baori connections:accept <connection>'
 
 /** The one connection name baori connections:accept takes, and no flag. */
 export function acceptedOf(args: readonly string[]): string {

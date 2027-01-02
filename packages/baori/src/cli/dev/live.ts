@@ -103,6 +103,7 @@ function neededRows(
       kind: used.has(row.name) ? 'model' : 'tool',
       missing: row.missing,
       ...(row.help !== undefined && { help: row.help }),
+      ...(row.start !== undefined && { start: row.start }),
     })),
   )
 }

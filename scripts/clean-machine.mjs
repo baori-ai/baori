@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The clean-machine check of a release: a person with Node 25 only installs the packed tarballs and gets to a finished
+// The clean-machine check of a release: a person with Node 26 only installs the packed tarballs and gets to a finished
 // run on fakes. It needs Node's own modules only, so it runs in a container that has no clone.
 //   install --tarballs <dir> --work <new folder> [--no-tools go,git] [--drop <package>]
 //   walk --work <that folder> [--offline]

@@ -12,7 +12,7 @@ import { extraCaMount } from '../docker-extra-ca.mjs'
 import { refuseReplaced } from './given.mjs'
 
 const IMAGE =
-  'mirror.gcr.io/library/node:25-bookworm-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370'
+  'mirror.gcr.io/library/node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214'
 const LIMIT = '20m'
 const WORK = '/home/node/walk'
 const CURL =

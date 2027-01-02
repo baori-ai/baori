@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"net/url"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -40,7 +39,7 @@ func onSQL(t *testing.T, check func(b *bench)) {
 		t.Cleanup(func() { _ = opened.Close() })
 		return opened
 	})
-	address := os.Getenv(conformance.PostgresEnv)
+	address := conformance.PostgresAddress(t)
 	if address == "" {
 		t.Logf("nothing was measured on Postgres: %s names no server", conformance.PostgresEnv)
 		return

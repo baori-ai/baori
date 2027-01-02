@@ -60,6 +60,17 @@ func (l *Limiter) Take(caller string) (func(), bool) {
 	return func() { once.Do(l.done) }, true
 }
 
+// Left reports whether a caller could start one more upload in this window, and changes nothing: a route that needs a
+// second start to finish asks it before the first one does any work. It leaves out the uploads running at once, which
+// end by themselves.
+func (l *Limiter) Left(caller string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.Clock.Now()
+	return len(within(l.starts[caller], now)) < l.PerMinute &&
+		(l.PerPage == 0 || len(within(l.page, now)) < l.PerPage)
+}
+
 func (l *Limiter) done() {
 	l.mu.Lock()
 	defer l.mu.Unlock()

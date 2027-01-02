@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -67,10 +68,40 @@ void test('AC-107 AC-28: baori create through main and its real seams writes the
   }
 })
 
+void test('AC-77: baori create through main in a repository with a commit puts both settings files in agents/ and says to open it', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'baori-create-old-'))
+  try {
+    const git = (...args: string[]) =>
+      execFileSync('git', [
+        '-C',
+        root,
+        '-c',
+        'user.name=t',
+        '-c',
+        'user.email=t@example.invalid',
+        ...args,
+      ])
+    git('init', '-q')
+    git('commit', '-q', '--allow-empty', '-m', 'first')
+    const file = join(root, '.git', 'draft.json')
+    writeFileSync(file, JSON.stringify(draft))
+    const io = ioAt(root)
+    assert.equal(await main(['create', '--draft', file], io, seams), 0, io.lines.join('\n'))
+    assert.deepEqual(readdirSync(root).sort(), ['.git', '.paqad', 'agents'])
+    for (const one of ['.claude/settings.json', '.codex/config.toml'])
+      assert.ok(existsSync(join(root, 'agents', one)), one)
+    assert.ok(
+      io.lines.some((line) => line.startsWith(`Open ${join(root, 'agents')} in Claude Code`)),
+    )
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 // @obligation AC-106
 void test('AC-106: the command list names create, leave, receipt, preview and band, and each is registered', async () => {
   const io = ioAt(tmpdir())
-  assert.equal(await main(['--help'], io), 1)
+  assert.equal(await main(['--help'], io), 0)
   const said = io.lines.join('\n')
   for (const name of ['create', 'leave', 'receipt', 'preview', 'band'])
     assert.match(said, new RegExp(`baori ${name}\\b`, 'u'), name)

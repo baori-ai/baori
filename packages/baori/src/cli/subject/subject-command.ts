@@ -16,7 +16,8 @@ export interface SubjectFlags {
   readonly key?: string
 }
 
-const usageOf = (action: SubjectAction): string =>
+/** The usage of baori subject:show and baori subject:erase, for their refusals and their help. */
+export const usageOf = (action: SubjectAction): string =>
   `baori subject:${action} <kind> <id> --url <the guard baori dev printed> [--key <a key holding personal-data>]`
 
 /** The subject and the guard a subject command was given. */

@@ -28,7 +28,7 @@ export function rangesFor({ outside }: { readonly outside?: boolean }): {
 }
 
 /**
- * The CI workflow of a package outside this repository: the conformance suite on Node 25 against
+ * The CI workflow of a package outside this repository: the conformance suite on Node 26 against
  * the package's own fake, with no vendor key and no secret, on every push and pull request.
  */
 export const suiteWorkflow: string =
@@ -44,7 +44,7 @@ export const suiteWorkflow: string =
   '          persist-credentials: false\n' +
   '      - uses: actions/setup-node@v4\n' +
   '        with:\n' +
-  '          node-version: 25\n' +
+  '          node-version: 26\n' +
   '      - run: npm install --no-audit --no-fund --ignore-scripts\n' +
   '      - name: The Baori conformance suite, offline on the fake, with no key\n' +
   '        run: npm test\n'

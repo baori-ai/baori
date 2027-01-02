@@ -158,9 +158,13 @@ void test('AC-2002: ai-first.md follows AF-D165, the amended host-settings scope
 void test('AC-2002: tech debt lists every non-goal of the change', () => {
   const debt = read('docs/instructions/tech-debt/overview.md')
   assert.match(debt, /TD-01M6SJG01S34A65MMJ06SDG12B/)
-  for (const word of [/reconcile/i, /Mollie/i, /scrub hook/i, /multi-tenan/i, /TLS front/i]) {
+  for (const word of [/reconcile/i, /Mollie/i, /scrub hook/i, /multi-tenan/i]) {
     assert.match(debt, word)
   }
+  const front = read('docs/instructions/tech-debt/TD-01M902CJDTJEPEQWMS1ET48GYJ.md')
+  assert.match(front, /^status: "closed"$/m)
+  assert.match(front, /^closed_reason: ".*2 January 2027.*"$/m)
+  assert.match(front, /A local TLS front is a settled non-goal/)
 })
 
 // @obligation AC-2003

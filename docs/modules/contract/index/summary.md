@@ -62,7 +62,7 @@ npm run generate --workspace packages/contract
 
 ## Coverage gate
 
-`npm test --workspace packages/contract` fails below 95% lines, branches or functions in `src` (`src/types.ts` is generated and excluded). The flags need Node 22.8; the compiler's child evaluator needs Node 25, so `engines.node` is `>=25`.
+`npm test --workspace packages/contract` fails below 95% lines, branches or functions in `src` (`src/types.ts` is generated and excluded). The flags need Node 22.8. The packages that check signatures (sigstore) support Node 26 and not the major before it, so `engines.node` is `>=26`.
 
 ## Known gap
 
@@ -99,6 +99,10 @@ Change 01M985KK65DZ04KQKHY6E2M1X5 (7 December 2026): new contracts for the confi
 Change 01M9A721SEN6ABMQN9MXP6G845 (8 December 2026): before launch (`PRE_LAUNCH`), `@baori/contract`, `@baori/view` and `@baori/tokens` are held at 1.0.0. The Paqad chain does not bump them, and npm-release leaves them out of its equal-version rule, its publish and its dry run. A release candidate is cut by pushing `contract-v1.0.0-rc.<N>` on main, and a failed rc number is skipped, never reused. See [the pinnable contract](../features/pinnable-contract/technical.md); `test/contract-release-held.test.ts`.
 
 Change 01M99A06WQKJFJACHJSSXE0XX1 (8 December 2026, swappable cryptography): the contract holds the crypto suite (`crypto/`), the vendor list, the crypto report schema, the sealed-value format and the conformance vectors for signed requests that carry the suite version and key id. See [the crypto suite](../features/crypto-suite/technical.md).
+
+## The proof in a case file (change 01MB879AMNYRFANMV0HW81BQHZ, 1 January 2027)
+
+`case.json` has an optional `proof` block: `kind` (`scrub_hook_mark`), `hook_read_at` and `host` (`claude` or `codex`). Baori writes it when it saves a real case and never takes it from the file. It holds no session id and is outside the case digest and the fingerprint. A made-up copy has none, and an older case without it stays valid. The version stays 1.0.0, with new sha256 rows in `schema-versions.json`.
 
 ## Egret asks build list (change 01M9BD4ZR4N0XEXZV89D5YHNS5, 8 December 2026)
 

@@ -13,7 +13,8 @@ import type { Confirm } from '../connections/confirm.js'
 import type { Io } from '../io.js'
 import { eraseCase, type EraseReport } from './erase-case.js'
 
-const usage = 'baori erase case <case id> [--env <name>] [--yes]'
+/** The usage of baori erase case, for its refusals and its help. */
+export const usage = 'baori erase case <case id> [--env <name>] [--yes]'
 const environmentName = /^[a-z0-9][a-z0-9-]{0,63}$/u
 
 /** What baori erase was told. */

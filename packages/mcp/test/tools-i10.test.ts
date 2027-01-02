@@ -45,6 +45,7 @@ const linesOf = (output: Readonly<Record<string, unknown>>): unknown => ({
   err: output.err,
 })
 
+const caseId = 'C-01M89HTRXP29V1Q0SWGP814FR5'
 const scan = { scanner: api.scanText, clock: () => fixedNow }
 
 const commandCases: readonly (readonly [
@@ -59,8 +60,8 @@ const commandCases: readonly (readonly [
   ],
   [
     'case_save',
-    { file: 'case.yaml' },
-    (io) => api.caseAddCommand(api.caseAddFlagsOf(['case.yaml']), io, scan),
+    { file: 'case.yaml', made_up_of: caseId },
+    (io) => api.caseAddCommand(api.caseAddFlagsOf(['case.yaml', '--made-up-of', caseId]), io, scan),
   ],
   ['step_explain', { agent: 'refund' }, (io) => api.explainCommand('refund', io)],
   [

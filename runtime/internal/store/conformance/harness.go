@@ -3,10 +3,14 @@
 package conformance
 
 import (
+	"database/sql"
 	"encoding/json"
 	"os"
 	"testing"
 	"time"
+
+	// The driver that PostgresAddress opens the server with.
+	_ "github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/baori-ai/baori/runtime/internal/events"
 	"github.com/baori-ai/baori/runtime/internal/store"
@@ -107,11 +111,36 @@ func durable(t suite.T, h Harness) {
 // PostgresEnv names the server the Postgres store suite runs against.
 const PostgresEnv = "BAORI_STORE_POSTGRES_URL"
 
+// lastingVector puts the vector extension in the schema that outlives every test. A store turns the extension on in its
+// own schema, and a test drops that schema with all that hangs on it: the vectors of every other test on the server.
+// Packages share one server, so they take turns, and the lock is free again once the extension is there.
+const lastingVector = `SELECT pg_advisory_xact_lock(7236518402);
+	CREATE EXTENSION IF NOT EXISTS vector SCHEMA public`
+
+// PostgresAddress gives the url of the server the env names, ready for stores in schemas of their own, or nothing when
+// none is named. A server without the extension stays as it is, for the checks of a store that searches by words only.
+func PostgresAddress(tb testing.TB) string {
+	tb.Helper()
+	address := os.Getenv(PostgresEnv)
+	if address == "" {
+		return ""
+	}
+	db, err := sql.Open("pgx", address)
+	if err != nil {
+		tb.Fatalf("opening the server: %v", err)
+	}
+	defer func() { _ = db.Close() }()
+	if _, err := db.ExecContext(tb.Context(), lastingVector); err != nil {
+		tb.Logf("the server has no lasting vector extension: %v", err)
+	}
+	return address
+}
+
 // PostgresURL gives the url of the server the env names, or reports the test skipped, never passed, when none is named:
 // the opt-in pattern of the live model smoke test. The store-postgres CI job names one on every change.
 func PostgresURL(t *testing.T) string {
 	t.Helper()
-	address := os.Getenv(PostgresEnv)
+	address := PostgresAddress(t)
 	if address == "" {
 		t.Skip("skipped: set " + PostgresEnv + " to a Postgres server url to run the Postgres store conformance suite")
 	}

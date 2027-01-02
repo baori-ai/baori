@@ -11,7 +11,7 @@
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=25"
+    "node": ">=26"
   },
   "main": "./index.js",
   "types": "./index.d.ts",
@@ -37,6 +37,7 @@
     "key": "key",
     "env": "LOCAL_MODEL_URL",
     "version": "v1",
+    "test_key_help": "Start a local model server, then set LOCAL_MODEL_URL to its address in .env, for example http://127.0.0.1:11434.",
     "models": {},
     "open": {
       "maxTokens": 1024,

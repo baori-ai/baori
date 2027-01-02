@@ -39,8 +39,8 @@ void test('AC-58: test:go runs with -race and the coverage floor, on Node 25 or 
   }
   assert.match(manifest.scripts['test:go'] ?? '', /go test -race .*go-coverage-floor\.mjs/u)
   assert.match(manifest.scripts.test ?? '', /npm run test:go/u)
-  assert.equal(manifest.engines.node, '>=25')
-  assert.ok(Number(process.versions.node.split('.')[0]) >= 25, process.versions.node)
+  assert.equal(manifest.engines.node, '>=26')
+  assert.ok(Number(process.versions.node.split('.')[0]) >= 26, process.versions.node)
   assert.match(readFileSync(join(root, 'scripts/go-coverage-floor.mjs'), 'utf8'), /FLOOR = 95/u)
   const added = git('diff', '-U0', BEFORE, 'HEAD', '--', 'runtime/go.mod')
     .out.split('\n')

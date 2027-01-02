@@ -36,9 +36,9 @@ func (e *RefusedError) Error() string {
 type Effects interface {
 	// Enforce brings every waiting, parked, queued and held run in line with the control in force.
 	Enforce() error
-	// Release resumes held runs, the ones named or every one when none is named, and gives how many.
+	// Release resumes held runs, the ones named or every one when none is named, and gives how many it moved.
 	Release(ids []string, who string) (int, error)
-	// Cancel ends held runs as Stop does, the ones named or every one when none is named, and gives how many.
+	// Cancel ends held runs as Stop does, the ones named or every one when none is named, and gives how many it ended.
 	Cancel(ids []string, who string) (int, error)
 }
 

@@ -24,6 +24,15 @@
       "args": ["hook:scrub"]
     },
     {
+      "event": "PreToolUse",
+      "matcher": {
+        "claude-code": "^(Bash|Edit|Glob|Grep|Monitor|NotebookEdit|PowerShell|Read|Write)$",
+        "codex": "^(Bash|apply_patch)$"
+      },
+      "program": "baori",
+      "args": ["hook:app-guard", "{host}"]
+    },
+    {
       "event": "SessionStart",
       "script": "hooks/erase-sweep.mjs"
     },

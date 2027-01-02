@@ -241,3 +241,32 @@ func TestAC1902AHeldRunCarriesItsReasonAndAReleaseClearsIt(t *testing.T) {
 		t.Errorf("a released run moved %+v and still reads %q", moved, waiting.record.Reason)
 	}
 }
+
+// AC-8: the rule for held runs only is asked for by name. Without it, Stop, Emergency stop and a cancel of a pinned
+// release move runs that were never held, as before.
+func TestAC8OnlyAVerdictForHeldRunsLeavesTheOthersAlone(t *testing.T) {
+	never := map[string]string{
+		store.RunQueued: control.StepEnd, store.RunWaiting: control.StepEnd, store.RunParked: control.StepEnd,
+	}
+	for status, want := range never {
+		verdict := seams.Verdict{Outcome: seams.OutcomeCancel, Action: store.ControlCancel}
+		if got := control.Step(status, verdict); got != want {
+			t.Errorf("a cancel moves a %s run with %q, want %q", status, got, want)
+		}
+		if got := control.Step(status, verdictOf(seams.OutcomeHold)); got != control.StepHold {
+			t.Errorf("an emergency stop moves a %s run with %q", status, got)
+		}
+		for _, outcome := range []string{seams.OutcomeCancel, seams.OutcomeHold, seams.OutcomeAsToday} {
+			if got := control.Step(status, seams.Verdict{Outcome: outcome, HeldOnly: true}); got != "" {
+				t.Errorf("held runs only, %s: a %s run took the step %q", outcome, status, got)
+			}
+		}
+	}
+	for outcome, want := range map[string]string{
+		seams.OutcomeCancel: control.StepEnd, seams.OutcomeAsToday: control.StepRelease,
+	} {
+		if got := control.Step(store.RunHeld, seams.Verdict{Outcome: outcome, HeldOnly: true}); got != want {
+			t.Errorf("held runs only, %s: a held run took the step %q, want %q", outcome, got, want)
+		}
+	}
+}

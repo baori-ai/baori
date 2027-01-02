@@ -138,7 +138,15 @@
         "runs": {
           "type": "integer",
           "minimum": 0,
-          "description": "How many runs a release or cancel acted on."
+          "description": "How many held runs an applied release or cancel moved, 0 when it reached none."
+        },
+        "named": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "The runs a release or cancel named, in the order given, held or not; of a request refused for its sender only the first 20. Left out when it was for every held run, and in a record written before names were kept."
         }
       }
     },

@@ -6,6 +6,7 @@ import { guardStore } from './doctor-store.js'
 import { presenceLines, type PresenceCheck } from './doctor-presence.js'
 import { builtGuardTools } from './doctor-tools.js'
 import { guardWebhooks } from './doctor-webhooks.js'
+import { buildGuard } from '../guard-process.js'
 import type { Io } from '../io.js'
 import { doctorFlagsOf } from '../parse-flags.js'
 
@@ -41,7 +42,7 @@ export async function doctorRun(
       ...flags,
       readStore: guardStore,
       readTools: builtGuardTools,
-      readSignIns: guardSignIns,
+      readSignIns: (root) => guardSignIns(root, buildGuard, flags),
       readWebhooks: guardWebhooks,
     },
     io,

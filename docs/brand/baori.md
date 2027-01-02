@@ -208,3 +208,11 @@ The tokens are `--shadow-raised`, `--shadow-lifted` and `--shadow-float`; their 
 ## The mark
 
 The Baori A1 agent-core mark from the kit's `logos/` is used unchanged: four outer terraces and two inner brackets around the agent centre. The console's sidebar draws it in `--color-logo` beside the word Baori.
+
+## The pages of a customer's server
+
+The pages the connector serves on a customer's own server wear the same brand: adding a passkey, Go live, the other confirmations, the viewing link, the comparison and the set-up page. The connector holds byte copies of `packages/tokens/src/tokens.css`, the two Plus Jakarta Sans files and their licence in `runtime/internal/egret/pages/`, and serves them itself, so a page asks no other host for anything. Every colour, space, size and border of their stylesheets is a token with no fallback, in light and dark by the setting of the computer.
+
+The shell shows the A1 mark in `--color-logo` beside the word Baori, with the same paths as the lockup of the view. After a change to the tokens, the fonts or the mark, run `go generate ./internal/egret/pages` in `runtime` for the copies, and change the mark in `layout.html` by hand. `pages_test.go` fails while a copy or the mark differs from its source.
+
+The mail confirm pages of the guard have a shell of their own and are not part of this.

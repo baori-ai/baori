@@ -109,7 +109,7 @@ func TestEF10OneNarrowBreakpointStacksTheAnswers(t *testing.T) {
 	_, narrow, _ := strings.Cut(css, "@media")
 	for _, want := range []string{
 		"justify-content: flex-end", "max-width: none", ".page-full", "flex-direction: column", "width: 100%",
-		"min-height: 2.75rem",
+		"min-height: calc(var(--space-7) - var(--space-1))",
 	} {
 		failIf(t, !strings.Contains(narrow, want), "got a breakpoint without %q", want)
 	}

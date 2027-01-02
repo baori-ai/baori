@@ -38,7 +38,8 @@ interface Applied {
   }
 }
 
-const usage =
+/** The usage of baori knowledge:sync, for its refusals and its help. */
+export const usage =
   'baori knowledge:sync <set> --url <the guard baori dev printed> [--key <an operator key>] [--yes]'
 
 /** The lines that say a sync re-reads its set because the set's embedding model changed. */

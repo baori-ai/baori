@@ -1,0 +1,4397 @@
+{
+  "id": "D-01MB8972CB2TQ521E7ERSCF1Y4",
+  "category": "architecture-path",
+  "title": "Issue 196: how may a real customer case from Codex reach Baori?",
+  "context": "Ruling 5 accepts a real case from Codex only with proof that the scrub hook ran in that session. The AI writes its own shell commands, so it can set flags and environment variables itself. Issue 196 names case add. Whether a Codex tool call carries the session id is not yet tried; with no proof a real case is refused under every option.",
+  "options": [
+    {
+      "option_key": "case-save-only",
+      "label": "casesave only, with the host session id",
+      "one_line_preview": "A real case reaches Baori from Codex only through the MCP tool casesave, with no second hook. The MCP server hands caseAddCommand the session id that the host sends beside the tool arguments, as a separate value that no flag or argument can set. The case is accepted only when the scrub hook left a mark under one hour old for that id; the hook renews it on every prompt it reads. The refusal says which link failed: the host sent no session id, there is no mark (approve the plugin hooks), or the mark is too old (send a message, then save again). baori case:add --host codex stays refused for a real case and names casesave. The mark is an empty file with a digest as name in /.baori, in a folder for this user alone; each hook run deletes marks over a day old. The saved case records the kind of proof, its time and the host, written after the fields of the file so the file cannot set it. Codex stays closed by one switch in hosts.ts until a dated try in a signed-in Codex shows that the call carries the id, that it equals the id of the hook, that the hook can write to /.baori and that a sandboxed command cannot; if the try fails, the switch stays closed and the made-up case is asked for as today. Limits: none of these host facts is tried yet. The MCP server passes on only the tool name and arguments today (methods.ts:58), so this changes the MCP package too. If Claude Code sends no session id with a tool call, the two hosts need different ways to find it.",
+      "trade_off": "Easy to maintain: It reuses the marker store pattern, but the id must pass through the MCP package, which drops it today, to the command, and a switch stays in hosts.ts until the try. (misses: A later change to this behaviour touches one module.)",
+      "evidence": {}
+    },
+    {
+      "option_key": "case-save-hook-pass",
+      "label": "casesave only, with a one-use hook pass",
+      "one_line_preview": "A real case reaches Baori from Codex only through the MCP tool casesave, which runs the same caseAddCommand as baori case:add. The scrub hook leaves an empty mark for the session on every prompt it reads. A second small hook runs only before casesave, not before shell or other calls. The host gives it the session id. With a mark under one hour old it writes a pass for this project and the digest of this file, good for one use within 60 seconds. With no fresh mark it stops the call and says so. caseAddCommand deletes the pass when it uses it. With no pass it refuses and says that the hook did not run, and to approve the plugin hooks; if the file changed after the check, it says that instead. baori case:add --host codex stays refused for a real case and names casesave. Mark and pass are in /.baori, in a folder for this user alone, with a digest as name and no case words; each hook run deletes marks over a day old and passes that ran out. The saved case records the kind of proof, its time and the host, written after the fields of the file so the file cannot set it. Codex stays closed by one switch in hosts.ts until a dated try in a signed-in Codex shows that both hooks run, get the same session id and can write to /.baori, and that a sandboxed command cannot; if the try fails, the switch stays closed and the made-up case is asked for as today. Claude Code can use the same pass, so it fits both options of the other issue 196 decision. Limits: none of these host facts is tried yet, and with no sandbox a command could forge a pass.",
+      "trade_off": "Easy to maintain: It reuses the marker store pattern, but the pass spans the plugin build, which adds no matcher to own hooks today, the new hook and the command, and a switch stays in hosts.ts until the try. (misses: A later change to this behaviour touches one module.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "case-save-only",
+  "created_at": "2027-01-01T09:27:39.659Z",
+  "status": "resolved",
+  "change": "01MB879AMNYRFANMV0HW81BQHZ",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 27,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about this part of Baori."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1"
+  },
+  "recommendation_text": "Best of these at 3 of 5 stars after 2 retries: Easy to maintain: It reuses the marker store pattern, but the id must pass through the MCP package, which drops it today, to the command, and a switch stays in hosts.ts until the try. (misses: A later change to this behaviour touches one module.)",
+  "scores": {
+    "case-save-hook-pass": {
+      "stars": 3,
+      "lowest_lens": 3,
+      "missed_checks": 8,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "1.4"
+          ],
+          "reason": "The refusal at the gate opens for Codex only on a mark the hook left, as ruling 5 asks, but issue 196 does not ask for a new proof record inside the saved case.",
+          "short": "The proof record in the saved case was not asked for",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 102
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/case/hosts.ts",
+              "line": 14
+            },
+            {
+              "kind": "file",
+              "path": "docs/design/ai-first.md",
+              "line": 374
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "2.5"
+          ],
+          "reason": "Marks are one small file for each session with an age limit, as the asked store does now, but each case save now waits for one more hook process.",
+          "short": "Each case save starts one more hook process",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "no"
+          ],
+          "missed": [
+            "3.4",
+            "3.5"
+          ],
+          "reason": "It reuses the marker store pattern, but the pass spans the plugin build, which adds no matcher to own hooks today, the new hook and the command, and a switch stays in hosts.ts until the try.",
+          "short": "Spans plugin build, hook and command; switch in hosts.ts",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "plugins/build/hooks.mjs",
+              "line": 103
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/case/hosts.ts",
+              "line": 14
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "4.5"
+          ],
+          "reason": "Everything is local files and a local hook: no paid service, no server and no repeated work by a person, as old marks are deleted by the hook.",
+          "short": "Leaves more files to look after: a mark, a pass, a hook",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The person still saves a case with one tool call, no model call is added, and Codex users have no earlier real cases to move because they are refused today.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/mcp/src/tools/i10-commands.ts",
+              "line": 54
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 102
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "6.1"
+          ],
+          "reason": "Each refusal names the cause and the next step as the present sentences do, but on Codex the person must first approve the plugin hooks.",
+          "short": "Codex needs the plugin hooks approved first",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 87
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/tech-debt/TD-01M902CGKFCJ0XMA6NC1S6YDK0.md",
+              "line": 8
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The gate stays behind hosts.ts with one switch, and the hook is one entry in plugin.json that works by the hook event of either host, with no new package.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/case/hosts.ts",
+              "line": 14
+            },
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "packages/mcp/src/tools/i10-commands.ts",
+              "line": 54
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "8.5"
+          ],
+          "reason": "The gate is closed by default and binds a pass to one project and one file digest, but with no sandbox a forged pass saves a record that looks the same as a real one.",
+          "short": "A forged pass leaves a record that looks genuine",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 102
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/security.md",
+              "line": 8
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 38
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Marks sit in a folder for this user alone, belong to one session, and a real case is allowed only after a script check, with refusal as the default.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 102
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/security.md",
+              "line": 8
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The pass is used once and a new save gets a new one, a missing hook gives a named refusal, earlier cases stay valid and the switch in hosts.ts is the way back.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 111
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/case/hosts.ts",
+              "line": 14
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "11.3"
+          ],
+          "reason": "The gate can be tested with a faked folder and clock like the present host tests, but that both hooks run and share a session id needs a signed-in Codex.",
+          "short": "The host facts need a try in a signed-in Codex",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/test/case-hosts.test.ts",
+              "line": 57
+            },
+            {
+              "kind": "file",
+              "path": "plugins/baori/plugin.json",
+              "line": 22
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Mark and pass hold a digest and no case words, the case itself stays in the ignored .baori/cases folder, and erase still removes it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 38
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 82
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/erase/erase-case.ts",
+              "line": 50
+            }
+          ]
+        }
+      ]
+    },
+    "case-save-only": {
+      "stars": 3,
+      "lowest_lens": 3,
+      "missed_checks": 7,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "1.4"
+          ],
+          "reason": "A real case from Codex needs a mark of its own session, as ruling 5 asks, but issue 196 does not ask for a new proof record inside the saved case.",
+          "short": "The proof record in the saved case was not asked for",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 102
+            },
+            {
+              "kind": "file",
+              "path": "packages/mcp/src/methods.ts",
+              "line": 58
+            },
+            {
+              "kind": "file",
+              "path": "docs/design/ai-first.md",
+              "line": 374
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The hook that already runs on each prompt renews one small file for its session, and a save only reads that file, so no process is added.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "packages/mcp/src/tools/i10-commands.ts",
+              "line": 54
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "no"
+          ],
+          "missed": [
+            "3.4",
+            "3.5"
+          ],
+          "reason": "It reuses the marker store pattern, but the id must pass through the MCP package, which drops it today, to the command, and a switch stays in hosts.ts until the try.",
+          "short": "Spans MCP package, hook and command; switch in hosts.ts",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "packages/mcp/src/methods.ts",
+              "line": 58
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/case/hosts.ts",
+              "line": 14
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Everything is local files and a value in a call that already happens: no paid service, no server and no repeated work by a person.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "packages/mcp/src/methods.ts",
+              "line": 58
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The person still saves a case with one tool call, no model call is added, and Codex users have no earlier real cases to move because they are refused today.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/mcp/src/tools/i10-commands.ts",
+              "line": 54
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 102
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "6.1"
+          ],
+          "reason": "The refusal says which link failed and what to do, but on Codex the person must first approve the plugin hooks.",
+          "short": "Codex needs the plugin hooks approved first",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 87
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/tech-debt/TD-01M902CGKFCJ0XMA6NC1S6YDK0.md",
+              "line": 8
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "7.4"
+          ],
+          "reason": "The gate stays behind hosts.ts with one switch, but it works only where the host sends its session id beside the tool arguments, and the option says another host may need a different way.",
+          "short": "Depends on the host sending its session id in a call",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/mcp/src/methods.ts",
+              "line": 58
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/case/hosts.ts",
+              "line": 14
+            },
+            {
+              "kind": "file",
+              "path": "packages/mcp/src/tools/i10-commands.ts",
+              "line": 54
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "8.5"
+          ],
+          "reason": "No flag or argument can set the id and the gate is closed by default, but with no sandbox a forged mark saves a record that looks the same as a real one.",
+          "short": "A forged mark leaves a record that looks genuine",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 102
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/security.md",
+              "line": 8
+            },
+            {
+              "kind": "file",
+              "path": "packages/mcp/src/methods.ts",
+              "line": 58
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The mark is checked for the exact session of the call in a folder for this user alone, and refusal is the default.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 36
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 102
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/_shared/security.md",
+              "line": 8
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A save only reads the mark so a stop half way leaves nothing behind, each missing link gives its own refusal, and the switch in hosts.ts is the way back.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 111
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/case/hosts.ts",
+              "line": 14
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "11.3"
+          ],
+          "reason": "The gate can be tested with a faked folder, clock and call value, but that Codex sends the id and that it equals the hook id needs a signed-in Codex.",
+          "short": "The host facts need a try in a signed-in Codex",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/test/case-hosts.test.ts",
+              "line": 57
+            },
+            {
+              "kind": "file",
+              "path": "packages/mcp/src/methods.ts",
+              "line": 58
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The mark is an empty file with a digest as name, the case itself stays in the ignored .baori/cases folder, and erase still removes it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/hook/asked-store.ts",
+              "line": 38
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/case/case-add-command.ts",
+              "line": 82
+            },
+            {
+              "kind": "file",
+              "path": "packages/baori/src/cli/erase/erase-case.ts",
+              "line": 50
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 2,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "both-roads": {
+            "stars": 2,
+            "lowest_lens": 1,
+            "missed_checks": 12,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 2,
+                "answers": [
+                  "no",
+                  "yes",
+                  "no",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.1",
+                  "1.3",
+                  "1.5"
+                ],
+                "reason": "Issue 196 says a mark of another session is not accepted, yet on the shell road the AI sets the variable that picks the session, and neither session id source has been tried.",
+                "short": "The shell road lets the AI name the session",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 34
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 2965
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Each session has its own marker file, so there is no shared lock and the check reads one file.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "3.3",
+                  "3.4"
+                ],
+                "reason": "It reuses the marker store, but the session id then comes from two sources, one in packages/mcp and one in packages/baori, and a change touches both.",
+                "short": "Two ways to find one session id",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/i10-commands.ts",
+                    "line": 18
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "4.5"
+                ],
+                "reason": "The mark is a small local file, so no service, licence or infrastructure is added.",
+                "short": "Another option leaves less to look after",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A Codex user is refused today, so either road only adds a local file check and no step, fee or model call.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "6.1"
+                ],
+                "reason": "Both roads work as on Claude Code, but Codex runs the hook only after the person approves the plugin hooks.",
+                "short": "The person must approve the Codex hooks first",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 24
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 18
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The host check sits behind hasScrubHook and Claude Code callers are not changed.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/i10-commands.ts",
+                    "line": 45
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.2",
+                  "8.5"
+                ],
+                "reason": "The shell road trusts a variable the AI can set, which weakens the refusal of today, and the saved case holds no record of which proof was used.",
+                "short": "A variable the AI sets can pass the gate",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 6
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "9.1",
+                  "9.3"
+                ],
+                "reason": "On the shell road an AI that knows the id of another session can use its mark, a power it does not have with --host codex today.",
+                "short": "Another session’s mark can be borrowed",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark is one create-only empty file and a missing mark or session id ends in the refusal that exists today, so nothing half done is left.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 47
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "11.3"
+                ],
+                "reason": "Hook input and session ids can be given by a test as the present host tests do, but that a real Codex sends the id is shown only in a signed-in Codex.",
+                "short": "Needs a try in a signed-in Codex",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 32
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark is an empty file named by a digest of the session id, and the case stays in the git-ignored folder that baori erase case clears.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 372
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 375
+                  }
+                ]
+              }
+            ]
+          },
+          "case-add-thread-id": {
+            "stars": 2,
+            "lowest_lens": 1,
+            "missed_checks": 10,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 2,
+                "answers": [
+                  "no",
+                  "yes",
+                  "no",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.1",
+                  "1.3",
+                  "1.5"
+                ],
+                "reason": "It names the command issue 196 names, but the AI can set CODEXTHREADID for its own command, so a mark of another session can be accepted, and the variable itself has not been tried.",
+                "short": "The AI can set the variable itself",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 34
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 2965
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Each session has its own marker file, so there is no shared lock and the check reads one file.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The hook, the marker store and the command all live in packages/baori and the marker store is reused.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 47
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark is a small local file, so no service, licence or infrastructure is added.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A Codex user is refused today, so the command only gains a local file check.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "6.1",
+                  "6.4"
+                ],
+                "reason": "The person must approve the Codex hooks, and casesave runs case:add inside the MCP server, where the variable of the shell command is not present, so the tool would not act as on Claude Code.",
+                "short": "casesave would still refuse a real Codex case",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/i10-commands.ts",
+                    "line": 45
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 24
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The host check sits behind hasScrubHook and Claude Code callers are not changed.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.2",
+                  "8.5"
+                ],
+                "reason": "The gate would rest on a variable the AI can set in its own command, and the saved case holds no record of which proof was used.",
+                "short": "A variable the AI sets can pass the gate",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 6
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "9.1",
+                  "9.3"
+                ],
+                "reason": "An AI that knows the id of another session can use its mark to save a real case, which it cannot do with --host codex today.",
+                "short": "Another session’s mark can be borrowed",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark is one create-only empty file and a missing mark or session id ends in the refusal that exists today, so nothing half done is left.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 47
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "11.3"
+                ],
+                "reason": "Hook input and session ids can be given by a test as the present host tests do, but that a real Codex sends the id is shown only in a signed-in Codex.",
+                "short": "Needs a try in a signed-in Codex",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 32
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark is an empty file named by a digest of the session id, and the case stays in the git-ignored folder that baori erase case clears.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 372
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 375
+                  }
+                ]
+              }
+            ]
+          },
+          "case-save-only": {
+            "stars": 3,
+            "lowest_lens": 6,
+            "missed_checks": 6,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.5"
+                ],
+                "reason": "The host sends the session id, so a flag or words from the AI are not the proof, as issue 196 asks; that a Codex tool call carries the id is not yet tried.",
+                "short": "That Codex sends the session id is untried",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/i10-commands.ts",
+                    "line": 45
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 2965
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/methods.ts",
+                    "line": 58
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Each session has its own marker file, so there is no shared lock and the check reads one file.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "3.4"
+                ],
+                "reason": "It reuses casesave and the marker store, but the MCP server passes only the tool name and arguments on today, so a later change touches packages/mcp and packages/baori.",
+                "short": "The proof spans the MCP and CLI packages",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/methods.ts",
+                    "line": 58
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/i10-commands.ts",
+                    "line": 18
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark is a small local file, so no service, licence or infrastructure is added.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "casesave is already the listed tool for saving a case and Codex is refused on both roads today, so no step is added.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/i10-commands.ts",
+                    "line": 45
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "6.1",
+                  "6.4"
+                ],
+                "reason": "The person must approve the Codex hooks, and case:add takes a real case on Claude Code but not on Codex; the refusal names the tool to use.",
+                "short": "case:add acts differently on Codex and Claude",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 24
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 18
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The id comes in beside an existing tool call and Claude Code callers are not changed.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/i10-commands.ts",
+                    "line": 45
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.5"
+                ],
+                "reason": "The shell command keeps its refusal and only the host-sent id opens the gate, but the saved case holds no record of which proof was used.",
+                "short": "A forged call leaves no record in the case",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 9
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark is matched to the id the host sends, so a session uses only its own mark and no mark means a refusal.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/methods.ts",
+                    "line": 58
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark is one create-only empty file and a missing mark or session id ends in the refusal that exists today, so nothing half done is left.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 47
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "11.3"
+                ],
+                "reason": "Hook input and session ids can be given by a test as the present host tests do, but that a real Codex sends the id is shown only in a signed-in Codex.",
+                "short": "Needs a try in a signed-in Codex",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 32
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark is an empty file named by a digest of the session id, and the case stays in the git-ignored folder that baori erase case clears.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 372
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 375
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      },
+      {
+        "round": 1,
+        "scores": {
+          "case-save-only": {
+            "stars": 3,
+            "lowest_lens": 6,
+            "missed_checks": 8,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.5"
+                ],
+                "reason": "Codex is refused by the host word today, and this opens it only on a mark the hook left for the same session; that a Codex tool call carries the session id, and that it equals the id of the hook, is written down as untested.",
+                "short": "Codex sending the session id is not yet shown",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 374
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/prompt-input.ts",
+                    "line": 18
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "2.3"
+                ],
+                "reason": "One empty file per session with a digest name needs no shared lock and works for many sessions; no clean-up of old marks is named, so the folder in the home directory keeps growing.",
+                "short": "No limit or clean-up for old marks",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/scrub-hook.ts",
+                    "line": 49
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "3.4"
+                ],
+                "reason": "It reuses the marker-per-session way and the home .baori folder that the docs serial already uses, but a change to the proof touches both the MCP package, which must pass the id on, and the case command.",
+                "short": "Proof spans the MCP package and the case command",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/docs/search.ts",
+                    "line": 158
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/commands.ts",
+                    "line": 25
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/methods.ts",
+                    "line": 58
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It writes a small local file from a hook that already runs, and adds no service, server or recurring work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The person saves through a tool that exists today, and the mark is left by the prompt hook that already runs, with no model call added.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/i10-commands.ts",
+                    "line": 45
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/scrub-hook.ts",
+                    "line": 49
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "6.1",
+                  "6.4"
+                ],
+                "reason": "The person must first approve the plugin hooks in Codex, and the terminal command refuses there while the tool accepts, although on Claude Code both roads save the same case; the refusal does name the tool to use.",
+                "short": "Codex hooks need approval; the two save roads differ",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 57
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/i10-commands.ts",
+                    "line": 54
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/repository-setup.md",
+                    "line": 77
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "7.4"
+                ],
+                "reason": "The id enters as a separate value of the case command and Codex can be closed again in one place, but the proof rests on a field that one host sends beside the tool arguments.",
+                "short": "Rests on a session field one host sends",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/commands.ts",
+                    "line": 25
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/methods.ts",
+                    "line": 58
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The id is a value no flag or argument can set, the file is still scanned, and the proof is written after the fields of the file, which today can overwrite what Baori fills in.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 71
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/i10-commands.ts",
+                    "line": 51
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "9.3"
+                ],
+                "reason": "A mark counts only for its own session and a missing one means refusal; an agent in Codex does gain the save of a real case, which it does not have today, though only behind the mark.",
+                "short": "An agent in Codex can now save a real case",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The check comes before any file is written, a missing mark or id is refused as today, saved cases are not touched, and closing Codex again restores the present state.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 40
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "11.3"
+                ],
+                "reason": "Tests can give the command a session id with and without a mark, and one command sees both values; that the host sends the id can only be shown in a signed-in Codex.",
+                "short": "The host facts need a signed-in Codex",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 34
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/methods.ts",
+                    "line": 55
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/repository-setup.md",
+                    "line": 77
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark is empty with a digest as its name, the real case stays in the git-ignored cases folder on the laptop, and baori erase still removes it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 77
+                  }
+                ]
+              }
+            ]
+          },
+          "host-call-pass": {
+            "stars": 3,
+            "lowest_lens": 2,
+            "missed_checks": 10,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.5"
+                ],
+                "reason": "Both save roads accept a real case from Codex only with a pass that hooks made; that the hook before a call fires for shell and MCP calls with the same session id is written down as untested.",
+                "short": "The hook before a call is not yet shown in Codex",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 374
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "2.3",
+                  "2.5"
+                ],
+                "reason": "The second hook starts a process before shell and MCP calls that today run without it, and no clean-up of old marks and passes is named.",
+                "short": "A hook process before calls; no clean-up of marks",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/build/hooks.mjs",
+                    "line": 47
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "3.4"
+                ],
+                "reason": "It keeps the marker way and the hook way of the plugin, but the own hooks of Baori carry no matcher today, so a change to the proof touches the plugin build, two hooks and the case command.",
+                "short": "Proof spans two hooks, plugin build and the command",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/build/hooks.mjs",
+                    "line": 103
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 93
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "4.5"
+                ],
+                "reason": "It writes small local files from hooks inside the plugin and adds no service, server or recurring work.",
+                "short": "Leaves more files behind than the other option",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 20
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "5.2"
+                ],
+                "reason": "Both roads stay for the person, but every matching call in the session waits for the second hook, also the calls that save no case.",
+                "short": "Calls that save no case wait for the hook too",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "plugins/build/hooks.mjs",
+                    "line": 47
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 93
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "6.1"
+                ],
+                "reason": "Both roads behave as they do on Claude Code and a refusal keeps the made-up-case next step, but the person must first approve the plugin hooks in Codex.",
+                "short": "Codex hooks need the approval of the person first",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 57
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/i10-commands.ts",
+                    "line": 54
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/repository-setup.md",
+                    "line": 77
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The pass is checked in the one command both roads share, the hook is an entry of the plugin that can be taken out, and hooks before a call exist on both hosts.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/plugin-bundle-hooks.test.ts",
+                    "line": 286
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 93
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 20
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The pass is tied to the digest of the file and the project, lives in a folder of this user alone, and the proof is written after the fields of the file.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 71
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 28
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "9.3"
+                ],
+                "reason": "Refusal is the default with no pass; an agent in Codex gains the save of a real case, and for 60 seconds another session could use the pass for the same bytes.",
+                "short": "An agent in Codex can now save a real case",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The check comes before any write, a pass that expired only refuses, saved cases are not touched, and closing Codex again restores the present state.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 40
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "11.3",
+                  "11.4"
+                ],
+                "reason": "Tests can feed both hooks and the command, but the hook firing in Codex needs a signed-in Codex, and a missing pass does not say if the hook did not fire, the id was missing or the mark was old.",
+                "short": "A missing pass does not show which link failed",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 34
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/plugin-bundle-hooks.test.ts",
+                    "line": 286
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/repository-setup.md",
+                    "line": 77
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Mark and pass hold digests and no case words, the real case stays in the git-ignored cases folder on the laptop, and baori erase still removes it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 77
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {
+          "case-save-only": "Says where the mark lives and moves it out of the temp folder, adds an age limit and a record of the proof in the saved case, and keeps the gate closed until a real Codex try shows the session ids match. The refusal of case:add names the next step.",
+          "host-call-pass": "Combines both-roads and case-add-thread-id. The session id comes from the host to a hook and never from a variable the AI can set. Both roads use one check in packages/baori. The mark moves out of the temp folder, gets an age limit, and the saved case records the proof."
+        }
+      },
+      {
+        "round": 2,
+        "scores": {
+          "case-save-hook-pass": {
+            "stars": 3,
+            "lowest_lens": 3,
+            "missed_checks": 8,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "1.4"
+                ],
+                "reason": "The refusal at the gate opens for Codex only on a mark the hook left, as ruling 5 asks, but issue 196 does not ask for a new proof record inside the saved case.",
+                "short": "The proof record in the saved case was not asked for",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 374
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "2.5"
+                ],
+                "reason": "Marks are one small file for each session with an age limit, as the asked store does now, but each case save now waits for one more hook process.",
+                "short": "Each case save starts one more hook process",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "no"
+                ],
+                "missed": [
+                  "3.4",
+                  "3.5"
+                ],
+                "reason": "It reuses the marker store pattern, but the pass spans the plugin build, which adds no matcher to own hooks today, the new hook and the command, and a switch stays in hosts.ts until the try.",
+                "short": "Spans plugin build, hook and command; switch in hosts.ts",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/build/hooks.mjs",
+                    "line": 103
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "4.5"
+                ],
+                "reason": "Everything is local files and a local hook: no paid service, no server and no repeated work by a person, as old marks are deleted by the hook.",
+                "short": "Leaves more files to look after: a mark, a pass, a hook",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The person still saves a case with one tool call, no model call is added, and Codex users have no earlier real cases to move because they are refused today.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/i10-commands.ts",
+                    "line": 54
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "6.1"
+                ],
+                "reason": "Each refusal names the cause and the next step as the present sentences do, but on Codex the person must first approve the plugin hooks.",
+                "short": "Codex needs the plugin hooks approved first",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 87
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/tech-debt/TD-01M902CGKFCJ0XMA6NC1S6YDK0.md",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The gate stays behind hosts.ts with one switch, and the hook is one entry in plugin.json that works by the hook event of either host, with no new package.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/i10-commands.ts",
+                    "line": 54
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.5"
+                ],
+                "reason": "The gate is closed by default and binds a pass to one project and one file digest, but with no sandbox a forged pass saves a record that looks the same as a real one.",
+                "short": "A forged pass leaves a record that looks genuine",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 8
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Marks sit in a folder for this user alone, belong to one session, and a real case is allowed only after a script check, with refusal as the default.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The pass is used once and a new save gets a new one, a missing hook gives a named refusal, earlier cases stay valid and the switch in hosts.ts is the way back.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 111
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "11.3"
+                ],
+                "reason": "The gate can be tested with a faked folder and clock like the present host tests, but that both hooks run and share a session id needs a signed-in Codex.",
+                "short": "The host facts need a try in a signed-in Codex",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 57
+                  },
+                  {
+                    "kind": "file",
+                    "path": "plugins/baori/plugin.json",
+                    "line": 22
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Mark and pass hold a digest and no case words, the case itself stays in the ignored .baori/cases folder, and erase still removes it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 82
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/erase/erase-case.ts",
+                    "line": 50
+                  }
+                ]
+              }
+            ]
+          },
+          "case-save-only": {
+            "stars": 3,
+            "lowest_lens": 3,
+            "missed_checks": 7,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "1.4"
+                ],
+                "reason": "A real case from Codex needs a mark of its own session, as ruling 5 asks, but issue 196 does not ask for a new proof record inside the saved case.",
+                "short": "The proof record in the saved case was not asked for",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/methods.ts",
+                    "line": 58
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/design/ai-first.md",
+                    "line": 374
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The hook that already runs on each prompt renews one small file for its session, and a save only reads that file, so no process is added.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/i10-commands.ts",
+                    "line": 54
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "no"
+                ],
+                "missed": [
+                  "3.4",
+                  "3.5"
+                ],
+                "reason": "It reuses the marker store pattern, but the id must pass through the MCP package, which drops it today, to the command, and a switch stays in hosts.ts until the try.",
+                "short": "Spans MCP package, hook and command; switch in hosts.ts",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/methods.ts",
+                    "line": 58
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Everything is local files and a value in a call that already happens: no paid service, no server and no repeated work by a person.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/methods.ts",
+                    "line": 58
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The person still saves a case with one tool call, no model call is added, and Codex users have no earlier real cases to move because they are refused today.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/i10-commands.ts",
+                    "line": 54
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "6.1"
+                ],
+                "reason": "The refusal says which link failed and what to do, but on Codex the person must first approve the plugin hooks.",
+                "short": "Codex needs the plugin hooks approved first",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 87
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/tech-debt/TD-01M902CGKFCJ0XMA6NC1S6YDK0.md",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "7.4"
+                ],
+                "reason": "The gate stays behind hosts.ts with one switch, but it works only where the host sends its session id beside the tool arguments, and the option says another host may need a different way.",
+                "short": "Depends on the host sending its session id in a call",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/methods.ts",
+                    "line": 58
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/tools/i10-commands.ts",
+                    "line": 54
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.5"
+                ],
+                "reason": "No flag or argument can set the id and the gate is closed by default, but with no sandbox a forged mark saves a record that looks the same as a real one.",
+                "short": "A forged mark leaves a record that looks genuine",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 8
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/methods.ts",
+                    "line": 58
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark is checked for the exact session of the call in a folder for this user alone, and refusal is the default.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 36
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 102
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/_shared/security.md",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A save only reads the mark so a stop half way leaves nothing behind, each missing link gives its own refusal, and the switch in hosts.ts is the way back.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 111
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/case/hosts.ts",
+                    "line": 14
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "11.3"
+                ],
+                "reason": "The gate can be tested with a faked folder, clock and call value, but that Codex sends the id and that it equals the hook id needs a signed-in Codex.",
+                "short": "The host facts need a try in a signed-in Codex",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/test/case-hosts.test.ts",
+                    "line": 57
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/mcp/src/methods.ts",
+                    "line": 58
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The mark is an empty file with a digest as name, the case itself stays in the ignored .baori/cases folder, and erase still removes it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/hook/asked-store.ts",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/case/case-add-command.ts",
+                    "line": 82
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/baori/src/cli/erase/erase-case.ts",
+                    "line": 50
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {
+          "case-save-only": "Adds clean-up of old marks, a refusal that says which link failed with its next step, the time and host in the record of the proof, and a switch that stays closed when the try fails. Names the limit for Claude Code.",
+          "case-save-hook-pass": "Combines host-call-pass and case-save-only. The second hook runs before one tool instead of before every shell and MCP call. Adds clean-up, one-use passes, a refusal for each broken link, and a switch that stays closed when the try fails. The shell road is dropped for Codex."
+        }
+      }
+    ],
+    "replaced": [
+      {
+        "option_key": "both-roads",
+        "label": "Accept it on both roads, each with its own way to find the session id",
+        "why": "Its shell road took the session id from a variable the AI can set, so a mark of another session could be used, and it needed two ways to find the id. host-call-pass keeps both roads with one check and an id the host gives.",
+        "round": 1,
+        "stars": 2,
+        "scores": {
+          "stars": 2,
+          "lowest_lens": 1,
+          "missed_checks": 12,
+          "lenses": [
+            {
+              "lens": 1,
+              "applicable": true,
+              "score": 2,
+              "answers": [
+                "no",
+                "yes",
+                "no",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "1.1",
+                "1.3",
+                "1.5"
+              ],
+              "reason": "Issue 196 says a mark of another session is not accepted, yet on the shell road the AI sets the variable that picks the session, and neither session id source has been tried.",
+              "short": "The shell road lets the AI name the session",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 34
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 2965
+                }
+              ]
+            },
+            {
+              "lens": 2,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Each session has its own marker file, so there is no shared lock and the check reads one file.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 38
+                }
+              ]
+            },
+            {
+              "lens": 3,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "yes",
+                "yes",
+                "no",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "3.3",
+                "3.4"
+              ],
+              "reason": "It reuses the marker store, but the session id then comes from two sources, one in packages/mcp and one in packages/baori, and a change touches both.",
+              "short": "Two ways to find one session id",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/mcp/src/tools/i10-commands.ts",
+                  "line": 18
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 102
+                }
+              ]
+            },
+            {
+              "lens": 4,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "4.5"
+              ],
+              "reason": "The mark is a small local file, so no service, licence or infrastructure is added.",
+              "short": "Another option leaves less to look after",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 38
+                }
+              ]
+            },
+            {
+              "lens": 5,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "A Codex user is refused today, so either road only adds a local file check and no step, fee or model call.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 102
+                }
+              ]
+            },
+            {
+              "lens": 6,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "no",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "6.1"
+              ],
+              "reason": "Both roads work as on Claude Code, but Codex runs the hook only after the person approves the plugin hooks.",
+              "short": "The person must approve the Codex hooks first",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "plugins/baori/plugin.json",
+                  "line": 24
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/case/hosts.ts",
+                  "line": 18
+                }
+              ]
+            },
+            {
+              "lens": 7,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The host check sits behind hasScrubHook and Claude Code callers are not changed.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/case/hosts.ts",
+                  "line": 14
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/mcp/src/tools/i10-commands.ts",
+                  "line": 45
+                }
+              ]
+            },
+            {
+              "lens": 8,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "yes",
+                "no",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "8.2",
+                "8.5"
+              ],
+              "reason": "The shell road trusts a variable the AI can set, which weakens the refusal of today, and the saved case holds no record of which proof was used.",
+              "short": "A variable the AI sets can pass the gate",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 102
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/instructions/rules/_shared/security.md",
+                  "line": 6
+                }
+              ]
+            },
+            {
+              "lens": 9,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "no",
+                "yes",
+                "no",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "9.1",
+                "9.3"
+              ],
+              "reason": "On the shell road an AI that knows the id of another session can use its mark, a power it does not have with --host codex today.",
+              "short": "Another session’s mark can be borrowed",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 38
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 102
+                }
+              ]
+            },
+            {
+              "lens": 10,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The mark is one create-only empty file and a missing mark or session id ends in the refusal that exists today, so nothing half done is left.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 47
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 102
+                }
+              ]
+            },
+            {
+              "lens": 11,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "no",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "11.3"
+              ],
+              "reason": "Hook input and session ids can be given by a test as the present host tests do, but that a real Codex sends the id is shown only in a signed-in Codex.",
+              "short": "Needs a try in a signed-in Codex",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/test/case-hosts.test.ts",
+                  "line": 32
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 38
+                }
+              ]
+            },
+            {
+              "lens": 12,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The mark is an empty file named by a digest of the session id, and the case stays in the git-ignored folder that baori erase case clears.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 38
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/design/ai-first.md",
+                  "line": 372
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/design/ai-first.md",
+                  "line": 375
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "option_key": "case-add-thread-id",
+        "label": "Accept it in baori case:add when a fresh hook mark matches the CODEX_THREAD_ID variable of the command",
+        "why": "It rested on CODEXTHREADID, which the AI can set for its own command, and casesave could not use it. host-call-pass keeps baori case:add open without that variable.",
+        "round": 1,
+        "stars": 2,
+        "scores": {
+          "stars": 2,
+          "lowest_lens": 1,
+          "missed_checks": 10,
+          "lenses": [
+            {
+              "lens": 1,
+              "applicable": true,
+              "score": 2,
+              "answers": [
+                "no",
+                "yes",
+                "no",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "1.1",
+                "1.3",
+                "1.5"
+              ],
+              "reason": "It names the command issue 196 names, but the AI can set CODEXTHREADID for its own command, so a mark of another session can be accepted, and the variable itself has not been tried.",
+              "short": "The AI can set the variable itself",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 34
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 2965
+                }
+              ]
+            },
+            {
+              "lens": 2,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Each session has its own marker file, so there is no shared lock and the check reads one file.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 38
+                }
+              ]
+            },
+            {
+              "lens": 3,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The hook, the marker store and the command all live in packages/baori and the marker store is reused.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 47
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 102
+                }
+              ]
+            },
+            {
+              "lens": 4,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The mark is a small local file, so no service, licence or infrastructure is added.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 38
+                }
+              ]
+            },
+            {
+              "lens": 5,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "A Codex user is refused today, so the command only gains a local file check.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 102
+                }
+              ]
+            },
+            {
+              "lens": 6,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "no",
+                "yes",
+                "yes",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "6.1",
+                "6.4"
+              ],
+              "reason": "The person must approve the Codex hooks, and casesave runs case:add inside the MCP server, where the variable of the shell command is not present, so the tool would not act as on Claude Code.",
+              "short": "casesave would still refuse a real Codex case",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/mcp/src/tools/i10-commands.ts",
+                  "line": 45
+                },
+                {
+                  "kind": "file",
+                  "path": "plugins/baori/plugin.json",
+                  "line": 24
+                }
+              ]
+            },
+            {
+              "lens": 7,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The host check sits behind hasScrubHook and Claude Code callers are not changed.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/case/hosts.ts",
+                  "line": 14
+                }
+              ]
+            },
+            {
+              "lens": 8,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "yes",
+                "no",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "8.2",
+                "8.5"
+              ],
+              "reason": "The gate would rest on a variable the AI can set in its own command, and the saved case holds no record of which proof was used.",
+              "short": "A variable the AI sets can pass the gate",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 102
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/instructions/rules/_shared/security.md",
+                  "line": 6
+                }
+              ]
+            },
+            {
+              "lens": 9,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "no",
+                "yes",
+                "no",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "9.1",
+                "9.3"
+              ],
+              "reason": "An AI that knows the id of another session can use its mark to save a real case, which it cannot do with --host codex today.",
+              "short": "Another session’s mark can be borrowed",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 38
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 102
+                }
+              ]
+            },
+            {
+              "lens": 10,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The mark is one create-only empty file and a missing mark or session id ends in the refusal that exists today, so nothing half done is left.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 47
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 102
+                }
+              ]
+            },
+            {
+              "lens": 11,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "no",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "11.3"
+              ],
+              "reason": "Hook input and session ids can be given by a test as the present host tests do, but that a real Codex sends the id is shown only in a signed-in Codex.",
+              "short": "Needs a try in a signed-in Codex",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/test/case-hosts.test.ts",
+                  "line": 32
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 38
+                }
+              ]
+            },
+            {
+              "lens": 12,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The mark is an empty file named by a digest of the session id, and the case stays in the git-ignored folder that baori erase case clears.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 38
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/design/ai-first.md",
+                  "line": 372
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/design/ai-first.md",
+                  "line": 375
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "option_key": "host-call-pass",
+        "label": "One hook-made pass for both save roads",
+        "why": "Its second hook ran before every shell and MCP call to keep baori case:add open from Codex, and had no clean-up and one refusal for several causes. case-save-hook-pass keeps the pass but runs only before casesave.",
+        "round": 2,
+        "stars": 3,
+        "scores": {
+          "stars": 3,
+          "lowest_lens": 2,
+          "missed_checks": 10,
+          "lenses": [
+            {
+              "lens": 1,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "1.5"
+              ],
+              "reason": "Both save roads accept a real case from Codex only with a pass that hooks made; that the hook before a call fires for shell and MCP calls with the same session id is written down as untested.",
+              "short": "The hook before a call is not yet shown in Codex",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/case/hosts.ts",
+                  "line": 14
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/design/ai-first.md",
+                  "line": 374
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 102
+                }
+              ]
+            },
+            {
+              "lens": 2,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "yes",
+                "yes",
+                "no",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "2.3",
+                "2.5"
+              ],
+              "reason": "The second hook starts a process before shell and MCP calls that today run without it, and no clean-up of old marks and passes is named.",
+              "short": "A hook process before calls; no clean-up of marks",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "plugins/build/hooks.mjs",
+                  "line": 47
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "lens": 3,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "3.4"
+              ],
+              "reason": "It keeps the marker way and the hook way of the plugin, but the own hooks of Baori carry no matcher today, so a change to the proof touches the plugin build, two hooks and the case command.",
+              "short": "Proof spans two hooks, plugin build and the command",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 36
+                },
+                {
+                  "kind": "file",
+                  "path": "plugins/build/hooks.mjs",
+                  "line": 103
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 93
+                }
+              ]
+            },
+            {
+              "lens": 4,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "4.5"
+              ],
+              "reason": "It writes small local files from hooks inside the plugin and adds no service, server or recurring work.",
+              "short": "Leaves more files behind than the other option",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "plugins/baori/plugin.json",
+                  "line": 20
+                }
+              ]
+            },
+            {
+              "lens": 5,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "no",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "5.2"
+              ],
+              "reason": "Both roads stay for the person, but every matching call in the session waits for the second hook, also the calls that save no case.",
+              "short": "Calls that save no case wait for the hook too",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "plugins/build/hooks.mjs",
+                  "line": 47
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 93
+                }
+              ]
+            },
+            {
+              "lens": 6,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "no",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "6.1"
+              ],
+              "reason": "Both roads behave as they do on Claude Code and a refusal keeps the made-up-case next step, but the person must first approve the plugin hooks in Codex.",
+              "short": "Codex hooks need the approval of the person first",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/test/case-hosts.test.ts",
+                  "line": 57
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/mcp/src/tools/i10-commands.ts",
+                  "line": 54
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/repository-setup.md",
+                  "line": 77
+                }
+              ]
+            },
+            {
+              "lens": 7,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The pass is checked in the one command both roads share, the hook is an entry of the plugin that can be taken out, and hooks before a call exist on both hosts.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "test/plugin-bundle-hooks.test.ts",
+                  "line": 286
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 93
+                },
+                {
+                  "kind": "file",
+                  "path": "plugins/baori/plugin.json",
+                  "line": 20
+                }
+              ]
+            },
+            {
+              "lens": 8,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The pass is tied to the digest of the file and the project, lives in a folder of this user alone, and the proof is written after the fields of the file.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 71
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 28
+                }
+              ]
+            },
+            {
+              "lens": 9,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "no",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "9.3"
+              ],
+              "reason": "Refusal is the default with no pass; an agent in Codex gains the save of a real case, and for 60 seconds another session could use the pass for the same bytes.",
+              "short": "An agent in Codex can now save a real case",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/case/hosts.ts",
+                  "line": 14
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 38
+                }
+              ]
+            },
+            {
+              "lens": 10,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The check comes before any write, a pass that expired only refuses, saved cases are not touched, and closing Codex again restores the present state.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 102
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 40
+                }
+              ]
+            },
+            {
+              "lens": 11,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "yes",
+                "yes",
+                "no",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "11.3",
+                "11.4"
+              ],
+              "reason": "Tests can feed both hooks and the command, but the hook firing in Codex needs a signed-in Codex, and a missing pass does not say if the hook did not fire, the id was missing or the mark was old.",
+              "short": "A missing pass does not show which link failed",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/test/case-hosts.test.ts",
+                  "line": 34
+                },
+                {
+                  "kind": "file",
+                  "path": "test/plugin-bundle-hooks.test.ts",
+                  "line": 286
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/repository-setup.md",
+                  "line": 77
+                }
+              ]
+            },
+            {
+              "lens": 12,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Mark and pass hold digests and no case words, the real case stays in the git-ignored cases folder on the laptop, and baori erase still removes it.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/hook/asked-store.ts",
+                  "line": 38
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/baori/src/cli/case/case-add-command.ts",
+                  "line": 77
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The first rating had no agent id, so a different agent could not be proven.",
+        "An agent id was missing, so a different agent could not be proven.",
+        "An agent id was missing, so a different agent could not be proven."
+      ]
+    },
+    "improvers": [],
+    "raters": []
+  },
+  "leaves_behind": {
+    "case-save-hook-pass": {
+      "added": {
+        "files": 5,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 5
+    },
+    "case-save-only": {
+      "added": {
+        "files": 3,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 3
+    }
+  },
+  "undo_class": {
+    "class": "costly",
+    "rule": "default for architecture-path",
+    "by_option": {
+      "case-save-hook-pass": "costly",
+      "case-save-only": "costly"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "chosen": "case-save-only",
+  "rationale": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. ",
+  "resolved_at": "2027-01-01T09:52:32.264Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MB8972CB2TQ521E7ERSCF1Y4",
+  "fingerprint": "sha256:721bc7600e8a8e46918848b11cc4cdb923029c52904ae61b437128a6978d89bf",
+  "question": "Issue 196: how may a real customer case from Codex reach Baori?",
+  "recommendation_reason": "Best of these at 3 of 5 stars after 2 retries: Easy to maintain: It reuses the marker store pattern, but the id must pass through the MCP package, which drops it today, to the command, and a switch stays in hosts.ts until the try. (misses: A later change to this behaviour touches one module.)",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MB879AMNYRFANMV0HW81BQHZ",
+  "ttl_until": "2027-04-01T09:27:39.659Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "case-save-only",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-01T09:52:32.264Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. "
+  }
+}

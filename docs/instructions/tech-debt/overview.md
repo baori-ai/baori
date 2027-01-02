@@ -1,4 +1,10 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01MBAT8F4T6XF61HEJFDRN2MQD](TD-01MBAT8F4T6XF61HEJFDRN2MQD.md) (debt, medium): The guard image runs its worker on Node 18.20.8 from dnf, which gets no security fixes any more
+- [TD-01MBAT8E7W08RH9R7X92H0GTZ8](TD-01MBAT8E7W08RH9R7X92H0GTZ8.md) (debt, low): The start of the enrol post is not reserved, so a 429 can still leave a passkey behind
+- [TD-01MBAT8DAWKXGTVSDS2HDAKXHE](TD-01MBAT8DAWKXGTVSDS2HDAKXHE.md) (gap, low): No command removes a person's passkey from a server, and a removal by hand writes no audit line
+- [TD-01MBA5SZJAZDXTH0MQQBE8JF89](TD-01MBA5SZJAZDXTH0MQQBE8JF89.md) (bug, medium): Dropping one installation's schema takes the vectors of another in the same Postgres database
+- [TD-01MB8WXFBE41M5FEF9JDBQEG7V](TD-01MB8WXFBE41M5FEF9JDBQEG7V.md) (bug, low): A step inside a loop can read not run in the picture after its items ran
+- [TD-01MB8WXE9AEGFE348Q7B7XV925](TD-01MB8WXE9AEGFE348Q7B7XV925.md) (debt, low): A second guard on one store can take up a knowledge sync that is still running
 - [TD-01MB5TZ9VJKRJ33J4QB8PJEZ5H](TD-01MB5TZ9VJKRJ33J4QB8PJEZ5H.md) (debt, low): Each group that ends looks through every saved step of its run
 - [TD-01MB5TZ8JBN4XWFKSA6A5J8Q7B](TD-01MB5TZ8JBN4XWFKSA6A5J8Q7B.md) (bug, low): A person's word saved on a step but not on its write lists that write as open again
 - [TD-01MB5TZ76MCQW9JPN0K2V40R5P](TD-01MB5TZ76MCQW9JPN0K2V40R5P.md) (bug, low): A run whose store never takes the answer of a write runs on, and only the log says so
@@ -33,7 +39,6 @@
 - [TD-01M902CRCXS6EZ6F58R7Y24ZEN](TD-01M902CRCXS6EZ6F58R7Y24ZEN.md) (gap, low): A trust policy that allows a GitHub ref ending in * cannot release keylessly
 - [TD-01M902CPJFQXVWBA6MFB8C7YZZ](TD-01M902CPJFQXVWBA6MFB8C7YZZ.md) (gap, low): The per-run cancel path is unreachable in the engine
 - [TD-01M902CN12DD2DYKHD0AYCEJY5](TD-01M902CN12DD2DYKHD0AYCEJY5.md) (debt, low): Firefox 159 will not start on the maintainer's Mac (macOS 27), so npm run test:firefox fails locally
-- [TD-01M902CJDTJEPEQWMS1ET48GYJ](TD-01M902CJDTJEPEQWMS1ET48GYJ.md) (gap, low): There is no local TLS front for the connector, so a browser needs a real origin
 - [TD-01M902CHJJJC3BS47MEWW49VRE](TD-01M902CHJJJC3BS47MEWW49VRE.md) (gap, low): Baori has no multi-tenancy: one guard serves one company
 - [TD-01M902CGKFCJ0XMA6NC1S6YDK0](TD-01M902CGKFCJ0XMA6NC1S6YDK0.md) (gap, low): Codex and Gemini have no scrub hook, so a real case stays refused there
 - [TD-01M902CFJF0X9E1HSN5N244ZFG](TD-01M902CFJF0X9E1HSN5N244ZFG.md) (gap, low): Mollie signed next-generation webhooks (X-Mollie-Signature) are not checked
@@ -84,7 +89,6 @@
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0M](TD-01M7HQ1A2B3C4D5E6F7G8H9J0M.md) (debt, low): A leftover examples/tmp-calendar directory sits in the working tree
 - [TD-01M7HQ1A2B3C4D5E6F7G8H9J0K](TD-01M7HQ1A2B3C4D5E6F7G8H9J0K.md) (gap, low): Gmail push and Calendar watch triggers are not shipped
 - [TD-01M7FHR8K8ECBZFC7QJSDTN2BS](TD-01M7FHR8K8ECBZFC7QJSDTN2BS.md) (debt, low): RL-fc32 lets a reasoned conditional skip through only when held in a named const
-- [TD-01M7DZP3HRADJM4SF7K0J8E3SW](TD-01M7DZP3HRADJM4SF7K0J8E3SW.md) (gap, low): Doctor shows no sign-in rows while a live guard runs
 - [TD-01M7DT9GQFVQ4HXAY0FJPSEJ68](TD-01M7DT9GQFVQ4HXAY0FJPSEJ68.md) (gap, low): On fakes a per-person fake answers without the guard checking the sign-in
 - [TD-01M7GQ4K8Y1C4E7G9J2M5Q8T0W](TD-01M7GQ4K8Y1C4E7G9J2M5Q8T0W.md) (gap, low): A live connector call is reported as a guard log record, not a run event
 - [TD-01M7GQ4JRX3D9F6H0K2M5P8S1V](TD-01M7GQ4JRX3D9F6H0K2M5P8S1V.md) (gap, low): The build's MCP pin call does not cross the fence
@@ -167,13 +171,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 164 open, 173 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 168 open, 175 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 2    |
-| medium   | 27   |
-| low      | 135  |
+| medium   | 29   |
+| low      | 137  |
 
 ## Re-rated as features
 

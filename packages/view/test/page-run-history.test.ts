@@ -66,7 +66,7 @@ void test('AC-2 AC-18 AC-82: #runs opens Run history with the runs that need you
 
 void test('AC-18: agent, status chip and time reach the guard run search as encoded query values', async () => {
   asked.length = 0
-  const { page, done } = await history()
+  const { page, done } = await history({ zone: 'Europe/Amsterdam', now: '2026-10-28T11:00:00Z' })
   try {
     await page.getByRole('heading', { level: 1, name: 'Run history' }).waitFor()
     await page.getByRole('search', { name: 'Find runs' }).getByLabel('Agent').selectOption('refund')
@@ -80,7 +80,7 @@ void test('AC-18: agent, status chip and time reach the guard run search as enco
     assert.ok(last !== undefined)
     assert.equal(last.get('agent'), 'refund')
     assert.equal(last.get('status'), 'failed')
-    assert.match(last.get('from') ?? '', /^\d{4}-\d{2}-\d{2}T00:00:00\.000Z$/)
+    assert.equal(last.get('from'), '2026-10-21T22:00:00.000Z')
   } finally {
     await done()
   }

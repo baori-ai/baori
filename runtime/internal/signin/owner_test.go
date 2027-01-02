@@ -1,11 +1,15 @@
 package signin
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/baori-ai/baori/runtime/internal/connector/vendortest"
 	"github.com/baori-ai/baori/runtime/internal/store"
 )
 
@@ -107,4 +111,34 @@ func (uncounted) CountSignIns(string) ([]store.SignInCount, error) {
 
 func (uncounted) ListSignIns(string, string, string, int) ([]store.SignIn, error) {
 	return nil, errBroken
+}
+
+func TestAC64OnFakesAPersonWhoWithdrewIsNoLongerCountedAndNoNameIsGiven(t *testing.T) {
+	r := fakesRig(t)
+	const bea = "api-key:bea"
+	fakesSignIn(t, r, calendar, sam)
+	fakesSignIn(t, r, calendar, bea)
+	steps := []struct{ leaves, has string }{
+		{"", `{"connection":"calendar","people":2}`},
+		{sam, `{"connection":"calendar","people":1}`},
+		{bea, `{"connection":"calendar","people":0}`},
+	}
+	for _, step := range steps {
+		if step.leaves != "" {
+			withdraw(t, r, calendar, step.leaves)
+		}
+		r.ownerAnswers("counts", `{}`, step.has, []string{"sam", "bea"})
+	}
+}
+
+func TestAC65ALiveSignInWhoseRenewalWasRefusedIsNotCounted(t *testing.T) {
+	r := newRig(t)
+	r.signedIn(calendar, SubjectOf(ann))
+	r.signedIn(calendar, SubjectOf(bob))
+	r.o.Set(func(s *vendortest.OAuthScript) { s.RejectRefresh = true })
+	r.clock.add(time.Hour)
+	if _, err := r.s.Token(context.Background(), calendar, tenant, SubjectOf(ann)); !errors.As(err, new(*Refused)) {
+		t.Fatalf("AC-65 the refused renewal gave %v", err)
+	}
+	r.ownerAnswers("counts", `{}`, `{"connection":"calendar","people":1}`, []string{ann, bob})
 }

@@ -183,7 +183,7 @@ A project that installs an MCP-backed package gets the pin and answers it ships 
 
 ## Publishing and the verified listing
 
-1. Keep the package in its own repository. `--scope` wrote `.github/workflows/baori-suite.yml`: on every push it runs `npm test` on Node 25 with no key and no secret, against the exact baori the package pins.
+1. Keep the package in its own repository. `--scope` wrote `.github/workflows/baori-suite.yml`: on every push it runs `npm test` on Node 26 with no key and no secret, against the exact baori the package pins.
 2. Publish the package to npm under your own scope, `@<scope>/baori-connector-<name>`. The `@baori` scope is this repository's own, and a driver id another listed package holds is refused.
 3. Fork the Baori repository and run `npm run listing:add -- @<scope>/baori-connector-<name>@<version>`. It packs that exact version, reruns the suite on it in a sandbox (no write, no network, no child process, no environment), and writes your entry to `verified-packages.json` only on a pass. A failing package is refused with the checks that failed, and the file is left as it was.
 4. Open a pull request with that one change. The `verified-packages` workflow runs `npm run listing:check` on pull_request only, with a read-only token and no secrets: it reruns the suite on every entry and fails on any entry the suite does not give again.

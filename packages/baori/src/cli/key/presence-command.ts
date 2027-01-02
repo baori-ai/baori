@@ -23,7 +23,8 @@ import {
 import type { Io } from '../io.js'
 import { asBuildError } from './signer-refusal.js'
 
-const usage = 'baori key:presence [--out <file>]'
+/** The usage of baori key:presence, for its refusals and its help. */
+export const usage = 'baori key:presence [--out <file>]'
 const usualFile = '.baori/trust/presence-key.pem'
 
 /** The laptop key:presence reads the installed helper of; a test gives its own. */

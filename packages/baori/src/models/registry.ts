@@ -17,6 +17,8 @@ export interface ModelDriver {
   readonly url?: string
   readonly env: string
   readonly version: string
+  /** Where a person gets a test key, or for a model on this machine how to start its server. */
+  readonly test_key_help?: string
   readonly models: Readonly<Record<string, DeclaredModel>>
   /** For a driver whose model ids the owner lists in config: what any of them gets, a price only when it has one. */
   readonly open?: OpenModel
@@ -37,6 +39,10 @@ interface DeclaredEmbedding {
   readonly dimensions: number
   readonly price: { readonly in: number; readonly currency: string }
 }
+
+/** Whether a driver calls a model on this machine, whose address takes the place of a key. */
+export const runsHere = (model: ModelDriver): boolean =>
+  model.url !== undefined && model.hosted !== true
 
 const PREFIX = '@baori/model-'
 

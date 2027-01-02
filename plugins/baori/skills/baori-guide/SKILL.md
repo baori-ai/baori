@@ -9,14 +9,16 @@ description: Guides a developer using Baori inside Claude Code. Says when to sta
 
 1. Find what the person wants: start an app, check the project, fix a failed try, ship to staging, roll back, or read the band.
 2. Pick the start from the table under "Create, onboard or join". Start an app with `baori create [folder] --draft <file>`, or the MCP tool `app_create`. The app (the folder holding `baori.config.ts` and its own `.baori/`) always lands under `agents/`, even in an empty repository. `.paqad/` stays at the repository root.
-3. Call the local Baori MCP tool by its exact name from the table below. Names carry no product prefix: the host shows the server name `baori`.
-4. For any write (a release, a roll back, a fix), call the propose tool and hand the proposal back. A person signs it by Touch ID, a passkey or the command they type. Never sign, and never say the release is done.
-5. Answer in short plain steps that name the command or tool and say who signs.
+3. After `baori create` or `app_create`, find which folder holds the host settings (the sandbox, the `git push` refusal). In an existing repository (git with a commit) they are in `agents/`, and create names that folder to open: stop, and ask the person to open a new session in `agents/` to work on the agent. Do not go on in this session: it has none of the protection of those settings, and the app guard of the Baori plugin refuses calls that name `agents/`. In a new project (an empty folder or a fresh `git init`) they are at the top, and the work goes on there.
+4. Call the local Baori MCP tool by its exact name from the table below. Names carry no product prefix: the host shows the server name `baori`.
+5. For any write (a release, a roll back, a fix), call the propose tool and hand the proposal back. A person signs it by Touch ID, a passkey or the command they type. Never sign, and never say the release is done.
+6. Answer in short plain steps that name the command or tool and say who signs.
 
 Checklist:
 
 - [ ] create, onboard or join picked from the table
 - [ ] app location given as `agents/`
+- [ ] existing repository: work stopped, a new session in `agents/` asked for
 - [ ] every tool named exactly as in the table
 - [ ] writes only proposed, signer named as the person
 

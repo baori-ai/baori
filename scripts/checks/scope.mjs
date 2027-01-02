@@ -12,13 +12,18 @@ const EVERYTHING = [
   /^\.paqad\/configs\//u,
   /^runtime\/go\.(mod|sum)$/u,
 ]
-// A Go test holds the policy in the AWS guide to the command that prints it, so the guide needs the Go checks too.
+// A Go test holds the policy in the AWS guide to the command that prints it, so the guide needs the Go checks too. Go
+// tests hold the connector's copies of the tokens, the fonts and the lockup to their sources, and the browser tests of
+// the view open the connector's pages, so those paths need both.
 const AREAS = [
-  ['go', /^(runtime\/|docs\/drivers\/aws\.md$)/u],
+  [
+    'go',
+    /^(runtime\/|docs\/drivers\/aws\.md$|packages\/tokens\/src\/tokens\.css$|packages\/view\/(public\/fonts\/|src\/components\/(shell\/Lockup\.tsx|bao\/logo-paths\.ts)$))/u,
+  ],
   ['docker', /^(runtime\/|docker\/|scripts\/(dockerproofs|docker-extra-ca|spike-s14))/u],
   [
     'ts',
-    /^(packages|test|scripts|examples|plugins)\/|\.(ts|tsx|mjs|js)$|^(eslint|knip|\.jscpd|\.prettier)/u,
+    /^(packages|test|scripts|examples|plugins)\/|\.(ts|tsx|mjs|js)$|^(eslint|knip|\.jscpd|\.prettier)|^runtime\/internal\/egret\/(chain|pages|passkey|golive|viewlink)\//u,
   ],
   [
     'release',

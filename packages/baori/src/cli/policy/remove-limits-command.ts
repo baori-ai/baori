@@ -14,7 +14,8 @@ import { ciIsSet } from './send-ci.js'
 import { putPolicy } from './send-policy.js'
 import { answerOf } from './send-reply.js'
 
-const usage = 'baori policy:remove-limits --to https://<your runtime address>'
+/** The usage of baori policy:remove-limits, for its refusals and its help. */
+export const usage = 'baori policy:remove-limits --to https://<your runtime address>'
 const policyFile = '.baori/trust/trust-policy.json'
 const bundleFile = '.baori/trust/trust-policy.sigstore.json'
 const policyType = 'application/vnd.baori.trust-policy.v1+json'

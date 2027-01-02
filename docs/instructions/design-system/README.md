@@ -63,6 +63,16 @@ Data classes, in order of sensitivity, each a teal tint a step deeper than the o
 - Memory and knowledge: the notebook and the bookshelf show in fakes, replay and live runs, on the story and on the technical drawing, beside the stage while the side panel is closed. A remember in a fakes run or a replay says would remember, since nothing reached a real store, and never when it was written; only a live run says remembered and how long ago.
 - A run that stopped: steps up to the failed one, the failed one in the attention color (the kit warning, `#845113` light and `#E6C08D` dark) with its state word and the stated sentence. A write with an `unknown` outcome shows "outcome unknown, reconciling", never red.
 
+## The pages of a customer's server
+
+Since 2 January 2027 (issue 215) the pages of the connector read the same tokens as the view, through one shared shell in `runtime/internal/egret/pages/`: the A1 lockup above one panel, which becomes a sheet at the foot of a narrow screen.
+
+- The button that changes something is filled. A button that only shows a change stays outlined. A disabled button has a look of its own.
+- A label stands above its field, with its hint below. Targets are 44 px high.
+- A refusal is drawn in the danger color on its tint and takes the focus to what the person does next: the field when the field is at fault, else the button. A cancel is plain text and not a refusal, except on the viewing link page, which keeps its own.
+
+What the brand gives these pages is in [the brand doc](../../brand/baori.md#the-pages-of-a-customers-server).
+
 ## Settled elsewhere
 
 Colors, type, spacing, radii, motion and the data class colors live in the brand doc and `tokens.css`, and this page holds no second copy of any value. The journey's new tokens and the neutral light palette are accepted and listed in [its tokens page](../../design/living-view-journey/tokens.md); each lands in the brand doc and `tokens.css` together when the build first uses it. There is no icon pack: the view draws its own marks. The accessibility target is WCAG 2.2 AA.

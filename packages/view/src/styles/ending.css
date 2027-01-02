@@ -83,7 +83,7 @@
   font-family: var(--font-data);
 }
 
-.stage-receipt > .card {
+.stage-receipt > .stage-card-box {
   border-color: var(--color-accent);
 }
 

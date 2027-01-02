@@ -241,6 +241,7 @@ void test('AC-72: the workflow runs the script with inputs through env only, and
     'NEXT',
     'NOTE',
     'PAQAD_VERSION',
+    'REFUSAL',
   ])
   assert.doesNotMatch(step.run ?? '', /\$\{\{/)
   const f = fake()

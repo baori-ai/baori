@@ -2,19 +2,19 @@ import type { ReactElement } from 'react'
 
 import { actorWords } from '../../state/actor.js'
 import {
-  startedAt,
   statusWords,
   tookWords,
   whyStopped,
   type HistoryRow,
 } from '../../state/search/run-history.js'
 import { Icon } from '../player/Icon.js'
+import { StartedAt } from './StartedAt.js'
 
 export interface RunFactsProps {
   readonly row: HistoryRow
 }
 
-/** What each run's row says: its status chip, what happened, agent, when in UTC, who started it and how long. */
+/** What each run's row says: its status chip, what happened, agent, start, who started it and how long. */
 export const RunFacts = ({ row }: RunFactsProps): ReactElement => (
   <>
     <span className="run-chip" data-tone={row.status}>
@@ -27,7 +27,7 @@ export const RunFacts = ({ row }: RunFactsProps): ReactElement => (
     </span>
     <span className="run-agent">{row.agent}</span>
     <span className="run-when" data-run-started="yes">
-      {startedAt(row.created)}
+      <StartedAt created={row.created} />
     </span>
     <span className="run-actor" data-run-actor="yes">
       {actorWords(row.actor)}

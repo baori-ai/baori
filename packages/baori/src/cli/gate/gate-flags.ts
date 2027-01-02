@@ -4,7 +4,8 @@ import { strictly } from '../release/release-flags.js'
 export type GateFlags = Readonly<Record<string, never>>
 
 /** How baori gate is run. */
-const gateUsage = 'baori gate'
+/** The usage of baori gate, for its refusals and its help. */
+export const gateUsage = 'baori gate'
 
 /** Parses baori gate's flags strictly. */
 export function gateFlagsOf(args: readonly string[]): GateFlags {

@@ -9,7 +9,8 @@ import { filled, type Stub } from './project/stubs.js'
 import { requireProject, writeNew } from './project/write-new.js'
 
 const NAME = /^[a-z][a-z0-9-]{0,48}[a-z0-9]$/u
-const usage = 'baori make:skill <name> [--module <module>]'
+/** The usage of baori make:skill, for its refusals and its help. */
+export const usage = 'baori make:skill <name> [--module <module>]'
 
 /** The skill make:skill writes, in the open Agent Skills form, with its version under metadata. */
 export const skillStub: Stub = {

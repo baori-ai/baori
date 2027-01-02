@@ -183,6 +183,7 @@ void test('AC-22: nothing of the old layout is left in the example', () => {
     'entries',
     'knowledge',
     'package.json',
+    'scale',
     'tests',
     'tsconfig.json',
   ])

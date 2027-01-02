@@ -42,8 +42,12 @@ const tools: Partial<Record<NodeJS.Platform, readonly [string, readonly string[]
   ],
 }
 
-const restoreStep =
-  'Restore the committed settings with git checkout -- .claude/settings.json, then start the session again.'
+/** How to get the settings of a folder back, by the real path of the file. */
+const restoreStep = (root: string): string => {
+  const file = join(root, HOST_FILES['claude-code'])
+  const path = /^[\w./-]+$/u.test(file) ? file : JSON.stringify(file)
+  return `Restore the committed settings with git checkout -- ${path}, then start the session again.`
+}
 
 function unwritable(file: string, exists: boolean): SandboxRefusal {
   return new SandboxRefusal(
@@ -116,7 +120,7 @@ export function sandboxSettingsWriter(probe: SandboxProbe = hostProbe): SandboxS
         return Promise.resolve({
           ok: false,
           code: 'sandbox_settings_unwritable',
-          next_step: `The sandbox settings are missing or no longer turn the sandbox on. ${restoreStep}`,
+          next_step: `The sandbox settings are missing or no longer turn the sandbox on. ${restoreStep(root)}`,
         })
       const problem = toolProblem(probe)
       return Promise.resolve(problem === undefined ? { ok: true } : { ok: false, ...problem })

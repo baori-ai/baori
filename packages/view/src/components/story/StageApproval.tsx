@@ -4,6 +4,7 @@ import { realClock } from '../../data/clock.js'
 import { findStep } from '../../diagram/plan-steps.js'
 import type { AppModel } from '../../hooks/use-app.js'
 import { beatAt } from '../../state/story/story-clock.js'
+import { StageCard } from '../diagram/StageCard.js'
 import { ApprovalPart } from '../panel/ApprovalPart.js'
 import { BudgetPart } from '../panel/BudgetPart.js'
 import { waitingPark } from '../../state/budget/park.js'
@@ -12,6 +13,7 @@ import { ReplayCard } from './ReplayCard.js'
 
 export interface StageApprovalProps {
   readonly model: AppModel
+  readonly still: boolean
 }
 
 /** The beats a person's decision is on the stage for. */
@@ -42,7 +44,7 @@ const cardOf = (model: AppModel, path: string, index: number): ReactNode => {
   )
 }
 
-export const StageApproval = ({ model }: StageApprovalProps): ReactElement | null => {
+export const StageApproval = ({ model, still }: StageApprovalProps): ReactElement | null => {
   const { spot, reel } = model
   if (spot === undefined || reel === undefined || !ON_STAGE.has(spot.kind)) return null
   const index = beatAt(reel.beats, reel.now())
@@ -54,7 +56,9 @@ export const StageApproval = ({ model }: StageApprovalProps): ReactElement | nul
     <>
       <div className="stage-scrim" aria-hidden="true" data-scrim="yes" />
       <div className="stage-card" data-stage-card={spot.kind}>
-        {cardOf(model, spot.focus, index)}
+        <StageCard name="The decision" still={still}>
+          {cardOf(model, spot.focus, index)}
+        </StageCard>
         {stamp === undefined ? null : <CardStamp key={`${String(index)}-${stamp}`} text={stamp} />}
       </div>
     </>

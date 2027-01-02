@@ -14,9 +14,9 @@ import (
 const Batch = 100
 
 // Runs is what the engine does to one run under its lock: end it, hold it or wake it, as the verdict and the run's
-// status allow. A run in another status is left as it is.
+// status allow. A run in another status is left as it is. It says whether the run moved and its move was saved.
 type Runs interface {
-	Act(runID string, verdict seams.Verdict) error
+	Act(runID string, verdict seams.Verdict) (bool, error)
 }
 
 // Lister lists a page of the runs of a status that no guard process drives, oldest first.
@@ -73,19 +73,21 @@ func (p Parked) TicketVerdict() (seams.Verdict, error) {
 	return p.Gate.Verdict(seams.ColumnTickets)
 }
 
-// Release wakes held runs, the ones named or every one when none is named, and gives how many it reached.
+// Release wakes held runs, the ones named or every one when none is named, and gives how many it moved.
+// A run that is not held when its turn comes is left alone and not counted.
 func (p Parked) Release(ids []string, who string) (int, error) {
 	return p.held(ids, seams.Verdict{
 		Outcome: seams.OutcomeAsToday, Action: store.ControlRelease, Name: "Release",
-		Who: who,
+		Who: who, HeldOnly: true,
 	})
 }
 
-// Cancel ends held runs as Stop does, the ones named or every one when none is named, and gives how many.
+// Cancel ends held runs as Stop does, the ones named or every one when none is named, and gives how many it
+// ended. A run that is not held when its turn comes is left alone and not counted.
 func (p Parked) Cancel(ids []string, who string) (int, error) {
 	return p.held(ids, seams.Verdict{
 		Outcome: seams.OutcomeCancel, Action: store.ControlCancel, Name: "Cancel",
-		Who: who,
+		Who: who, HeldOnly: true,
 	})
 }
 
@@ -93,13 +95,18 @@ func (p Parked) held(ids []string, verdict seams.Verdict) (int, error) {
 	if len(ids) == 0 {
 		return p.each(store.RunHeld, verdict)
 	}
-	found := []error{}
+	count, found := 0, []error{}
 	for _, id := range ids {
-		found = append(found, p.Runs.Act(id, verdict))
+		moved, err := p.Runs.Act(id, verdict)
+		if moved {
+			count++
+		}
+		found = append(found, err)
 	}
-	return len(ids), errors.Join(found...)
+	return count, errors.Join(found...)
 }
 
+// each acts on every run of a status, a page at a time, and gives how many of them moved.
 func (p Parked) each(status string, verdict seams.Verdict) (int, error) {
 	count, found := 0, []error{}
 	for after := int64(0); ; {
@@ -108,9 +115,12 @@ func (p Parked) each(status string, verdict seams.Verdict) (int, error) {
 			return count, fmt.Errorf("listing the %s runs: %w", status, err)
 		}
 		for _, runID := range page {
-			found = append(found, p.told(runID, p.Runs.Act(runID, verdict)))
+			moved, err := p.Runs.Act(runID, verdict)
+			if moved {
+				count++
+			}
+			found = append(found, p.told(runID, err))
 		}
-		count += len(page)
 		if len(page) < Batch {
 			return count, errors.Join(found...)
 		}
@@ -134,8 +144,11 @@ func (p Parked) told(runID string, err error) error {
 }
 
 // Step is what one run does under a verdict, by its status: End, Hold, Start (a queued run), Release (a held run),
-// Give (a waiting run gets its kept answers) or nothing.
+// Give (a waiting run gets its kept answers) or nothing. A verdict for held runs only gives nothing to any other run.
 func Step(status string, verdict seams.Verdict) string {
+	if verdict.HeldOnly && status != store.RunHeld {
+		return ""
+	}
 	return map[string]map[string]string{
 		seams.OutcomeCancel: {
 			store.RunQueued: StepEnd, store.RunWaiting: StepEnd, store.RunParked: StepEnd, store.RunHeld: StepEnd,

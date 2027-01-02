@@ -23,7 +23,15 @@ import { registerDrivers } from '../src/connections/drivers.js'
 import { connectionHosts } from '../src/connections/hosts.js'
 import { asDriver, modelDrivers } from '../src/models/registry.js'
 import { keep } from './cli-support.js'
-import { compatibleDriver, modelConnections, refundPlan, shopRoot } from './model-support.js'
+import {
+  addLocalDriver,
+  compatibleDriver,
+  localConnections,
+  modelConnections,
+  refundPlan,
+  shopRoot,
+  START_LOCAL,
+} from './model-support.js'
 
 const SENTINEL = 'sk-ant-SENTINEL-dev-live'
 const contract = fileURLToPath(new URL('../../contract/examples/', import.meta.url))
@@ -96,6 +104,26 @@ void test('AC-16: a grey model connection stops dev --live naming it and its key
         error.code === 'dev-live-grey' &&
         error.message.includes('anthropic (ANTHROPIC_API_KEY not set)') &&
         error.message.includes('Nothing was started'),
+    )
+  })
+})
+
+void test('AC-67: a local model with no address stops dev --live with how to start its server, and no word of a test key', () => {
+  inBuilt((root, plans) => {
+    addLocalDriver(root)
+    const file = join(root, '.baori', 'models.json')
+    const models = readFileSync(file, 'utf8').replace(
+      /"(driver|connection)": "\w+"/gu,
+      '"$1": "local"',
+    )
+    writeFileSync(file, models)
+    writeFileSync(join(root, '.baori', 'connections.json'), JSON.stringify(localConnections))
+    assert.throws(
+      () => liveStart(root, { plans }, {}),
+      (error: Error) =>
+        error.message.includes('model local (LOCAL_MODEL_URL not set)') &&
+        error.message.includes(START_LOCAL) &&
+        !/\bkeys?\b/u.test(error.message),
     )
   })
 })

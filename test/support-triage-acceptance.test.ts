@@ -63,11 +63,25 @@ const editedLater = [
 
 /**
  * What later changes added: the test of AF-D165 that the example keeps its set-aside marker and config folder tracked,
- * and the text of the skill the drafting step always named, which a build reads and refuses to go without.
+ * the text of the skill the drafting step always named, which a build reads and refuses to go without, and the steps
+ * and the scale file of the Nightly report with its loop.
  */
 const addedLater = [
   'app/support/skills/writing-refund-replies/SKILL.md',
   'tests/support/gitignore.test.ts',
+  'app/support/steps/CheckReturned.ts',
+  'app/support/steps/ListOrders.ts',
+  'scale/nightly-report.json',
+]
+
+/**
+ * What the keyed loop of the Nightly report replaced (issue 197, change 01MB879AMNYRFANMV0HW81BQHZ): its one step is
+ * gone, and its flow and its tests are written anew, as docs/decisions-during-build.md says.
+ */
+const replacedLater = ['app/support/steps/CountRefunds.ts']
+const rewrittenLater = [
+  'app/support/agents/nightly-report/NightlyReport.ts',
+  'tests/support/entries.test.ts',
 ]
 
 const titlesOf = (source: string): string[] =>
@@ -103,7 +117,7 @@ void test(
         ? `examples/acme-shop/${path}`
         : `examples/acme-shop/agents/${path}`
     assert.deepEqual(
-      before.filter((path) => !now.includes(path)),
+      before.filter((path) => !now.includes(path) && !replacedLater.includes(path)),
       moved,
     )
     assert.deepEqual(
@@ -113,7 +127,8 @@ void test(
     for (const path of now.filter((one) => !addedLater.includes(one))) {
       const was = git('show', `${base}:examples/acme-shop/${path}`)
       const is = read(onDisk(path))
-      if (trimmed.includes(path)) {
+      if (rewrittenLater.includes(path)) assert.notEqual(is, was, path)
+      else if (trimmed.includes(path)) {
         assert.notEqual(is, was, path)
         assert.ok(onlyRemoved(was, is), path)
         assert.doesNotMatch(is, /triage/iu, path)
@@ -127,6 +142,8 @@ void test(
           was.replace('"exclude": ["node_modules"]', '"exclude": ["node_modules", "storage"]'),
           path,
         )
+      } else if (path === 'package.json') {
+        assert.equal(is, was.replace('"node": ">=25"', '"node": ">=26"'), path)
       } else assert.equal(is, was, path)
     }
     for (const path of moved.filter((one) => !one.startsWith('tests/support/fixtures/')))

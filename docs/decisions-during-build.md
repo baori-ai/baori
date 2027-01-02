@@ -2942,6 +2942,7 @@ Status: accepted. Signed by the High Table chief; the owner delegated every ruli
 
 - **Issue:** A-05.
 - **Chosen:** Strictness stays repository-wide. Only `.paqad/` resolves to the git root, read with `git rev-parse --show-toplevel`.
+- **Replaced on 1 January 2027** by ruling 2 of 30 December 2026 (issue 193) for an existing repository: the settings of the AI tools go inside the app folder. See the entry of 2027-01-01.
 - **Supersedes or amends:** Amends D141 and D147. It does not edit them; read those entries with this one on top.
 - **Scalability:** A monorepo gets one settings set.
 - **Maintenance:** It matches how the host reads settings.
@@ -3241,6 +3242,7 @@ Status: accepted. Signed by the High Table chief; the owner delegated every ruli
 
 - **Issue:** P3-14.
 - **Chosen:** Option B: no loop agent in the examples. The fixture keeps the scale proof.
+- **Replaced on 1 January 2027** by ruling 7 of 30 December 2026 (issue 193): the Nightly report agent of Acme Shop shows the loop. See the entry of 2027-01-01.
 - **Supersedes or amends:** Supersedes nothing.
 - **Scalability:** The fixture keeps the scale proof.
 - **Maintenance:** Fewer examples.
@@ -5411,6 +5413,7 @@ Status: accepted. The three packets of this change are D-01MB39QWYA3KJ3TDJ1QBTNC
   - _Cost, us and customers:_ none.
   - _Ease of use:_ it stands beside a flow people know.
   - _Security, us and customers:_ each result is kept under the lead's id, never the address.
+  - **Replaced on 1 January 2027** (issue 197): the loop is in the Nightly report agent of Acme Shop.
 
 ### Earlier suites
 
@@ -5773,3 +5776,346 @@ Ruled on 31 December 2026 by the chief architect for the owner, or by the builde
   - _Security, us and customers:_ the job reads the code and holds no secret. The slices take only what their own run made, and nothing that is published is built from it.
 
 **Earlier suite edited once every CI job ended within eight minutes:** `egret-asks-progress.test.ts` (the item left the list of open ones, and a new test holds it ticked with its run).
+
+## 2027-01-01: the 20 open development issues of tracker 199 (change 01MB879AMNYRFANMV0HW81BQHZ)
+
+Status: being built. The owner answered eleven decisions on 1 January 2027; the packets are `.paqad/decisions/resolved/D-01MB897*.json`.
+
+### The seven rulings of 30 December 2026, as built (issues 193 and 198)
+
+The owner ruled these in the comments of issue 193. Each stands here with what was built and its five reasons.
+
+#### Ruling 1: the app folder is always `agents/`
+
+- **Chosen:** the name stays fixed. The words that allowed another name are gone from the design.
+- **As built:** nothing changed in the code. In a repository that has an `agents/` folder, `baori create` refuses and names `baori create <parent>`, which puts the app in `<parent>/agents`.
+- **Scalability:** many apps fit in one repository, each in its own parent folder.
+- **Maintenance:** one layout to support.
+- **Cost:** a text change.
+- **Security:** the safety rules always know where the app is.
+- **Usability:** nothing to choose, and a clear way out.
+
+#### Ruling 2: the settings of the AI tools go inside the app folder
+
+- **Chosen:** in an existing repository `.claude/` and `.codex/` go into `agents/`, and `.paqad/` stays at the top. A new, empty project stays as it was. This replaces A-05.
+- **As built:** issue 195, as the section on the app settings below says. A hook of the Baori plugin keeps a session opened elsewhere out of the app. Codex counts as not protected at the top until a dated try shows that the hook runs there.
+- **Scalability:** many apps in one repository, no clashes.
+- **Maintenance:** Baori owns only its own folder.
+- **Cost:** a small build, fewer support calls.
+- **Security:** strict where the agent lives.
+- **Usability:** the team's other work is untouched.
+
+#### Ruling 3: a long flow is counted in steps
+
+- **Chosen:** the warning counts steps, as it already did. The design said lines and now says steps.
+- **As built:** nothing changed in the code: `long-flow.ts` warns above 15 main steps or above 5 side by side.
+- **Scalability:** it catches big agents early.
+- **Maintenance:** nothing new to maintain.
+- **Cost:** a text and test change.
+- **Security:** no effect.
+- **Usability:** it matches the picture people see, and the layout of the code never triggers it.
+
+#### Ruling 4: one business for each installation
+
+- **Chosen:** one installation serves one business for now. Two businesses need two installations. This confirms P2-12.
+- **As built:** nothing changed in the code. `docs/drivers/server.md` says it. The later work stays in `TD-01M902CHJJJC3BS47MEWW49VRE`.
+- **Scalability:** one more installation for each business; sharing can come later.
+- **Maintenance:** far simpler.
+- **Cost:** nothing to build; a customer with many businesses pays for more servers.
+- **Security:** strongest: businesses never share an installation.
+- **Usability:** simple to explain.
+
+#### Ruling 5: real cases on Codex after proof, on Gemini later
+
+- **Chosen:** a real case is taken from Codex only with proof that the scrub hook ran in that session. Gemini gets made-up cases until it has a Baori plugin. This amends A-08 for Codex.
+- **As built:** issue 196, as the section on the proof below says. The owner later asked for the same proof from Claude Code. The switch of both tools is closed until a dated try, so today no tool saves a real case.
+- **Scalability:** one check, used by more tools.
+- **Maintenance:** the same code.
+- **Cost:** small, and it runs on the laptop with no AI cost.
+- **Security:** real data is refused unless the check is proven to have run.
+- **Usability:** Codex users get the full experience once it is proven.
+
+#### Ruling 6: the passkey page on localhost
+
+- **Chosen:** the page is tried on `http://localhost:8444` and the steps are written down. No local https front. This keeps P4-11.
+- **As built:** the steps are in `docs/drivers/server.md`. Not proven: no person has added or used a passkey there. The try with Touch ID is the owner's, and `TD-01M902CJDTJEPEQWMS1ET48GYJ` stays open until then.
+- **Scalability:** the customer's own secure front does the work.
+- **Maintenance:** no certificate code.
+- **Cost:** almost nothing.
+- **Security:** plain http is taken for localhost only.
+- **Usability:** one setting to try it.
+
+#### Ruling 7: the loop example is the Nightly report
+
+- **Chosen:** the Nightly report agent of Acme Shop goes through the returned orders with `.each(...)`, and the project gets `scale/nightly-report.json`. No sixth example. This replaces P3-14.
+- **As built:** issue 197, as the next section says. The loop goes over all five orders with one keyed step for each.
+- **Scalability:** it shows customers how to handle big lists.
+- **Maintenance:** no new example to keep up.
+- **Cost:** small, and it runs on fakes with no AI cost.
+- **Security:** no effect.
+- **Usability:** something real to copy.
+
+### The loop example is the Nightly report (issue 197, D-01MB8974TNTZ6BRB55S6GBQ5VA)
+
+This replaces two earlier rulings: "no loop agent in the examples" (P3-14 of 4 December 2026) and "The loop agent is a second agent of the lead follow-up example" (change 155), which was not what the owner had ruled.
+
+- Commit `79c73425`: the Nightly report of Acme Shop goes through the five orders with a keyed loop. Its compile test (`entries.test.ts` AC-27) and its play test (`nightly-report-scale.test.ts` AC-28) pass there, with `lead-list` still in place.
+- The later commit `a5580926` removes `lead-list`, its steps, its schema and its tests, so at no commit is a keyed loop without a test that plays it.
+- There are still five example projects. The answered decision packet and this log are the only records that name `lead-list`.
+
+### The control record names its runs (issue 183)
+
+- The record of a Release or Cancel holds the run ids it named in `named`, in the order given, held or not. It is left out when the control was for every held run, so the two never read the same.
+- An applied one always writes how many runs moved, 0 included. Before, a 0 was left out. A refused one writes no count, as nothing was tried.
+- A control record is one JSON text in its row, so no store has a new column and nothing is migrated. A record written before this change reads as one with no name, which is all that is known of it.
+- Anyone with a key can send a request that is refused for its sender, so the record of such a request keeps its first 20 ids only. An operator's request keeps them all; the request body is limited to 64 KB as before. Control characters are taken out of each id.
+
+### The app settings inside `agents/` and the app guard (issue 195, D-01MB897411D96AN6M4GD21EVYQ)
+
+- In a repository with a commit the settings of both tools go into `agents/`, and the team's own settings at the top are never changed.
+- No dated record says "not shown" for a tool that can use settings in `agents/`, so the rule that puts the settings of such a tool back at the top (AC-97) has nothing to do today. Codex with a project that is not trusted reads no project settings at the top either, so moving the file would not help there.
+- The matcher of the guard names, next to the tools of AC-85, the other tools of Claude Code that change files or run commands: NotebookEdit, Monitor and PowerShell.
+- `Glob` lists names and reads nothing, so a broad one passes until a dated try says that it shows ignored files.
+- **Names that are spelled like the folder (review of 1 January 2027).** The team's ordinary work is never refused, so the guard tells branches from files as git does:
+  - The words of `push`, `fetch`, `pull`, `branch`, `tag`, `merge`, `rebase`, `switch`, `cherry-pick`, `revert`, `rev-parse` and their like are names. So are the new branch of `checkout -b` and `worktree add -b` and the `--source` of `restore`.
+  - `log`, `diff`, `show`, `reset`, `blame` and `checkout` take both. Before `--` a word is a name. Without `--` it is the file while there is one: git then stops with "ambiguous argument" or takes the file, so `git checkout agents` and `git log agents` stay refused, and `git switch agents` or `git log agents --` is the way. `git log agents/new` passes until a file `agents/new` exists.
+  - `git checkout agents/<file>` also brings back a committed file that is gone from the disk, so for this command the index of git is asked too.
+  - After `--`, after `<commit>:` and after options such as `-F` and `--output` a word is always a file.
+  - The names of `gh` (`--branch`, `--label` and their like, and the branch after `gh pr checkout`), `-n` of `kubectl` and `helm`, a target of `make` with no slash, and `-k` and `-m` of `pytest` pass. In any other program, and in a git alias, a bare `agents` is still the folder and is refused; the page for users says so.
+- Known limit: `git clean -fdx` at the top names no folder, so it passes the guard, and it deletes the saved cases, which git ignores, and an app that is not committed yet. The guard keeps the AI from reading and changing the app by name and is no backup. The page for users says it and gives `git clean -fdx -e agents`.
+- Known ways past the guard: a copy of the whole repository (`cp -R`, `tar`, `rsync`), a script that opens files by itself, a name built from variables or odd quoting, and a search program that is not in the list. None of them leaves a record.
+- Codex counts as not protected at the top, and the lines of issue 195 on such a session are not met for Codex, until a dated try shows that the hook runs there.
+
+### A real case needs the proof of the scrub hook (issue 196, D-01MB8972CB2TQ521E7ERSCF1Y4, D-01MB89736P7TAJ4FGG6JK1Z7YF)
+
+This replaces the older line "`case:add` never guesses the host. A real case needs `--host claude|codex|gemini`": `--host` opens nothing any more, and `baori case:add` refuses every real case. The older line itself is kept as it was written, as a test holds the older part of this log unchanged. A real case is saved only through `case_save`, when its host's switch is open, the host sent a session id and the scrub hook left a mark for it under one hour ago.
+
+- A mark proves that the hook read a message of this session in the last hour. It does not prove that messages sent before the hooks were approved were scanned.
+- A person can no longer save a real case from a plain terminal: it has no session.
+- With no sandbox a command could forge a mark, and a command that can write in `.baori/cases/` can write a case file itself. The proof in a case is a record and no signature.
+- The session id is matched with the mark and is no secret.
+- Shown by the tries of 1 January 2027 on the Codex command line: a call carries the session id beside its arguments, and a command in the sandbox cannot write to `~/.baori`. With hooks that are not approved, the message reached the AI.
+- Still open: that a message is stopped in Codex with the hooks approved, that the id of the call is the id of the hook, that the hook can write to `~/.baori`, and everything in Claude Code. Until this is shown, real cases are refused from both and a made-up case is asked for.
+
+Details that were settled in the build:
+
+- The host is the one the client names when it connects, and the `host` argument has no say in a real case. A name that holds Codex is Codex.
+- The same field of a call, `_meta.sessionId`, is read for both hosts. It is shown for Codex only. If the try shows another way for Claude Code, `methods.ts` of the MCP package changes before that switch opens.
+- A mark dated in the future counts as no mark. A mark is refused also when `~/.baori` itself is a link, is not the user's own or lets others write in it.
+- On a system whose folders carry no rights of this kind, such as Windows, no mark holds and a real case is refused.
+- The digest that freezes a case leaves out the proof block at the end of the file, so a case has the same digest with and without it. Every other edit still changes it. `case.json` and `case-test.json` say so, with new recorded hashes at version 1.0.0.
+
+### The slices of the CI jobs (issue 122, D-01MB897ABNHHF4CB8DQ0C8277A)
+
+- **Tooling is saved with the middle of four runs and has 12 slices (the owner, 1 January 2027).** The times come from the full checks runs 53050762946, 53039142753, 53059347087 and 53059330194, read from the log of each tooling slice. Of the four times of a file the longer of the two middle ones is saved. `crypto-final-criteria.test.ts` took 314, 257, 240 and 233 seconds and is saved as 257. The limit stays 390 planned seconds, every test and title stays, and that file is not split. Planned with its set-up of 78 seconds, the longest slice takes 369. Dealt with the real times of each run, the longest of the 12 slices takes 392, 375, 407 and 327 seconds for the files that ran in them, so at most 407. With the two new long files of this change beside them, at their estimates below, it is 411, 376, 386 and 351.
+- **A file that has no four times (builder).** Two logs lack the line of a file: `approval-channels-guard-acceptance.test.ts` has three times and is saved with the middle one, 35, and `guard-acceptance.test.ts` has one and is saved with it, 75. `coverage-merge.test.ts` is read from its own result line, as 7. A new file has no run yet, so it was measured on a Mac and multiplied by what files of its kind take on GitHub beside it: `open-issues-go.test.ts`, 41 seconds on two processors, by 2.85 is 116, and `nightly-report-scale.test.ts`, 26, by 1.8 is 47. `owner-rulings-docs.test.ts` and `plugin-bundle-guard.test.ts` take under a second and count as any short file.
+- **The view has three slices, since two pass the limit (builder, by the rule of criterion 131).** Its files were read again from the same four runs, and the new ones measured as above. Its set-up is 160 seconds: 142 in the middle run with the Firefox step, and about 18 for the new Firefox tests. Two slices plan at 423 seconds, three at 331, and `view-coverage` waits for all three. The framework keeps 4 slices, planned at 327 with its new files, and `go-race` 3, planned at 375.
+- **The new tests of a sync a guard left read 560 documents and not 1,200 (builder).** They took about 50 seconds of `cmd/guard`, which no slice of `go-race` can share out, and would have planned it over the limit. A guard that dies at document 520 is past the first checkpoint at 500, so they prove the same, and each was seen red again after the change. The older test of the large sync keeps its 1,200. The two parts of `cmd/guard` in the Docker proofs keep their saved 151 seconds: their tests took 124 in the middle of the four runs, and about 14 more each fit in it.
+- **Saved times age.** They are read again when a job comes near eight minutes. A tooling file past 312 seconds breaks the plan whatever the number of slices, and needs a fix of its own.
+- **Not proven:** that every job ends within 480 seconds. Only the checks run of the pull request shows it. Its number and its slowest jobs are written here and in TD-01MABTKX1CAWYNVVV0J6JG6VE0 then.
+  - _Scalability:_ a suite that grows gets one more slice.
+  - _Maintenance:_ one plan and one file of seconds, read by a person now and then.
+  - _Cost, us and customers:_ three more runners for each full run, free on a public repository. Nothing for customers.
+  - _Ease of use:_ a pull request learns its result sooner. A laptop and the pre-push hook still run each check whole.
+  - _Security, us and customers:_ no permission, action or limit in the workflow changed.
+
+### The test scripts the issues ask to run again
+
+The scripts of the Docker test pass of 30 December 2026. "Owed" means that nobody has run the script again. The automated tests of this change do not replace it.
+
+| Script  | Issue       | State                                                                                                                                                                                                                           |
+| ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B-02-W  | 198         | 1 January 2027, step 4 by hand: pass. New text of step 4: in a repository with an `agents/` folder, `baori create --draft <file>` is refused and names `baori create <parent>`; that command puts the app in `<parent>/agents`. |
+| B-19-W  | 198         | 1 January 2027, by `build-warnings.test.ts` AC-156 through the build command: pass. New text: a flow of 16 main steps builds with one warning, and one of 15 with none. Owed by hand.                                           |
+| B-12-R  | 198         | 1 January 2027: step 1 is not applicable, as one installation serves one business. The other steps are not touched.                                                                                                             |
+| B-56-O  | 198         | Owed, steps 4 to 9: they need the owner's Touch ID.                                                                                                                                                                             |
+| B-41-H  | 197         | 1 January 2027, step 4 by `nightly-report-scale.test.ts` AC-31, which runs `baori test --scale`: pass. Owed by hand.                                                                                                            |
+| B-02-H  | 195         | 1 January 2027, by hand, what `baori create` writes in an existing repository: pass. Owed: a session in each tool, see `docs/design/spike-s1-sandbox.md`.                                                                       |
+| B-05-O  | 196         | Owed: both switches are closed until a try in each tool.                                                                                                                                                                        |
+| B-193-T | 183         | Owed by hand.                                                                                                                                                                                                                   |
+| B-86-H  | 184         | Owed by hand.                                                                                                                                                                                                                   |
+| B-86-T  | 184         | Owed by hand.                                                                                                                                                                                                                   |
+| B-115-C | 189         | Owed by hand.                                                                                                                                                                                                                   |
+| B-12-S  | 189         | Owed by hand.                                                                                                                                                                                                                   |
+| B-162-H | 174         | Owed by hand.                                                                                                                                                                                                                   |
+| B-162-O | 174         | Owed by hand.                                                                                                                                                                                                                   |
+| B-188-H | 182 and 180 | Owed by hand.                                                                                                                                                                                                                   |
+| B-188-O | 182         | Owed by hand.                                                                                                                                                                                                                   |
+| B-189-H | 182 and 178 | Owed by hand.                                                                                                                                                                                                                   |
+| B-193-H | 182         | Owed by hand.                                                                                                                                                                                                                   |
+| B-24-H  | 171         | Owed by hand.                                                                                                                                                                                                                   |
+| B-189-K | 178         | Owed by hand.                                                                                                                                                                                                                   |
+| B-189-O | 178         | Owed by hand.                                                                                                                                                                                                                   |
+| B-190-H | 178 and 179 | Owed by hand.                                                                                                                                                                                                                   |
+| B-190-O | 178 and 179 | Owed by hand.                                                                                                                                                                                                                   |
+| B-197-H | 181         | Owed by hand.                                                                                                                                                                                                                   |
+| B-197-O | 181         | Owed by hand.                                                                                                                                                                                                                   |
+| B-11-H  | 186         | Owed by hand.                                                                                                                                                                                                                   |
+| B-122-H | 186 and 173 | Owed by hand.                                                                                                                                                                                                                   |
+| B-122-T | 186 and 173 | Owed by hand.                                                                                                                                                                                                                   |
+| B-103-M | 188         | Owed by hand.                                                                                                                                                                                                                   |
+| B-103-W | 188         | Owed by hand.                                                                                                                                                                                                                   |
+| B-191-H | 180         | Owed by hand.                                                                                                                                                                                                                   |
+| B-191-O | 180         | Owed by hand.                                                                                                                                                                                                                   |
+| B-116-K | 187         | Owed by hand.                                                                                                                                                                                                                   |
+
+### Tests seen to fail without their fix
+
+Each line names the issue, the test and the one change that turned it red on 1 January 2027, on the builder's machine. The change was put back after each try.
+
+- **183.** `held_only_test.go` AC-4, AC-6 and AC-7, `release_count_test.go` AC-5, AC-6 and AC-7, and `release_record_test.go` AC-1, AC-2 and AC-3: red with the held-only field taken out of Release and Cancel, and with every named run counted. AC-8 in `act_test.go` and `pinwire_test.go`: red with the rule keyed on the action name. AC-7 on the engine: red with a failed write of an event read as a move that was not saved.
+- **183, the named runs.** `release_record_test.go` AC-1 (three tests) and AC-3: red with a record that has the field and is never given the names, and with the 0 left out. The shared store test "AC-1 a record keeps the runs it named, none of them and its count": red in the memory store while it kept the list of the caller. `controls.test.ts` AC-1: red on the schema before this change. `table_test.go` AC-1, an older record: right from the start, so it was not seen red.
+- **184.** `documents_test.go` AC-9 to AC-12, `folder_test.go` AC-10 and the test of a page listed again after it was taken away: red on the code before this change. AC-12 after a checkpoint: red also when the sync forgets what it stored before the checkpoint. `cli-knowledge-sync.test.ts` AC-10: the command already printed the right value, so it was turned red by printing another count in that place.
+- **189.** `sync_left_test.go` and `left_test.go` AC-14: red with checkpoints kept on fakes. AC-16 and AC-17: red with any checkpoint trusted, and, for the document that waits for its vectors, with a waiting document written again. AC-19 on the guard: red with every sync started over. AC-139 and AC-142: red with the old sync resumed as if it were known. AC-140 and AC-141: red with a fakes guard that takes a live sync, and with a log line for every sweep. The sweep that finds a sync this process is at work on: red without that check. `docker-pass-doctor.test.ts` AC-13 and AC-203: red on the code before this change. `owner-rulings-docs.test.ts` AC-20: red on the page before this change.
+- **174.** `run-times.test.ts` AC-21 and AC-22 and `run-choice.test.ts` AC-25: red with the time and the days taken in UTC; AC-22 over a clock change also red with days counted as 24 hours. AC-143 there: red when a start that is no choice reads as Any time. `page-run-facts.test.ts` AC-23, AC-24 (three widths) and AC-143 (four starts), and `run-search.test.ts` AC-24: red on the page and the styles before this change, with the bundle built from them.
+- **197, the loop.** `entries.test.ts` AC-27 and AC-29, `nightly-report-scale.test.ts` AC-28, AC-29 and AC-31, and `page-nightly-loop.test.ts` AC-30: red on the one-step agent of before. AC-28 and AC-27: red also with one order taken off the list, while the count is still 0. AC-29: red with a step that asks for another status. AC-31: red without the scale file. `front-door.test.ts` AC-32: red on the two pages before this change.
+- **197, the removal.** `front-door.test.ts` AC-33: red with the line of the changelog that named the agent.
+- **182.** `selectors.test.ts` AC-34, AC-35 and FR-34: red with every settled step of the run counted, as before. AC-35 on the loop: red also when a step inside a loop is looked up at its own path. `controls-console.test.ts` AC-37: the card already said the right thing (change 155), so it was turned red by putting the old sentence back.
+- **171.** `release-ci-locks-required.test.ts` AC-38 and AC-39: red with the two new fields taken off the line. AC-40 there and in `release-ci-line.test.ts`: red with the field on every line. AC-41: red with the lock secret asked for later. `owner-rulings-docs.test.ts` AC-42: red on the page before this change.
+- **178.** `page-live-story.test.ts` AC-1303 with AC-43 and AC-44, AC-46 (three ends), AC-47 and AC-48: red without the Replay button. AC-44: red also when focus is not moved to the title. AC-47: red with the row of the run list read in place of the ended run. AC-48: red also when a second press keeps the old notice. AC-46: red when a run that goes on offers Replay. AC-49: Watch again was right before, so it was turned red by taking its play at once out. AC-45 in `page-replay-browsers.test.ts` and `page-replay-firefox.test.ts` shares the body of AC-1303; it passed in Chrome and WebKit on the Mac, and in Chrome, WebKit and Firefox in the Linux image of Playwright 1.66.1.
+- **181.** `page-shelves-card.test.ts` AC-51, AC-52 and AC-146: red with the card kept at the right edge. AC-51: red with a scrim over the whole stage. AC-145: red without the stacked layout; its narrow stage in a wide window also red with the switch on the width of the window. AC-53: red when the card moves for shelves that are not there. AC-55 and AC-56: red when the shelves take no Tab; AC-55 and AC-145: red when the card takes none; AC-56 on a phone: red when the step rail takes none. AC-146: red with the shelves back in the part that is out of reach, with a Tab stop in them on the big screen, and without the room at their foot. All of them also passed in Chrome in the Linux image of Playwright 1.66.1, but for AC-146, which was tried on the Mac.
+- **186.** `doctor-signins-url.test.ts` AC-57: red with the old advice. AC-58: red without the variable, and with the variable winning over the flag. AC-59: red with another port by default. AC-60: red with the address printed as given, with the key a guard repeats left in, with a stray value printed back, and with the `--console` address printed as given. AC-61: red with the advice repeated for an address the person gave, and with the plain refusal of the guard. `doctor-acceptance.test.ts` AC-62: red without `--help`, and with the variable taken off either page.
+- **173.** The shared store test "AC-63 the counts leave out rows marked needs-sign-in and keep their connection": red in the memory store and in the SQL statements with marked rows counted, with a connection that has only marked rows left out, and, in SQL, with the rows of another tenant counted; green also on a real Postgres 16. `owner_test.go` AC-64 and `doctor-signins-url.test.ts` AC-64: red with marked rows counted; the second also red with "1 people". `owner_test.go` AC-65: red with marked rows counted. `withdraw_test.go` AC-66: red with the connection left out of the answer.
+- **188.** `cli-dev-live.test.ts` and `cli-doctor.test.ts` AC-67: red with no help read from a model package, and with the words printed as a test key. `client_test.go` and `embed_test.go` AC-68: red without the new sentence, and with it said of a connection that was reset. AC-69 to AC-72: red without the list; then one at a time without the cut of a name, the number limit, the cleaning, the check for the key (also a key with a hidden letter in it), the empty list, the asked name in the list, the byte limit, the status check, the refusal of a redirect, a list with no data and an entry with no id. `served_test.go` AC-73: red with the prefix dropped, the key left out, the list asked twice, asked after any status, and asked past the time of the call. AC-75: red with text of the server in the sentence. `owner-rulings-docs.test.ts` AC-74: red with one word changed on each of the three pages.
+- **195, the settings.** `create-existing.test.ts` AC-77, AC-80 and AC-97 and `phase-i-create-e2e.test.ts` AC-77: red with the settings always at the top. AC-78: red when the commit is not looked at. `create-inside.test.ts` AC-79: red without the refusal, in four ways, and through a link. `sandbox-check-folders.test.ts` AC-81 and AC-82: red when the top never or the other folders never count as the right one, and, for a second app, when its own settings are not seen. AC-83: red without a look at the last commit, with the team's file merged into, and with the old advice. AC-91: red with the old name of the plugin repository. AC-96: red with a writable folder outside `agents/`.
+- **195, the guard.** `app-guard-hook.test.ts` and `app-guard-search.test.ts`: AC-84, AC-85 and AC-89 red when no app is guarded and when a file call is never refused; AC-84 also when a session inside the app is refused and when the folder of the call stands for the folder that was opened; AC-85 when links are not followed and when `cd` is not read; AC-86 when ignored files are not looked for and when the search is refused with no look at its globs; AC-87 when a project with its settings at the top is guarded; AC-88 when an unreadable call or a fault passes; AC-147 when a tool is listed with no record, and when a listed tool is not refused. `plugin-bundle-guard.test.ts` AC-90: red with no matcher in the build. `owner-rulings-docs.test.ts` AC-94 and AC-147: red on the page before this change.
+- **195, the names.** `app-guard-names.test.ts` AC-87: 53 of its commands were refused before the change. AC-84 there: red with no look at the disk, with no look at the index of git, and without the words after `--`. AC-87, a word that may be a branch and a file: red before the change and with no look at the disk.
+- **195, the marker from inside `agents/`.** `app-guard-hook.test.ts` AC-89: red with `Edit(**/.baori/set-aside)` taken off the list of refused calls, and with the marker taken off the paths the sandbox may not write.
+- **196.** `scrub-hook-marks.test.ts` AC-99: red with a mark that is made once only, and with none for a stopped message. AC-100: red without the check of the folder, without that of the folder above, with HOME, and with an empty id marked. AC-101: red with no clean-up, and with a failure passed on. `case-proof.test.ts` AC-102 and AC-106: red with the age, a date in the future or a missing id not looked at. AC-104: red when `--host claude` opens the save. AC-107: red when an unknown client counts as Claude Code, and, for the made-up copy, when a copy needs the proof of a real case. AC-151: red when a case with no proof cannot be read, when it can be changed after it is frozen, and when the erase leaves the real case. AC-148 and AC-114: red with the switches open. AC-149: red with the proof in the digest. AC-150: red when the proof or the scan record of the file wins. `tools-case-proof.test.ts` AC-102, AC-103, AC-105, AC-107, AC-111 and AC-114: red with the client's name ignored, with the id taken from the arguments, and with nothing of the host passed on. `owner-rulings-docs.test.ts` AC-112 and AC-113: red on the pages before this change.
+- **198 and 193.** `owner-rulings-docs.test.ts` AC-116 to AC-119 and AC-122 to AC-124: red on the pages and the log before this change.
+- **180.** `page-story-step-box.test.ts` AC-127 in Chrome and WebKit: red with the drawing, the styles and the panel before this change, where the title of the step in the same box was cut by 34 pixels, two of its three lines. `page-step-detail-fallback.test.ts` AC-128: red without the Fallback line of the panel. Both bodies also passed in Firefox, Chrome and WebKit in the Linux image of Playwright 1.66.1, as Firefox does not start on the Mac. `fallback-room.test.ts` reads the height alone. A story draws a step that has a fallback higher from the start, so the picture does not move when the fallback takes over; the other drawings keep every size.
+- **179.** `page-presenter.test.ts` AC-125: the wide and low window is red with a stage as wide as the window, and the other three are red with the stage moved right by the width of the sidebar. PR 201 had already taken the sidebar away, so this issue adds the test alone.
+- **187.** `run_list_test.go` TestAC1001A, AC-129 through `open-issues-go.test.ts`: the case of the embedded store is red, with and without BAORI_TEST_STORE, when a run is created without its agent column, as it was before PR 201. AC-130 there: red for the same reason on both SQL stores. The case of the memory store stays green then, which is why the server test had not seen the fault. Case 43 on Postgres runs in the Postgres job alone and was not run here.
+- **122.** `checks-shards.test.ts` and `workflow-guard.test.ts` AC-131: red with the matrix of `checks.yml` before this change, and the plan red with two slices of the view. AC-132: red with a limit of 400 planned seconds. AC-133: red when a slice leaves its last file out. `owner-rulings-docs.test.ts` AC-137: red with one old title taken out of the lines below.
+- **The criteria that Go proves.** `test/open-issues-go.test.ts` runs the Go tests of AC-1 to AC-9, AC-11, AC-12, AC-14, AC-16, AC-17, AC-19, AC-63, AC-65, AC-66, AC-68 to AC-73, AC-75, AC-129, AC-130 and AC-139 to AC-142: red with a Go test renamed, and red with one that fails.
+
+### Edits to earlier suites
+
+- **Edits to earlier suites, by file.** Changed as the lines below say: `entries.test.ts`, `lead-list.test.ts`, `case-hosts.test.ts`, `create.test.ts`, `docker-pass-create.test.ts`, `docker-pass-doctor.test.ts`, `egret-chain-e2e.test.ts`, `tools-i10.test.ts`, `page-live-story.test.ts`, `page-run-facts.test.ts`, `page-run-history.test.ts`, `page-story-step-box.test.ts`, `page-stream.test.ts`, `run-choice.test.ts`, `run-history.test.ts`, `run-search.test.ts`, `selectors.test.ts`, `pinwire_test.go`, `signins_remote_test.go`, `sync_restart_test.go`, `syncs_test.go`, `pinning_test.go`, `control_test.go`, `connection_source_test.go`, `resume_test.go`, `client_test.go`, `entries_reload_test.go`, `run_list_test.go`, `server_test.go`, `checks-shards.test.ts`, `doctor-acceptance.test.ts`, `front-door.test.ts`, `l7-branch-acceptance.test.ts`, `lead-list-play.test.ts`, `mcp-follow-ups-docs.test.ts`, `plugin-bundle-seam.test.ts`, `workflow-guard.test.ts`, `support-triage-acceptance.test.ts`. Only got new tests or lines beside the earlier ones, which are as they were: `cli-dev-live.test.ts`, `cli-doctor.test.ts`, `cli-knowledge-sync.test.ts`, `create-inside.test.ts`, `release-ci-line.test.ts`, `release-ci-locks-required.test.ts`, `sandbox.test.ts`, `controls-console.test.ts`, `page-presenter.test.ts`, `page-story-step-box-firefox.test.ts`, `wake_test.go`, `act_test.go`, `documents_test.go`, `folder_test.go`, `embed_test.go`, `owner_test.go`, `withdraw_test.go`, `storetest_test.go`, `table_test.go`, `controls_test.go` of the shared store test, `controls.test.ts`, `phase-i-create-e2e.test.ts`, `restructure-acceptance.test.ts`.
+- `runtime/internal/engine/control/control_test.go` `TestFR36AReleaseOrCancelReachesTheNamedHeldRunsOrEveryOne`: title kept. It expected 1 run for a cancel whose save failed and now expects 0, as the record counts only runs that moved (issue 183).
+- The stand-ins for the engine in `control_test.go`, `pinning_test.go` and `pinwire_test.go` now also say whether a run moved (issue 183).
+- `runtime/internal/knowledge/connection_source_test.go` `TestAC10ADocumentDeletedBetweenSyncsIsGoneAndAnUnlistedOneStays`: title kept. It asked for a count that is not 0 and now asks for exactly 1 (issue 184).
+- `runtime/internal/knowledge/syncs/resume_test.go`: the counting store of `TestAC6Acceptance20ASyncRunWhoseGuardDiedGoesOnFromItsCheckpointWithNoDocumentWrittenTwice` now declares that it outlives the guard, as the test always took it to, since a store that does not keeps no checkpoint any more. In `TestAC6ASyncServiceOwnsOnlySyncRunsAndEndsOneItCannotResumeFailed` the unreadable book stands on such a store too. Titles and checks kept (issue 189).
+- `packages/baori/test/docker-pass-doctor.test.ts` "AC-203: on fakes the memory and knowledge rows say they are kept for this dev session only": title kept. It expected "live mode keeps it in postgres" for an embedded project and now expects "live mode keeps it in the embedded store" (issue 189).
+- `packages/view/test/page-run-facts.test.ts` "AC-26: a run reads one UTC time and the same Started by in the table and its drawer" is now "AC-23: a run reads one time in the zone of the viewer and the same Started by in the table and its drawer": the browser stands in Europe/Amsterdam, the head reads Started, and the times carry CET. The owner ruled for the viewer's own time on 30 December 2026 (issue 174).
+- `packages/view/test/run-search.test.ts` "AC-26: a start time says UTC, also on a phone, where the head that says it is hidden" is now "AC-24: no rule adds a zone to a start time, which carries its own, also on a phone where the heads are hidden": it expected the rule that is gone (issue 174).
+- `packages/view/test/run-history.test.ts` "AC-18: time choices map onto the guard search from filter" moved to `run-times.test.ts` as "AC-22: each time choice starts at the midnight of the viewer, by calendar days", in Europe/Amsterdam. "a row keeps who started its run, ..." keeps its title, runs in UTC and expects the zone after the time (issue 174).
+- `packages/view/test/run-choice.test.ts` "AC-23 AC-25: a run choice reads in plain words, with no guard status key, key kind or full run id" is now "AC-25: a run choice reads in plain words with the start time and zone of the table, and no guard status key, key kind or full run id" (issue 174).
+- `packages/view/test/page-run-history.test.ts` "AC-18: agent, status chip and time reach the guard run search as encoded query values": title kept. It took any midnight in UTC and now expects the exact midnight of a viewer in Amsterdam (issue 174).
+- `examples/acme-shop/agents/tests/support/entries.test.ts` "AC-11: order-status reads the order and nightly-report has one code step" is now "AC-11: order-status reads the order"; the plan of the report moved to two AC-27 tests, as the one step became a list step and a loop. "AC-11: the nightly report counts on fakes with no network" keeps its title and its count of 0, and now goes through the two steps and the report's own output (issue 197).
+- `test/front-door.test.ts`: its helpers moved to `test/tooling/front-door.ts`, as the file had reached its limit of lines. No test of it changed (issue 197).
+- `examples/lead-follow-up/agents/tests/sales/lead-list.test.ts` ("AC-156: the lead list compiles to a tidy step and one loop over the leads, each kept under its own id" and "AC-156: a lead that asks for a price is answered first") and `test/lead-list-play.test.ts` ("AC-156: the loop example builds and runs on fakes, one step for each lead of the list") are gone with the agent they tested. `entries.test.ts` AC-27 and `nightly-report-scale.test.ts` AC-28 hold the same for the loop of the Nightly report: the keyed loop compiles, and one step finishes for each item on a real guard (issue 197).
+- `packages/view/test/selectors.test.ts` "FR-34: the step counter counts settled steps of those seen" is now "AC-36 FR-34: the step counter counts the settled steps of the plan, 12 of 16 in a recording that lacks four". It expected 15 settled of 15 seen; the count and the total now both come from the plan, so the older recording of the refund reads 12 of 16 (issue 182).
+- `packages/view/test/page-stream.test.ts` "AC-30: a finished run replays with no new run, labelled, with final state equal to the live one": title kept. The run picker now reads 01:00 CET where it read 00:00, and every page that `page-support.ts` opens stands in Europe/Amsterdam (issue 174).
+- `packages/view/test/page-live-story.test.ts` "AC-1303: a live story that has ended opens its replay when it is picked again, no reload": title kept. It sent a change the browser never sends, and now opens the replay by a real click on Replay and by Tab with Enter and with Space. Its events and its walk to the card moved to `test/story/replay-support.ts`, which the two browser files share; the AC-5, AC-6 and AC-7 tests of the file keep their words and use them from there (issue 178).
+- `runtime/cmd/guard/signins_remote_test.go`: the advice its earlier test reads is unchanged for every verb but `states`; names of flags and addresses became constants. `packages/baori/test/webhooks/support.ts` now gives its webhook way in to the doctor test too. No test changed (issue 186).
+- `test/doctor-acceptance.test.ts` "AC-11: Acme Shop with an empty .env shows a dot per connection, ...": title kept. The row of Anthropic now has its `Test key:` line too, as doctor reads the help of a model package, which had one and never showed it (issue 188).
+- `packages/baori/test/docker-pass-create.test.ts`: "AC-104: in a git repository .paqad/ and the host settings sit at the top level once, however many apps" and "AC-104: the first app in a subfolder of a repository puts .paqad/ and the settings at the top level" expected the settings at the top of an existing repository. They have new titles and expect them in the app folder, as the owner ruled. `create.test.ts`: its helper `listed` moved to `test/create/create-support.ts`. `sandbox.test.ts`: `mergeCasesDeny` is imported from its new file. No check of the last two changed (issue 195).
+- `test/plugin-bundle-seam.test.ts`: the count of Baori's own hooks in the plugin source is 5 where it was 4, for the app guard (issue 195).
+- `packages/baori/test/case-hosts.test.ts`: the saves that passed `--host claude` alone now carry the proof of a session with its switch open. "the codex host gets the sentence asking for a made-up case and no real case is saved (AC-14)" and its gemini twin are now "... gets a sentence that offers a made-up case and no real case is saved (AC-14)", as Codex gets the sentence that names `case_save`. "case:add without --host refuses a real case with a sentence and never assumes claude (AC-14)" is now "... and saves a made-up copy" and expects the new sentence (issue 196).
+- `packages/baori/test/egret-chain-e2e.test.ts` "AC-38: through main() the hook blocks, ...": title kept. Its hook leaves its mark in a folder of the test, and the real case is saved with that mark and an open switch, as the command line saves none (issue 196).
+- `packages/mcp/test/tools-i10.test.ts` "AC-91 (PI-22): each command tool says what its CLI command prints in the same project": title kept. The `case_save` row saves a made-up copy, as the tool and the command now differ for a real case (issue 196).
+- `runtime/cmd/guard/sync_restart_test.go`: its helper that stops a guard part way through a sync now takes a knowledge store of the test's own. `runtime/cmd/guard/syncs_test.go` and `runtime/internal/models/local/client_test.go`: a folder, a path and a model name of the tests became constants. Titles and checks kept (issues 189 and 188).
+- `test/mcp-follow-ups-docs.test.ts` "AC-36: ai-first.md keeps every line it had at the merge base with main in order and gains one Ruled 29 November 2026 block in I11": title kept. The words of three lines that allowed another folder name are read with the words that took their place, as the owner ruled; every other word of those lines is still held, and the blanks that fill a table cell are not counted (issue 198).
+- `test/l7-branch-acceptance.test.ts` "AC-53: every earlier test this change edits keeps all its titles, and each edit is logged": title kept. It knows this change, the 13 old titles that are gone or renamed above, and the new folder of `entries.test.ts` (whole change).
+- `packages/view/test/page-story-step-box.test.ts` and `page-story-step-box-firefox.test.ts`, AC-28: titles kept and what they check kept. Their shared body in `packages/view/test/story/step-box-support.ts` now takes the story, its plan and its check, so that the AC-127 tests walk the same pictures (issue 180).
+- `runtime/internal/server/run_list_test.go` `TestAC1001AKnowledgeSyncRunIsFoundByItsAgentNameAndStillOnlyByWhoMaySeeIt`: title kept. It ran once, on the store that BAORI_TEST_STORE chose, and now runs as two named cases, on the memory store and on the embedded SQL store. `storetest.go` can open a named store for it, and the sites of `server_test.go` and `entries_reload_test.go` take a store (issue 187).
+- `test/checks-shards.test.ts` "the framework, view, tooling, go-race and Docker proof jobs run in shards that cover them whole, each step naming its shard", "AC-144: every sharded round deals each item to exactly one slice, one with no weight included, and no shard gives the whole list" and "AC-144: every job of a sharded check is planned under its share of eight minutes, with its set-up and all it really runs": titles kept. They expected 10 slices of tooling and 2 of the view and now expect 12 and 3. The limit of 390 seconds is as it was. Their helpers moved to `test/ci/shards.ts`, as the file had reached its limit of lines (issue 122).
+- `test/workflow-guard.test.ts` "AC-63: the release gate runs as parallel slices of about ten minutes, and verify waits for every one": title kept. Its last line expected 10 slices of tooling in `checks.yml` and now expects 12 (issue 122).
+- `test/support-triage-acceptance.test.ts` "AC-56: Acme Shop is byte-for-byte as it was apart from the moved files and the triage lines taken out": title kept. It now knows that the Nightly report lost its one step, gained two steps and a scale file, and has a new flow and new tests; every other file is still held byte for byte. It had been red since the loop was added and was found in the review round (issue 197).
+- `test/restructure-acceptance.test.ts` "AC-22: nothing of the old layout is left in the example": title kept. Its list of what stands in the app folder of Acme Shop gains `scale`, the folder of the input that `baori test --scale` reads for the Nightly report; the old layout had none (issue 197).
+- `runtime/internal/drivers/aws/waking/waking_test.go` `TestAC94ALateFailureIsToldToEachAskOfTheMinuteAndSendsNothingMore` and `TestAC94TheStatementGoesOnWhenItsCallerHasGoneAndEachDatabaseHasItsOwn`: titles and checks kept. Both now run inside `testing/synctest`. The first could move its clock before its ask waited on it, and then the ask waited 4 real seconds. Two new tests hold what only lucky timing reached before, so the package measured 96.8% or 93.5% from run to run and the full checks could fall below the floor of 95%: asks join a statement still on its way, also after the minute, and a statement that fails while its callers wait is told to them and sent again by the next ask. Each is red with its behaviour broken, and the package now measures 100% in every run. `waking.go` is unchanged (whole change).
+- `test/nightly-report-scale.test.ts` "AC-31: baori test --scale passes acceptance 4 and 16 for the Nightly report on fakes, ...": title kept. It was red on a busy machine, where the loop keeps its checkpoint after 5 seconds, before the run ends, so the guard is killed after all and acceptance 6 is skipped for its second documented reason. Each line is now held to one of two whole outcomes: not killed, with 6 and 7 both skipped for that reason, or killed, with 7 passed and 6 skipped as the report sends no outside action. A second AC-31 test judges what two real runs printed, one for each outcome, and refuses eight mixed or wrong ones. The Acme Shop readme and its module page say the same (issue 197).
+- `runtime/internal/models/local/served_test.go` `TestAC73ASlowListIsLeftWhenTheTimeOfTheCallIsOver` and `runtime/cmd/guard/wake_test.go` `TestAC67GuardWakeTakesTheTimeItsInvocationHasLeftAndAServerHasNoEnd`: titles kept. Both compared real time, the first with 300 milliseconds for two calls over a socket, the second with a second of slack. They now run in `testing/synctest` and expect the exact time. Each is red with its behaviour broken (whole change).
+- `packages/view/test/page-live-story.test.ts` AC-6, AC-1303 and AC-47 to AC-49, `page-replay-browsers.test.ts`, `page-replay-firefox.test.ts`, `page-shelves-card.test.ts` and `page-presenter.test.ts` AC-8: titles kept. Their shared helpers gave up after a count of steps of the story's clock, or moved it once by a minute, while the events of the guard land in real time. With a fake guard that answers 700 milliseconds late, 27 of these tests and subtests failed. `packages/view/test/story/clock-support.ts` now moves the clock only when the page has every answer it asked for, until the part is there, and its limit of 30 seconds only stops a hang. AC-8 now waits for the card on the stage, as before it could look at a page with no story yet (issues 178 and 181).
+- `runtime/internal/store/conformance/conformance_test.go` `TestAC36APostgresCheckIsSkippedWhenNoServerIsNamed`: title and checks kept. Its named server is now a closed port of this computer, as `PostgresURL` now reaches the server. Every Postgres test gets its server there, or from the new `PostgresAddress` beside it, as the tests of `runtime/internal/engine/write_replay_stores_test.go` now do. Before, a store put the vector extension in the temporary schema of the test that opened first, and the end of that test took the `embedding` column of every other test on the server with it. The extension now stands in `public` before any test opens a store. The new `TestAC37DroppingTheSchemaThatOpenedFirstKeepsTheVectorsOfAnother` starts from an empty database and is red without it (whole change).
+- `packages/view/test/page-replay-browsers.test.ts`, `page-replay-firefox.test.ts`, `page-live-story.test.ts` AC-6, AC-1303 and AC-47 to AC-49, and `page-shelves-card.test.ts`: titles and checks kept, and each click is still a real click. WebKit on Linux draws without a graphics card, and the endless animations of the page play on while its clock is paused, so on a busy machine one frame took up to 3 seconds and a click, which waits for several, passed its limit of 10 seconds. `packages/view/test/support/still-support.ts` now holds the endless animations and lets the others land before the click. A story that fails on its way to the credits now keeps its trace too (issue 178).
+
+### The checks run of the pull request (2 January 2027)
+
+- **122.** Checks run 53246187511 of 2 January 2027, on the pull request of change 01MB879AMNYRFANMV0HW81BQHZ, passed in every job and each job ended within 8 minutes, set-up included. The slowest were go-race 2/3 with 7.3, framework 1/4 and the Docker proofs 10/10 with 6.9, the Docker proofs 8/10 with 6.8 and tooling 12/12 with 6.5. It is one run and no promise for a later one.
+- **181.** AC-146 above was tried on the Mac alone. In the same run its two browser tests, by mouse and by touch, passed on Linux with an x64 processor as well, after the touch test was changed to send each touch by hand.
+
+### The owner's try of the passkey page (2 January 2027)
+
+- **198, and ruling 6 of 193.** The owner added a passkey on `http://localhost:8444/_baori/v1/passkeys/new` and then confirmed a waiting release with it on the Go live page. The server wrote `accepted` for both, at 07:33:25 and 07:33:45 Central European Time, and kept the confirmation. So ruling 6 holds and no local https front is needed.
+- **How it was set up.** The connector was built from the branch of change 01MB879AMNYRFANMV0HW81BQHZ and ran on a Mac with made-up people and keys. The trust policy came in over the server's policy route. The release was made up and written into the list of waiting releases by hand, so the try shows the passkey and the confirmation, and not a release that runs.
+- **Two tries before it failed.** In the first the server refused the enrol code it got, which was not the code it had given out; why is not known. In the second it refused the passkey with `passkey-refused`, as the try server had been started without a trust policy. That was a mistake of the set-up and not of the connector.
+- **Found, a passkey that can be added and never used.** `passkey.js` does not ask for a discoverable passkey when it adds one, and names no passkey when it asks for one. With a simulated passkey in Chromium the page as it is added it, and Go live then said "Passkey cancelled". With `residentKey` set to `required` in the test alone, both steps passed. Not fixed here.
+- **Found, a passkey left behind.** The browser makes and keeps the passkey before the server checks the code, so each refused try leaves one that does not work. Not fixed here.
+- **Not shown:** which browser the owner used and where it kept the passkey, as neither was written down; a cancelled try (step 6); a second device; and a real server behind https.
+- **Still to change, with the fix of the two faults:** the words in `docs/drivers/server.md` that nobody has tried the steps, the row of B-56-O above and the open entry `TD-01M902CJDTJEPEQWMS1ET48GYJ`. Tests hold these three to the old state, and this log only gains lines, so those tests change with them.
+
+## 2027-01-02: a passkey that works, the brand on the server pages, the Paqad chain and Node 26 (change 01MBAK4H6081B7KD1MWRY3CNR5)
+
+Status: accepted. Issues 215, 217 and 218, in one pull request. Issue 215 stays open until the connector image is built again and pinned with the next release, `packages/baori/runtime-pin.json` with it.
+
+### What the owner chose on 2 January 2027
+
+- **A passkey that can be found** (D-01MBANHT7Q24D98ZWXJEQVZHP7): the page asks for a discoverable passkey, and the confirm pages go on naming none. Sending the stored ids to the page would hand them to any caller.
+- **The code before the passkey** (D-01MBANHV1CA0NYSKY8CQ1C8RW7): the challenge request carries the enrol code, and the server checks it before the browser makes anything. The check does not use the code up, and the enrol route keeps every check it had.
+- **No start left** (D-01MBANHVT4E6ZSEBGZSPJ654VA): the limit stays at 6 starts a minute, and the challenge is refused with a 429 when the caller has none left for the enrol post. What remains is the debt TD-01MBAT8E7W08RH9R7X92H0GTZ8.
+- **A log line for each early check** (D-01MBANHWKVSNBWYKK3J9CN3MGG), accepted or refused, and never the code.
+- **A person the trust policy does not name** (D-01MBANHXD4W56BMQMN7YDVPDJM) is told so after a correct code, and that the server owner can add them.
+- **A passkey added with v0.1.1** (D-01MBANHY5A77WJJMFFFY0330J9): the owner said "baori is not used anywhere so we are safe". So no command that removes a passkey is built. `docs/drivers/server.md` gives the step by hand, a test proves it, and the missing command is TD-01MBAT8DAWKXGTVSDS2HDAKXHE.
+- **The brand** (D-01MBANHYWY82VMCZVZQ4ADW49K): the connector holds byte copies of the tokens, the typeface and its licence. A test holds them equal to their sources, one command renews them, and no job does it before a commit.
+- **The browser proof** (D-01MBANHZMSX3CS217QGYCAQAXA): a small Go server for the tests mounts the real handlers, and the browser suite of the view drives it.
+- **Node 26 or newer** (D-01MBAP9E7BCNTS2DQ8BGWCG7JT): the packages that check signatures do not support Node 25, so npm warned on every install. This replaces the floor of Node 25 in the earlier entries.
+
+### The state of script B-56-O
+
+The table of 1 January 2027 says that it is owed. This row takes its place. The steps are those of "Try the passkey page on your own machine" in `docs/drivers/server.md`.
+
+| Script | Issue | Result                                                                                                                                                                                      |
+| ------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B-56-O | 198   | 2 January 2027, by the owner on `http://localhost:8444`: passed for steps 4, 5 and 7, a passkey added and a made-up release confirmed with it. Step 6, a cancel, was not tried by a person. |
+
+The try was on the code before this change. The fix is proven by Chromium's virtual authenticator in `packages/view/test/server-pages.test.ts`. No person has tried the page since, and no real device or password manager was part of that proof.
+
+So `TD-01M902CJDTJEPEQWMS1ET48GYJ` is closed, and a local TLS front is a settled non-goal. The tests that read the state now take the last row of the log for a script.
+
+- **Edits to earlier suites, the state of B-56-O (issue 215).** In `owner-rulings-docs.test.ts` the helper `stateOf` takes the last row of the log for a script, and `docker-pass-decisions.test.ts` reads the non-goal of a TLS front in the closed entry. Titles are kept.
+
+### Calls made while building, issue 215
+
+- An enrol post for a person who has a passkey is now logged as `passkey-registered` and not as `failed`.
+- The page server of the tests also mounts the widening page, so the pages that share the confirm form are drawn there too.
+- `test/server-pages-go-acceptance.test.ts` is one more file at the root of the tests. It runs the Go tests that prove the criteria, as RL-07da asks.
+- A cancel is drawn as plain text and every other failure as a refusal. The viewing link page is the exception: its own script draws a cancel as a refusal, as before.
+- A 429 on the enrol post is still JSON from the limiter and not a page, so it does not hold the line on deleting the newest passkey. The server page says what to do, and the debt on the start names it.
+- `setup_test.go` was over the limit of 300 code lines. Its tests moved as they were to `form_test.go` and `restart_test.go`, and its helpers to `rig_test.go`.
+
+### Calls made while building, issue 217
+
+- The stage list in `plugins/build/rebrand.mjs` names `choice-finder`. Only a person adds a name to it.
+- The chain runs the checks of the plugin build for the Claude Code copy, on the tarball it fetched. A refusal opens the pull request with "Needs a change before merge" at the top. Any other error ends the run red.
+- The edited earlier test is AC-72 in `test/paqad-chain-workflow.test.ts`: its list of names that reach the script through `env` alone gains `REFUSAL`. The title is kept.
+- A build that refuses with no words gets one fixed sentence. A refusal is cut at 1,000 characters, and the path of the tarball stays out of the log.
+- The review found that any other error of the build could put a line of the package in the log of a job that may write to the repository. Its message is now made safe in the same way, and the test of AC-25 covers it.
+
+### Calls made while building, issue 218
+
+- `baori --help` leaves out `hook:scrub` and `hook:app-guard`, which wait for the message of an AI tool, and `sandbox:check`, which the plugin runs at the start of a session; `baori doctor` is that check for a person. Each still answers its own `--help`. The other 52 commands are listed.
+- Any `EBADENGINE` in a command of the clean-machine check fails that check, whichever package it names.
+- The test of the compile cache starts a worker without coverage, because Node 26 turns the cache off while coverage is collected and the refusal was then never reached.
+- The guard image keeps the Node that `dnf` gives, 18.20.8 in the image built here. It runs `worker.mjs` alone and no Baori package: TD-01MBAT8F4T6XF61HEJFDRN2MQD.
+- The builder and clean-machine images name `node:26-bookworm-slim` by one digest. No image was published here.
+
+### The lowest Node, tried by hand (AC-39)
+
+On Node 26.0.0, checked against its signed checksums, `npm install --engine-strict --no-audit --no-fund baori@0.2.0` in an empty folder exited 0 with "added 25 packages" and no `EBADENGINE`. `npx baori --version` gave 0.2.0. The `support-triage` example was created, installed and built there. No test suite ran on 26.0.0.
+
+### Earlier tests that changed
+
+All titles are kept.
+
+- **Edits to earlier suites, by file.** Changed as the lines below say: `packages/baori/test/__fixtures__/worker-without-coverage.ts`, `packages/baori/test/cli-make-more.test.ts`, `packages/baori/test/cli-ship-deploy-edges.test.ts`, `packages/baori/test/cli-units.test.ts`, `packages/baori/test/create-existing.test.ts`, `packages/baori/test/create.test.ts`, `packages/baori/test/create/create-support.ts`, `packages/baori/test/create/repo-kinds.ts`, `packages/baori/test/make-connector.test.ts`, `packages/baori/test/worker-boundary-builtins.test.ts`, `packages/contract/test/signing-dsse.test.ts`, `packages/create-baori/test/create-baori.test.ts`, `runtime/cmd/connector/compose_road_test.go`, `runtime/cmd/connector/unblock_success_views_e2e_test.go`, `runtime/internal/egret/golive/testdata/page.golden.html`, `runtime/internal/egret/pages/compare_page_test.go`, `runtime/internal/egret/pages/dom_test.go`, `runtime/internal/egret/pages/frame_test.go`, `runtime/internal/egret/pages/pages_test.go`, `runtime/internal/egret/pages/testdata/dom.mjs`, `runtime/internal/egret/passkey/counter_test.go`, `runtime/internal/egret/passkey/handler_test.go`, `runtime/internal/egret/passkey/helpers_test.go`, `runtime/internal/egret/setup/setup_test.go`, `test/__fixtures__/outside-repo/.github/workflows/baori-suite.yml`, `test/__fixtures__/outside-repo/package.json`, `test/checks-runner.test.ts`, `test/hardening-sweep-2-delivery.test.ts`, `test/homebrew-formula.test.ts`, `test/l7-branch-acceptance.test.ts`, `test/loose-ends-branch-acceptance.test.ts`, `test/mcp-follow-ups-docs.test.ts`, `test/paqad-chain-workflow.test.ts`, `test/phase-i-create-e2e.test.ts`, `test/plugin-build/harness.ts`, `test/release-jobs.test.ts`, `test/runtime-five-features-delivery.test.ts`, `test/support-triage-acceptance.test.ts`, `test/tooling.test.ts` and `test/workspace-tests-workflow.test.ts`.
+- **Edits to earlier suites, why (issue 215).** `compose_road_test.go`, `unblock_success_views_e2e_test.go` and `handler_test.go` ask for an enrol challenge with the enrol code, as the server now wants it. `helpers_test.go` gains helpers for the code and for reading a refusal, and `counter_test.go` reads the code `failed` from its new constant. `compare_page_test.go` and `pages_test.go` call `Assets` without its parameter; the cases of a missing tokens stylesheet are gone, as the connector always holds it, and a missing font is one more case. `frame_test.go` expects the target height from the tokens, 44 px as before. `dom_test.go` and its stand-in page `dom.mjs` gain the passkey script. `page.golden.html` was made again, as the shell now draws the lockup. `setup_test.go` lost the tests that moved. `checks-runner.test.ts` gains the paths that run both the Go and the view checks.
+- **Edits to earlier suites, why (issue 217).** `paqad-chain-workflow.test.ts` as said above, and `test/plugin-build/harness.ts` passes on the list of hosts.
+- **Edits to earlier suites, why (issue 218, Node 26).** These expect 26 where they expected 25, and some gain a case for 25.9.0 or for the `engines` of a written package: `cli-make-more.test.ts`, `cli-units.test.ts`, `create.test.ts`, `make-connector.test.ts`, `create-baori.test.ts`, `hardening-sweep-2-delivery.test.ts`, `homebrew-formula.test.ts`, `l7-branch-acceptance.test.ts`, `loose-ends-branch-acceptance.test.ts`, `release-jobs.test.ts`, `runtime-five-features-delivery.test.ts`, `tooling.test.ts`, `workspace-tests-workflow.test.ts` and the package and workflow of `test/__fixtures__/outside-repo`. `release-jobs.test.ts` also gains the test of `EBADENGINE`, and `l7-branch-acceptance.test.ts` the id of this change. `mcp-follow-ups-docs.test.ts` and `support-triage-acceptance.test.ts` compare with earlier words and now allow the new number. `signing-dsse.test.ts` names the type of one result; what it checks is the same. `worker-boundary-builtins.test.ts` starts the compile cache test on a worker without coverage, through `worker-without-coverage.ts`, which was `worker-inspector.ts`.
+- **Edits to earlier suites, why (issue 218, help and git).** `cli-units.test.ts` and `cli-ship-deploy-edges.test.ts` expect the short sentence of `bad-command`, and `phase-i-create-e2e.test.ts` expects `baori --help` to exit 0. `create-existing.test.ts`, `create-support.ts` and `repo-kinds.ts` turn off the work git does in the background after a commit, and read the files of a project without opening `.git/`.
+
+### Still owed
+
+- **AC-40, the full checks on Node 26.** One run of `node scripts/checks.mjs` on 2 January 2027, on Node 26.15.1, ended red. The clean-machine walk on macOS could not reach npm: the maintainer's network puts its own certificate in between, and the walk was not given it. The two Docker proof rounds did not start because of that. All other checks passed but `builder-sandbox`, which needs Linux. The walk with `NODE_EXTRA_CA_CERTS` set and both Docker rounds passed when run alone, on the same commit. One green run of every check is owed to the checks of the pull request, which run on Node 26.
+- **The connector image and its pin**, with the next release.

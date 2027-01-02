@@ -24,7 +24,7 @@ void test('AC-61: the workspace job installs without scripts, builds, then runs 
   for (const name of Object.values(PARTS)) {
     const job = ciJob(name)
     const node = job.steps.find((step) => step.uses?.startsWith('actions/setup-node@') === true)
-    assert.equal(node?.with?.['node-version'], 25, name)
+    assert.equal(node?.with?.['node-version'], 26, name)
     const runs = jobRuns(job)
     const order = [
       runs.indexOf('npm ci --ignore-scripts'),

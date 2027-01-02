@@ -1,0 +1,2379 @@
+{
+  "id": "D-01MB8978SYZA1ADS5Y49XX3E8W",
+  "category": "ux-pattern",
+  "title": "Issue 181: how do the approval card and the shelves share the stage?",
+  "context": "The card and the Notebook and Bookshelf use the same place at the right edge. A person must be able to read what was recalled while they decide. A small stage has no room for both.",
+  "options": [
+    {
+      "option_key": "beside-then-stacked",
+      "label": "Card beside shelves, stacked when small",
+      "one_line_preview": "On a wide stage the card, and later the receipt, stand left of the shelves column. On a small stage the card takes the upper part and the shelves the lower part, and each scrolls in its own box when its text is longer. No button is added and nothing is hidden. What a person gives up: on a small stage both boxes are shorter, so a long card or a long list needs scrolling, and the picture behind is mostly covered while the card is open. A page test compares the boxes of card and shelves at 1440 by 900 and on a small stage, for the approval and the receipt.",
+      "trade_off": "Fits the request and past rulings: Card and receipt stand next to the shelves on a wide stage and above them on a small one, which is the next-to-each-other result the issue asks for, with the box test it lists; what a small stage gives up is written down and no button is added.",
+      "evidence": {}
+    },
+    {
+      "option_key": "beside-then-opener",
+      "label": "Put the card left of the shelves when the stage is wide enough, and give a small stage a control that opens the shelves",
+      "one_line_preview": "Put the card left of the shelves when the stage is wide enough, and give a small stage a control that opens the shelves",
+      "trade_off": "Fits the request and past rulings: The issue accepts shelves beside the card or shelves that can be opened, and the receipt uses the same card class, so it asks for no more than that; on a small stage it assumes, without a source, that a person notices the control and opens it before deciding. (misses: It rests on no unproven assumption about users or usage. If it does, the assumption is written down and the answer is no.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "beside-then-stacked",
+  "created_at": "2027-01-01T09:27:46.238Z",
+  "status": "resolved",
+  "change": "01MB879AMNYRFANMV0HW81BQHZ",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 27,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about this part of Baori."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1"
+  },
+  "recommendation_text": "Recommended by paqad: Fits the request and past rulings: Card and receipt stand next to the shelves on a wide stage and above them on a small one, which is the next-to-each-other result the issue asks for, with the box test it lists; what a small stage gives up is written down and no button is added.",
+  "scores": {
+    "beside-then-opener": {
+      "stars": 4,
+      "lowest_lens": 1,
+      "missed_checks": 3,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "1.5"
+          ],
+          "reason": "The issue accepts shelves beside the card or shelves that can be opened, and the receipt uses the same card class, so it asks for no more than that; on a small stage it assumes, without a source, that a person notices the control and opens it before deciding.",
+          "short": "Assumes people see and use the control before deciding",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/approval-stage.css",
+              "line": 38
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/notebook.css",
+              "line": 1
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/ending.css",
+              "line": 171
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "It is page layout of two boxes that are already drawn, so no work grows with data, users or sessions.",
+          "evidence": []
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "An open and close button with aria-expanded already exists in the view and the 80rem rule already changes the stage when it is small, so both halves follow used patterns inside one package.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/diagram/node/ExpandButton.tsx",
+              "line": 15
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/approval-stage.css",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/baori/living-view.md",
+              "line": 10
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It is style and component code in the view bundle, with no service, server or recurring work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/package.json",
+              "line": 1
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "no",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "5.2"
+          ],
+          "reason": "The shelves are drawn without any press today, and on a small stage a person would now have to press a control each time to read what was recalled.",
+          "short": "One more press on a small stage to read the facts",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/notebook.css",
+              "line": 1
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/Workspace.tsx",
+              "line": 110
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The view already has open and close buttons, and the rule asks for keyboard reach and a name on every control, so the control would work like the others; there is no error to explain.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/diagram/node/ExpandButton.tsx",
+              "line": 15
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/baori/living-view.md",
+              "line": 10
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The change stays in the style rules and the drawing of the card and the shelves inside the view package, and no caller, setting or package changes.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/approval-stage.css",
+              "line": 38
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/notebook.css",
+              "line": 1
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The view still reads only the plan and the event stream, and the approval card, its checks and its record stay as they are; only the place on the page changes.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/baori/living-view.md",
+              "line": 7
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/story/StageApproval.tsx",
+              "line": 45
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "9.5"
+          ],
+          "reason": "No power or data of anyone changes, and a person still answers, but on a small stage the starting state hides what was recalled at the moment of the decision, which is the less safe default.",
+          "short": "On a small stage the facts start hidden at the decision",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/Workspace.tsx",
+              "line": 110
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/approval-stage.css",
+              "line": 38
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The control only shows or hides boxes drawn from run state, so a reload gives a good page again, no data is stored and a revert is the way back.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/Workspace.tsx",
+              "line": 110
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+              "line": 13
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Page tests already open the decision in a browser and already compare boxes, so a test can hold the wide layout and press the control on a small stage with no outside service.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/test/page-approval-stage.test.ts",
+              "line": 46
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/test/page-console.test.ts",
+              "line": 278
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The same facts already on the page are shown in another place; nothing new is collected, logged, stored or shared.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/baori/living-view.md",
+              "line": 7
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+              "line": 13
+            }
+          ]
+        }
+      ]
+    },
+    "beside-then-stacked": {
+      "stars": 5,
+      "lowest_lens": 1,
+      "missed_checks": 0,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Card and receipt stand next to the shelves on a wide stage and above them on a small one, which is the next-to-each-other result the issue asks for, with the box test it lists; what a small stage gives up is written down and no button is added.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/approval-stage.css",
+              "line": 38
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/notebook.css",
+              "line": 1
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/ending.css",
+              "line": 171
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "It is page layout of two boxes that are already drawn, so no work grows with data, users or sessions.",
+          "evidence": []
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The stage already turns its column into a row under 80rem, and both the shelves and the card already scroll in their own box, so it reuses what is there and adds no state.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/approval-stage.css",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/notebook.css",
+              "line": 9
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/approval-stage.css",
+              "line": 58
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It is style code in the view bundle, with no service, server or recurring work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/package.json",
+              "line": 1
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Nothing has to be opened; the card already has a height limit and scrolls today, and a small stage only makes the boxes shorter, so a long text needs more scrolling but no new step.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/notebook.css",
+              "line": 9
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/approval-stage.css",
+              "line": 47
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It adds no words, control or error, stacks as the stage rail already does on a small window, and keeps both labelled boxes in the page for the keyboard and a screen reader.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/approval-stage.css",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/notebook.css",
+              "line": 9
+            },
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/baori/living-view.md",
+              "line": 10
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The change stays in the style rules and the drawing of the card and the shelves inside the view package, and no caller, setting or package changes.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/approval-stage.css",
+              "line": 38
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/notebook.css",
+              "line": 1
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The view still reads only the plan and the event stream, and the approval card, its checks and its record stay as they are; only the place on the page changes.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/baori/living-view.md",
+              "line": 7
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/story/StageApproval.tsx",
+              "line": 45
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "No power or data of anyone changes, a person still answers, and what was recalled is on screen from the start at every size, which is the safe default.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/Workspace.tsx",
+              "line": 110
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/approval-stage.css",
+              "line": 38
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The layout follows from the size of the stage and holds no state, so the same size always gives the same page, no data is stored and a revert is the way back.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/src/styles/approval-stage.css",
+              "line": 22
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+              "line": 13
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The option names a page test of the two boxes at 1440 by 900 and on a small stage for approval and receipt, and existing page tests already open that moment and compare boxes.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "packages/view/test/page-approval-stage.test.ts",
+              "line": 46
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/test/page-console.test.ts",
+              "line": 278
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The same facts already on the page are shown in another place; nothing new is collected, logged, stored or shared.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/instructions/rules/baori/living-view.md",
+              "line": 7
+            },
+            {
+              "kind": "file",
+              "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+              "line": 13
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 1,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "always-opener": {
+            "stars": 3,
+            "lowest_lens": 1,
+            "missed_checks": 4,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "1.2"
+                ],
+                "reason": "The issue accepts shelves that can be opened, but the design system says the notebook and bookshelf show beside the stage while the side panel is closed, and this hides them there at every size, also where both fit.",
+                "short": "Hides shelves the design keeps beside the stage",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/design-system/README.md",
+                    "line": 63
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 43
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/notebook.css",
+                    "line": 8
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "This is the layout of two boxes already drawn on one page; it has no data growth, queue or shared lock.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It keeps the existing card and shelves and adds one open and close control like the button the view already has; all of it stays in the view package.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/node/ExpandButton.tsx",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only the view package changes; no service, server or recurring work comes with a layout rule and a button.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "5.2"
+                ],
+                "reason": "Every person who decides must first open the shelves to read what was recalled, also at 1440 pixels, where the card and the shelves fit side by side.",
+                "short": "A click before reading the facts on every screen",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 43
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/notebook.css",
+                    "line": 8
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/Workspace.tsx",
+                    "line": 110
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "6.4"
+                ],
+                "reason": "The button can be labelled and reached by keyboard, but the shelves vanish from the place where they otherwise always stand just when the card opens, unlike the rest of the view.",
+                "short": "Shelves vanish just when the card opens",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/design-system/README.md",
+                    "line": 63
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/node/ExpandButton.tsx",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/baori/living-view.md",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The shelves are one component with the run as input, drawn beside the overlays, so either part can change without touching the guard, the contract or a dependency.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/Workspace.tsx",
+                    "line": 110
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Both boxes show facts already on the page and the answer goes through the same approval part, so no access, check or record changes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/story/StageApproval.tsx",
+                    "line": 37
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                    "line": 12
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A person still has to answer through the same card and the shelves show the same run as plain text; no agent gets a new power.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/story/StageApproval.tsx",
+                    "line": 37
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only the drawing changes: nothing is stored, the answer form is untouched and the change can be undone by reverting the view.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/story/StageApproval.tsx",
+                    "line": 37
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/Workspace.tsx",
+                    "line": 110
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "11.4"
+                ],
+                "reason": "A page test can compare the boxes of card and shelves at 1440 by 900 and on a small stage, as other page tests read boxes, but a layout fault in use leaves no record.",
+                "short": "A layout fault in use leaves no record",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/page-console.test.ts",
+                    "line": 175
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/page-stage.test.ts",
+                    "line": 24
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The same recalled lines are shown in the same page; nothing is collected, sent, logged or kept, and no package is added.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/notebook.css",
+                    "line": 1
+                  }
+                ]
+              }
+            ]
+          },
+          "beside-then-opener": {
+            "stars": 4,
+            "lowest_lens": 11,
+            "missed_checks": 1,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The card floats at the right edge over the shelves column; moving it left of that column keeps both readable on a wide stage, and the small stage gets the opener the issue asks for.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 43
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/notebook.css",
+                    "line": 8
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/design-system/README.md",
+                    "line": 63
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "This is the layout of two boxes already drawn on one page; it has no data growth, queue or shared lock.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It keeps the existing card and shelves, changes their placement in the view styles, and the small-stage control can follow the open and close button the view already has; all of it stays in the view package.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/node/ExpandButton.tsx",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only the view package changes; no service, server or recurring work comes with a layout rule and a button.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "On a wide stage the person reads the recalled facts with no click; on a small stage the card covers them today, so a control removes a block instead of adding a step.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 43
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/Workspace.tsx",
+                    "line": 110
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The shelves stay beside the flow as the design says, and a labelled button with its open state gives keyboard and screen reader users the small-stage path.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/design-system/README.md",
+                    "line": 63
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/node/ExpandButton.tsx",
+                    "line": 14
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/baori/living-view.md",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The shelves are one component with the run as input, drawn beside the overlays, so either part can change without touching the guard, the contract or a dependency.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/Workspace.tsx",
+                    "line": 110
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Both boxes show facts already on the page and the answer goes through the same approval part, so no access, check or record changes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/story/StageApproval.tsx",
+                    "line": 37
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                    "line": 12
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A person still has to answer through the same card and the shelves show the same run as plain text; no agent gets a new power.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/story/StageApproval.tsx",
+                    "line": 37
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                    "line": 15
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only the drawing changes: nothing is stored, the answer form is untouched and the change can be undone by reverting the view.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/story/StageApproval.tsx",
+                    "line": 37
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/Workspace.tsx",
+                    "line": 110
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "11.4"
+                ],
+                "reason": "A page test can compare the boxes of card and shelves at 1440 by 900 and on a small stage, as other page tests read boxes, but a layout fault in use leaves no record.",
+                "short": "A layout fault in use leaves no record",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/page-console.test.ts",
+                    "line": 175
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/page-stage.test.ts",
+                    "line": 24
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The same recalled lines are shown in the same page; nothing is collected, sent, logged or kept, and no package is added.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/notebook.css",
+                    "line": 1
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      },
+      {
+        "round": 1,
+        "scores": {
+          "beside-then-opener": {
+            "stars": 4,
+            "lowest_lens": 1,
+            "missed_checks": 3,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.5"
+                ],
+                "reason": "The issue accepts shelves beside the card or shelves that can be opened, and the receipt uses the same card class, so it asks for no more than that; on a small stage it assumes, without a source, that a person notices the control and opens it before deciding.",
+                "short": "Assumes people see and use the control before deciding",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/notebook.css",
+                    "line": 1
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/ending.css",
+                    "line": 171
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "It is page layout of two boxes that are already drawn, so no work grows with data, users or sessions.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "An open and close button with aria-expanded already exists in the view and the 80rem rule already changes the stage when it is small, so both halves follow used patterns inside one package.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/node/ExpandButton.tsx",
+                    "line": 15
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/baori/living-view.md",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It is style and component code in the view bundle, with no service, server or recurring work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/package.json",
+                    "line": 1
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "5.2"
+                ],
+                "reason": "The shelves are drawn without any press today, and on a small stage a person would now have to press a control each time to read what was recalled.",
+                "short": "One more press on a small stage to read the facts",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/notebook.css",
+                    "line": 1
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/Workspace.tsx",
+                    "line": 110
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The view already has open and close buttons, and the rule asks for keyboard reach and a name on every control, so the control would work like the others; there is no error to explain.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/node/ExpandButton.tsx",
+                    "line": 15
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/baori/living-view.md",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The change stays in the style rules and the drawing of the card and the shelves inside the view package, and no caller, setting or package changes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/notebook.css",
+                    "line": 1
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The view still reads only the plan and the event stream, and the approval card, its checks and its record stay as they are; only the place on the page changes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/baori/living-view.md",
+                    "line": 7
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/story/StageApproval.tsx",
+                    "line": 45
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "9.5"
+                ],
+                "reason": "No power or data of anyone changes, and a person still answers, but on a small stage the starting state hides what was recalled at the moment of the decision, which is the less safe default.",
+                "short": "On a small stage the facts start hidden at the decision",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/Workspace.tsx",
+                    "line": 110
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The control only shows or hides boxes drawn from run state, so a reload gives a good page again, no data is stored and a revert is the way back.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/Workspace.tsx",
+                    "line": 110
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                    "line": 13
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Page tests already open the decision in a browser and already compare boxes, so a test can hold the wide layout and press the control on a small stage with no outside service.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/page-approval-stage.test.ts",
+                    "line": 46
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/page-console.test.ts",
+                    "line": 278
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The same facts already on the page are shown in another place; nothing new is collected, logged, stored or shared.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/baori/living-view.md",
+                    "line": 7
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                    "line": 13
+                  }
+                ]
+              }
+            ]
+          },
+          "beside-then-stacked": {
+            "stars": 5,
+            "lowest_lens": 1,
+            "missed_checks": 0,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Card and receipt stand next to the shelves on a wide stage and above them on a small one, which is the next-to-each-other result the issue asks for, with the box test it lists; what a small stage gives up is written down and no button is added.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/notebook.css",
+                    "line": 1
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/ending.css",
+                    "line": 171
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "It is page layout of two boxes that are already drawn, so no work grows with data, users or sessions.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The stage already turns its column into a row under 80rem, and both the shelves and the card already scroll in their own box, so it reuses what is there and adds no state.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/notebook.css",
+                    "line": 9
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 58
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It is style code in the view bundle, with no service, server or recurring work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/package.json",
+                    "line": 1
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Nothing has to be opened; the card already has a height limit and scrolls today, and a small stage only makes the boxes shorter, so a long text needs more scrolling but no new step.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/notebook.css",
+                    "line": 9
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 47
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It adds no words, control or error, stacks as the stage rail already does on a small window, and keeps both labelled boxes in the page for the keyboard and a screen reader.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/notebook.css",
+                    "line": 9
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/baori/living-view.md",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The change stays in the style rules and the drawing of the card and the shelves inside the view package, and no caller, setting or package changes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/notebook.css",
+                    "line": 1
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The view still reads only the plan and the event stream, and the approval card, its checks and its record stay as they are; only the place on the page changes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/baori/living-view.md",
+                    "line": 7
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/story/StageApproval.tsx",
+                    "line": 45
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No power or data of anyone changes, a person still answers, and what was recalled is on screen from the start at every size, which is the safe default.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/Workspace.tsx",
+                    "line": 110
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The layout follows from the size of the stage and holds no state, so the same size always gives the same page, no data is stored and a revert is the way back.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/styles/approval-stage.css",
+                    "line": 22
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                    "line": 13
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The option names a page test of the two boxes at 1440 by 900 and on a small stage for approval and receipt, and existing page tests already open that moment and compare boxes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/page-approval-stage.test.ts",
+                    "line": 46
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/test/page-console.test.ts",
+                    "line": 278
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The same facts already on the page are shown in another place; nothing new is collected, logged, stored or shared.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/instructions/rules/baori/living-view.md",
+                    "line": 7
+                  },
+                  {
+                    "kind": "file",
+                    "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                    "line": 13
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {
+          "beside-then-stacked": "New. It replaces always-opener: the shelves stay in sight at every size, so nobody has to open them first."
+        }
+      }
+    ],
+    "replaced": [
+      {
+        "option_key": "always-opener",
+        "label": "Always fold the shelves behind a control while a card is open, at every size",
+        "why": "It hid the shelves at every size, also where both fit, while the design system says they show beside the stage when the side panel is closed. Hiding them everywhere was the whole idea of the option, so it could not be repaired without becoming beside-then-opener. The new option answers the same small-stage problem another way: by stacking instead of a button.",
+        "round": 1,
+        "stars": 3,
+        "scores": {
+          "stars": 3,
+          "lowest_lens": 1,
+          "missed_checks": 4,
+          "lenses": [
+            {
+              "lens": 1,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "yes",
+                "no",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "1.2"
+              ],
+              "reason": "The issue accepts shelves that can be opened, but the design system says the notebook and bookshelf show beside the stage while the side panel is closed, and this hides them there at every size, also where both fit.",
+              "short": "Hides shelves the design keeps beside the stage",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "docs/instructions/design-system/README.md",
+                  "line": 63
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/styles/approval-stage.css",
+                  "line": 43
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/styles/notebook.css",
+                  "line": 8
+                }
+              ]
+            },
+            {
+              "lens": 2,
+              "applicable": false,
+              "score": null,
+              "answers": [],
+              "missed": [],
+              "reason": "This is the layout of two boxes already drawn on one page; it has no data growth, queue or shared lock.",
+              "evidence": []
+            },
+            {
+              "lens": 3,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "It keeps the existing card and shelves and adds one open and close control like the button the view already has; all of it stays in the view package.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                  "line": 12
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/components/diagram/node/ExpandButton.tsx",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "lens": 4,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Only the view package changes; no service, server or recurring work comes with a layout rule and a button.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                  "line": 12
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/styles/approval-stage.css",
+                  "line": 38
+                }
+              ]
+            },
+            {
+              "lens": 5,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "no",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "5.2"
+              ],
+              "reason": "Every person who decides must first open the shelves to read what was recalled, also at 1440 pixels, where the card and the shelves fit side by side.",
+              "short": "A click before reading the facts on every screen",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/styles/approval-stage.css",
+                  "line": 43
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/styles/notebook.css",
+                  "line": 8
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/components/Workspace.tsx",
+                  "line": 110
+                }
+              ]
+            },
+            {
+              "lens": 6,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "6.4"
+              ],
+              "reason": "The button can be labelled and reached by keyboard, but the shelves vanish from the place where they otherwise always stand just when the card opens, unlike the rest of the view.",
+              "short": "Shelves vanish just when the card opens",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "docs/instructions/design-system/README.md",
+                  "line": 63
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/components/diagram/node/ExpandButton.tsx",
+                  "line": 14
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/instructions/rules/baori/living-view.md",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "lens": 7,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The shelves are one component with the run as input, drawn beside the overlays, so either part can change without touching the guard, the contract or a dependency.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                  "line": 12
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/components/Workspace.tsx",
+                  "line": 110
+                }
+              ]
+            },
+            {
+              "lens": 8,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Both boxes show facts already on the page and the answer goes through the same approval part, so no access, check or record changes.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/components/story/StageApproval.tsx",
+                  "line": 37
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                  "line": 12
+                }
+              ]
+            },
+            {
+              "lens": 9,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "A person still has to answer through the same card and the shelves show the same run as plain text; no agent gets a new power.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/components/story/StageApproval.tsx",
+                  "line": 37
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                  "line": 15
+                }
+              ]
+            },
+            {
+              "lens": 10,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Only the drawing changes: nothing is stored, the answer form is untouched and the change can be undone by reverting the view.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/components/story/StageApproval.tsx",
+                  "line": 37
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/components/Workspace.tsx",
+                  "line": 110
+                }
+              ]
+            },
+            {
+              "lens": 11,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "11.4"
+              ],
+              "reason": "A page test can compare the boxes of card and shelves at 1440 by 900 and on a small stage, as other page tests read boxes, but a layout fault in use leaves no record.",
+              "short": "A layout fault in use leaves no record",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/test/page-console.test.ts",
+                  "line": 175
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/view/test/page-stage.test.ts",
+                  "line": 24
+                }
+              ]
+            },
+            {
+              "lens": 12,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The same recalled lines are shown in the same page; nothing is collected, sent, logged or kept, and no package is added.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/components/diagram/shelves/Shelves.tsx",
+                  "line": 12
+                },
+                {
+                  "kind": "file",
+                  "path": "packages/view/src/styles/notebook.css",
+                  "line": 1
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The first rating had no agent id, so a different agent could not be proven.",
+        "An agent id was missing, so a different agent could not be proven."
+      ]
+    },
+    "improvers": [],
+    "raters": []
+  },
+  "leaves_behind": {
+    "beside-then-opener": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    },
+    "beside-then-stacked": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    }
+  },
+  "undo_class": {
+    "class": "easy",
+    "rule": "default for ux-pattern",
+    "by_option": {
+      "beside-then-opener": "easy",
+      "beside-then-stacked": "easy"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "chosen": "beside-then-stacked",
+  "rationale": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. ",
+  "resolved_at": "2027-01-01T09:52:39.066Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MB8978SYZA1ADS5Y49XX3E8W",
+  "fingerprint": "sha256:595237731a6a6612554342ff1ed5da01e267c6d58ff4cd08138faf54543cb926",
+  "question": "Issue 181: how do the approval card and the shelves share the stage?",
+  "recommendation_reason": "Recommended by paqad: Fits the request and past rulings: Card and receipt stand next to the shelves on a wide stage and above them on a small one, which is the next-to-each-other result the issue asks for, with the box test it lists; what a small stage gives up is written down and no button is added.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MB879AMNYRFANMV0HW81BQHZ",
+  "ttl_until": "2027-01-31T09:27:46.238Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "beside-then-stacked",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-01T09:52:39.066Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. "
+  }
+}

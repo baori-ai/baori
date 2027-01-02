@@ -44,7 +44,7 @@ function manifest(scaffold: Scaffold): Record<string, unknown> {
     description: `The ${scaffold.driver} connector for Baori: its tools, its hosts and its fake, as data.`,
     type: 'module',
     sideEffects: false,
-    engines: { node: '>=25' },
+    engines: { node: '>=26' },
     main: './index.js',
     types: './index.d.ts',
     exports: {

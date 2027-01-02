@@ -1,0 +1,3378 @@
+{
+  "id": "D-01MB897ABNHHF4CB8DQ0C8277A",
+  "category": "workflow-or-tool",
+  "title": "Issue 122: how does the slowest CI job get under 8 minutes?",
+  "context": "One of 10 tooling slices took 8.6 minutes. The saved test timings are out of date: one file took 314 seconds against a weight of 165. No test may be skipped or weakened.",
+  "options": [
+    {
+      "option_key": "middle-of-runs-12",
+      "label": "Middle timing of 4 runs, 12 slices",
+      "one_line_preview": "Save for each tooling test file the middle of its times in the last four full CI runs, and deal the job to 12 slices instead of 10. One run alone misleads: the slowest file, crypto-final-criteria, took 314, 257, 240 and 233 seconds in those runs. Saved as 314 it breaks the limit of 390 planned seconds in the slice test, whatever the number of slices, because set-up adds 78. Saved as 257 it plans at 335, and the longest of the 12 slices plans at 369. Put through the slice planner with the real times of each of the four runs, these 12 slices come to at most 408 seconds, or 6.8 minutes. Only the saved times, the CI matrix and the slice count in its test change; every test, test title and the 390 limit stay. What it gives up: saved times still age, so they are read again when a job comes near 8 minutes. If the middle time of that one file passes 312 seconds, the slice test fails and more slices do not help; that file then needs its own fix.",
+      "trade_off": "Cost for the business: Runners cost nothing on a public repository, but the saved seconds still age and a person reads them again when a job comes near eight minutes. (misses: It needs no recurring manual work.)",
+      "evidence": {}
+    },
+    {
+      "option_key": "measure-and-12",
+      "label": "Measure all tooling timings again and use 12 slices",
+      "one_line_preview": "Measure all tooling timings again and use 12 slices",
+      "trade_off": "Fits the request and past rulings: More slices follow the owner's rule for a slow job, but the option does not say which run is measured: with the 314 seconds of the slow run the planner gives 392 on 12 slices, over the limit of 390 in the slice test. (misses: It rests on no unproven assumption about users or usage. If it does, the assumption is written down and the answer is no.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "middle-of-runs-12",
+  "created_at": "2027-01-01T09:27:47.829Z",
+  "status": "resolved",
+  "change": "01MB879AMNYRFANMV0HW81BQHZ",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 27,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about this part of Baori."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1"
+  },
+  "recommendation_text": "Recommended by paqad: Cost for the business: Runners cost nothing on a public repository, but the saved seconds still age and a person reads them again when a job comes near eight minutes. (misses: It needs no recurring manual work.)",
+  "scores": {
+    "measure-and-12": {
+      "stars": 4,
+      "lowest_lens": 1,
+      "missed_checks": 3,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "1.5"
+          ],
+          "reason": "More slices follow the owner's rule for a slow job, but the option does not say which run is measured: with the 314 seconds of the slow run the planner gives 392 on 12 slices, over the limit of 390 in the slice test.",
+          "short": "Rests on one new measurement being typical",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/checks-shards.test.ts",
+              "line": 49
+            },
+            {
+              "kind": "file",
+              "path": "scripts/checks/weights.json",
+              "line": 93
+            },
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 3733
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The planner deals each file to the slice that ends soonest, each slice has its own runner, and a growing suite gets one more slice.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "scripts/checks/shard.mjs",
+              "line": 61
+            },
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 5763
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It changes only the saved seconds and the slice count that exist for this, and the slice test holds the matrix and the plan together.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "scripts/checks/weights.json",
+              "line": 2
+            },
+            {
+              "kind": "file",
+              "path": "test/checks-shards.test.ts",
+              "line": 47
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "4.4"
+          ],
+          "reason": "Runners cost nothing on a public repository, but the saved seconds go stale and a person reads them again when a job gets slow.",
+          "short": "Saved times must be read again by hand later",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 5764
+            },
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 5765
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A pull request learns its result sooner and a run on a laptop stays as it was.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 5766
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "It changes a CI matrix and saved seconds, which no business person or user of the product sees.",
+          "evidence": []
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "BAORISHARD stays the one seam, and with it unset every check runs whole as before.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "scripts/checks/shard.mjs",
+              "line": 9
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The job keeps the same permissions, and a test holds that every item is in exactly one slice, so no check is left out.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": ".github/workflows/checks.yml",
+              "line": 161
+            },
+            {
+              "kind": "file",
+              "path": "test/checks-shards.test.ts",
+              "line": 60
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The two extra runners do the same read-only checkout as the other slices, so no person or agent gains a power.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": ".github/workflows/checks.yml",
+              "line": 173
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "no",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "10.2"
+          ],
+          "reason": "The same file took from 233 to 314 seconds in different runs, so measuring again gives another plan each time, and with the slowest figure the slice test fails.",
+          "short": "Another run measured gives another plan",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/checks-shards.test.ts",
+              "line": 49
+            },
+            {
+              "kind": "file",
+              "path": "scripts/checks/weights.json",
+              "line": 93
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The slice test plans every job against the limit with no outside service, and each slice logs the seconds of its files.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/checks-shards.test.ts",
+              "line": 146
+            },
+            {
+              "kind": "file",
+              "path": "scripts/checks/file-seconds.mjs",
+              "line": 10
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The tracked file holds test file names and seconds only, and no package is added.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "scripts/checks/weights.json",
+              "line": 11
+            }
+          ]
+        }
+      ]
+    },
+    "middle-of-runs-12": {
+      "stars": 4,
+      "lowest_lens": 4,
+      "missed_checks": 1,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The planner gives 382 or less on 12 slices with 257 seconds for the slowest file even before the other times are updated, so the plan keeps the 390 limit, and no test is skipped or weakened.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/checks-shards.test.ts",
+              "line": 49
+            },
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 3733
+            },
+            {
+              "kind": "file",
+              "path": "scripts/checks/shard.mjs",
+              "line": 61
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The planner deals each file to the slice that ends soonest, each slice has its own runner, and a growing suite gets one more slice.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "scripts/checks/shard.mjs",
+              "line": 61
+            },
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 5763
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It changes only the saved seconds and the slice count that exist for this, and the slice test holds the matrix and the plan together.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "scripts/checks/weights.json",
+              "line": 2
+            },
+            {
+              "kind": "file",
+              "path": "test/checks-shards.test.ts",
+              "line": 47
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "4.4"
+          ],
+          "reason": "Runners cost nothing on a public repository, but the saved seconds still age and a person reads them again when a job comes near eight minutes.",
+          "short": "Saved times must be read again by hand later",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 5764
+            },
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 5765
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A pull request learns its result sooner and a run on a laptop stays as it was.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 5766
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "It changes a CI matrix and saved seconds, which no business person or user of the product sees.",
+          "evidence": []
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "BAORISHARD stays the one seam, and with it unset every check runs whole as before.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "scripts/checks/shard.mjs",
+              "line": 9
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The job keeps the same permissions, the 390 limit stays, and a test holds that every item is in exactly one slice.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": ".github/workflows/checks.yml",
+              "line": 161
+            },
+            {
+              "kind": "file",
+              "path": "test/checks-shards.test.ts",
+              "line": 60
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The two extra runners do the same read-only checkout as the other slices, so no person or agent gains a power.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": ".github/workflows/checks.yml",
+              "line": 173
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The middle of four named runs is not moved by one slow runner, the same runs give the same plan, and a file that grows too long makes the slice test fail clearly.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/checks-shards.test.ts",
+              "line": 49
+            },
+            {
+              "kind": "file",
+              "path": "scripts/checks/weights.json",
+              "line": 93
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The slice test plans every job against the limit with no outside service, and each slice logs the seconds of its files.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "test/checks-shards.test.ts",
+              "line": 146
+            },
+            {
+              "kind": "file",
+              "path": "scripts/checks/file-seconds.mjs",
+              "line": 10
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The tracked file holds test file names and seconds only, and no package is added.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "scripts/checks/weights.json",
+              "line": 11
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 2,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "measure-and-12": {
+            "stars": 4,
+            "lowest_lens": 3,
+            "missed_checks": 2,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The owner ruled that a job over eight minutes gets more parallel slices; fresh seconds correct the plan for the file that took 314 against 165, and with that figure 12 slices plan nearly every slice near 357 seconds and the longest at 392, against about 396 for all 10.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 3733
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 93
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 67
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Each slice runs by itself on its own runner, the matrix is a fixed list, and two more slices leave room for a slower machine.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 168
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 67
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.5"
+                ],
+                "reason": "It uses the weights file, the slicing helper and the matrix as they are, but the saved seconds go stale and have to be read again from a run later.",
+                "short": "Saved seconds go stale and must be read again",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 93
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 25
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5764
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "4.4"
+                ],
+                "reason": "Runners cost nothing on a public repository and no service is added, but the seconds have to be measured again whenever a job gets slow.",
+                "short": "Timings must be read again when a job gets slow",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5765
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5764
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A pull request waits for its slowest slice, which gets shorter; a laptop still runs the whole check as before.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 3737
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 1
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "It changes how the CI job is dealt out; no screen, command or message that a person uses changes.",
+                "evidence": []
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The number of slices is a list in the workflow and the seconds are one data file, so both can be changed back in those files and in the two tests that hold the number of slices.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 168
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 93
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The job keeps its permissions and each check still runs, so no access is opened and no gate is weakened.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 161
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/test-tooling.mjs",
+                    "line": 26
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only the dealing of test files changes; no user data, agent power or approval is part of it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 67
+                  },
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 161
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Every runner deals the same list the same way, so each file is in exactly one slice, a failed slice turns the run red, and the old list can be put back.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 62
+                  },
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 209
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The slice test holds the number of slices and the planned limit offline, and the log of each slice names the seconds of each file.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 47
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 161
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/file-seconds.mjs",
+                    "line": 3
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Test file names and seconds hold nothing personal, no package is added and no data moves.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 93
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/file-seconds.mjs",
+                    "line": 3
+                  }
+                ]
+              }
+            ]
+          },
+          "split-longest-file": {
+            "stars": 2,
+            "lowest_lens": 1,
+            "missed_checks": 9,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 2,
+                "answers": [
+                  "no",
+                  "no",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.1",
+                  "1.2",
+                  "1.5"
+                ],
+                "reason": "With 314 seconds in the plan, ten slices still plan about 395 after a clean split, over the limit of 390 in the slice test; from reading it, one test does nearly all the heavy work of that file, so splitting it changes an earlier test title, and the other old timings are trusted unproven.",
+                "short": "Ten slices stay over the planned limit after the split",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 49
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/crypto-final-criteria.test.ts",
+                    "line": 215
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5762
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "2.1"
+                ],
+                "reason": "Slices stay independent and limited, but the ten of them are already planned full at about 389 seconds each, so the next tests push a job over again.",
+                "short": "Ten slices are full, so new tests overrun again",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 168
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 49
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.1",
+                  "3.5"
+                ],
+                "reason": "The planner already spreads files over slices by their seconds, yet this leaves the other old seconds wrong and adds files whose own seconds must be kept too.",
+                "short": "Other timings stay stale, and new files need weights",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 93
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 25
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/crypto-final-criteria.test.ts",
+                    "line": 215
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "no"
+                ],
+                "missed": [
+                  "4.4",
+                  "4.5"
+                ],
+                "reason": "No runner or service is added, but the seconds have to be measured again whenever a job gets slow, here with more files to keep.",
+                "short": "Timings must be read again when a job gets slow",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5765
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5764
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A pull request waits for its slowest slice, which gets somewhat shorter; a laptop still runs the whole check as before.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 3737
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 1
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "It changes how the CI job is dealt out; no screen, command or message that a person uses changes.",
+                "evidence": []
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The new files are found by folder as every test file is, so the runner and the other checks keep working with no dependency.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/test-tooling.mjs",
+                    "line": 20
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/crypto-final-criteria.test.ts",
+                    "line": 215
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The job keeps its permissions and each check still runs, so no access is opened and no gate is weakened.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 161
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/test-tooling.mjs",
+                    "line": 26
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only the dealing of test files changes; no user data, agent power or approval is part of it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 67
+                  },
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 161
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Each new file is still dealt to exactly one slice, a failed slice turns the run red, and the files can be joined again.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 62
+                  },
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 209
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "11.1"
+                ],
+                "reason": "The slice test can hold the plan offline and the log names the seconds of each file, but with the other seconds left old its plan does not prove that a job ends in time.",
+                "short": "Old seconds make the planned time a weak proof",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 161
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 93
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/file-seconds.mjs",
+                    "line": 3
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Test file names and seconds hold nothing personal, no package is added and no data moves.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 93
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/file-seconds.mjs",
+                    "line": 3
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      },
+      {
+        "round": 1,
+        "scores": {
+          "measure-12-and-watch": {
+            "stars": 3,
+            "lowest_lens": 4,
+            "missed_checks": 4,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "1.4"
+                ],
+                "reason": "Fresh seconds and two more slices follow the owner rule of eight minutes and the record that says the seconds go stale, and the option writes down that runner speed varies; the lasting script and the report step go beyond what the issue asks for.",
+                "short": "Adds a script and a report step nobody asked for",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 11
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5762
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5764
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The slices are dealt from one list by fixed rules, each runner works alone, the matrix has a fixed length of 12, and the slowest slice ends sooner than with 10.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 61
+                  },
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 168
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.5"
+                ],
+                "reason": "It reads the seconds lines each slice already logs and writes the one weights file, so there is no second source, but a person must still run the script and commit new seconds when a file is named.",
+                "short": "A person still refreshes the saved seconds",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/file-seconds.mjs",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 11
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5764
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "no"
+                ],
+                "missed": [
+                  "4.4",
+                  "4.5"
+                ],
+                "reason": "More runners cost nothing on a public repository and nothing new is hosted, but a person has to refresh the seconds each time the report names a file.",
+                "short": "The saved seconds need refreshing by hand now and then",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5765
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5764
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A pull request gets its answer sooner, a laptop run stays whole, and the report only compares numbers after the slices, so nobody gets a step, a fee or a model call.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 168
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 301
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The report names each file whose real seconds left the saved ones, so the maintainer knows what to measure again, in plain log text that needs no set-up or colour.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/file-seconds.mjs",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 161
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The saved seconds stay behind one reader, the report can be dropped without changing how slices are dealt, and a run without a slice still runs everything.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 25
+                  },
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 168
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 47
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The workflow reads only the repository, the numbers come from its own test log, a test refuses a saved entry for a file that does not exist, and every test still runs, so no gate gets weaker.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/file-seconds.mjs",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 92
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The report compares numbers and changes nothing by itself; a person commits new seconds through a pull request, and no agent or user gains a right.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/file-seconds.mjs",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 12
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Each item lands in exactly one slice even when its seconds are old or missing, so a stale file slows a job but never drops a test, and the report does not fail the run; a revert goes back.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 57
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 77
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Existing tests already hold the planned seconds of each slice and the form of the log lines, the new script can be tested with sample lines, and the report says which file drifted.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 144
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 229
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/file-seconds.mjs",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only file names and seconds are read and saved, which are in the log and the repository today.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/file-seconds.mjs",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 11
+                  }
+                ]
+              }
+            ]
+          },
+          "measure-and-12": {
+            "stars": 4,
+            "lowest_lens": 1,
+            "missed_checks": 3,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.5"
+                ],
+                "reason": "Fresh seconds and two more slices do what the issue asks and add nothing else, but the option assumes the new seconds stay true, while the record says they go stale and that is how this slice passed eight minutes.",
+                "short": "Assumes fresh seconds stay true; they went stale before",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 11
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5764
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 49
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The slices are dealt from one list by fixed rules, each runner works alone, the matrix has a fixed length of 12, and the slowest slice ends sooner than with 10.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 61
+                  },
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 168
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "3.5"
+                ],
+                "reason": "It changes only the weights file, the matrix and the slice count in the test, as earlier rounds did, but someone must go on reading seconds from a log and copying them by hand.",
+                "short": "Seconds are still copied by hand from a log",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 11
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5764
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5770
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "4.4"
+                ],
+                "reason": "More runners cost nothing on a public repository and nothing new is hosted, but the seconds have to be read again by hand each time a job gets slow.",
+                "short": "The seconds are measured again by hand when a job slows",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5765
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5764
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A pull request gets its answer sooner, a laptop run stays whole, and nobody gets a step, a fee or a model call.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 168
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 301
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "It changes how the CI job is dealt out; no screen, command or message that a person uses changes.",
+                "evidence": []
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The saved seconds stay behind one reader and only numbers change, so every runner and a run without a slice work as before.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 25
+                  },
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 168
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 47
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The workflow rights stay as they are, no outside input is added, and a test holds that every item runs in exactly one slice, so no gate gets weaker.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 77
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only saved numbers and the matrix change, by pull request, and no agent or user gains a right.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 12
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 11
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Each item lands in exactly one slice even when its seconds are old or missing, so a stale file slows a job but never drops a test, and a revert goes back.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 57
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 77
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Existing tests hold the planned seconds of each slice and the matrix of the workflow, and the log of each slice already names the seconds of each file.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 144
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 185
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/file-seconds.mjs",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Only file names and seconds are saved, which are in the log and the repository today.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/file-seconds.mjs",
+                    "line": 10
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 11
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {
+          "measure-12-and-watch": "New. It replaces split-longest-file: it corrects all old timings, leaves room in each slice, and is meant to show stale timings before a job passes 8 minutes."
+        },
+        "held": [
+          {
+            "option_key": "measure-and-12",
+            "lens": 6
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "scores": {
+          "measure-and-12": {
+            "stars": 4,
+            "lowest_lens": 1,
+            "missed_checks": 3,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "1.5"
+                ],
+                "reason": "More slices follow the owner's rule for a slow job, but the option does not say which run is measured: with the 314 seconds of the slow run the planner gives 392 on 12 slices, over the limit of 390 in the slice test.",
+                "short": "Rests on one new measurement being typical",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 49
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 93
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 3733
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The planner deals each file to the slice that ends soonest, each slice has its own runner, and a growing suite gets one more slice.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 61
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5763
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It changes only the saved seconds and the slice count that exist for this, and the slice test holds the matrix and the plan together.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 2
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 47
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "4.4"
+                ],
+                "reason": "Runners cost nothing on a public repository, but the saved seconds go stale and a person reads them again when a job gets slow.",
+                "short": "Saved times must be read again by hand later",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5764
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5765
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A pull request learns its result sooner and a run on a laptop stays as it was.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5766
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "It changes a CI matrix and saved seconds, which no business person or user of the product sees.",
+                "evidence": []
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "BAORISHARD stays the one seam, and with it unset every check runs whole as before.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 9
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The job keeps the same permissions, and a test holds that every item is in exactly one slice, so no check is left out.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 161
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 60
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The two extra runners do the same read-only checkout as the other slices, so no person or agent gains a power.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 173
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "10.2"
+                ],
+                "reason": "The same file took from 233 to 314 seconds in different runs, so measuring again gives another plan each time, and with the slowest figure the slice test fails.",
+                "short": "Another run measured gives another plan",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 49
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 93
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The slice test plans every job against the limit with no outside service, and each slice logs the seconds of its files.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 146
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/file-seconds.mjs",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The tracked file holds test file names and seconds only, and no package is added.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 11
+                  }
+                ]
+              }
+            ]
+          },
+          "middle-of-runs-12": {
+            "stars": 4,
+            "lowest_lens": 4,
+            "missed_checks": 1,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The planner gives 382 or less on 12 slices with 257 seconds for the slowest file even before the other times are updated, so the plan keeps the 390 limit, and no test is skipped or weakened.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 49
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 3733
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 61
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The planner deals each file to the slice that ends soonest, each slice has its own runner, and a growing suite gets one more slice.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 61
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5763
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It changes only the saved seconds and the slice count that exist for this, and the slice test holds the matrix and the plan together.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 2
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 47
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "4.4"
+                ],
+                "reason": "Runners cost nothing on a public repository, but the saved seconds still age and a person reads them again when a job comes near eight minutes.",
+                "short": "Saved times must be read again by hand later",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5764
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5765
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A pull request learns its result sooner and a run on a laptop stays as it was.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 5766
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "It changes a CI matrix and saved seconds, which no business person or user of the product sees.",
+                "evidence": []
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "BAORISHARD stays the one seam, and with it unset every check runs whole as before.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/shard.mjs",
+                    "line": 9
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The job keeps the same permissions, the 390 limit stays, and a test holds that every item is in exactly one slice.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 161
+                  },
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 60
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The two extra runners do the same read-only checkout as the other slices, so no person or agent gains a power.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": ".github/workflows/checks.yml",
+                    "line": 173
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The middle of four named runs is not moved by one slow runner, the same runs give the same plan, and a file that grows too long makes the slice test fail clearly.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 49
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 93
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The slice test plans every job against the limit with no outside service, and each slice logs the seconds of its files.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "test/checks-shards.test.ts",
+                    "line": 146
+                  },
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/file-seconds.mjs",
+                    "line": 10
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The tracked file holds test file names and seconds only, and no package is added.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "scripts/checks/weights.json",
+                    "line": 11
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {
+          "middle-of-runs-12": "Replaces measure-12-and-watch. The script and the report step are gone, as the issue does not ask for them. The saved times come from four runs, which fits the limit that the 314 seconds of one slow run would break, and it says what happens if that file gets slower."
+        }
+      }
+    ],
+    "replaced": [
+      {
+        "option_key": "split-longest-file",
+        "label": "Keep 10 slices and split the longest test file into smaller files, with every test kept",
+        "why": "Run through the slice planner with 314 seconds for the long file, ten slices still plan about 396 seconds after an even split in two and 395 after an even split in three, over the limit of 390 in the slice test. So splitting that file does not reach the goal with ten slices. It also touched an earlier test title and left the other old timings unproven. The new option goes for the cause, which is saved timings that go stale unseen.",
+        "round": 1,
+        "stars": 2,
+        "scores": {
+          "stars": 2,
+          "lowest_lens": 1,
+          "missed_checks": 9,
+          "lenses": [
+            {
+              "lens": 1,
+              "applicable": true,
+              "score": 2,
+              "answers": [
+                "no",
+                "no",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "1.1",
+                "1.2",
+                "1.5"
+              ],
+              "reason": "With 314 seconds in the plan, ten slices still plan about 395 after a clean split, over the limit of 390 in the slice test; from reading it, one test does nearly all the heavy work of that file, so splitting it changes an earlier test title, and the other old timings are trusted unproven.",
+              "short": "Ten slices stay over the planned limit after the split",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "test/checks-shards.test.ts",
+                  "line": 49
+                },
+                {
+                  "kind": "file",
+                  "path": "test/crypto-final-criteria.test.ts",
+                  "line": 215
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 5762
+                }
+              ]
+            },
+            {
+              "lens": 2,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "no",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "2.1"
+              ],
+              "reason": "Slices stay independent and limited, but the ten of them are already planned full at about 389 seconds each, so the next tests push a job over again.",
+              "short": "Ten slices are full, so new tests overrun again",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": ".github/workflows/checks.yml",
+                  "line": 168
+                },
+                {
+                  "kind": "file",
+                  "path": "test/checks-shards.test.ts",
+                  "line": 49
+                }
+              ]
+            },
+            {
+              "lens": 3,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "no",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "3.1",
+                "3.5"
+              ],
+              "reason": "The planner already spreads files over slices by their seconds, yet this leaves the other old seconds wrong and adds files whose own seconds must be kept too.",
+              "short": "Other timings stay stale, and new files need weights",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/weights.json",
+                  "line": 93
+                },
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/shard.mjs",
+                  "line": 25
+                },
+                {
+                  "kind": "file",
+                  "path": "test/crypto-final-criteria.test.ts",
+                  "line": 215
+                }
+              ]
+            },
+            {
+              "lens": 4,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "no",
+                "no"
+              ],
+              "missed": [
+                "4.4",
+                "4.5"
+              ],
+              "reason": "No runner or service is added, but the seconds have to be measured again whenever a job gets slow, here with more files to keep.",
+              "short": "Timings must be read again when a job gets slow",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 5765
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 5764
+                }
+              ]
+            },
+            {
+              "lens": 5,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "A pull request waits for its slowest slice, which gets somewhat shorter; a laptop still runs the whole check as before.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 3737
+                },
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/shard.mjs",
+                  "line": 1
+                }
+              ]
+            },
+            {
+              "lens": 6,
+              "applicable": false,
+              "score": null,
+              "answers": [],
+              "missed": [],
+              "reason": "It changes how the CI job is dealt out; no screen, command or message that a person uses changes.",
+              "evidence": []
+            },
+            {
+              "lens": 7,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The new files are found by folder as every test file is, so the runner and the other checks keep working with no dependency.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "scripts/test-tooling.mjs",
+                  "line": 20
+                },
+                {
+                  "kind": "file",
+                  "path": "test/crypto-final-criteria.test.ts",
+                  "line": 215
+                }
+              ]
+            },
+            {
+              "lens": 8,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The job keeps its permissions and each check still runs, so no access is opened and no gate is weakened.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": ".github/workflows/checks.yml",
+                  "line": 161
+                },
+                {
+                  "kind": "file",
+                  "path": "scripts/test-tooling.mjs",
+                  "line": 26
+                }
+              ]
+            },
+            {
+              "lens": 9,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Only the dealing of test files changes; no user data, agent power or approval is part of it.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/shard.mjs",
+                  "line": 67
+                },
+                {
+                  "kind": "file",
+                  "path": ".github/workflows/checks.yml",
+                  "line": 161
+                }
+              ]
+            },
+            {
+              "lens": 10,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Each new file is still dealt to exactly one slice, a failed slice turns the run red, and the files can be joined again.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/shard.mjs",
+                  "line": 62
+                },
+                {
+                  "kind": "file",
+                  "path": ".github/workflows/checks.yml",
+                  "line": 209
+                }
+              ]
+            },
+            {
+              "lens": 11,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "no",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [
+                "11.1"
+              ],
+              "reason": "The slice test can hold the plan offline and the log names the seconds of each file, but with the other seconds left old its plan does not prove that a job ends in time.",
+              "short": "Old seconds make the planned time a weak proof",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "test/checks-shards.test.ts",
+                  "line": 161
+                },
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/weights.json",
+                  "line": 93
+                },
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/file-seconds.mjs",
+                  "line": 3
+                }
+              ]
+            },
+            {
+              "lens": 12,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Test file names and seconds hold nothing personal, no package is added and no data moves.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/weights.json",
+                  "line": 93
+                },
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/file-seconds.mjs",
+                  "line": 3
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "option_key": "measure-12-and-watch",
+        "label": "Measure, 12 slices, report old timings",
+        "why": "It added a script and a CI step that the issue does not ask for, and a person still had to refresh the times each time a file was named. It also did not say that the 314 seconds of the slow run break the 390 second limit of the slice test with any number of slices.",
+        "round": 2,
+        "stars": 3,
+        "scores": {
+          "stars": 3,
+          "lowest_lens": 4,
+          "missed_checks": 4,
+          "lenses": [
+            {
+              "lens": 1,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "no",
+                "yes"
+              ],
+              "missed": [
+                "1.4"
+              ],
+              "reason": "Fresh seconds and two more slices follow the owner rule of eight minutes and the record that says the seconds go stale, and the option writes down that runner speed varies; the lasting script and the report step go beyond what the issue asks for.",
+              "short": "Adds a script and a report step nobody asked for",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/weights.json",
+                  "line": 11
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 5762
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 5764
+                }
+              ]
+            },
+            {
+              "lens": 2,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The slices are dealt from one list by fixed rules, each runner works alone, the matrix has a fixed length of 12, and the slowest slice ends sooner than with 10.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/shard.mjs",
+                  "line": 61
+                },
+                {
+                  "kind": "file",
+                  "path": ".github/workflows/checks.yml",
+                  "line": 168
+                }
+              ]
+            },
+            {
+              "lens": 3,
+              "applicable": true,
+              "score": 4,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "no"
+              ],
+              "missed": [
+                "3.5"
+              ],
+              "reason": "It reads the seconds lines each slice already logs and writes the one weights file, so there is no second source, but a person must still run the script and commit new seconds when a file is named.",
+              "short": "A person still refreshes the saved seconds",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/file-seconds.mjs",
+                  "line": 10
+                },
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/weights.json",
+                  "line": 11
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 5764
+                }
+              ]
+            },
+            {
+              "lens": 4,
+              "applicable": true,
+              "score": 3,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "no",
+                "no"
+              ],
+              "missed": [
+                "4.4",
+                "4.5"
+              ],
+              "reason": "More runners cost nothing on a public repository and nothing new is hosted, but a person has to refresh the seconds each time the report names a file.",
+              "short": "The saved seconds need refreshing by hand now and then",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 5765
+                },
+                {
+                  "kind": "file",
+                  "path": "docs/decisions-during-build.md",
+                  "line": 5764
+                }
+              ]
+            },
+            {
+              "lens": 5,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "A pull request gets its answer sooner, a laptop run stays whole, and the report only compares numbers after the slices, so nobody gets a step, a fee or a model call.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": ".github/workflows/checks.yml",
+                  "line": 168
+                },
+                {
+                  "kind": "file",
+                  "path": "test/checks-shards.test.ts",
+                  "line": 301
+                }
+              ]
+            },
+            {
+              "lens": 6,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The report names each file whose real seconds left the saved ones, so the maintainer knows what to measure again, in plain log text that needs no set-up or colour.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/file-seconds.mjs",
+                  "line": 10
+                },
+                {
+                  "kind": "file",
+                  "path": "test/checks-shards.test.ts",
+                  "line": 161
+                }
+              ]
+            },
+            {
+              "lens": 7,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The saved seconds stay behind one reader, the report can be dropped without changing how slices are dealt, and a run without a slice still runs everything.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/shard.mjs",
+                  "line": 25
+                },
+                {
+                  "kind": "file",
+                  "path": ".github/workflows/checks.yml",
+                  "line": 168
+                },
+                {
+                  "kind": "file",
+                  "path": "test/checks-shards.test.ts",
+                  "line": 47
+                }
+              ]
+            },
+            {
+              "lens": 8,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The workflow reads only the repository, the numbers come from its own test log, a test refuses a saved entry for a file that does not exist, and every test still runs, so no gate gets weaker.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": ".github/workflows/checks.yml",
+                  "line": 12
+                },
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/file-seconds.mjs",
+                  "line": 10
+                },
+                {
+                  "kind": "file",
+                  "path": "test/checks-shards.test.ts",
+                  "line": 92
+                }
+              ]
+            },
+            {
+              "lens": 9,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "The report compares numbers and changes nothing by itself; a person commits new seconds through a pull request, and no agent or user gains a right.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/file-seconds.mjs",
+                  "line": 10
+                },
+                {
+                  "kind": "file",
+                  "path": ".github/workflows/checks.yml",
+                  "line": 12
+                }
+              ]
+            },
+            {
+              "lens": 10,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Each item lands in exactly one slice even when its seconds are old or missing, so a stale file slows a job but never drops a test, and the report does not fail the run; a revert goes back.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/shard.mjs",
+                  "line": 57
+                },
+                {
+                  "kind": "file",
+                  "path": "test/checks-shards.test.ts",
+                  "line": 77
+                }
+              ]
+            },
+            {
+              "lens": 11,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Existing tests already hold the planned seconds of each slice and the form of the log lines, the new script can be tested with sample lines, and the report says which file drifted.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "test/checks-shards.test.ts",
+                  "line": 144
+                },
+                {
+                  "kind": "file",
+                  "path": "test/checks-shards.test.ts",
+                  "line": 229
+                },
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/file-seconds.mjs",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "lens": 12,
+              "applicable": true,
+              "score": 5,
+              "answers": [
+                "yes",
+                "yes",
+                "yes",
+                "yes",
+                "yes"
+              ],
+              "missed": [],
+              "reason": "Only file names and seconds are read and saved, which are in the log and the repository today.",
+              "evidence": [
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/file-seconds.mjs",
+                  "line": 10
+                },
+                {
+                  "kind": "file",
+                  "path": "scripts/checks/weights.json",
+                  "line": 11
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The first rating had no agent id, so a different agent could not be proven.",
+        "An agent id was missing, so a different agent could not be proven.",
+        "An agent id was missing, so a different agent could not be proven."
+      ]
+    },
+    "improvers": [],
+    "raters": []
+  },
+  "leaves_behind": {
+    "measure-and-12": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    },
+    "middle-of-runs-12": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    }
+  },
+  "undo_class": {
+    "class": "easy",
+    "rule": "default for workflow-or-tool",
+    "by_option": {
+      "measure-and-12": "easy",
+      "middle-of-runs-12": "easy"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "chosen": "middle-of-runs-12",
+  "rationale": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. ",
+  "resolved_at": "2027-01-01T09:52:40.809Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MB897ABNHHF4CB8DQ0C8277A",
+  "fingerprint": "sha256:8b351a710c8bda70c840f269b6487afb2aa6057ce6a72b65b28961c0e76a6b9d",
+  "question": "Issue 122: how does the slowest CI job get under 8 minutes?",
+  "recommendation_reason": "Recommended by paqad: Cost for the business: Runners cost nothing on a public repository, but the saved seconds still age and a person reads them again when a job comes near eight minutes. (misses: It needs no recurring manual work.)",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MB879AMNYRFANMV0HW81BQHZ",
+  "ttl_until": "2027-01-08T09:27:47.829Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "middle-of-runs-12",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-01T09:52:40.809Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner picked this on 1 January 2027, after seeing the stars and the downsides. "
+  }
+}

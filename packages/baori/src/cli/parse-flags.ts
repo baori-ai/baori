@@ -1,19 +1,23 @@
 import { parseArgs } from 'node:util'
 
+import { processEnvironment } from '../config.js'
 import { badFlag, badNumberFlag, badPort } from '../errors/cli.js'
 import type { DoctorFlags } from './doctor/doctor-command.js'
 import type { StoryFlags } from './story/story-command.js'
 
 type Choices = NonNullable<Parameters<typeof parseArgs>[0]>['options']
 
-const usages = {
+/** The usages of build, dev, doctor and explain, for their refusals and their help. */
+export const usages: Readonly<Record<'build' | 'dev' | 'doctor' | 'explain', string>> = {
   build:
     'baori build [--agent <name>] [--json] [--target <name>] [--image] ' +
     '[--image-tag <name>] [--max-image-mb <n>] [--sign-key <path>]',
   dev: 'baori dev [--port <number>] [--live]',
-  doctor: 'baori doctor [--json] [--fakes] [--console <address>]',
+  doctor:
+    'baori doctor [--json] [--fakes] [--console <address>] ' +
+    '[--url <a running guard>] [--key <an operator key>]',
   explain: 'baori explain <agent>',
-} as const
+}
 
 type Command = Exclude<keyof typeof usages, 'explain'>
 
@@ -31,7 +35,16 @@ const doctorFlags = {
   json: { type: 'boolean' },
   fakes: { type: 'boolean' },
   console: { type: 'string' },
+  url: { type: 'string' },
+  key: { type: 'string' },
 } as const
+
+/** What baori doctor --help prints. */
+export const doctorHelp: readonly string[] = [
+  usages.doctor,
+  '--url is the address of the running guard, as baori dev printed it. With no --url, doctor reads BAORI_GUARD_URL, and with neither it asks http://127.0.0.1:4317.',
+  '--key is an operator key of that guard. A guard on fakes needs none.',
+]
 
 /** What baori build was asked for. */
 export interface BuildFlags {
@@ -70,8 +83,12 @@ function imageFlagsOf(values: Record<string, unknown>): ImageFlags {
 
 type Token = NonNullable<ReturnType<typeof parseArgs>['tokens']>[number]
 
+/** A stray value as a refusal names it; doctor's is not repeated, as it may be the key of a mistyped --key. */
+const strayOf = (token: Token & { kind: 'positional' }, command: Command): string =>
+  command === 'doctor' ? 'value without its flag' : token.value
+
 function tokenProblem(token: Token, options: Choices, command: Command): string | undefined {
-  if (token.kind === 'positional') return `baori ${command} takes no ${token.value}`
+  if (token.kind === 'positional') return `baori ${command} takes no ${strayOf(token, command)}`
   if (token.kind !== 'option') return undefined
   const type = options?.[token.name]?.type
   if (type === undefined) return `baori ${command} has no flag ${token.rawName}`
@@ -99,11 +116,23 @@ export function buildFlagsOf(args: readonly string[]): BuildFlags {
     : { json, target, ...image }
 }
 
-/** The two switches baori doctor takes, and the guard's public address the vendors send webhooks to. */
-export function doctorFlagsOf(args: readonly string[]): DoctorFlags {
+/**
+ * The flags of baori doctor. The running guard's address comes from --url, else from BAORI_GUARD_URL, and an empty one
+ * is none. A stray value is not repeated, as it may be a key.
+ */
+export function doctorFlagsOf(
+  args: readonly string[],
+  env: NodeJS.ProcessEnv = processEnvironment(),
+): DoctorFlags {
   const values = checked(args, doctorFlags, 'doctor')
-  const flags = { json: values.json === true, fakes: values.fakes === true }
-  return typeof values.console === 'string' ? { ...flags, console: values.console } : flags
+  const url = values.url === undefined || values.url === '' ? env.BAORI_GUARD_URL : values.url
+  return {
+    json: values.json === true,
+    fakes: values.fakes === true,
+    ...(typeof values.console === 'string' && { console: values.console }),
+    ...(typeof url === 'string' && url !== '' && { url }),
+    ...(typeof values.key === 'string' && values.key !== '' && { key: values.key }),
+  }
 }
 
 /** The guard's port from the command line: a number only, 0 for a free one. */
@@ -129,7 +158,8 @@ export function explainAgentOf(args: readonly string[]): string {
   return agent
 }
 
-const storyUsage = 'baori story <run> --url <the View link baori dev printed> [--out <file>]'
+/** The usage of baori story, for its refusals and its help. */
+export const storyUsage = 'baori story <run> --url <the View link baori dev printed> [--out <file>]'
 
 /** The run and the guard baori story reads, and where it writes. */
 export function storyFlagsOf(args: readonly string[]): StoryFlags {

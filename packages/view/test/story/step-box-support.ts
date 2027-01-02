@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 
 import type { Browser, Page } from 'playwright'
 
-import type { Event } from '@baori/contract'
+import type { Event, Plan } from '@baori/contract'
 
 import { buildStory } from '../../src/state/story/story.js'
 import { PACES } from '../../src/state/story/timing.js'
@@ -25,7 +25,7 @@ interface Outside {
 const finishedRow = { ...heldRow, id: 'run_done', state: 'completed', pendingApprovals: 0 }
 
 /** Every step reads untrusted text here, so each size of box has to hold the mark. */
-const allUntrusted = (events: readonly Event[]): Event[] =>
+export const allUntrusted = (events: readonly Event[]): Event[] =>
   events.map((event) => (event.type === 'STEP_FINISHED' ? { ...event, untrusted: true } : event))
 
 const outside = (page: Page): Promise<readonly Outside[]> =>
@@ -52,67 +52,94 @@ const outside = (page: Page): Promise<readonly Outside[]> =>
 const marksIn = (page: Page): Promise<number> =>
   page.locator('[data-journey-head] [data-untrusted-mark]').count()
 
-/** Steps through the whole story and checks each picture that shows an Untrusted mark. */
-const holdsThroughout = async (page: Page, events: readonly Event[]): Promise<void> => {
-  const { beats } = buildStory(plan, [...events], { pace: PACES.normal, reduced: false })
-  let seen = 0
-  for (const beat of beats.slice(1, -1)) {
-    await page.keyboard.press('ArrowRight')
-    await captionIs(page, beat.caption)
-    seen = Math.max(seen, await marksIn(page))
-    assert.deepEqual(await outside(page), [], beat.caption)
-  }
-  assert.ok(seen > 5, `only ${String(seen)} steps showed the mark`)
+/** A story to show: its events, the plan it is drawn from, and what each of its pictures has to hold. */
+interface Shown {
+  readonly events: readonly Event[]
+  readonly drawn: Plan
+  readonly holds: (page: Page, caption: string) => Promise<number>
+  /** How many of them one picture has to show at least. */
+  readonly least: number
 }
 
-const onStage = async (page: Page): Promise<void> => {
+const beatsOf = ({ drawn, events }: Shown) =>
+  buildStory(drawn, [...events], { pace: PACES.normal, reduced: false }).beats
+
+/** Steps through the whole story and checks each of its pictures. */
+const holdsThroughout = async (page: Page, shown: Shown): Promise<void> => {
+  let seen = 0
+  for (const beat of beatsOf(shown).slice(1, -1)) {
+    await page.keyboard.press('ArrowRight')
+    await captionIs(page, beat.caption)
+    seen = Math.max(seen, await shown.holds(page, beat.caption))
+  }
+  assert.ok(seen >= shown.least, `one picture showed ${String(seen)} at most`)
+}
+
+const marksHold = async (page: Page, caption: string): Promise<number> => {
+  assert.deepEqual(await outside(page), [], caption)
+  return marksIn(page)
+}
+
+/** Takes the focus off the controls, so that the arrow keys step the story. */
+export const onStage = async (page: Page): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.evaluate(() => {
     ;(document.activeElement as HTMLElement | null)?.blur()
   })
 }
 
-const titleOf = (events: readonly Event[]): string =>
-  buildStory(plan, [...events], { pace: PACES.normal, reduced: false }).beats[0]?.caption ?? ''
+const titleOf = (shown: Shown): string => beatsOf(shown)[0]?.caption ?? ''
 
-const checkSaved = async (browser: Browser, file: string, events: readonly Event[]) => {
+const checkSaved = async (browser: Browser, file: string, shown: Shown) => {
   const page = await browser.newPage()
   try {
     await page.goto(pathToFileURL(file).href)
-    await captionIs(page, titleOf(events))
+    await captionIs(page, titleOf(shown))
     await onStage(page)
-    await holdsThroughout(page, events)
+    await holdsThroughout(page, shown)
   } finally {
     await page.close()
   }
 }
 
-const checkRecording = async (browser: Browser, events: readonly Event[], folder: string) => {
+const checkRecording = async (browser: Browser, shown: Shown, folder: string) => {
   const { page, done } = await opened(browser, {
     mode: 'fakes',
+    plan: shown.drawn,
     runs: [finishedRow],
-    events: [...events],
+    events: [...shown.events],
   })
   const file = join(folder, 'story.html')
   try {
-    await onTitle(page, 'run_done', titleOf(events))
+    await onTitle(page, 'run_done', titleOf(shown))
     const download = await saveStory(page)
     await download.saveAs(file)
     await onStage(page)
-    await holdsThroughout(page, events)
+    await holdsThroughout(page, shown)
   } finally {
     await done()
   }
-  await checkSaved(browser, file, events)
+  await checkSaved(browser, file, shown)
 }
 
-/** In one browser, live and in the saved file, every Untrusted mark and status lies whole inside its step box. */
-export const stepBoxesHold = async (browser: Browser): Promise<void> => {
+/** Shows each of the stories live and from its saved file, in one browser. */
+export const checkAll = async (browser: Browser, stories: readonly Shown[]): Promise<void> => {
   const folder = mkdtempSync(join(tmpdir(), 'baori-step-box-'))
   try {
-    for (const events of [refundEvents(), recorded('events-fallback.jsonl')])
-      await checkRecording(browser, allUntrusted(events), folder)
+    for (const shown of stories) await checkRecording(browser, shown, folder)
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }
 }
+
+/** In one browser, live and in the saved file, every Untrusted mark and status lies whole inside its step box. */
+export const stepBoxesHold = (browser: Browser): Promise<void> =>
+  checkAll(
+    browser,
+    [refundEvents(), recorded('events-fallback.jsonl')].map((events) => ({
+      events: allUntrusted(events),
+      drawn: plan,
+      holds: marksHold,
+      least: 6,
+    })),
+  )

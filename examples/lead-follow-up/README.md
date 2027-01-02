@@ -6,14 +6,14 @@ The app lives in `agents/` (AF-D165). Paths in this file are relative to it, and
 
 ## Install
 
-Node 25 or later. The guard comes ready with `npm install`; in a clone of the Baori repository dev builds it, which needs Go.
+Node 26 or later. The guard comes ready with `npm install`; in a clone of the Baori repository dev builds it, which needs Go.
 
 ```sh
 npm install
 npm run build
 ```
 
-`npm run build` builds the two agents into `.baori/plans/` and `npx baori doctor` lists the `hubspot`, `mail` and `anthropic` connections, each with its dot.
+`npm run build` builds the agent into `.baori/plans/` and `npx baori doctor` lists the `hubspot`, `mail` and `anthropic` connections, each with its dot.
 
 ## The story
 
@@ -35,19 +35,6 @@ From `agents/`, `npm run dev` builds the agent, starts the guard and the worker 
 ```
 
 The flow is in `app/sales/agents/follow-up/FollowUp.ts`, its permissions in `app/sales/agents/follow-up/agent.yaml`, and the two approvals in `app/sales/approvals/`. `npm test` runs the example's own tests.
-
-## A loop over a list
-
-`app/sales/agents/lead-list/` is a second, smaller agent: a loop. It goes through a list of leads with `.each`, runs the same step for each one and says who to answer first. Each result is kept under the lead's own id, so a run that is cut off goes on with the leads left. Start it with this input on the agent `lead-list`:
-
-```json
-{
-  "leads": [
-    { "id": "a", "message": "Could you send a price list?" },
-    { "id": "b", "message": "Nice to meet you." }
-  ]
-}
-```
 
 ## Going live
 

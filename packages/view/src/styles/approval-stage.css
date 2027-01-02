@@ -9,6 +9,9 @@
   display: flex;
   flex: 1;
   min-block-size: 0;
+  --shelves-size: min(20rem, 32%);
+
+  container: stage / inline-size;
   min-inline-size: 0;
   position: relative;
 }
@@ -48,7 +51,8 @@
   position: absolute;
 }
 
-.stage-card > .card {
+.stage-card > .card,
+.stage-card-box {
   background: var(--color-surface-raised);
   border: var(--border-thick) solid var(--color-attention);
   border-radius: var(--radius-lg);
@@ -57,6 +61,16 @@
   min-block-size: 0;
   overflow: auto;
   padding: var(--space-5);
+}
+
+.stage-card-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.stage-card-box > .card {
+  flex: none;
 }
 
 .card-eyebrow {

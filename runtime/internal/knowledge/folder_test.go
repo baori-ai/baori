@@ -138,3 +138,16 @@ func TestAC1702AFolderFileThatIsNotUTF8MakesNoDocument(t *testing.T) {
 		t.Fatalf("want the 4 text files only, got %+v", synced)
 	}
 }
+
+// AC-10: a file of several passages that is gone from a folder counts as one document.
+func TestAC10AGoneFileOfSeveralPassagesIsRemovedAsOneDocument(t *testing.T) {
+	driver, files := fake.New(), faqFiles()
+	files[shopFolder+"/long.md"] = &fstest.MapFile{Data: []byte("# Long\n\n## One\n\nA.\n\n## Two\n\nB.\n")}
+	if with := readIn(t, driver, files); with.Documents != 5 || with.Passages < 6 {
+		t.Fatalf("the long file was not cut in parts: %+v", with)
+	}
+	delete(files, shopFolder+"/long.md")
+	if without := readIn(t, driver, files); without.Removed != 1 {
+		t.Errorf("one gone file counted as %d removed documents", without.Removed)
+	}
+}

@@ -12,6 +12,13 @@ type CaseExpected struct {
 	Refused         *bool  `json:"refused,omitempty"`
 }
 
+// CaseProof How Baori knew that its scrub hook ran in the session a real case comes from. Written by Baori when...
+type CaseProof struct {
+	HookReadAt UtcTime `json:"hook_read_at"`
+	Host       string  `json:"host"`
+	Kind       string  `json:"kind"`
+}
+
 type CaseScrubReplacedItem struct {
 	Count int64  `json:"count"`
 	Kind  string `json:"kind"`
@@ -35,6 +42,7 @@ type Case struct {
 	Extensions    *Extensions                `json:"extensions,omitempty"`
 	ID            CaseId                     `json:"id"`
 	Input         map[string]json.RawMessage `json:"input"`
+	Proof         *CaseProof                 `json:"proof,omitempty"`
 	SchemaVersion string                     `json:"schema_version"`
 	Scrub         CaseScrub                  `json:"scrub"`
 	Summary       string                     `json:"summary"`

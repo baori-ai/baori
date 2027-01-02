@@ -88,6 +88,21 @@ func (a Acting) Move(run Run, verdict seams.Verdict) Moved {
 	return Moved{RunID: record.ID, Step: step, Status: record.Status, Answered: Answered(run.Saved()), Err: err}
 }
 
+// Loader reads a saved run.
+type Loader interface {
+	LoadRun(runID string) (store.Run, []store.StepResult, error)
+}
+
+// Kept gives the move again, and whether the run moved and its new status was saved. A write that failed may be another
+// one, such as an event, so the saved record then says it.
+func (m Moved) Kept(runs Loader, failed func() error) (Moved, bool) {
+	if m.Step == "" || failed() == nil {
+		return m, m.Step != ""
+	}
+	run, _, err := runs.LoadRun(m.RunID)
+	return m, err == nil && run.Status == m.Status
+}
+
 // GoOn drives a run a control started or released, or gives a waiting one its kept answers, once its lock is let go.
 func (m Moved) GoOn(resume func(runID string), redeliver func(runID string) error) error {
 	woken := m.Step == StepRelease || m.Step == StepStart

@@ -305,7 +305,7 @@ Requirements:
 - One screen everywhere: local, staging and production are modes of the same screen; the deployment view (release stages, what changed, receipt, rollback) and the production view (live numbers per step, runs as timelines, approvals, health, spend) live inside it. A retry from the failed step of an ended run comes after launch (TD-01MB4TND5DDMC2RESB7JJP7ZAB).
 - Building from the screen writes real code through the make commands; editing code redraws the screen; code stays the source of truth (editing structure on the screen is v2).
 - The marketplace plays the same picture on every listing, with fakes and sample data only; it doubles as the buyer's permission screen and exports as an animated preview.
-- Visual debt watch: a build warning when a flow grows past about fifteen lines or a parallel group past five children, suggesting a sub-agent.
+- Visual debt watch: a build warning when a flow has more than 15 main steps or more than 5 side by side, suggesting a sub-agent. It counts steps, not rows of code.
 
 ## 9. Developer experience
 

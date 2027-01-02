@@ -9,7 +9,8 @@ export interface PullFlags {
   readonly releaseDigest: string
 }
 
-const pullUsage = 'baori pull [--env <name>] <release digest>'
+/** The usage of baori pull, for its refusals and its help. */
+export const pullUsage = 'baori pull [--env <name>] <release digest>'
 
 /** Parses baori pull's flags; the environment is production unless named, the digest is required. */
 export function pullFlagsOf(args: readonly string[]): PullFlags {

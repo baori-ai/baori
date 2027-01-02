@@ -10,7 +10,8 @@ import { badFlag } from '../../errors/cli.js'
 import { connectorBlockBad } from '../../errors/connectors/packages.js'
 import type { Io } from '../io.js'
 
-const usage = 'baori connections:accept <connection> --package <folder>'
+/** The usage of baori connections:accept with a package, for its refusals and its help. */
+export const usage = 'baori connections:accept <connection> --package <folder>'
 
 /** The arguments with --package <folder> taken out, and the folder it named. */
 export function packageFlag(args: readonly string[]): { args: string[]; folder?: string } {

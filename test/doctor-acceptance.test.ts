@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -13,7 +13,10 @@ const environment = { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? ''
 const doctor = (cwd: string) =>
   spawnSync(process.execPath, [bin, 'doctor'], { cwd, encoding: 'utf8', env: environment })
 
-/** The test key help of the two connector packages (AC-201), printed under a grey row's Fix line. */
+/** The test key help of the model and connector packages (AC-201), printed under a grey row's Fix line. */
+const ANTHROPIC_TEST_KEY =
+  '  Test key: In the Claude Console open the API keys page and click Create key. Name it, choose a test workspace as ' +
+  'its scope, set a short expiry, and copy the key, which is shown once. Keep the workspace spend limit low.'
 const SLACK_TEST_KEY =
   '  Test key: Use a free workspace or developer sandbox. On the Slack apps page click Create New App, pick the ' +
   'workspace, open OAuth and Permissions, add only the Bot Token Scopes you need, click Install to Workspace, then ' +
@@ -65,6 +68,7 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
       'Connections, judged for live mode:',
       '○ grey  anthropic (anthropic, granted): ANTHROPIC_API_KEY not set',
       '  Fix: Set ANTHROPIC_API_KEY in .env or the environment, then run baori doctor again.',
+      ANTHROPIC_TEST_KEY,
       '○ grey  carrier (http, not granted): CARRIER_TOKEN not set',
       '  Fix: Set CARRIER_TOKEN in .env or the environment, then run baori doctor again.',
       '● green  drive (fakes, granted): ready',
@@ -95,7 +99,7 @@ void test('AC-11: Acme Shop with an empty .env shows a dot per connection, and a
       rows[0],
       '● green  anthropic (anthropic, granted): ready',
       '● green  carrier (http, not granted): ready',
-      ...rows.slice(5, 11),
+      ...rows.slice(6, 12),
       '● green  zendesk (webhook, granted): ready',
       '● green  zendesk-tickets (zendesk, not granted): ready, and baori doctor lists which of its tools a live run calls',
       ...store,
@@ -127,4 +131,23 @@ void test('AC-26: Acme Shop builds with no compile warning, only its deliberate 
     built.entryWarnings.map(({ file }) => file),
     ['entries/agents.ts'],
   )
+})
+
+void test('AC-62: baori doctor --help, the command page and the sign-in guide each name --url, --key and BAORI_GUARD_URL', () => {
+  const help = spawnSync(process.execPath, [bin, 'doctor', '--help'], {
+    cwd: repo,
+    encoding: 'utf8',
+    env: environment,
+  })
+  assert.equal(help.status, 0, help.stderr)
+  const api = readFileSync(join(repo, 'docs/modules/framework/features/cli/api.md'), 'utf8')
+  const guide = readFileSync(join(repo, 'docs/instructions/connectors/sign-in.md'), 'utf8')
+  const said = {
+    help: help.stdout,
+    api: /^## `baori doctor .*?(?=^## )/msu.exec(api)?.[0] ?? '',
+    guide: guide.split('\n').find((line) => line.startsWith('`baori doctor` shows')) ?? '',
+  }
+  for (const [where, text] of Object.entries(said))
+    for (const name of ['--url', '--key', 'BAORI_GUARD_URL'])
+      assert.ok(text.includes(name), `${where} does not name ${name}`)
 })
