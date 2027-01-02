@@ -132,9 +132,10 @@ void test('AC-26: shared files run every area, a docs change runs only the check
   assert.ok(areasOf(['packages/view/src/app.ts']).has('ts'))
   assert.equal(areasOf(['packages/view/src/app.ts']).has('go'), false)
   const sources = ['tokens/src/tokens.css', 'view/public/fonts/jakarta-body.ttf']
-  for (const source of [...sources, 'view/src/components/shell/Lockup.tsx']) {
+  const lockup = ['view/src/components/shell/Lockup.tsx', 'view/src/components/bao/logo-paths.ts']
+  for (const source of [...sources, ...lockup]) {
     const areas = areasOf([`packages/${source}`])
-    assert.deepEqual([areas.has('go'), areas.has('ts')], [true, true], `AC-16: ${source}`)
+    assert.deepEqual([areas.has('go'), areas.has('ts')], [true, true], `AC-16 AC-29: ${source}`)
   }
   for (const folder of ['chain', 'pages', 'passkey', 'golive', 'viewlink']) {
     const areas = areasOf([`runtime/internal/egret/${folder}/a.go`])

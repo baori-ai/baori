@@ -18,7 +18,7 @@ const EVERYTHING = [
 const AREAS = [
   [
     'go',
-    /^(runtime\/|docs\/drivers\/aws\.md$|packages\/tokens\/src\/tokens\.css$|packages\/view\/(public\/fonts\/|src\/components\/shell\/Lockup\.tsx$))/u,
+    /^(runtime\/|docs\/drivers\/aws\.md$|packages\/tokens\/src\/tokens\.css$|packages\/view\/(public\/fonts\/|src\/components\/(shell\/Lockup\.tsx|bao\/logo-paths\.ts)$))/u,
   ],
   ['docker', /^(runtime\/|docker\/|scripts\/(dockerproofs|docker-extra-ca|spike-s14))/u],
   [
