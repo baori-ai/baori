@@ -58,11 +58,7 @@ void test('AC-49 (MS-60): progress.md has the section with the change, EC-Q5, EC
     'Plugin layout',
     'Revision negotiation',
   ])
-    assert.match(
-      added,
-      new RegExp(`\\*\\*${item.replace(/[()]/gu, '\\$&')}:\\*\\* Built`, 'u'),
-      item,
-    )
+    assert.ok(added.includes(`**${item}:** Built`), item)
   assert.match(added, /\*\*Still open:\*\*/u)
   assert.match(added, /\*\*Found, not fixed:\*\*/u)
   assert.doesNotMatch(added, EM_DASH)
