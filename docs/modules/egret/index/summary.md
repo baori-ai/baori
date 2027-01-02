@@ -95,3 +95,11 @@ Change 01M99A06WQKJFJACHJSSXE0XX1 (8 December 2026, swappable cryptography): the
 - **Trusted root.** The gate deploy route checks against the main pipeline's trusted root, so it follows a root rotation.
 - **`asleep_at`.** It is set the first time Egret answers a sync with `asleep`, kept through later `asleep` answers, and cleared by the next answer that is not `asleep`. It is saved with the audit confirmation, so it survives a restart.
 - **Report types.** The report types (refused releases, approval details, audit confirmation) live in the new `runtime/internal/egret/asks` package.
+
+## The passkey page and the brand (change 01MBAK4H6081B7KD1MWRY3CNR5, 2 January 2027)
+
+- **The code comes first.** `POST /_baori/v1/passkeys/challenge` takes an optional `code` beside `purpose` and `binding`. For purpose `enrol` the server checks, before it gives a challenge, that the code is unused and younger than 10 minutes (403 `passkey-enrol-code`), that the trust policy names its person (400 `passkey-refused`) and that the person has no passkey yet (409 `passkey-registered`). The check does not use the code up, and `POST /_baori/v1/passkeys/new` makes every check again. A code with any other purpose is refused as a malformed body.
+- **The limit.** Both routes share 6 starts a minute for each caller. An enrol challenge is refused with 429 `too-many-uploads` when the caller has no start left for the post that follows, before the code is read.
+- **The log.** Each early check writes one line, `passkey enrol code`, with the person when known and `accepted` or the refusal code, and never the code.
+- **The page** asks the browser for a passkey that can be found again, as Go live names none. What each refusal says, and how to remove a passkey, is in [the server page](../../../drivers/server.md#when-the-page-refuses).
+- **The brand.** The connector serves the tokens, the typeface and its licence under `/_baori/v1/pages/`, from copies that a test holds equal to their sources. The Content-Security-Policy is as it was.

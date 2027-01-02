@@ -1,4 +1,7 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01MBAT8F4T6XF61HEJFDRN2MQD](TD-01MBAT8F4T6XF61HEJFDRN2MQD.md) (debt, medium): The guard image runs its worker on Node 18.20.8 from dnf, which gets no security fixes any more
+- [TD-01MBAT8E7W08RH9R7X92H0GTZ8](TD-01MBAT8E7W08RH9R7X92H0GTZ8.md) (debt, low): The start of the enrol post is not reserved, so a 429 can still leave a passkey behind
+- [TD-01MBAT8DAWKXGTVSDS2HDAKXHE](TD-01MBAT8DAWKXGTVSDS2HDAKXHE.md) (gap, low): No command removes a person's passkey from a server, and a removal by hand writes no audit line
 - [TD-01MBA5SZJAZDXTH0MQQBE8JF89](TD-01MBA5SZJAZDXTH0MQQBE8JF89.md) (bug, medium): Dropping one installation's schema takes the vectors of another in the same Postgres database
 - [TD-01MB8WXFBE41M5FEF9JDBQEG7V](TD-01MB8WXFBE41M5FEF9JDBQEG7V.md) (bug, low): A step inside a loop can read not run in the picture after its items ran
 - [TD-01MB8WXE9AEGFE348Q7B7XV925](TD-01MB8WXE9AEGFE348Q7B7XV925.md) (debt, low): A second guard on one store can take up a knowledge sync that is still running
@@ -169,13 +172,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 166 open, 174 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 169 open, 174 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 2    |
-| medium   | 28   |
-| low      | 136  |
+| medium   | 29   |
+| low      | 138  |
 
 ## Re-rated as features
 

@@ -147,14 +147,65 @@ step 7 lets a release go live.
 
 4. Open `http://localhost:8444/_baori/v1/passkeys/new`. Use `localhost` and not `127.0.0.1`, as a passkey
    belongs to the name in the address.
-5. Fill in the code, press **Add passkey** and confirm with your finger or your device's password. The page says
-   **Passkey added**.
-6. If you cancel, the page says that nothing changed. Press **Add passkey** again.
+5. Fill in the code and press **Add passkey**. The server checks the code first, and only then the browser asks for your
+   finger or your device's password. The page says **Passkey added**.
+6. If you cancel, the page says "No passkey was added. It was cancelled, or this browser or device cannot keep one.
+   Nothing changed. Try again, or use another browser or device." Press **Add passkey** again: the code is not used up.
 7. Use the passkey on a production release that waits for a person: open
    `http://localhost:8444/_baori/v1/go-live/<release digest>`, press **Go live** and confirm.
 
 Each person has one passkey on a server. A second one is refused with `passkey-registered`. If the page or the browser
 refuses, write down what it said on [issue 193](https://github.com/baori-ai/baori/issues/193).
+
+These words are those of a connector built from this source since 2 January 2027. The connector image that Baori pins was
+built before, and gets them with the next release.
+
+### When the page refuses
+
+The server checks the code, then that the trust policy names you, then that you have no passkey here yet. A refusal at
+this point comes before the browser makes a passkey, so none is left on your device.
+
+| The page says                                                                                                    | What to do                                                        |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| "Ask for a new enrol code on the server; this one is used or older than 10 minutes."                             | Correct the code, or ask for a new one                            |
+| "This server's trust policy does not name you. Ask the server owner to add you, then try again with a new code." | The server owner adds you to the trust policy                     |
+| "You already have a passkey on this server. Use it to confirm, or ask the server owner to remove it."            | Use it, or have it [removed](#remove-the-passkey-of-a-person)     |
+| "Wait a minute, then send it again."                                                                             | Wait a minute; the same code works while it is valid              |
+| "The server did not answer. Nothing changed. Try again."                                                         | Check that the connector runs and that its https front reaches it |
+| "This browser could not use a passkey here. Nothing changed. Try another browser or device."                     | Use another browser or device                                     |
+
+On the Go live page and the other confirm pages a cancel says "Passkey cancelled. Nothing changed. Try again when you are
+ready. No passkey for this server on this device? Ask the server owner for an enrol code to add one."
+
+**A passkey can still be left behind** when the last step is refused after the browser made it: the code or the 2 minutes
+of the page ran out, or another request from your address used the last of the 6 tries of a minute. Delete the newest
+passkey for this server on your device, wait a minute, and use the same code while it is valid. After that, ask for a new
+one. That a try is not kept free for the last step is an open debt:
+[TD-01MBAT8E7W08RH9R7X92H0GTZ8](../instructions/tech-debt/TD-01MBAT8E7W08RH9R7X92H0GTZ8.md).
+
+### Remove the passkey of a person
+
+Do this when a person lost the device, or when Go live does not find a passkey that was added. A passkey added with an
+older connector, v0.1.1 or a build from before 2 January 2027, may be one that Go live cannot find.
+
+Delete one file in the connector folder, `BAORI_CONNECTOR_DIR`: `passkeys/<PERSON ID>.json`, with the person id in
+capitals. Leave the other files there as they are. On the host:
+
+```sh
+rm "<connector folder>/passkeys/<PERSON ID>.json"
+```
+
+In a container, use a helper container that mounts the same volume, as the connector image has no shell:
+
+```sh
+docker run --rm -v <connector volume>:/connector alpine rm "/connector/passkeys/<PERSON ID>.json"
+```
+
+The connector needs no restart. The old passkey confirms nothing from then on. Ask for a new code as in step 3 above, and
+the person adds a new passkey with it. The person also deletes the old passkey on the device, as the server cannot do that.
+
+No command does this yet and the removal writes no audit line, so note who did it and when:
+[TD-01MBAT8DAWKXGTVSDS2HDAKXHE](../instructions/tech-debt/TD-01MBAT8DAWKXGTVSDS2HDAKXHE.md).
 
 ## Deploy, pinned versions and rollback
 
