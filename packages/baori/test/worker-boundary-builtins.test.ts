@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { existsSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs'
 import { constants } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 
 import { environmentWith } from '../src/config.js'
 import { compileAgent } from '../src/index.js'
@@ -30,6 +31,21 @@ after(async () => {
 
 const tries = (what: string, target?: string) =>
   post(worker, '/execute', { path: 'triesIt', input: { what, target }, context })
+
+/**
+ * What one try answers on a worker of its own, started without coverage: coverage needs the inspector, and since Node 26
+ * it turns the compile cache off before the cache asks for write permission. This process never
+ * waits blocked: a sealed child of the call before may still be sending its coverage through a pipe read here.
+ */
+async function triesWithoutCoverage(what: string, ...target: string[]): Promise<unknown> {
+  const file = fileURLToPath(new URL('./__fixtures__/worker-without-coverage.ts', import.meta.url))
+  const script = await promisify(execFile)(
+    process.execPath,
+    ['--import', 'tsx', file, what, ...target],
+    { env: environmentWith({ NODE_V8_COVERAGE: '' }), timeout: 60_000 },
+  )
+  return JSON.parse(script.stdout)
+}
 
 const refused: readonly [string, string, string][] = [
   ['heapSnapshot', 'v8.writeHeapSnapshot', 'made.heapsnapshot'],
@@ -56,8 +72,10 @@ for (const [what, name, file] of refused.slice(0, 2)) {
 
 void test('module.enableCompileCache outside scratch says it failed and makes no folder', async () => {
   const folder = join(outside, 'cache')
-  const raw = await tries('compileCache', folder)
-  const { got } = raw.json.output as { got: { status: number; message: string } }
+  const answer = (await triesWithoutCoverage('compileCache', folder)) as {
+    output: { got: { status: number; message: string } }
+  }
+  const { got } = answer.output
   assert.equal(got.status, constants.compileCacheStatus.FAILED)
   assert.match(got.message, /write permission/)
   assert.equal(existsSync(folder), false)
@@ -80,15 +98,10 @@ void test('a project importing node:sqlite at the top stops at compile with a st
   assert.doesNotMatch(message, /\n/)
 })
 
-void test('inspector.open is denied by Node on a worker started without coverage', () => {
-  const file = fileURLToPath(new URL('./__fixtures__/worker-inspector.ts', import.meta.url))
-  const script = spawnSync(process.execPath, ['--import', 'tsx', file], {
-    encoding: 'utf8',
-    env: environmentWith({ NODE_V8_COVERAGE: '' }),
-    timeout: 60_000,
-  })
-  assert.equal(script.status, 0, script.stderr)
-  const answer = JSON.parse(script.stdout) as { error: { message: string; retryable: boolean } }
+void test('inspector.open is denied by Node on a worker started without coverage', async () => {
+  const answer = (await triesWithoutCoverage('inspector')) as {
+    error: { message: string; retryable: boolean }
+  }
   assert.equal(answer.error.retryable, false)
   assert.match(answer.error.message, /TriesIt was denied \(ERR_ACCESS_DENIED\)/)
 })
