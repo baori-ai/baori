@@ -6045,3 +6045,72 @@ Each line names the issue, the test and the one change that turned it red on 1 J
 - **Found, a passkey left behind.** The browser makes and keeps the passkey before the server checks the code, so each refused try leaves one that does not work. Not fixed here.
 - **Not shown:** which browser the owner used and where it kept the passkey, as neither was written down; a cancelled try (step 6); a second device; and a real server behind https.
 - **Still to change, with the fix of the two faults:** the words in `docs/drivers/server.md` that nobody has tried the steps, the row of B-56-O above and the open entry `TD-01M902CJDTJEPEQWMS1ET48GYJ`. Tests hold these three to the old state, and this log only gains lines, so those tests change with them.
+
+## 2027-01-02: a passkey that works, the brand on the server pages, the Paqad chain and Node 26 (change 01MBAK4H6081B7KD1MWRY3CNR5)
+
+Status: accepted. Issues 215, 217 and 218, in one pull request. Issue 215 stays open until the connector image is built again and pinned with the next release, `packages/baori/runtime-pin.json` with it.
+
+### What the owner chose on 2 January 2027
+
+- **A passkey that can be found** (D-01MBANHT7Q24D98ZWXJEQVZHP7): the page asks for a discoverable passkey, and the confirm pages go on naming none. Sending the stored ids to the page would hand them to any caller.
+- **The code before the passkey** (D-01MBANHV1CA0NYSKY8CQ1C8RW7): the challenge request carries the enrol code, and the server checks it before the browser makes anything. The check does not use the code up, and the enrol route keeps every check it had.
+- **No start left** (D-01MBANHVT4E6ZSEBGZSPJ654VA): the limit stays at 6 starts a minute, and the challenge is refused with a 429 when the caller has none left for the enrol post. What remains is the debt TD-01MBAT8E7W08RH9R7X92H0GTZ8.
+- **A log line for each early check** (D-01MBANHWKVSNBWYKK3J9CN3MGG), accepted or refused, and never the code.
+- **A person the trust policy does not name** (D-01MBANHXD4W56BMQMN7YDVPDJM) is told so after a correct code, and that the server owner can add them.
+- **A passkey added with v0.1.1** (D-01MBANHY5A77WJJMFFFY0330J9): the owner said "baori is not used anywhere so we are safe". So no command that removes a passkey is built. `docs/drivers/server.md` gives the step by hand, a test proves it, and the missing command is TD-01MBAT8DAWKXGTVSDS2HDAKXHE.
+- **The brand** (D-01MBANHYWY82VMCZVZQ4ADW49K): the connector holds byte copies of the tokens, the typeface and its licence. A test holds them equal to their sources, one command renews them, and no job does it before a commit.
+- **The browser proof** (D-01MBANHZMSX3CS217QGYCAQAXA): a small Go server for the tests mounts the real handlers, and the browser suite of the view drives it.
+- **Node 26 or newer** (D-01MBAP9E7BCNTS2DQ8BGWCG7JT): the packages that check signatures do not support Node 25, so npm warned on every install. This replaces the floor of Node 25 in the earlier entries.
+
+### The state of script B-56-O
+
+The table of 1 January 2027 says that it is owed. This row takes its place. The steps are those of "Try the passkey page on your own machine" in `docs/drivers/server.md`.
+
+| Script | Issue | Result                                                                                                                                                                                      |
+| ------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B-56-O | 198   | 2 January 2027, by the owner on `http://localhost:8444`: passed for steps 4, 5 and 7, a passkey added and a made-up release confirmed with it. Step 6, a cancel, was not tried by a person. |
+
+The try was on the code before this change. The fix is proven by Chromium's virtual authenticator in `packages/view/test/server-pages.test.ts`. No person has tried the page since, and no real device or password manager was part of that proof.
+
+### Calls made while building, issue 215
+
+- An enrol post for a person who has a passkey is now logged as `passkey-registered` and not as `failed`.
+- The page server of the tests also mounts the widening page, so the pages that share the confirm form are drawn there too.
+- `test/server-pages-go-acceptance.test.ts` is one more file at the root of the tests. It runs the Go tests that prove the criteria, as RL-07da asks.
+- A cancel is drawn as plain text and every other failure as a refusal. The viewing link page is the exception: its own script draws a cancel as a refusal, as before.
+- A 429 on the enrol post is still JSON from the limiter and not a page, so it does not hold the line on deleting the newest passkey. The server page says what to do, and the debt on the start names it.
+- `setup_test.go` was over the limit of 300 code lines. Its tests moved as they were to `form_test.go` and `restart_test.go`, and its helpers to `rig_test.go`.
+
+### Calls made while building, issue 217
+
+- The stage list in `plugins/build/rebrand.mjs` names `choice-finder`. Only a person adds a name to it.
+- The chain runs the checks of the plugin build for the Claude Code copy, on the tarball it fetched. A refusal opens the pull request with "Needs a change before merge" at the top. Any other error ends the run red.
+- The edited earlier test is AC-72 in `test/paqad-chain-workflow.test.ts`: its list of names that reach the script through `env` alone gains `REFUSAL`. The title is kept.
+- A build that refuses with no words gets one fixed sentence. A refusal is cut at 1,000 characters, and the path of the tarball stays out of the log.
+
+### Calls made while building, issue 218
+
+- `baori --help` leaves out `hook:scrub` and `hook:app-guard`, which wait for the message of an AI tool, and `sandbox:check`, which the plugin runs at the start of a session; `baori doctor` is that check for a person. Each still answers its own `--help`. The other 52 commands are listed.
+- Any `EBADENGINE` in a command of the clean-machine check fails that check, whichever package it names.
+- The test of the compile cache starts a worker without coverage, because Node 26 turns the cache off while coverage is collected and the refusal was then never reached.
+- The guard image keeps the Node that `dnf` gives, 18.20.8 in the image built here. It runs `worker.mjs` alone and no Baori package: TD-01MBAT8F4T6XF61HEJFDRN2MQD.
+- The builder and clean-machine images name `node:26-bookworm-slim` by one digest. No image was published here.
+
+### The lowest Node, tried by hand (AC-39)
+
+On Node 26.0.0, checked against its signed checksums, `npm install --engine-strict --no-audit --no-fund baori@0.2.0` in an empty folder exited 0 with "added 25 packages" and no `EBADENGINE`. `npx baori --version` gave 0.2.0. The `support-triage` example was created, installed and built there. No test suite ran on 26.0.0.
+
+### Earlier tests that changed
+
+All titles are kept.
+
+- **Edits to earlier suites, by file.** Changed as the lines below say: `packages/baori/test/__fixtures__/worker-without-coverage.ts`, `packages/baori/test/cli-make-more.test.ts`, `packages/baori/test/cli-ship-deploy-edges.test.ts`, `packages/baori/test/cli-units.test.ts`, `packages/baori/test/create-existing.test.ts`, `packages/baori/test/create.test.ts`, `packages/baori/test/create/create-support.ts`, `packages/baori/test/create/repo-kinds.ts`, `packages/baori/test/make-connector.test.ts`, `packages/baori/test/worker-boundary-builtins.test.ts`, `packages/contract/test/signing-dsse.test.ts`, `packages/create-baori/test/create-baori.test.ts`, `runtime/cmd/connector/compose_road_test.go`, `runtime/cmd/connector/unblock_success_views_e2e_test.go`, `runtime/internal/egret/golive/testdata/page.golden.html`, `runtime/internal/egret/pages/compare_page_test.go`, `runtime/internal/egret/pages/dom_test.go`, `runtime/internal/egret/pages/frame_test.go`, `runtime/internal/egret/pages/pages_test.go`, `runtime/internal/egret/pages/testdata/dom.mjs`, `runtime/internal/egret/passkey/counter_test.go`, `runtime/internal/egret/passkey/handler_test.go`, `runtime/internal/egret/passkey/helpers_test.go`, `runtime/internal/egret/setup/setup_test.go`, `test/__fixtures__/outside-repo/.github/workflows/baori-suite.yml`, `test/__fixtures__/outside-repo/package.json`, `test/checks-runner.test.ts`, `test/hardening-sweep-2-delivery.test.ts`, `test/homebrew-formula.test.ts`, `test/l7-branch-acceptance.test.ts`, `test/loose-ends-branch-acceptance.test.ts`, `test/mcp-follow-ups-docs.test.ts`, `test/paqad-chain-workflow.test.ts`, `test/phase-i-create-e2e.test.ts`, `test/plugin-build/harness.ts`, `test/release-jobs.test.ts`, `test/runtime-five-features-delivery.test.ts`, `test/support-triage-acceptance.test.ts`, `test/tooling.test.ts` and `test/workspace-tests-workflow.test.ts`.
+- **Edits to earlier suites, why (issue 215).** `compose_road_test.go`, `unblock_success_views_e2e_test.go` and `handler_test.go` ask for an enrol challenge with the enrol code, as the server now wants it. `helpers_test.go` gains helpers for the code and for reading a refusal, and `counter_test.go` reads the code `failed` from its new constant. `compare_page_test.go` and `pages_test.go` call `Assets` without its parameter; the cases of a missing tokens stylesheet are gone, as the connector always holds it, and a missing font is one more case. `frame_test.go` expects the target height from the tokens, 44 px as before. `dom_test.go` and its stand-in page `dom.mjs` gain the passkey script. `page.golden.html` was made again, as the shell now draws the lockup. `setup_test.go` lost the tests that moved. `checks-runner.test.ts` gains the paths that run both the Go and the view checks.
+- **Edits to earlier suites, why (issue 217).** `paqad-chain-workflow.test.ts` as said above, and `test/plugin-build/harness.ts` passes on the list of hosts.
+- **Edits to earlier suites, why (issue 218, Node 26).** These expect 26 where they expected 25, and some gain a case for 25.9.0 or for the `engines` of a written package: `cli-make-more.test.ts`, `cli-units.test.ts`, `create.test.ts`, `make-connector.test.ts`, `create-baori.test.ts`, `hardening-sweep-2-delivery.test.ts`, `homebrew-formula.test.ts`, `l7-branch-acceptance.test.ts`, `loose-ends-branch-acceptance.test.ts`, `release-jobs.test.ts`, `runtime-five-features-delivery.test.ts`, `tooling.test.ts`, `workspace-tests-workflow.test.ts` and the package and workflow of `test/__fixtures__/outside-repo`. `release-jobs.test.ts` also gains the test of `EBADENGINE`, and `l7-branch-acceptance.test.ts` the id of this change. `mcp-follow-ups-docs.test.ts` and `support-triage-acceptance.test.ts` compare with earlier words and now allow the new number. `signing-dsse.test.ts` names the type of one result; what it checks is the same. `worker-boundary-builtins.test.ts` starts the compile cache test on a worker without coverage, through `worker-without-coverage.ts`, which was `worker-inspector.ts`.
+- **Edits to earlier suites, why (issue 218, help and git).** `cli-units.test.ts` and `cli-ship-deploy-edges.test.ts` expect the short sentence of `bad-command`, and `phase-i-create-e2e.test.ts` expects `baori --help` to exit 0. `create-existing.test.ts`, `create-support.ts` and `repo-kinds.ts` turn off the work git does in the background after a commit, and read the files of a project without opening `.git/`.
+
+### Still owed
+
+- **AC-40, the full checks on Node 26.** Owed to the checks stage of this change. No single run of every check on Node 26 is recorded yet, and results from Node 25 do not count.
+- **The connector image and its pin**, with the next release.
