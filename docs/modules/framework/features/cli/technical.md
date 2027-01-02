@@ -1,6 +1,6 @@
 # The CLI: technical
 
-`src/cli/main.ts` imports the compile resolve hook first, since project files import each other as `.js`, then dispatches on `node:util` `parseArgs`. `bin/baori.js` checks that `dist` exists and the Node floor before it loads anything else: `src/cli/floor.ts` imports nothing, so an older Node still parses it. The floor's table is proven by a unit test, and the tests only run on the installed Node 26.8, so type stripping and the resolve hook on an earlier Node 26 are unproven.
+`src/cli/main.ts` imports the compile resolve hook first, since project files import each other as `.js`, then dispatches on `node:util` `parseArgs`. `bin/baori.js` checks that `dist` exists and the Node floor before it loads anything else: `src/cli/floor.ts` imports nothing, so an older Node still parses it. The floor's table is proven by a unit test, and the tests only run on the installed Node, 26.15.1 on 2 January 2027. On Node 26.0.0, the lowest one, the packed `baori` installed that day and built the `support-triage` example, so type stripping and the resolve hook work there; no suite ran on it.
 
 Imports point one way: `cli/` calls `project/`, `compile/` and `worker/`, and none of those imports `cli/`.
 

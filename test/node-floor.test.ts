@@ -12,12 +12,14 @@ const read = (file: string): string => readFileSync(join(root, file), 'utf8')
 const OLD = [
   '>=25([^0-9]|$)',
   'node-version: *.?25([^0-9]|$)',
+  "node-version'\\], 25([^0-9]|$)",
   'node:25([^0-9]|$)',
   'floorMajor = 25',
   'Node(\\.js)? 25([^0-9]|$)',
 ]
 
 const KEPT_TITLE = 'the title of an earlier test, which stays as it was written'
+const EARLIER = 'the earlier words a test compares the file of today with'
 const MEASURED = 'what was measured on that Node'
 
 /** The places that may name the old floor: a file or a folder, what its line says, and why. */
@@ -35,7 +37,9 @@ const HISTORY: readonly (readonly [string, RegExp, string])[] = [
   ['test/hardening-sweep-2-delivery.test.ts', /^void test\('AC-44: /u, KEPT_TITLE],
   ['test/l7-branch-acceptance.test.ts', /^(?: {2}|void test\()'AC-(?:52|61): /u, KEPT_TITLE],
   ['test/memory-knowledge-conformance-acceptance.test.ts', /^void test\('AC-1: /u, KEPT_TITLE],
+  ['test/mcp-follow-ups-docs.test.ts', /^ +(?:\['the private|'when no) Node 25/u, EARLIER],
   ['test/runtime-five-features-delivery.test.ts', /^void test\('AC-58: /u, KEPT_TITLE],
+  ['test/support-triage-acceptance.test.ts', /was\.replace\(/u, EARLIER],
   ['test/workspace-tests-workflow.test.ts', /^void test\('AC-61: /u, KEPT_TITLE],
   ['test/node-floor.test.ts', /./u, 'this list'],
 ]
@@ -69,13 +73,8 @@ void test('AC-36: nothing but history names Node 25', () => {
     left.map(({ file, text }) => `${file}: ${text.trim().slice(0, 200)}`),
     [],
   )
-  // git lists a new file once it is added, so this one counts from its first commit on.
   const unused = HISTORY.map(([place]) => place).filter((place) => !used.has(place))
-  assert.deepEqual(
-    unused.filter((place) => place !== 'test/node-floor.test.ts'),
-    [],
-    'a place that no longer names it leaves the list',
-  )
+  assert.deepEqual(unused, [], 'a place that no longer names it leaves the list')
 })
 
 void test('AC-37: the three Node images are one pinned Node 26', () => {

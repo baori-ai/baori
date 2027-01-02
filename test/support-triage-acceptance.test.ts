@@ -142,6 +142,8 @@ void test(
           was.replace('"exclude": ["node_modules"]', '"exclude": ["node_modules", "storage"]'),
           path,
         )
+      } else if (path === 'package.json') {
+        assert.equal(is, was.replace('"node": ">=25"', '"node": ">=26"'), path)
       } else assert.equal(is, was, path)
     }
     for (const path of moved.filter((one) => !one.startsWith('tests/support/fixtures/')))
