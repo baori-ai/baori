@@ -231,6 +231,13 @@ void test('AC-25: a passing build changes nothing in the description and another
   assert.match(broken.outcome?.message ?? '', /the disk is full/)
   assert.equal(broken.text, '')
   assert.ok(!existsSync(dirname(broken.builds[0]?.outDir ?? '')))
+  const hostile = await runStep({
+    tarball: packed(),
+    building: () => Promise.reject(new SyntaxError('Unexpected token\n::stop-commands::x')),
+  })
+  const message = hostile.outcome?.message ?? ''
+  assert.match(message, /Unexpected token/)
+  assert.doesNotMatch(message, /\n|::/, 'the log of the job gets no command from a package')
 })
 
 void test('AC-26: text of a package adds no output and reaches no shell', async () => {

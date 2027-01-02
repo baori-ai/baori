@@ -1,5 +1,6 @@
 // Runs the plugin build's checks on the Paqad the chain just pinned. A refusal of the build is no fault of the run: it
-// becomes one safe sentence for the pull request, where a person makes the change. Every other error ends the run red.
+// becomes one safe sentence for the pull request, where a person makes the change. Every other error ends the run red,
+// with its message made safe in the same way, as it can quote the package and the run prints it to the log of the job.
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -41,7 +42,9 @@ export async function buildRefusal({ tarball, pinFile, build = buildWithPlugin }
     return ''
   } catch (error) {
     if (error instanceof PluginBuildError) return oneSafeLine(error.message)
-    throw error
+    throw new Error(oneSafeLine(error instanceof Error ? error.message : String(error)), {
+      cause: error,
+    })
   } finally {
     rmSync(scratch, { recursive: true, force: true })
   }
