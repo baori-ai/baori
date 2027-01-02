@@ -19,6 +19,7 @@ import {
   type Opened,
 } from '../page-support.js'
 import { captionIs, playButton } from '../story-page-support.js'
+import { clicks } from '../support/still-support.js'
 import { HANG_LIMIT_MS, playsUntil, runsFor } from './clock-support.js'
 
 const approval = stepRef('largeRefund', 'approval')
@@ -57,7 +58,7 @@ export const toTheCard = (page: Page): Promise<void> =>
 
 /** Approves on the stage card with a real click, and waits until the guard has the one answer. */
 export const approves = async ({ page, guard }: Opened): Promise<void> => {
-  await approveOnStage(page).click()
+  await clicks(page, approveOnStage(page))
   await page.clock.runFor(1000)
   await expect.poll(() => answerPosts(guard), { timeout: HANG_LIMIT_MS }).toBe(1)
 }
@@ -69,9 +70,20 @@ export const toTheCredits = async (page: Page): Promise<void> => {
   await runsFor(page, 3000)
 }
 
+const playsToItsEnd = async (open: Opened, listed: object): Promise<void> => {
+  const { page, guard } = open
+  await toTheCard(page)
+  assert.equal(await replayButton(page).count(), 0, 'no Replay while the run waits')
+  await approves(open)
+  guard.set({ runs: [listed], approvals: [] })
+  for (const event of answered) guard.push(event)
+  await toTheCredits(page)
+}
+
 /**
  * Plays a live story on fakes to its credits: the page opens the waiting run by itself, and a real click answers it.
- * The run list may stay behind the story, as it does until its next read.
+ * The run list may stay behind the story, as it does until its next read. A story that never gets there closes its
+ * page, which keeps its trace.
  */
 export const endedStory = async (
   browser: Browser,
@@ -83,13 +95,10 @@ export const endedStory = async (
     approvals: [pendingRow],
     events: held,
   })
-  const { page, guard } = open
-  await toTheCard(page)
-  assert.equal(await replayButton(page).count(), 0, 'no Replay while the run waits')
-  await approves(open)
-  guard.set({ runs: [listed], approvals: [] })
-  for (const event of answered) guard.push(event)
-  await toTheCredits(page)
+  await playsToItsEnd(open, listed).catch(async (error: unknown) => {
+    await open.done()
+    throw error
+  })
   return open
 }
 
@@ -126,9 +135,9 @@ export const replaysByClick = async (browser: Browser): Promise<void> => {
   const { page, done } = await endedStory(browser)
   try {
     await marked(page)
-    await replayButton(page).click()
+    await clicks(page, replayButton(page))
     await waitsOnTitle(page)
-    await playButton(page).click()
+    await clicks(page, playButton(page))
     await playsFromTheFirstBeat(page)
   } finally {
     await done()

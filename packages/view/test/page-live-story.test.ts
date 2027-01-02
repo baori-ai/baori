@@ -34,6 +34,7 @@ import {
   toTheCredits,
 } from './story/replay-support.js'
 import { captionIs, playButton } from './story-page-support.js'
+import { clicks } from './support/still-support.js'
 import { openBrowser } from './walk-support.js'
 
 let browser: Browser
@@ -181,7 +182,7 @@ for (const state of ['running', 'waiting']) {
     const { page, done } = await endedStory(browser, { ...heldRow, state })
     try {
       await runInState(page, state)
-      await replayButton(page).click()
+      await clicks(page, replayButton(page))
       await playButton(page).waitFor()
       assert.equal(await page.locator('[data-badge="replay"]').count(), 1)
     } finally {
@@ -195,13 +196,13 @@ void test('AC-48: a guard that does not answer leaves the finished story, says w
   try {
     const read = '**/api/runs/run_fake'
     await page.route(read, (route) => route.abort())
-    await replayButton(page).click()
+    await clicks(page, replayButton(page))
     await page.getByText('The guard is not answering. Is baori dev still running?').waitFor()
     assert.equal(await page.locator('[data-card="credits"]').count(), 1)
     assert.equal(await page.locator('[data-badge="replay"]').count(), 0)
     assert.ok(await replayButton(page).evaluate((button) => button === document.activeElement))
     await page.unroute(read)
-    await replayButton(page).click()
+    await clicks(page, replayButton(page))
     await playButton(page).waitFor()
     assert.equal(await page.getByText('Is baori dev still running?').count(), 0)
   } finally {
@@ -212,7 +213,7 @@ void test('AC-48: a guard that does not answer leaves the finished story, says w
 void test('AC-49: Watch again on the closing card of a live story plays its replay at once', async () => {
   const { page, done } = await endedStory(browser)
   try {
-    await page.getByRole('button', { name: 'Watch again', exact: true }).click()
+    await clicks(page, page.getByRole('button', { name: 'Watch again', exact: true }))
     await page.locator('[data-badge="replay"]').waitFor()
     await page.getByRole('button', { name: 'Pause story', exact: true }).waitFor()
     assert.equal(await playButton(page).count(), 0, 'it does not wait on its title')
