@@ -117,8 +117,8 @@ func TestAC36APostgresCheckIsSkippedWhenNoServerIsNamed(t *testing.T) {
 	if !skipped {
 		t.Fatalf("a missing server failed the check")
 	}
-	t.Setenv(PostgresEnv, "postgres://db.example/shop")
-	if got := PostgresURL(t); got != "postgres://db.example/shop" {
+	t.Setenv(PostgresEnv, "postgres://127.0.0.1:1/shop")
+	if got := PostgresURL(t); got != "postgres://127.0.0.1:1/shop" {
 		t.Fatalf("the named server came back as %q", got)
 	}
 	t.Run("server not as needed", func(t *testing.T) {
