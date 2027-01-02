@@ -111,6 +111,12 @@ Before each start the file is hashed and compared with `runtime-digests.json`, w
 
 `node scripts/clean-machine/container.mjs` and `node scripts/clean-machine/host.mjs` prove all this on the packed release: they install it as a new person does, with no Go, and walk it to a finished run on fakes.
 
+## The version and the help
+
+`helpFor` in `src/cli/help/help.ts` reads the words of a call before a command does, so `--help` never starts one that erases, sends or deploys. The version is read from the `package.json` of the running package when it is asked for, as a release sets the number after the build.
+
+One table holds the words, the usage and, for a command the list leaves out, the reason: `src/cli/help/table.ts`, from `project-entries.ts` and `server-entries.ts`. A usage that a refusal prints is the same constant. `test/cli-help.test.ts` holds the table in step with the registered commands, so a new command needs its entry there. The list has 52 of the 55 commands.
+
 ## The app guard and the proof of a real case
 
 - **Where the settings are.** `src/create/settings-home.ts` decides where `baori create` puts the host settings: inside `agents/` in an existing repository, else at the top. `src/sandbox/app-home.ts` finds that folder again for the session check `baori sandbox:check` and the app guard. `create` in a folder inside a Baori project is refused (`create_inside_project`).

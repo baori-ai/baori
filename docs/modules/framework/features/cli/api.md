@@ -2,6 +2,20 @@
 
 The bin is `packages/baori/bin/baori.js`. For what it does not do, see the [limits](business.md#limits). Every error is the catalog's sentence with exit code 1, and no stack trace: see the [error catalog](../../error-catalog.md).
 
+## `baori --version` and `baori --help`
+
+| Given                                    | Does                                                                                         |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `baori --version` or `baori -v`          | Prints the version of the installed `baori` alone.                                           |
+| `baori --help`, `baori -h`, `baori help` | Prints one line for each command: its name and a few words on what it does.                  |
+| `baori <command> --help` or `-h`         | Prints how that command is used and does not start it, wherever the flag stands in the line. |
+
+Each answer goes to standard output with exit code 0, and needs no project, no network and no setting. Words after a lone `--` belong to the command, so a `--help` there is not read. `baori version` is not a command.
+
+The list leaves out three commands that only the Baori plugin runs: `hook:scrub` and `hook:app-guard`, which wait for the message of an AI tool, and `sandbox:check`, the check at the start of a session. For a person that check is `baori doctor`. Each of the three still answers its own `--help`.
+
+With no command, or a word that is none, `baori` says so, points to `baori create` and `baori --help`, and exits 1 (`bad-command`). Below Node 26 every call, these too, is refused with the sentence on the Node version.
+
 ## `baori create [folder] --draft <file> | --example <name>`
 
 Makes a new project and prints the next commands. The app lands in `agents/` under the folder.
