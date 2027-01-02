@@ -1,0 +1,1106 @@
+{
+  "id": "D-01MBANHZMSX3CS217QGYCAQAXA",
+  "category": "workflow-or-tool",
+  "title": "Issue 215: what runs the browser proof that an added passkey then confirms Go live?",
+  "context": "The proof needs a real browser with a simulated authenticator and the real server checks. An agent took this choice during planning of the change; this record was opened afterwards.",
+  "options": [
+    {
+      "option_key": "page-server",
+      "label": "A small Go test server that mounts the real handlers, driven by the browser suite we have",
+      "one_line_preview": "A small Go test server that mounts the real handlers, driven by the browser suite we have",
+      "trade_off": "Easy to maintain: It reuses the handlers and there is already a Go test program under testdata, but the routes are mounted a second time, so a change of the wiring touches the connector and the test server. (misses: A later change to this behaviour touches one module.)",
+      "evidence": {}
+    },
+    {
+      "option_key": "full-connector",
+      "label": "The full connector started with its database, driven by the browser suite we have",
+      "one_line_preview": "The full connector started with its database, driven by the browser suite we have",
+      "trade_off": "Easy to maintain: The compose bring-up of the connector exists for the Docker proofs, and the real wiring is used with no copy of it. (misses: It reuses what exists where a match exists.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "page-server",
+  "created_at": "2027-01-02T07:41:49.081Z",
+  "status": "resolved",
+  "change": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 36,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about the connector's passkey and server pages."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1"
+  },
+  "recommendation_text": "Recommended by paqad: Easy to maintain: It reuses the handlers and there is already a Go test program under testdata, but the routes are mounted a second time, so a change of the wiring touches the connector and the test server. (misses: A later change to this behaviour touches one module.)",
+  "scores": {
+    "full-connector": {
+      "stars": 4,
+      "lowest_lens": 3,
+      "missed_checks": 3,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It proves the pair of steps on the connector as it ships, which is what the issue asks of the simulated authenticator.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/compose_harness_test.go",
+              "line": 1
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "The choice is what a test starts, so nothing in it meets a load of users.",
+          "evidence": []
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "3.1"
+          ],
+          "reason": "The compose bring-up of the connector exists for the Docker proofs, and the real wiring is used with no copy of it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/compose_harness_test.go",
+              "line": 41
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "4.3"
+          ],
+          "reason": "It builds and starts images and a database for a page test, so each checks run costs more than today.",
+          "short": "Each checks run builds and starts containers",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/compose_harness_test.go",
+              "line": 43
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "5.5"
+          ],
+          "reason": "People who use the page see no change, but the images and the database start for a proof that needs neither.",
+          "short": "Starts a database the proof does not need",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/compose_harness_test.go",
+              "line": 43
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "Nobody who uses Baori sees a test set-up.",
+          "evidence": []
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It stays behind the test build and the connector does not change for it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/compose_harness_test.go",
+              "line": 1
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It uses made-up keys on the loopback address and weakens no check of the server.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/compose_harness_test.go",
+              "line": 37
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It holds made-up people alone and gives no agent a power.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/compose_harness_test.go",
+              "line": 37
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The bring-up has a bounded wait and is taken down after the tests, also after a failure.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/compose_harness_test.go",
+              "line": 68
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The proof runs on local containers with refused codes as well as good ones, and the connector log shows where it broke.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/compose_harness_test.go",
+              "line": 1
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The people and keys are made up and nothing leaves the machine.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/compose_harness_test.go",
+              "line": 37
+            }
+          ]
+        }
+      ]
+    },
+    "page-server": {
+      "stars": 4,
+      "lowest_lens": 3,
+      "missed_checks": 1,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The real handlers check the code and the passkey, and the browser drives the same page script, which is what the issue asks to be proved.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 38
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "The choice is what a test starts, so nothing in it meets a load of users.",
+          "evidence": []
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "3.4"
+          ],
+          "reason": "It reuses the handlers and there is already a Go test program under testdata, but the routes are mounted a second time, so a change of the wiring touches the connector and the test server.",
+          "short": "The routes are mounted a second time for the test",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+              "line": 115
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "One small program built with the Go tools the checks already use needs no container and no service.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+              "line": 1
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "People who use the page see no change, and the program is built and started only by these tests.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+              "line": 1
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "Nobody who uses Baori sees a test set-up.",
+          "evidence": []
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It lives under testdata, is never built into the connector and can be deleted alone.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+              "line": 1
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It listens on the loopback address with made-up people and never ships.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+              "line": 60
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It holds made-up people alone and gives no agent a power.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+              "line": 32
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Each start has a temporary folder of its own that is removed when it ends, so runs do not touch each other.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+              "line": 56
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The browser can try good, wrong and expired codes against it with no outside service, and its errors go to the test output.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+              "line": 99
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The people and codes are made up, and the temporary folder is deleted.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+              "line": 32
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 0,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "full-connector": {
+            "stars": 4,
+            "lowest_lens": 4,
+            "missed_checks": 2,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It proves the pair of steps on the connector as it ships, which is what the issue asks of the simulated authenticator.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/compose_harness_test.go",
+                    "line": 1
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "The choice is what a test starts, so nothing in it meets a load of users.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The compose bring-up of the connector exists for the Docker proofs, and the real wiring is used with no copy of it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/compose_harness_test.go",
+                    "line": 41
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "4.3"
+                ],
+                "reason": "It builds and starts images and a database for a page test, so each checks run costs more than today.",
+                "short": "Each checks run builds and starts containers",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/compose_harness_test.go",
+                    "line": 43
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "5.5"
+                ],
+                "reason": "People who use the page see no change, but the images and the database start for a proof that needs neither.",
+                "short": "Starts a database the proof does not need",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/compose_harness_test.go",
+                    "line": 43
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "Nobody who uses Baori sees a test set-up.",
+                "evidence": []
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It stays behind the test build and the connector does not change for it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/compose_harness_test.go",
+                    "line": 1
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It uses made-up keys on the loopback address and weakens no check of the server.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/compose_harness_test.go",
+                    "line": 37
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It holds made-up people alone and gives no agent a power.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/compose_harness_test.go",
+                    "line": 37
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The bring-up has a bounded wait and is taken down after the tests, also after a failure.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/compose_harness_test.go",
+                    "line": 68
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The proof runs on local containers with refused codes as well as good ones, and the connector log shows where it broke.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/compose_harness_test.go",
+                    "line": 1
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The people and keys are made up and nothing leaves the machine.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/compose_harness_test.go",
+                    "line": 37
+                  }
+                ]
+              }
+            ]
+          },
+          "page-server": {
+            "stars": 4,
+            "lowest_lens": 3,
+            "missed_checks": 1,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The real handlers check the code and the passkey, and the browser drives the same page script, which is what the issue asks to be proved.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "The choice is what a test starts, so nothing in it meets a load of users.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "3.4"
+                ],
+                "reason": "It reuses the handlers and there is already a Go test program under testdata, but the routes are mounted a second time, so a change of the wiring touches the connector and the test server.",
+                "short": "The routes are mounted a second time for the test",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+                    "line": 115
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "One small program built with the Go tools the checks already use needs no container and no service.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+                    "line": 1
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "People who use the page see no change, and the program is built and started only by these tests.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+                    "line": 1
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "Nobody who uses Baori sees a test set-up.",
+                "evidence": []
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It lives under testdata, is never built into the connector and can be deleted alone.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+                    "line": 1
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It listens on the loopback address with made-up people and never ships.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+                    "line": 60
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It holds made-up people alone and gives no agent a power.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+                    "line": 32
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Each start has a temporary folder of its own that is removed when it ends, so runs do not touch each other.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+                    "line": 56
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The browser can try good, wrong and expired codes against it with no outside service, and its errors go to the test output.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+                    "line": 99
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The people and codes are made up, and the temporary folder is deleted.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/testdata/pageserver/main.go",
+                    "line": 32
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      }
+    ],
+    "replaced": [],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The first rating had no agent id, so a different agent could not be proven.",
+        "The Adjudicator had no agent id, so it could not be proven to be a different agent."
+      ]
+    }
+  },
+  "leaves_behind": {
+    "full-connector": {
+      "added": {
+        "files": 1,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 1
+    },
+    "page-server": {
+      "added": {
+        "files": 1,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 1
+    }
+  },
+  "undo_class": {
+    "class": "easy",
+    "rule": "default for workflow-or-tool",
+    "by_option": {
+      "full-connector": "easy",
+      "page-server": "easy"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "adjudication": {
+    "status": "done",
+    "agent": "paqad-adjudicator",
+    "model": "claude-opus-5-6",
+    "flips": [
+      {
+        "option_key": "full-connector",
+        "lens": 3,
+        "check": "3.1",
+        "why": "The cited bring-up is Go test code behind the dockerproofs build tag, which the browser suite in packages/view cannot call. It also sets the connector origin to https while its listener is plain http, so a real browser would be refused on the origin check. The evidence shows no match that can be reused as it is."
+      }
+    ],
+    "at": "2027-01-02T07:51:26.139Z"
+  },
+  "chosen": "page-server",
+  "rationale": "The owner approved this on 2 January 2027, asked together with five other choices of issue 215.",
+  "resolved_at": "2027-01-02T07:53:41.496Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MBANHZMSX3CS217QGYCAQAXA",
+  "fingerprint": "sha256:ba1a804d4fc2c784999e9db58f3dc2e000586ec6691988b07c7341df5d2896fb",
+  "question": "Issue 215: what runs the browser proof that an added passkey then confirms Go live?",
+  "recommendation_reason": "Recommended by paqad: Easy to maintain: It reuses the handlers and there is already a Go test program under testdata, but the routes are mounted a second time, so a change of the wiring touches the connector and the test server. (misses: A later change to this behaviour touches one module.)",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "ttl_until": "2027-01-09T07:41:49.081Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "page-server",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-02T07:53:41.496Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner approved this on 2 January 2027, asked together with five other choices of issue 215."
+  }
+}

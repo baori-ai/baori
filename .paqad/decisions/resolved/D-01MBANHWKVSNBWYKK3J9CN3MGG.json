@@ -1,0 +1,1315 @@
+{
+  "id": "D-01MBANHWKVSNBWYKK3J9CN3MGG",
+  "category": "architecture-path",
+  "title": "Issue 215: is an early code check written to the audit log?",
+  "context": "The early check adds a second place where an enrol code can be tried. The audit log records the final try today. An agent took this choice during planning of the change; this record was opened afterwards.",
+  "options": [
+    {
+      "option_key": "audit-every",
+      "label": "Write one line for every early check, accepted or refused, and never the code",
+      "one_line_preview": "Write one line for every early check, accepted or refused, and never the code",
+      "trade_off": "Fits the request and past rulings: It follows the rule in the code of one line for each passkey check, but the issue does not ask for a new log line. (misses: It adds nothing the request did not ask for.)",
+      "evidence": {}
+    },
+    {
+      "option_key": "audit-final",
+      "label": "Write only the final try, as today, so one setup gives one line",
+      "one_line_preview": "Write only the final try, as today, so one setup gives one line",
+      "trade_off": "Secure for the business: A wrong code writes a line today, but stopped at the early check it never reaches the final try, so guessing would leave no trace. (misses: It weakens no existing check, gate or audit record.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "audit-every",
+  "created_at": "2027-01-02T07:41:45.979Z",
+  "status": "resolved",
+  "change": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 36,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about the connector's passkey and server pages."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1",
+    "rated_by": "a88872606a0ada3af"
+  },
+  "recommendation_text": "Recommended by paqad: Fits the request and past rulings: It follows the rule in the code of one line for each passkey check, but the issue does not ask for a new log line. (misses: It adds nothing the request did not ask for.)",
+  "scores": {
+    "audit-every": {
+      "stars": 4,
+      "lowest_lens": 1,
+      "missed_checks": 2,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "1.4"
+          ],
+          "reason": "It follows the rule in the code of one line for each passkey check, but the issue does not ask for a new log line.",
+          "short": "The issue does not ask for a new log line",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 350
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol.go",
+              "line": 36
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "One line is written for each early check and the per-caller limit bounds how many there can be.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 103
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 352
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It calls the audit function that the passkey checks already use, with a name of its own for the event.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 350
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 352
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "One short line in the existing log for a rare setup needs no service, infrastructure or regular hand work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 352
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The person sees no change in steps or waiting.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 352
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "It changes only a server log line and no words or controls that a person uses.",
+          "evidence": []
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It goes through the logger the verifier is given, and the line of the final try stays as it is.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 352
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A guess at a code shows in the log with its result, and the code is never written.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 350
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+              "line": 226
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The line holds no code, so a reader of the log gains no way to add a passkey.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 350
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+              "line": 226
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A log line changes no state, so a repeat or a failure leaves codes and passkeys as they were.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 352
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol.go",
+              "line": 36
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A test reads the log for accepted and refused codes and for the code itself, and the line shows where a setup stopped.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+              "line": 226
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 352
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "no",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "12.2"
+          ],
+          "reason": "The line carries the person id from the trust policy when it is known, as the final line does, and nothing else about the person.",
+          "short": "The line carries the person id",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 352
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 350
+            }
+          ]
+        }
+      ]
+    },
+    "audit-final": {
+      "stars": 3,
+      "lowest_lens": 8,
+      "missed_checks": 5,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It keeps the logging as it is, and the issue asks for no change to it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 297
+            },
+            {
+              "kind": "file",
+              "path": "docs/decisions-during-build.md",
+              "line": 6045
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It adds no work for an early check.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 352
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "no",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "3.2"
+          ],
+          "reason": "It keeps the existing function, but leaves one passkey check without a line where the code says each check writes one.",
+          "short": "Breaks the pattern of one line for each check",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 350
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 297
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Nothing is added to the log, so there is no service, infrastructure or regular hand work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 352
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The person sees no change in steps or waiting.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 352
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "It changes only what a server log holds and no words or controls that a person uses.",
+          "evidence": []
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "No caller, file or setting changes.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 297
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "no",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "8.2",
+            "8.5"
+          ],
+          "reason": "A wrong code writes a line today, but stopped at the early check it never reaches the final try, so guessing would leave no trace.",
+          "short": "Guessing at codes would leave no trace in the log",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 297
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 115
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "No person sees the data of another and a passkey is still added only by the final try.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 115
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 297
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "No state changes at the early check, so a repeat or a failure leaves codes and passkeys as they were.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 297
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 129
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "11.4"
+          ],
+          "reason": "A test can count the lines, but a setup that stops at the early check leaves no record of why.",
+          "short": "A setup stopped early leaves no record",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+              "line": 226
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 297
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "no",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "12.2"
+          ],
+          "reason": "The final line carries the person id from the trust policy, as it does today, and nothing more is written.",
+          "short": "The line carries the person id, as today",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 352
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 350
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 0,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "audit-every": {
+            "stars": 4,
+            "lowest_lens": 1,
+            "missed_checks": 2,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "1.4"
+                ],
+                "reason": "It follows the rule in the code of one line for each passkey check, but the issue does not ask for a new log line.",
+                "short": "The issue does not ask for a new log line",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 350
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol.go",
+                    "line": 36
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "One line is written for each early check and the per-caller limit bounds how many there can be.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 103
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 352
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It calls the audit function that the passkey checks already use, with a name of its own for the event.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 350
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 352
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "One short line in the existing log for a rare setup needs no service, infrastructure or regular hand work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 352
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The person sees no change in steps or waiting.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 352
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "It changes only a server log line and no words or controls that a person uses.",
+                "evidence": []
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It goes through the logger the verifier is given, and the line of the final try stays as it is.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 352
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A guess at a code shows in the log with its result, and the code is never written.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 350
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+                    "line": 226
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The line holds no code, so a reader of the log gains no way to add a passkey.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 350
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+                    "line": 226
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A log line changes no state, so a repeat or a failure leaves codes and passkeys as they were.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 352
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol.go",
+                    "line": 36
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A test reads the log for accepted and refused codes and for the code itself, and the line shows where a setup stopped.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+                    "line": 226
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 352
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "12.2"
+                ],
+                "reason": "The line carries the person id from the trust policy when it is known, as the final line does, and nothing else about the person.",
+                "short": "The line carries the person id",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 352
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 350
+                  }
+                ]
+              }
+            ]
+          },
+          "audit-final": {
+            "stars": 3,
+            "lowest_lens": 8,
+            "missed_checks": 5,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It keeps the logging as it is, and the issue asks for no change to it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 297
+                  },
+                  {
+                    "kind": "file",
+                    "path": "docs/decisions-during-build.md",
+                    "line": 6045
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It adds no work for an early check.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 352
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "3.2"
+                ],
+                "reason": "It keeps the existing function, but leaves one passkey check without a line where the code says each check writes one.",
+                "short": "Breaks the pattern of one line for each check",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 350
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 297
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Nothing is added to the log, so there is no service, infrastructure or regular hand work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 352
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The person sees no change in steps or waiting.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 352
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "It changes only what a server log holds and no words or controls that a person uses.",
+                "evidence": []
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No caller, file or setting changes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 297
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.2",
+                  "8.5"
+                ],
+                "reason": "A wrong code writes a line today, but stopped at the early check it never reaches the final try, so guessing would leave no trace.",
+                "short": "Guessing at codes would leave no trace in the log",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 297
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 115
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No person sees the data of another and a passkey is still added only by the final try.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 115
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 297
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "No state changes at the early check, so a repeat or a failure leaves codes and passkeys as they were.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 297
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 129
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "11.4"
+                ],
+                "reason": "A test can count the lines, but a setup that stops at the early check leaves no record of why.",
+                "short": "A setup stopped early leaves no record",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+                    "line": 226
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 297
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "12.2"
+                ],
+                "reason": "The final line carries the person id from the trust policy, as it does today, and nothing more is written.",
+                "short": "The line carries the person id, as today",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 352
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 350
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      }
+    ],
+    "replaced": [],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The Adjudicator had no agent id, so it could not be proven to be a different agent."
+      ]
+    }
+  },
+  "leaves_behind": {
+    "audit-every": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    },
+    "audit-final": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    }
+  },
+  "undo_class": {
+    "class": "costly",
+    "rule": "default for architecture-path",
+    "by_option": {
+      "audit-every": "costly",
+      "audit-final": "costly"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "adjudication": {
+    "status": "done",
+    "agent": "paqad-adjudicator",
+    "model": "claude-opus-5-6",
+    "flips": [],
+    "at": "2027-01-02T07:51:25.143Z"
+  },
+  "chosen": "audit-every",
+  "rationale": "The owner approved this on 2 January 2027, asked together with five other choices of issue 215.",
+  "resolved_at": "2027-01-02T07:53:39.919Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MBANHWKVSNBWYKK3J9CN3MGG",
+  "fingerprint": "sha256:44d94d47bd67bf64cae318e3b61a1be87aede9a7a1982d1c95658b1f8643b0f2",
+  "question": "Issue 215: is an early code check written to the audit log?",
+  "recommendation_reason": "Recommended by paqad: Fits the request and past rulings: It follows the rule in the code of one line for each passkey check, but the issue does not ask for a new log line. (misses: It adds nothing the request did not ask for.)",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "ttl_until": "2027-04-02T07:41:45.979Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "audit-every",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-02T07:53:39.919Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner approved this on 2 January 2027, asked together with five other choices of issue 215."
+  }
+}

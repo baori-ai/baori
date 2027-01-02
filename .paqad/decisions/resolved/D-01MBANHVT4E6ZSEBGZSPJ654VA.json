@@ -1,0 +1,1471 @@
+{
+  "id": "D-01MBANHVT4E6ZSEBGZSPJ654VA",
+  "category": "architecture-path",
+  "title": "Issue 215: what does the setup page do when the caller has no tries left this minute?",
+  "context": "Adding a passkey takes two calls that share one limit of 6 starts a minute per caller. If the limit runs out between them, the browser has made a passkey that the last call refuses. An agent took this choice during planning of the change; this record was opened afterwards.",
+  "options": [
+    {
+      "option_key": "refuse-early",
+      "label": "Keep the limit at 6 and refuse the challenge with 429 when no start is left for the final call; document the case that remains",
+      "one_line_preview": "Keep the limit at 6 and refuse the challenge with 429 when no start is left for the final call; document the case that remains",
+      "trade_off": "Secure for the business: The limit on guesses stays as strict as today and is checked before the code is read, but a refusal by the limiter writes no record. (misses: A misuse would be visible in a log or record.)",
+      "evidence": {}
+    },
+    {
+      "option_key": "separate-budget",
+      "label": "Give the early check its own limit, so the two calls never compete",
+      "one_line_preview": "Give the early check its own limit, so the two calls never compete",
+      "trade_off": "Secure for the business: A code could then be tried against the early limit and the final limit in the same minute, which allows more guesses than today, and limiter refusals write no record. (misses: It weakens no existing check, gate or audit record.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "refuse-early",
+  "created_at": "2027-01-02T07:41:45.157Z",
+  "status": "resolved",
+  "change": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 36,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about the connector's passkey and server pages."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1",
+    "rated_by": "a88872606a0ada3af"
+  },
+  "recommendation_text": "Recommended by paqad: Secure for the business: The limit on guesses stays as strict as today and is checked before the code is read, but a refusal by the limiter writes no record. (misses: A misuse would be visible in a log or record.)",
+  "scores": {
+    "refuse-early": {
+      "stars": 4,
+      "lowest_lens": 8,
+      "missed_checks": 4,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Refusing before the browser acts serves the issue's aim of no dead passkey, and the option names the case that remains.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 82
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 66
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "2.4"
+          ],
+          "reason": "The count is kept in memory per address, so two sessions behind one address can both pass the check and then compete for the last start.",
+          "short": "Two sessions at one address can take the last start",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 20
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 66
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It asks the same limiter one more question, keeps one number for the limit and sits in the function that makes the challenge.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 43
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 66
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol.go",
+              "line": 76
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It reads a count already in memory and needs no service, infrastructure or regular hand work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 20
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A usual setup stays well inside the limit, and a caller with none left waits before the device asks for anything.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 66
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+              "line": 153
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The refusal reuses the existing sentence that says to wait a minute and send it again, as on the other routes.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/sentences.go",
+              "line": 125
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The route already answers this refusal, the limit keeps its number and nothing else has to change.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 38
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/routes.go",
+              "line": 196
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "8.5"
+          ],
+          "reason": "The limit on guesses stays as strict as today and is checked before the code is read, but a refusal by the limiter writes no record.",
+          "short": "A refusal by the limiter writes no record",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 103
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 66
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Callers are counted by address, and a right and a wrong code get the same answer when no start is left.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 117
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+              "line": 153
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "10.1"
+          ],
+          "reason": "Nothing is reserved for the final call, so another start from the same address in between still leaves a dead passkey, as the option admits.",
+          "short": "The final call is not reserved, so one case remains",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 66
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol.go",
+              "line": 106
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "11.4"
+          ],
+          "reason": "A test with its own clock proves the early refusal and that the code works later, but a limiter refusal leaves no record in use.",
+          "short": "A limiter refusal leaves no record in use",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+              "line": 153
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+              "line": 179
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 103
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It reads the in-memory count by address that exists today and logs or keeps nothing more.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 20
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 117
+            }
+          ]
+        }
+      ]
+    },
+    "separate-budget": {
+      "stars": 3,
+      "lowest_lens": 8,
+      "missed_checks": 6,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "With a limit of its own the early check no longer takes a start from the final call, which serves the aim of no dead passkey.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/pages/static/passkey.js",
+              "line": 82
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 43
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "2.4"
+          ],
+          "reason": "Both counts are kept in memory per address, so sessions behind one address can still use up the limit of the final call.",
+          "short": "Sessions at one address still share the final limit",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 20
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 38
+            }
+          ]
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "3.4"
+          ],
+          "reason": "It reuses the limiter type, but the second limit is wired in the connector and used in the passkey handler, so a change to the limits touches both.",
+          "short": "Two limits to keep in step across two modules",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 37
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 20
+            },
+            {
+              "kind": "file",
+              "path": "runtime/cmd/connector/road.go",
+              "line": 230
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A second count in memory needs no service, infrastructure or regular hand work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 20
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The steps are the same and a person has more tries before having to wait.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 38
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 43
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A caller past either limit reads the existing sentence that says to wait a minute and send it again.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/sentences.go",
+              "line": 125
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A limiter is already passed in through the handler options, so a second one fits there and existing callers are unchanged.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 20
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 37
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "no",
+            "yes",
+            "yes",
+            "no"
+          ],
+          "missed": [
+            "8.2",
+            "8.5"
+          ],
+          "reason": "A code could then be tried against the early limit and the final limit in the same minute, which allows more guesses than today, and limiter refusals write no record.",
+          "short": "Allows more code guesses a minute than today",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 20
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/routes.go",
+              "line": 86
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 115
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "Callers are still counted by address and a person still confirms on the device.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 117
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 115
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "no",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "10.1"
+          ],
+          "reason": "Page loads and final posts still share a limit that the early check does not look at, so the final call can be refused after the passkey is made.",
+          "short": "The final limit can run out unseen after the check",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/handler.go",
+              "line": 38
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 43
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "11.4"
+          ],
+          "reason": "A test with its own clock proves both limits, but a limiter refusal leaves no record in use.",
+          "short": "A limiter refusal leaves no record in use",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+              "line": 179
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 103
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It keeps one more in-memory count by address for a minute and logs nothing more.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 20
+            },
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/limit.go",
+              "line": 117
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 0,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "refuse-early": {
+            "stars": 4,
+            "lowest_lens": 8,
+            "missed_checks": 4,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Refusing before the browser acts serves the issue's aim of no dead passkey, and the option names the case that remains.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 82
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 66
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "2.4"
+                ],
+                "reason": "The count is kept in memory per address, so two sessions behind one address can both pass the check and then compete for the last start.",
+                "short": "Two sessions at one address can take the last start",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 20
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 66
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It asks the same limiter one more question, keeps one number for the limit and sits in the function that makes the challenge.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 43
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 66
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol.go",
+                    "line": 76
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It reads a count already in memory and needs no service, infrastructure or regular hand work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 20
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A usual setup stays well inside the limit, and a caller with none left waits before the device asks for anything.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 66
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+                    "line": 153
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The refusal reuses the existing sentence that says to wait a minute and send it again, as on the other routes.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/sentences.go",
+                    "line": 125
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The route already answers this refusal, the limit keeps its number and nothing else has to change.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/routes.go",
+                    "line": 196
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.5"
+                ],
+                "reason": "The limit on guesses stays as strict as today and is checked before the code is read, but a refusal by the limiter writes no record.",
+                "short": "A refusal by the limiter writes no record",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 103
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 66
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Callers are counted by address, and a right and a wrong code get the same answer when no start is left.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 117
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+                    "line": 153
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "10.1"
+                ],
+                "reason": "Nothing is reserved for the final call, so another start from the same address in between still leaves a dead passkey, as the option admits.",
+                "short": "The final call is not reserved, so one case remains",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 66
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol.go",
+                    "line": 106
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "11.4"
+                ],
+                "reason": "A test with its own clock proves the early refusal and that the code works later, but a limiter refusal leaves no record in use.",
+                "short": "A limiter refusal leaves no record in use",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+                    "line": 153
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+                    "line": 179
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 103
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It reads the in-memory count by address that exists today and logs or keeps nothing more.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 20
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 117
+                  }
+                ]
+              }
+            ]
+          },
+          "separate-budget": {
+            "stars": 3,
+            "lowest_lens": 8,
+            "missed_checks": 6,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "With a limit of its own the early check no longer takes a start from the final call, which serves the aim of no dead passkey.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/pages/static/passkey.js",
+                    "line": 82
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 43
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "2.4"
+                ],
+                "reason": "Both counts are kept in memory per address, so sessions behind one address can still use up the limit of the final call.",
+                "short": "Sessions at one address still share the final limit",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 20
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 38
+                  }
+                ]
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "3.4"
+                ],
+                "reason": "It reuses the limiter type, but the second limit is wired in the connector and used in the passkey handler, so a change to the limits touches both.",
+                "short": "Two limits to keep in step across two modules",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 37
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 20
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/cmd/connector/road.go",
+                    "line": 230
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A second count in memory needs no service, infrastructure or regular hand work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 20
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The steps are the same and a person has more tries before having to wait.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 43
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A caller past either limit reads the existing sentence that says to wait a minute and send it again.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/sentences.go",
+                    "line": 125
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A limiter is already passed in through the handler options, so a second one fits there and existing callers are unchanged.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 20
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 37
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "no"
+                ],
+                "missed": [
+                  "8.2",
+                  "8.5"
+                ],
+                "reason": "A code could then be tried against the early limit and the final limit in the same minute, which allows more guesses than today, and limiter refusals write no record.",
+                "short": "Allows more code guesses a minute than today",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 20
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/routes.go",
+                    "line": 86
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 115
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "Callers are still counted by address and a person still confirms on the device.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 117
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 115
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "10.1"
+                ],
+                "reason": "Page loads and final posts still share a limit that the early check does not look at, so the final call can be refused after the passkey is made.",
+                "short": "The final limit can run out unseen after the check",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/handler.go",
+                    "line": 38
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 43
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "11.4"
+                ],
+                "reason": "A test with its own clock proves both limits, but a limiter refusal leaves no record in use.",
+                "short": "A limiter refusal leaves no record in use",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+                    "line": 179
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 103
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It keeps one more in-memory count by address for a minute and logs nothing more.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 20
+                  },
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/limit.go",
+                    "line": 117
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      }
+    ],
+    "replaced": [],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The Adjudicator had no agent id, so it could not be proven to be a different agent."
+      ]
+    }
+  },
+  "leaves_behind": {
+    "refuse-early": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    },
+    "separate-budget": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    }
+  },
+  "undo_class": {
+    "class": "costly",
+    "rule": "default for architecture-path",
+    "by_option": {
+      "refuse-early": "costly",
+      "separate-budget": "costly"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "adjudication": {
+    "status": "done",
+    "agent": "paqad-adjudicator",
+    "model": "claude-opus-5-6",
+    "flips": [],
+    "at": "2027-01-02T07:51:24.811Z"
+  },
+  "chosen": "refuse-early",
+  "rationale": "The owner approved this on 2 January 2027, asked together with five other choices of issue 215.",
+  "resolved_at": "2027-01-02T07:53:39.149Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MBANHVT4E6ZSEBGZSPJ654VA",
+  "fingerprint": "sha256:568ef5bedce045c23982d578bd123cf5043762fcb7d1c24f8615a3b60b32e46d",
+  "question": "Issue 215: what does the setup page do when the caller has no tries left this minute?",
+  "recommendation_reason": "Recommended by paqad: Secure for the business: The limit on guesses stays as strict as today and is checked before the code is read, but a refusal by the limiter writes no record. (misses: A misuse would be visible in a log or record.)",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "ttl_until": "2027-04-02T07:41:45.157Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "refuse-early",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-02T07:53:39.149Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner approved this on 2 January 2027, asked together with five other choices of issue 215."
+  }
+}

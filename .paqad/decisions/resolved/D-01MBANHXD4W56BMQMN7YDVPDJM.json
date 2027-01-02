@@ -1,0 +1,1141 @@
+{
+  "id": "D-01MBANHXD4W56BMQMN7YDVPDJM",
+  "category": "ux-pattern",
+  "title": "Issue 215: what does the setup page tell a person whom the trust policy does not name?",
+  "context": "A person with a correct code can still be refused because the trust policy does not name them. Today the page shows the same words as for a cancelled passkey. An agent took this choice during planning of the change; this record was opened afterwards.",
+  "options": [
+    {
+      "option_key": "say-policy",
+      "label": "After a correct code, say that the trust policy does not name them and that the server owner can add them",
+      "one_line_preview": "After a correct code, say that the trust policy does not name them and that the server owner can add them",
+      "trade_off": "Fits the request and past rulings: The issue asks the page to show the trust policy refusal before the browser makes anything, and the viewing link page already tells a person the policy does not list them.",
+      "evidence": {}
+    },
+    {
+      "option_key": "stay-generic",
+      "label": "Show one general refusal that gives no reason, and leave the reason in the audit log",
+      "one_line_preview": "Show one general refusal that gives no reason, and leave the reason in the audit log",
+      "trade_off": "Easy to use, for business and users: The person is not told that the policy must name them, so they do not know what to do next, unlike on the viewing link page. (misses: An error tells the person what to do next.)",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "say-policy",
+  "created_at": "2027-01-02T07:41:46.789Z",
+  "status": "resolved",
+  "change": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 36,
+    "none_reason": "I read the titles of the earlier answers; none asks this question about the connector's passkey and server pages."
+  },
+  "score_check": {
+    "status": "done",
+    "lens_version": "1"
+  },
+  "recommendation_text": "Recommended by paqad: Fits the request and past rulings: The issue asks the page to show the trust policy refusal before the browser makes anything, and the viewing link page already tells a person the policy does not list them.",
+  "scores": {
+    "say-policy": {
+      "stars": 5,
+      "lowest_lens": 1,
+      "missed_checks": 0,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The issue asks the page to show the trust policy refusal before the browser makes anything, and the viewing link page already tells a person the policy does not list them.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/sentences.go",
+              "line": 166
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "The choice is the words of one refusal, with no list and no lock.",
+          "evidence": []
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "ErrNotInPolicy already exists so that a page can say this on its own, and the enrol answers share one refusal function.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 42
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "One fixed sentence in the connector needs no service, no infrastructure and no regular work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol.go",
+              "line": 25
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The refusal comes before the browser asks for a passkey, so it adds no step, and no one has to migrate.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol.go",
+              "line": 45
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It names the cause and who can fix it in the project term trust policy, as the viewing link sentence does, in text that is read out as an alert.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/sentences.go",
+              "line": 166
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The sentence sits in the passkey package behind one refusal function, and the refusal code and callers stay as they are.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol.go",
+              "line": 61
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The policy is checked only after the code is found valid, so only a holder of a live code learns it, and every try writes an audit line.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol.go",
+              "line": 46
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The code names one person, so the page tells the holder about that person alone and nobody else.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 115
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The check does not use up the code and writes no state, so a repeat gives the same answer.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol.go",
+              "line": 32
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A handler test with a made-up policy can prove the sentence and that other refusals keep theirs, with no outside service.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+              "line": 1
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The sentence holds no name or id, and the audit line is the same kind the server already writes for enrolment.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 352
+            }
+          ]
+        }
+      ]
+    },
+    "stay-generic": {
+      "stars": 3,
+      "lowest_lens": 6,
+      "missed_checks": 3,
+      "lenses": [
+        {
+          "lens": 1,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A general refusal still meets the issue, but the code base answers the same case on the viewing link page with the cause and the fix.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/sentences.go",
+              "line": 166
+            }
+          ]
+        },
+        {
+          "lens": 2,
+          "applicable": false,
+          "score": null,
+          "answers": [],
+          "missed": [],
+          "reason": "The choice is the words of one refusal, with no list and no lock.",
+          "evidence": []
+        },
+        {
+          "lens": 3,
+          "applicable": true,
+          "score": 4,
+          "answers": [
+            "yes",
+            "no",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [
+            "3.2"
+          ],
+          "reason": "It reuses a general sentence, but departs from the pattern that each refusal names its fix, as the viewing link does for a person outside the policy.",
+          "short": "Breaks the pattern of a refusal that names its fix",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/sentences.go",
+              "line": 166
+            }
+          ]
+        },
+        {
+          "lens": 4,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It adds no service or infrastructure, and a policy gap is rare enough that reading the log is not regular work.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/sentences.go",
+              "line": 162
+            }
+          ]
+        },
+        {
+          "lens": 5,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It adds no fee, model call or migration, and the usual enrolment is unchanged.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol.go",
+              "line": 45
+            }
+          ]
+        },
+        {
+          "lens": 6,
+          "applicable": true,
+          "score": 3,
+          "answers": [
+            "yes",
+            "yes",
+            "no",
+            "no",
+            "yes"
+          ],
+          "missed": [
+            "6.3",
+            "6.4"
+          ],
+          "reason": "The person is not told that the policy must name them, so they do not know what to do next, unlike on the viewing link page.",
+          "short": "The person is not told what to do next",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/chain/sentences.go",
+              "line": 166
+            }
+          ]
+        },
+        {
+          "lens": 7,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The words sit behind the same refusal function, and callers and codes are unchanged.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol.go",
+              "line": 61
+            }
+          ]
+        },
+        {
+          "lens": 8,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It reveals nothing more to the page, and the refused try still writes an audit line.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 352
+            }
+          ]
+        },
+        {
+          "lens": 9,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "It shows nothing about any person, and only the holder of a valid code reaches it.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/store.go",
+              "line": 115
+            }
+          ]
+        },
+        {
+          "lens": 10,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The check writes no state and a repeat gives the same answer.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/enrol.go",
+              "line": 32
+            }
+          ]
+        },
+        {
+          "lens": 11,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "A test can prove the general words, and the option keeps the reason in the audit log for the owner.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 352
+            }
+          ]
+        },
+        {
+          "lens": 12,
+          "applicable": true,
+          "score": 5,
+          "answers": [
+            "yes",
+            "yes",
+            "yes",
+            "yes",
+            "yes"
+          ],
+          "missed": [],
+          "reason": "The audit line already holds the person id, and the option shares nothing new.",
+          "evidence": [
+            {
+              "kind": "file",
+              "path": "runtime/internal/egret/passkey/verifier.go",
+              "line": 360
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "retries": {
+    "count": 0,
+    "rounds": [
+      {
+        "round": 0,
+        "scores": {
+          "say-policy": {
+            "stars": 5,
+            "lowest_lens": 1,
+            "missed_checks": 0,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The issue asks the page to show the trust policy refusal before the browser makes anything, and the viewing link page already tells a person the policy does not list them.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/sentences.go",
+                    "line": 166
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "The choice is the words of one refusal, with no list and no lock.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "ErrNotInPolicy already exists so that a page can say this on its own, and the enrol answers share one refusal function.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 42
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "One fixed sentence in the connector needs no service, no infrastructure and no regular work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol.go",
+                    "line": 25
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The refusal comes before the browser asks for a passkey, so it adds no step, and no one has to migrate.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol.go",
+                    "line": 45
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It names the cause and who can fix it in the project term trust policy, as the viewing link sentence does, in text that is read out as an alert.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/sentences.go",
+                    "line": 166
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The sentence sits in the passkey package behind one refusal function, and the refusal code and callers stay as they are.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol.go",
+                    "line": 61
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The policy is checked only after the code is found valid, so only a holder of a live code learns it, and every try writes an audit line.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol.go",
+                    "line": 46
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The code names one person, so the page tells the holder about that person alone and nobody else.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 115
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The check does not use up the code and writes no state, so a repeat gives the same answer.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol.go",
+                    "line": 32
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A handler test with a made-up policy can prove the sentence and that other refusals keep theirs, with no outside service.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol_challenge_test.go",
+                    "line": 1
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The sentence holds no name or id, and the audit line is the same kind the server already writes for enrolment.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 352
+                  }
+                ]
+              }
+            ]
+          },
+          "stay-generic": {
+            "stars": 3,
+            "lowest_lens": 6,
+            "missed_checks": 3,
+            "lenses": [
+              {
+                "lens": 1,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A general refusal still meets the issue, but the code base answers the same case on the viewing link page with the cause and the fix.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/sentences.go",
+                    "line": 166
+                  }
+                ]
+              },
+              {
+                "lens": 2,
+                "applicable": false,
+                "score": null,
+                "answers": [],
+                "missed": [],
+                "reason": "The choice is the words of one refusal, with no list and no lock.",
+                "evidence": []
+              },
+              {
+                "lens": 3,
+                "applicable": true,
+                "score": 4,
+                "answers": [
+                  "yes",
+                  "no",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [
+                  "3.2"
+                ],
+                "reason": "It reuses a general sentence, but departs from the pattern that each refusal names its fix, as the viewing link does for a person outside the policy.",
+                "short": "Breaks the pattern of a refusal that names its fix",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/sentences.go",
+                    "line": 166
+                  }
+                ]
+              },
+              {
+                "lens": 4,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It adds no service or infrastructure, and a policy gap is rare enough that reading the log is not regular work.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/sentences.go",
+                    "line": 162
+                  }
+                ]
+              },
+              {
+                "lens": 5,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It adds no fee, model call or migration, and the usual enrolment is unchanged.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol.go",
+                    "line": 45
+                  }
+                ]
+              },
+              {
+                "lens": 6,
+                "applicable": true,
+                "score": 3,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "no",
+                  "no",
+                  "yes"
+                ],
+                "missed": [
+                  "6.3",
+                  "6.4"
+                ],
+                "reason": "The person is not told that the policy must name them, so they do not know what to do next, unlike on the viewing link page.",
+                "short": "The person is not told what to do next",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/chain/sentences.go",
+                    "line": 166
+                  }
+                ]
+              },
+              {
+                "lens": 7,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The words sit behind the same refusal function, and callers and codes are unchanged.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol.go",
+                    "line": 61
+                  }
+                ]
+              },
+              {
+                "lens": 8,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It reveals nothing more to the page, and the refused try still writes an audit line.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 352
+                  }
+                ]
+              },
+              {
+                "lens": 9,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "It shows nothing about any person, and only the holder of a valid code reaches it.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/store.go",
+                    "line": 115
+                  }
+                ]
+              },
+              {
+                "lens": 10,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The check writes no state and a repeat gives the same answer.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/enrol.go",
+                    "line": 32
+                  }
+                ]
+              },
+              {
+                "lens": 11,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "A test can prove the general words, and the option keeps the reason in the audit log for the owner.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 352
+                  }
+                ]
+              },
+              {
+                "lens": 12,
+                "applicable": true,
+                "score": 5,
+                "answers": [
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes",
+                  "yes"
+                ],
+                "missed": [],
+                "reason": "The audit line already holds the person id, and the option shares nothing new.",
+                "evidence": [
+                  {
+                    "kind": "file",
+                    "path": "runtime/internal/egret/passkey/verifier.go",
+                    "line": 360
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "changed": {}
+      }
+    ],
+    "replaced": [],
+    "independence": {
+      "independent": false,
+      "reasons": [
+        "The first rating had no agent id, so a different agent could not be proven.",
+        "The Adjudicator had no agent id, so it could not be proven to be a different agent."
+      ]
+    }
+  },
+  "leaves_behind": {
+    "say-policy": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    },
+    "stay-generic": {
+      "added": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "removed": {
+        "files": 0,
+        "public_functions": 0,
+        "settings": 0,
+        "packages": 0,
+        "jobs": 0
+      },
+      "net": 0
+    }
+  },
+  "undo_class": {
+    "class": "easy",
+    "rule": "default for ux-pattern",
+    "by_option": {
+      "say-policy": "easy",
+      "stay-generic": "easy"
+    }
+  },
+  "assumptions": [],
+  "sensitive": {
+    "sensitive": false,
+    "rows": [],
+    "flags": []
+  },
+  "adjudication": {
+    "status": "done",
+    "agent": "paqad-adjudicator",
+    "model": "claude-opus-5-6",
+    "flips": [],
+    "at": "2027-01-02T07:51:25.473Z"
+  },
+  "chosen": "say-policy",
+  "rationale": "The owner approved this on 2 January 2027, asked together with five other choices of issue 215.",
+  "resolved_at": "2027-01-02T07:53:40.705Z",
+  "decided_by": {
+    "kind": "human"
+  },
+  "decision_id": "D-01MBANHXD4W56BMQMN7YDVPDJM",
+  "fingerprint": "sha256:af2e4c92df4d5a0b57927681c603be61e64aaf32f9661f494e0724cc26ec4548",
+  "question": "Issue 215: what does the setup page tell a person whom the trust policy does not name?",
+  "recommendation_reason": "Recommended by paqad: Fits the request and past rulings: The issue asks the page to show the trust policy refusal before the browser makes anything, and the viewing link page already tells a person the policy does not list them.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MBAK4H6081B7KD1MWRY3CNR5",
+  "ttl_until": "2027-02-01T07:41:46.789Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "say-policy",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2027-01-02T07:53:40.705Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "The owner approved this on 2 January 2027, asked together with five other choices of issue 215."
+  }
+}
